@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_kr6o4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_soft_1.wav" id="2_ao46i"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_soft_2.wav" id="3_vn8mh"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_soft_3.wav" id="4_t2itj"]
+
+[resource]
+script = ExtResource("1_kr6o4")
+streams = Array[AudioStream]([ExtResource("2_ao46i"), ExtResource("3_vn8mh"), ExtResource("4_t2itj")])
+volume_db = -4.0
+volume_variation_db = 1.0
+pitch_variation = 0.07

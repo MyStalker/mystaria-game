@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_8ona0"]
+[ext_resource type="AudioStream" path="res://audio/sfx/cave_in_1.wav" id="2_7aef1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/cave_in_2.wav" id="3_8imfk"]
+
+[resource]
+script = ExtResource("1_8ona0")
+streams = Array[AudioStream]([ExtResource("2_7aef1"), ExtResource("3_8imfk")])
+volume_variation_db = 0.5
+pitch_variation = 0.05
+max_instances = 2

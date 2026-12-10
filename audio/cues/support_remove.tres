@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_tr1oc"]
+[ext_resource type="AudioStream" path="res://audio/sfx/support_remove.wav" id="2_f2rpx"]
+
+[resource]
+script = ExtResource("1_tr1oc")
+streams = Array[AudioStream]([ExtResource("2_f2rpx")])
+volume_db = -4.0
+volume_variation_db = 0.5
+pitch_variation = 0.05
+max_instances = 2

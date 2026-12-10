@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_83tfu"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_ore_1.wav" id="2_spbfa"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_ore_2.wav" id="3_628nj"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_ore_3.wav" id="4_lgx40"]
+
+[resource]
+script = ExtResource("1_83tfu")
+streams = Array[AudioStream]([ExtResource("2_spbfa"), ExtResource("3_628nj"), ExtResource("4_lgx40")])
+volume_db = -3.0
+volume_variation_db = 1.0
+pitch_variation = 0.04

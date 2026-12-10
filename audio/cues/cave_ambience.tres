@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_yowjv"]
+[ext_resource type="AudioStream" path="res://audio/ambience/cave_ambience_loop.wav" id="2_e2aky"]
+
+[resource]
+script = ExtResource("1_yowjv")
+streams = Array[AudioStream]([ExtResource("2_e2aky")])
+bus = &"Ambience"
+volume_db = -10.0
+positional = false
+max_instances = 1
