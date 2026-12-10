@@ -7,8 +7,8 @@ extends RefCounted
 ## - No stamina. Walking costs nothing.
 ## - Work costs food and water at 1:2. Whatever food or water is missing is paid in mana
 ##   (reserve energy). If mana can't cover it either, the work is refused and nothing is spent.
-## - The sprint reserve (~20% of max mana) is only spent sprinting near danger and only refills by
-##   walking. When it is empty, danger sprinting draws ordinary mana (provisional).
+## - The sprint reserve (~20% of max mana) is spent whenever Rascal sprints and refills for free
+##   whenever he isn't sprinting. When it is empty, sprinting draws ordinary mana (provisional).
 ## - Home sleep: mana full, health to at least 50%, sprint reserve full, no free food or water.
 
 signal changed
@@ -87,16 +87,16 @@ func is_using_mana_reserve() -> bool:
 
 # --- Sprint ---------------------------------------------------------------------------------
 
-## True if sprinting in danger is possible right now.
-func can_danger_sprint() -> bool:
+## True if sprinting is possible right now.
+func can_sprint() -> bool:
 	if sprint_reserve > EPSILON:
 		return true
 	return config.sprint_uses_mana_when_reserve_empty and mana > EPSILON
 
 
-## Spends sprint energy for `tiles` sprinted in danger: reserve first, then (provisionally) mana.
+## Spends sprint energy for `tiles` sprinted: reserve first, then (provisionally) mana.
 ## Returns how much was actually paid.
-func spend_danger_sprint(tiles: float) -> float:
+func spend_sprint(tiles: float) -> float:
 	var need := maxf(tiles, 0.0) * config.sprint_cost_per_tile
 	var from_reserve := minf(sprint_reserve, need)
 	sprint_reserve = _snap(sprint_reserve - from_reserve)
@@ -109,10 +109,10 @@ func spend_danger_sprint(tiles: float) -> float:
 	return from_reserve + from_mana
 
 
-## Refills the reserve for `tiles` walked normally.
-func regen_sprint_from_walking(tiles: float) -> void:
+## Refills the reserve for `seconds` spent not sprinting (standing or moving). Costs nothing.
+func regen_sprint(seconds: float) -> void:
 	var before := sprint_reserve
-	sprint_reserve = minf(max_sprint_reserve(), sprint_reserve + maxf(tiles, 0.0) * config.sprint_regen_per_tile)
+	sprint_reserve = minf(max_sprint_reserve(), sprint_reserve + maxf(seconds, 0.0) * config.sprint_regen_per_second)
 	if sprint_reserve != before:
 		changed.emit()
 

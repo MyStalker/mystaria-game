@@ -23,7 +23,7 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | F1 | Debug info panel |
 | F2 | Tile grid overlay |
 | E | Sleep, when beside the home bedroll |
-| F6 | Survival debug: danger rings, stat refill/empty buttons; middle-click moves the test enemy |
+| F6 | Survival debug: buttons to refill or empty each stat |
 | F7 | Refill health, mana, food, water and sprint reserve |
 
 F3–F5 and F8–F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).

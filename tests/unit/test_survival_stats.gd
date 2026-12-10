@@ -70,36 +70,38 @@ func test_exhausted_work_is_refused_without_spending() -> void:
 	check_eq(count[0], 2, "new episode announced again")
 
 
-func test_danger_sprint_uses_reserve_then_mana() -> void:
+func test_sprint_uses_reserve_then_mana() -> void:
 	var s := _stats()
 	var reserve := s.sprint_reserve
 	var tiles_in_reserve := reserve / s.config.sprint_cost_per_tile
-	s.spend_danger_sprint(tiles_in_reserve * 0.5)
+	s.spend_sprint(tiles_in_reserve * 0.5)
 	check_near(s.sprint_reserve, reserve * 0.5, 0.001, "half the reserve spent")
 	check_eq(s.mana, s.config.max_mana, "mana untouched while reserve lasts")
-	s.spend_danger_sprint(tiles_in_reserve)  # half from reserve, half from mana
+	s.spend_sprint(tiles_in_reserve)  # half from reserve, half from mana
 	check_eq(s.sprint_reserve, 0.0, "reserve empty")
 	check_near(s.config.max_mana - s.mana, reserve * 0.5, 0.001, "overflow paid in mana")
-	check(s.can_danger_sprint(), "can still sprint on mana")
+	check(s.can_sprint(), "can still sprint on mana")
 	s.debug_set(&"mana", 0.0)
-	check(not s.can_danger_sprint(), "no reserve and no mana: no danger sprint")
+	check(not s.can_sprint(), "no reserve and no mana: no sprint")
 
 
 func test_mana_fallback_can_be_disabled() -> void:
 	var s := _stats()
 	s.config.sprint_uses_mana_when_reserve_empty = false
 	s.debug_set(&"sprint", 0.0)
-	check(not s.can_danger_sprint(), "no reserve means no danger sprint")
-	s.spend_danger_sprint(10.0)
+	check(not s.can_sprint(), "no reserve means no sprint")
+	s.spend_sprint(10.0)
 	check_eq(s.mana, s.config.max_mana, "mana untouched")
 
 
-func test_walking_regen_caps_at_max() -> void:
+func test_regen_is_free_and_caps_at_max() -> void:
 	var s := _stats()
 	s.debug_set(&"sprint", 0.0)
-	s.regen_sprint_from_walking(4.0)
-	check_near(s.sprint_reserve, 4.0 * s.config.sprint_regen_per_tile, 0.0001, "regen per tile walked")
-	s.regen_sprint_from_walking(10000.0)
+	s.regen_sprint(1.5)
+	check_near(s.sprint_reserve, 1.5 * s.config.sprint_regen_per_second, 0.0001, "regen per second")
+	check_eq(s.mana, s.config.max_mana, "regen costs no mana")
+	check_eq(s.food, s.config.max_food, "regen costs no food")
+	s.regen_sprint(10000.0)
 	check_eq(s.sprint_reserve, s.max_sprint_reserve(), "capped at max")
 
 

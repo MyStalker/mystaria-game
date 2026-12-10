@@ -24,13 +24,11 @@ extends Resource
 @export var mana_per_missing_water: float = 2.0
 
 @export_group("Sprint")
-## Sprint reserve spent per tile sprinted while in danger.
+## Sprint reserve spent per tile sprinted (always, not only near enemies: Stalker, 2026-12-10).
 @export var sprint_cost_per_tile: float = 0.5
-## Sprint reserve regained per tile walked normally (not sprinting, not standing still).
-@export var sprint_regen_per_tile: float = 0.25
-## Danger radius = enemy view range x this (assignment: three times).
-@export var danger_range_multiplier: float = 3.0
-## Provisional: once the reserve is empty, keep sprinting in danger on ordinary mana.
+## Sprint reserve regained per second whenever Rascal isn't sprinting, standing or moving. Free.
+@export var sprint_regen_per_second: float = 2.0
+## Provisional: once the reserve is empty, keep sprinting on ordinary mana.
 @export var sprint_uses_mana_when_reserve_empty: bool = true
 
 @export_group("Home recovery")
@@ -40,12 +38,3 @@ extends Resource
 @export var home_interact_range_tiles: float = 1.5
 ## Map kinds that get a home bed. A map can also set metadata "home_cell".
 @export var home_map_kinds: Array[StringName] = [&"sandbox", &"hub"]
-
-@export_group("Debug danger marker")
-## Spawn a stationary test enemy so sprint costs can be verified without combat.
-@export var debug_danger_marker_enabled: bool = true
-@export var debug_danger_marker_map_kinds: Array[StringName] = [&"sandbox", &"underground", &"surface"]
-## Test enemy's view range in tiles (its danger radius is this x danger_range_multiplier).
-@export var debug_danger_view_range_tiles: float = 3.0
-## The marker is placed on the open cell whose distance from spawn is closest to this.
-@export var debug_danger_distance_tiles: float = 18.0

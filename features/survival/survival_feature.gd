@@ -1,7 +1,7 @@
 class_name SurvivalFeature
 extends Node
 ## Survival feature: owns Rascal's PlayerStats for the running world, the sprint-reserve rules,
-## danger proximity, the home bed and the survival HUD/debug controls.
+## the home bed and the survival HUD/debug controls.
 ##
 ## Other features reach it through group &"player_stats":
 ##     var s := get_tree().get_first_node_in_group(&"player_stats")
@@ -12,12 +12,10 @@ extends Node
 ## expedition for the hub keeps Rascal's mana, food and water. Call reset_persistent_stats() for a
 ## fresh character (new game, tests).
 ##
-## Debug: F6 shows danger ranges and stat refill buttons, middle-click (with F6 on) moves the test
-## enemy to the cursor, F7 refills everything.
+## Debug: F6 shows buttons that refill or empty each stat, F7 refills everything.
 
 const GROUP := &"player_stats"
 const DEFAULT_CONFIG := preload("res://data/config/survival.tres")
-const DangerOverlay := preload("res://features/survival/danger_overlay.gd")
 const REST_MESSAGE_SECONDS := 3.0
 
 static var persistent_stats: PlayerStats
@@ -27,10 +25,7 @@ static var persistent_stats: PlayerStats
 var stats: PlayerStats
 var context: WorldContext
 var rascal: Rascal
-## True while Rascal is within (view range x multiplier) of any active danger source.
-var in_danger := false
 var home: HomeBed
-var debug_danger_marker: DangerSource
 var hud_panel: SurvivalHud
 var rest_message := ""
 var rest_message_time := 0.0
@@ -60,11 +55,6 @@ func setup(p_context: WorldContext) -> void:
 	hud_panel.feature = self
 	context.hud.add_panel(hud_panel)
 
-	var overlay := DangerOverlay.new()
-	overlay.name = "DangerOverlay"
-	overlay.feature = self
-	context.overlay_root.add_child(overlay)
-
 	var props: Node2D = context.world.get_node_or_null("Props") if context.world else null
 	if props == null:
 		props = context.overlay_root
@@ -76,16 +66,6 @@ func setup(p_context: WorldContext) -> void:
 		home.name = "HomeBed"
 		home.position = Grid.cell_to_world(home_cell)
 		props.add_child(home)
-
-	if config.debug_danger_marker_enabled and context.kind in config.debug_danger_marker_map_kinds:
-		var cell: Variant = _find_cell_near_spawn(config.debug_danger_distance_tiles, INF)
-		if cell != null:
-			debug_danger_marker = DangerSource.new()
-			debug_danger_marker.name = "DebugDangerMarker"
-			debug_danger_marker.view_range_tiles = config.debug_danger_view_range_tiles
-			debug_danger_marker.position = Grid.cell_to_world(cell)
-			props.add_child(debug_danger_marker)
-	_update_danger()
 
 
 # --- Public API (group &"player_stats") ------------------------------------------------------
@@ -116,26 +96,20 @@ func home_in_range() -> bool:
 		and rascal.global_position.distance_to(home.global_position) <= config.home_interact_range_tiles * Grid.TILE_SIZE
 
 
-func rascal_position() -> Vector2:
-	return rascal.global_position if rascal else Vector2.ZERO
-
-
-## True if `world_pos` is within sprint-danger range of any active danger source.
-func is_position_in_danger(world_pos: Vector2) -> bool:
-	var tile := float(Grid.TILE_SIZE)
-	for src in DangerSource.all_active(get_tree()):
-		var radius: float = float(src.get("view_range_tiles")) * config.danger_range_multiplier * tile
-		if src.global_position.distance_to(world_pos) <= radius:
-			return true
-	return false
-
-
 # --- Frame logic ----------------------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if rascal == null:
 		return
-	_update_danger()
+	# Regeneration is free whenever Rascal isn't sprinting, standing still or moving.
+	if rascal.move_state != Rascal.MoveState.SPRINT:
+		stats.regen_sprint(delta)
+	# Out of reserve (and mana): block sprint. Once blocked, Shift must be released before sprint
+	# resumes, so a trickle of regeneration doesn't make Rascal flicker between walk and sprint.
+	if not stats.can_sprint():
+		_set_sprint_blocked(true)
+	elif _sprint_blocked and not rascal.get_sprint_intent():
+		_set_sprint_blocked(false)
 
 
 func _process(delta: float) -> void:
@@ -143,15 +117,6 @@ func _process(delta: float) -> void:
 		rest_message_time = maxf(0.0, rest_message_time - delta)
 	if home:
 		home.highlighted = home_in_range()
-
-
-func _update_danger() -> void:
-	var now := is_position_in_danger(rascal.global_position)
-	if now != in_danger:
-		in_danger = now
-		Events.danger_proximity_changed.emit(in_danger)
-	# Safe sprinting is free; in danger it needs reserve (or, provisionally, mana).
-	_set_sprint_blocked(in_danger and not stats.can_danger_sprint())
 
 
 ## Only touches Rascal.sprint_permitted when survival's own verdict changes, so other systems
@@ -163,17 +128,13 @@ func _set_sprint_blocked(blocked: bool) -> void:
 	rascal.sprint_permitted = not blocked
 
 
+## Sprinting always costs the reserve (then mana), per tile actually covered.
 func _on_player_moved(distance: float, sprinting: bool) -> void:
-	var tiles := distance / Grid.TILE_SIZE
-	if sprinting:
-		if in_danger:
-			stats.spend_danger_sprint(tiles)
-			if not stats.can_danger_sprint():
-				_set_sprint_blocked(true)
-	elif rascal.move_state == Rascal.MoveState.WALK and not rascal.get_sprint_intent():
-		# Only "walking normally" refills: holding Shift while sprint is blocked doesn't, or
-		# Rascal would flicker between walking and sprinting on a trickle of regenerated reserve.
-		stats.regen_sprint_from_walking(tiles)
+	if not sprinting:
+		return
+	stats.spend_sprint(distance / Grid.TILE_SIZE)
+	if not stats.can_sprint():
+		_set_sprint_blocked(true)
 
 
 func _on_work_exhausted() -> void:
@@ -186,10 +147,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"debug_restore_all"):
 		stats.debug_restore(&"all")
-		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE \
-			and DebugFlags.is_on(&"danger_range") and debug_danger_marker != null:
-		debug_danger_marker.global_position = debug_danger_marker.get_global_mouse_position()
 		get_viewport().set_input_as_handled()
 
 

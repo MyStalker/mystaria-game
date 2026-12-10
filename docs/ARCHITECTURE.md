@@ -105,7 +105,7 @@ only (a new signal, a new field, a new `.tres`); call them out in the PR descrip
 | Thread | Owns | Expected shared touches |
 |---|---|---|
 | Visibility | `features/visibility/` | maybe `TerrainView` draw order |
-| Survival & sprint | `features/survival/` (stats, danger zones/markers, home recovery, F6/F7) | sets `Rascal.sprint_permitted`; new signals in `events.gd` |
+| Survival & sprint | `features/survival/` (stats, sprint reserve, home recovery, F6/F7) | sets `Rascal.sprint_permitted`; new signals in `events.gd` |
 | Excavation & tools | `features/mining/` (strikes, crack overlay, particles, durability, repair, F8) | `data/items/*` tool stats, `data/terrain/*` values |
 | Caves & prospector | `core/generation/`, `features/prospector/`, F5/F9 | `scenes/main.gd` (to launch an expedition), new terrain `.tres` |
 | Audio | `autoload/audio.gd`, `audio/`, `default_bus_layout.tres` | none expected |
@@ -117,8 +117,6 @@ Work-cost hooks between threads: the excavation thread should ask survival wheth
 possible before each strike. Survival (`features/survival/`) puts its feature node in group
 `&"player_stats"`; call `try_spend_work(units) -> bool` before a strike (one unit = one basic
 pickaxe strike) and skip the strike on false. Also: `can_work(units)`, `apply_damage(amount,
-source)` (cave-ins), and `.stats` (the `PlayerStats`). Danger: put enemies in group
-`&"danger_sources"` with a `view_range_tiles` property; sprinting within 3x that range costs the
-sprint reserve.
+source)` (cave-ins), and `.stats` (the `PlayerStats`).
 
 Tests: put feature tests in `tests/unit/test_<feature>_*.gd` extending `TestCase`.

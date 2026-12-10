@@ -1,15 +1,14 @@
 class_name SurvivalHud
 extends PanelContainer
-## Prototype survival bars: health, mana, sprint reserve (separate, under mana), food, water.
-## Plus a status line (danger, mana reserve in use, too exhausted to work, home prompt) and, while
-## the F6 survival debug view is on, buttons that refill each stat. The final HUD is wave 4.
+## Prototype survival bars: health, mana (with the sprint reserve as a thin translucent bar laid
+## over it), food and water. Plus a status line (mana reserve in use, too exhausted to work, home
+## prompt) and, while F6 is on, buttons that refill or empty each stat. The final HUD is wave 4.
 
 const BAR_WIDTH := 180.0
 const STATS := [
 	# stat, label, colour, bar height
 	[&"health", "Health", Color("c0443c"), 12.0],
 	[&"mana", "Mana", Color("4a78d8"), 12.0],
-	[&"sprint", "Sprint", Color("7fd6e8"), 7.0],
 	[&"food", "Food", Color("d39a3f"), 9.0],
 	[&"water", "Water", Color("3fb0c9"), 9.0],
 ]
@@ -19,7 +18,8 @@ var _bars := {}
 var _values := {}
 var _status: Label
 var _debug_row: HFlowContainer
-var _sprint_label: Label
+## Sprint reserve, drawn over the bottom of the mana bar.
+var sprint_bar: ProgressBar
 
 
 func _init() -> void:
@@ -41,8 +41,6 @@ func _init() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := _label(s[1], 52.0)
 		row.add_child(label)
-		if s[0] == &"sprint":
-			_sprint_label = label
 		var bar := ProgressBar.new()
 		bar.show_percentage = false
 		bar.custom_minimum_size = Vector2(BAR_WIDTH, s[3])
@@ -61,6 +59,9 @@ func _init() -> void:
 		col.add_child(row)
 		_bars[s[0]] = bar
 		_values[s[0]] = value
+		if s[0] == &"mana":
+			sprint_bar = _make_sprint_overlay()
+			bar.add_child(sprint_bar)
 
 	_status = _label("", 0.0)
 	_status.add_theme_color_override("font_color", Color("ffd27a"))
@@ -88,6 +89,23 @@ func _init() -> void:
 	col.add_child(_debug_row)
 
 
+func _make_sprint_overlay() -> ProgressBar:
+	var b := ProgressBar.new()
+	b.name = "SprintReserve"
+	b.show_percentage = false
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	b.offset_top = -4.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.9, 0.97, 1.0, 0.6)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0, 0, 0, 0.2)
+	b.add_theme_stylebox_override("fill", fill)
+	b.add_theme_stylebox_override("background", back)
+	b.tooltip_text = "Sprint reserve"
+	return b
+
+
 func _label(text: String, min_width: float) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -108,12 +126,10 @@ func _process(_delta: float) -> void:
 		bar.max_value = st.get_max(s[0])
 		bar.value = st.get_value(s[0])
 		_values[s[0]].text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
-	# Sprint label turns red while sprinting would cost reserve (danger nearby).
-	_sprint_label.add_theme_color_override("font_color", Color("ff6b5e") if feature.in_danger else Color.WHITE)
+	sprint_bar.max_value = st.max_sprint_reserve()
+	sprint_bar.value = st.sprint_reserve
 
 	var lines := PackedStringArray()
-	if feature.in_danger:
-		lines.append("Danger nearby: sprinting costs mana")
 	if not st.can_work(1.0):
 		lines.append("Too exhausted to work")
 	elif st.is_using_mana_reserve():
