@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_w1ev7"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_stone_1.wav" id="2_wtiig"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_stone_2.wav" id="3_a1h1w"]
+[ext_resource type="AudioStream" path="res://audio/sfx/impact_stone_3.wav" id="4_b4ebc"]
+
+[resource]
+script = ExtResource("1_w1ev7")
+streams = Array[AudioStream]([ExtResource("2_wtiig"), ExtResource("3_a1h1w"), ExtResource("4_b4ebc")])
+volume_db = -4.0
+volume_variation_db = 1.0
+pitch_variation = 0.06
