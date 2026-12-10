@@ -95,3 +95,12 @@ These decisions supersede conflicting earlier status and open-decision statement
 - Larger towns offer instant travel between districts through their town map. Discovery requirements and other restrictions remain open.
 - Exploration uses free movement over an underlying tactical grid. Combat is turn-based, occurs seamlessly in the overworld, and aligns positions to the grid upon engagement. Grid alignment and encounter boundary details remain open.
 - Godot remains the approved engine. No implementation authorized.
+
+### Stage 3 — sprite production, controls and equipment (December 10, 2026)
+
+- Ordinary enemies and ambient NPCs use a default single three-quarter-facing illustrated sprite in exploration and seamless combat. Horizontal mirroring is acceptable for now; revisit only if visual problems arise. Rear-facing variants are optional future scope for ordinary creatures. Use lightweight shared animation treatments (bobbing, leaning, lunges, recoil, hit flashes, spell effects and shadows); reserve bespoke poses or animations for important characters and bosses where justified.
+- Rascal's vertical-slice minimum includes animations facing toward the camera and facing away. Additional protagonist visual detail is the highest of the low-priority work, not a prerequisite for the slice. Exact frame counts, animation states and rigging remain open.
+- Facing does not currently matter mechanically in combat. Do not introduce facing bonuses, arcs or orientation indicators as requirements.
+- Overworld movement uses WASD; combat and dialogue are mouse-driven. Click-to-move is not a baseline requirement. Exact key bindings and accessibility options remain open.
+- Equipment appearance is visually represented using modular sprite layers (weapons, headwear, bodywear, footwear and accessories where appropriate), with reusable animations rather than unique animations for each item. Validate minimum viable layering during the slice; exact slot coverage and asset pipeline remain open.
+- No implementation authorized. Save/persistence policy remains a proposal pending approval; preserve existing expedition lifetime decisions.
