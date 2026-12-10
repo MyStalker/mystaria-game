@@ -262,16 +262,32 @@ def support_remove() -> np.ndarray:
     return finish(creak * 0.6 + knock, -6)
 
 
-def prospect(positive: bool) -> np.ndarray:
-    if positive:
-        n = samples(0.5)
-        out = np.zeros(n)
-        for start, freq in ((0.0, 880), (0.12, 1318.5)):
-            i = samples(start)
-            m = n - i
-            note = tone(m, freq, "soft_square") * 0.5 + tone(m, freq * 2) * 0.2
-            out[i:] += note * exp_env(m, 0.14, 0.004)
-        return finish(lowpass(out, 5000), -8)
+def prospect_positive(level: int) -> np.ndarray:
+    """Positive reading that grows with the signal: 1 = faint (one soft low note), 2 = moderate
+    (two rising notes), 3 = strong (three higher, brighter notes with a shimmer)."""
+    notes = {
+        1: [(0.0, 784.0)],                                   # G5
+        2: [(0.0, 880.0), (0.11, 1318.5)],                   # A5, E6
+        3: [(0.0, 1046.5), (0.09, 1568.0), (0.18, 2093.0)],  # C6, G6, C7
+    }[level]
+    brightness = {1: 0.0, 2: 0.2, 3: 0.35}[level]
+    n = samples(0.32 + 0.1 * level)
+    out = np.zeros(n)
+    for start, freq in notes:
+        i = samples(start)
+        m = n - i
+        body = tone(m, freq, "soft_square") * (0.25 + brightness) + tone(m, freq) * (0.75 - brightness)
+        note = body + tone(m, freq * 2) * brightness
+        out[i:] += note * exp_env(m, 0.08 + 0.03 * level, 0.004)
+    if level == 3:
+        # Own generator so adding this sound did not shift the shared seed for later sounds.
+        own = np.random.default_rng(level)
+        shimmer = highpass(own.standard_normal(n), 7000) * exp_env(n, 0.12, 0.02) * 0.06
+        out += shimmer
+    return finish(lowpass(out, 3000 + 1500 * level), -8)
+
+
+def prospect_negative() -> np.ndarray:
     n = samples(0.4)
     t = t_axis(n)
     freq = 300 - 90 * np.clip(t / 0.3, 0, 1)
@@ -375,8 +391,9 @@ def main() -> None:
     write_wav(SFX_DIR / "resource_collect.wav", resource_collect())
     write_wav(SFX_DIR / "support_place.wav", support_place())
     write_wav(SFX_DIR / "support_remove.wav", support_remove())
-    write_wav(SFX_DIR / "prospect_positive.wav", prospect(True))
-    write_wav(SFX_DIR / "prospect_negative.wav", prospect(False))
+    for level, name in ((1, "faint"), (2, "moderate"), (3, "strong")):
+        write_wav(SFX_DIR / f"prospect_{name}.wav", prospect_positive(level))
+    write_wav(SFX_DIR / "prospect_negative.wav", prospect_negative())
     write_wav(SFX_DIR / "structure_rumble_loop.wav", structure_rumble())
     for i in range(2):
         write_wav(SFX_DIR / f"cave_in_{i + 1}.wav", cave_in())

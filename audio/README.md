@@ -42,12 +42,13 @@ overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping i
 | `tile_broken` | `terrain_break` | crack and crumble |
 | `item_collected` | `resource_collect` | rising two-note chime |
 | `support_placed` / `support_removed` | `support_place` / `support_remove` | wood knocks / creak |
-| `prospect_reading` | `prospect_positive` / `prospect_negative` | rising beeps / low buzz |
+| `prospect_reading` with ore | `prospect_faint` / `prospect_moderate` / `prospect_strong` | 1, 2 or 3 rising notes; louder (-12 / -7 / -2 dB) and higher (G5 / E6 / C7) as the signal strengthens. Picked by the optional third argument `strength` (1–3); without it, moderate |
+| `prospect_reading` without ore | `prospect_negative` | low buzz |
 | `collapse_warning` | `structure_rumble` (loop) | plays until every warning is cancelled or collapses (safety stop after its time + 1 s) |
 | `collapse_happened` | `cave_in` | at the centre of the collapsed cells |
 | `player_damaged` | `player_hurt` | |
 | `tool_exhausted` | `tool_exhausted` | dull clunk |
 | `world_ready` / `expedition_started` | `cave_ambience` (loop) | underground and sandbox maps; fades out when the world closes or `expedition_ended` |
 
-Impact categories map to cues in `Audio.IMPACT_CUES`; map kinds to ambience in
+Impact categories map to cues in `Audio.IMPACT_CUES`; prospector strengths in `Audio.PROSPECT_CUES`; map kinds to ambience in
 `Audio.AMBIENCE_BY_KIND`.

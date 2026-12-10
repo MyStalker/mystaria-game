@@ -6,7 +6,7 @@ const WORLD := preload("res://world/world.tscn")
 const REQUIRED_CUES := [
 	&"footstep_walk", &"footstep_sprint", &"pickaxe_swing", &"impact_soft", &"impact_stone",
 	&"impact_hard", &"impact_ore", &"terrain_break", &"resource_collect", &"support_place",
-	&"support_remove", &"prospect_positive", &"prospect_negative", &"structure_rumble", &"cave_in",
+	&"support_remove", &"prospect_faint", &"prospect_moderate", &"prospect_strong", &"prospect_negative", &"structure_rumble", &"cave_in",
 	&"player_hurt", &"tool_exhausted", &"cave_ambience",
 ]
 
@@ -72,7 +72,7 @@ func test_events_trigger_expected_cues() -> void:
 		[func() -> void: Events.item_collected.emit(&"copper_ore", 1, Vector2.ZERO), &"resource_collect"],
 		[func() -> void: Events.support_placed.emit(Vector2i(2, 2)), &"support_place"],
 		[func() -> void: Events.support_removed.emit(Vector2i(2, 2)), &"support_remove"],
-		[func() -> void: Events.prospect_reading.emit(true, Vector2.RIGHT), &"prospect_positive"],
+		[func() -> void: Events.prospect_reading.emit(true, Vector2.RIGHT), &"prospect_moderate"],
 		[func() -> void: Events.prospect_reading.emit(false, Vector2.ZERO), &"prospect_negative"],
 		[func() -> void: Events.player_damaged.emit(10.0, &"cave_in"), &"player_hurt"],
 		[func() -> void: Events.tool_exhausted.emit(&"basic_pickaxe"), &"tool_exhausted"],
@@ -88,6 +88,45 @@ func test_events_trigger_expected_cues() -> void:
 	Events.tile_struck.emit(Vector2i(1, 1), &"none", 0)
 	check(played.is_empty(), "impact category 'none' is silent")
 	_unlisten()
+
+
+func test_prospect_readings_rise_with_strength() -> void:
+	_listen()
+	var expected := [&"prospect_faint", &"prospect_moderate", &"prospect_strong"]
+	for strength in [1, 2, 3]:
+		played.clear()
+		Audio._on_prospect_reading(true, Vector2.RIGHT, strength)
+		check_eq(played, [expected[strength - 1]] as Array[StringName], "strength %d plays %s" % [strength, expected[strength - 1]])
+	played.clear()
+	Audio._on_prospect_reading(false, Vector2.ZERO, 0)
+	check_eq(played, [&"prospect_negative"] as Array[StringName], "no ore plays the negative reading")
+	check_eq(Audio.prospect_cue(true, 9), &"prospect_strong", "out-of-range strength clamps to strong")
+	check_eq(Audio.prospect_cue(true), &"prospect_moderate", "missing strength plays moderate")
+	_unlisten()
+	var faint: SoundCue = Audio.cues[&"prospect_faint"]
+	var moderate: SoundCue = Audio.cues[&"prospect_moderate"]
+	var strong: SoundCue = Audio.cues[&"prospect_strong"]
+	check(faint.volume_db < moderate.volume_db and moderate.volume_db < strong.volume_db, "louder as strength rises")
+	var tops := []
+	for cue in [faint, moderate, strong]:
+		tops.append(_dominant_frequency(cue.streams[0] as AudioStreamWAV))
+	check(tops[0] < tops[1] and tops[1] < tops[2], "higher as strength rises (last-note pitch %s)" % str(tops))
+
+
+## Rough pitch of the final note: counts zero crossings over the last 40 % of the sound.
+func _dominant_frequency(stream: AudioStreamWAV) -> float:
+	var wav := AudioStreamWAV.load_from_file(ProjectSettings.globalize_path(stream.resource_path))
+	var data := wav.data
+	var frames := data.size() / 2
+	var from := int(frames * 0.6)
+	var crossings := 0
+	var prev := data.decode_s16(from * 2)
+	for i in range(from + 1, frames):
+		var v := data.decode_s16(i * 2)
+		if (prev < 0) != (v < 0):
+			crossings += 1
+		prev = v
+	return crossings / 2.0 / (float(frames - from) / wav.mix_rate)
 
 
 func test_impacts_play_at_the_struck_cell() -> void:

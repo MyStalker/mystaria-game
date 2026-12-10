@@ -25,6 +25,14 @@ const IMPACT_CUES := {
 	&"hard": &"impact_hard",
 	&"ore": &"impact_ore",
 }
+## Prospector signal strength (ProspectorScan.Strength: 1 faint, 2 moderate, 3 strong) -> cue.
+## Stronger readings are louder and higher. Index 0 (no ore) uses the negative reading.
+const PROSPECT_CUES: Array[StringName] = [
+	&"prospect_negative", &"prospect_faint", &"prospect_moderate", &"prospect_strong",
+]
+## Strength assumed for a positive reading whose emitter sends none.
+const DEFAULT_PROSPECT_STRENGTH := 2
+
 ## WorldContext.kind / expedition kind -> looping ambience cue. Kinds not listed are silent.
 const AMBIENCE_BY_KIND := {
 	&"underground": &"cave_ambience",
@@ -86,8 +94,7 @@ func _ready() -> void:
 	Events.tool_exhausted.connect(func(_tool: StringName) -> void: play(&"tool_exhausted"))
 	Events.item_collected.connect(func(_item: StringName, _qty: int, pos: Vector2) -> void:
 		play(&"resource_collect", pos))
-	Events.prospect_reading.connect(func(positive: bool, _dir: Vector2) -> void:
-		play(&"prospect_positive" if positive else &"prospect_negative"))
+	Events.prospect_reading.connect(_on_prospect_reading)
 	Events.support_placed.connect(func(cell: Vector2i) -> void: play(&"support_place", Grid.cell_to_world(cell)))
 	Events.support_removed.connect(func(cell: Vector2i) -> void: play(&"support_remove", Grid.cell_to_world(cell)))
 	Events.collapse_warning.connect(_on_collapse_warning)
@@ -215,6 +222,20 @@ func _on_world_ready(context: WorldContext) -> void:
 		context.world.tree_exiting.connect(func() -> void: _set_ambience(&""), CONNECT_ONE_SHOT)
 	if add_volume_panel_to_hud and context.hud:
 		context.hud.add_panel(VolumePanel.new())
+
+
+## `strength` is optional so this works with emitters that send only (positive, direction).
+func _on_prospect_reading(positive: bool, _direction: Vector2, strength: int = -1) -> void:
+	play(prospect_cue(positive, strength))
+
+
+## The cue a prospector reading plays: louder and higher as the signal gets stronger.
+func prospect_cue(positive: bool, strength: int = -1) -> StringName:
+	if not positive:
+		return PROSPECT_CUES[0]
+	if strength < 1:
+		strength = DEFAULT_PROSPECT_STRENGTH
+	return PROSPECT_CUES[mini(strength, PROSPECT_CUES.size() - 1)]
 
 
 func _on_tile_struck(cell: Vector2i, impact_category: StringName, _stage: int) -> void:
