@@ -88,3 +88,24 @@ func test_cave_expedition_loads_every_feature() -> void:
 	check_eq(Audio.current_ambience(), &"cave_ambience", "cave ambience selected")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_coal_and_ruby_mine_like_ore() -> void:
+	for pair in [[&"coal_ore_rock", &"coal"], [&"ruby_ore_rock", &"ruby"]]:
+		_make_world()
+		world.context.terrain.set_terrain(WALL, pair[0])
+		var mining := world.features.get_node(^"Mining") as MiningFeature
+		var pick := mining.selected_pickaxe()
+		mining.target_override = WALL
+		var heard: Array[StringName] = []
+		var cb := func(_c: Vector2i, cat: StringName, _s: int) -> void: heard.append(cat)
+		Events.tile_struck.connect(cb)
+		for i in 20:
+			if not world.context.terrain.is_solid(WALL):
+				break
+			mining.swing(pick)
+		Events.tile_struck.disconnect(cb)
+		check(not world.context.terrain.is_solid(WALL), "%s breaks" % pair[0])
+		check(heard.size() > 0 and heard[0] == &"ore", "%s strikes use the ore impact" % pair[0])
+		check_eq(world.context.inventory.count(Defs.item(pair[1])), 1, "%s drops one %s" % [pair[0], pair[1]])
+		await _cleanup()
