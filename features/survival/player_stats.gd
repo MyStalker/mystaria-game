@@ -1,0 +1,205 @@
+class_name PlayerStats
+extends RefCounted
+## Rascal's survival state: health, mana, food, water and the separate sprint reserve.
+## Pure simulation (no nodes); the survival feature drives it and the HUD draws it.
+##
+## Rules (GAME_VISION.md Stage 2 + Assignment 001 section 5):
+## - No stamina. Walking costs nothing.
+## - Work costs food and water at 1:2. Whatever food or water is missing is paid in mana
+##   (reserve energy). If mana can't cover it either, the work is refused and nothing is spent.
+## - The sprint reserve (~20% of max mana) is only spent sprinting near danger and only refills by
+##   walking. When it is empty, danger sprinting draws ordinary mana (provisional).
+## - Home sleep: mana full, health to at least 50%, sprint reserve full, no free food or water.
+
+signal changed
+## A work request was refused for lack of food, water and mana. Emitted once per exhaustion
+## episode (reset when work succeeds again or stats are restored).
+signal work_exhausted
+
+const EPSILON := 0.0001
+
+var config: SurvivalConfig
+
+var health: float
+var mana: float
+var food: float
+var water: float
+var sprint_reserve: float
+
+var _exhaustion_announced := false
+
+
+func _init(p_config: SurvivalConfig) -> void:
+	config = p_config
+	health = config.max_health
+	mana = config.max_mana
+	food = config.max_food
+	water = config.max_water
+	sprint_reserve = max_sprint_reserve()
+
+
+func max_sprint_reserve() -> float:
+	return config.max_mana * config.sprint_reserve_fraction
+
+
+# --- Work -----------------------------------------------------------------------------------
+
+## What `units` of work would cost right now: {food, water, mana, affordable}.
+func work_cost(units: float) -> Dictionary:
+	var food_need := maxf(units, 0.0) * config.food_per_work_unit
+	var water_need := maxf(units, 0.0) * config.water_per_work_unit
+	var food_use := minf(food, food_need)
+	var water_use := minf(water, water_need)
+	var mana_use := (food_need - food_use) * config.mana_per_missing_food \
+		+ (water_need - water_use) * config.mana_per_missing_water
+	return {
+		"food": food_use, "water": water_use, "mana": mana_use,
+		"affordable": mana_use <= mana + EPSILON,
+	}
+
+
+## True if `units` of work could be paid for now (food/water, falling back to mana).
+func can_work(units: float = 1.0) -> bool:
+	return work_cost(units).affordable
+
+
+## Pays for `units` of work. Returns false and spends nothing if it can't be afforded.
+## The excavation feature calls this before each strike.
+func try_spend_work(units: float = 1.0) -> bool:
+	var cost := work_cost(units)
+	if not cost.affordable:
+		if not _exhaustion_announced:
+			_exhaustion_announced = true
+			work_exhausted.emit()
+		return false
+	_exhaustion_announced = false
+	food = _snap(food - cost.food)
+	water = _snap(water - cost.water)
+	mana = _snap(mana - cost.mana)
+	changed.emit()
+	return true
+
+
+## True when work is currently being paid from mana because food or water has run out.
+func is_using_mana_reserve() -> bool:
+	return food <= EPSILON or water <= EPSILON
+
+
+# --- Sprint ---------------------------------------------------------------------------------
+
+## True if sprinting in danger is possible right now.
+func can_danger_sprint() -> bool:
+	if sprint_reserve > EPSILON:
+		return true
+	return config.sprint_uses_mana_when_reserve_empty and mana > EPSILON
+
+
+## Spends sprint energy for `tiles` sprinted in danger: reserve first, then (provisionally) mana.
+## Returns how much was actually paid.
+func spend_danger_sprint(tiles: float) -> float:
+	var need := maxf(tiles, 0.0) * config.sprint_cost_per_tile
+	var from_reserve := minf(sprint_reserve, need)
+	sprint_reserve = _snap(sprint_reserve - from_reserve)
+	var from_mana := 0.0
+	if config.sprint_uses_mana_when_reserve_empty:
+		from_mana = minf(mana, need - from_reserve)
+		mana = _snap(mana - from_mana)
+	if from_reserve + from_mana > 0.0:
+		changed.emit()
+	return from_reserve + from_mana
+
+
+## Refills the reserve for `tiles` walked normally.
+func regen_sprint_from_walking(tiles: float) -> void:
+	var before := sprint_reserve
+	sprint_reserve = minf(max_sprint_reserve(), sprint_reserve + maxf(tiles, 0.0) * config.sprint_regen_per_tile)
+	if sprint_reserve != before:
+		changed.emit()
+
+
+# --- Health ---------------------------------------------------------------------------------
+
+## Reduces health (cave-ins, future combat). Clamped at 0; what happens at 0 is not designed yet.
+func apply_damage(amount: float, source: StringName = &"unknown") -> void:
+	if amount <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	changed.emit()
+	Events.player_damaged.emit(amount, source)
+
+
+func heal(amount: float) -> void:
+	health = minf(config.max_health, health + maxf(amount, 0.0))
+	changed.emit()
+
+
+# --- Recovery -------------------------------------------------------------------------------
+
+## Baseline home sleep: mana full, health raised to at least 50% (never lowered), sprint reserve
+## full. Food and water are not restored.
+func home_rest() -> void:
+	mana = config.max_mana
+	health = maxf(health, config.max_health * config.home_min_health_fraction)
+	sprint_reserve = max_sprint_reserve()
+	_exhaustion_announced = false
+	changed.emit()
+
+
+## Debug: refill one stat (&"health", &"mana", &"food", &"water", &"sprint") or &"all".
+func debug_restore(stat: StringName) -> void:
+	match stat:
+		&"health": health = config.max_health
+		&"mana": mana = config.max_mana
+		&"food": food = config.max_food
+		&"water": water = config.max_water
+		&"sprint": sprint_reserve = max_sprint_reserve()
+		&"all":
+			health = config.max_health
+			mana = config.max_mana
+			food = config.max_food
+			water = config.max_water
+			sprint_reserve = max_sprint_reserve()
+		_:
+			push_warning("PlayerStats.debug_restore: unknown stat %s" % stat)
+			return
+	_exhaustion_announced = false
+	changed.emit()
+
+
+## Debug/tests: set one stat directly (clamped to its range).
+func debug_set(stat: StringName, value: float) -> void:
+	match stat:
+		&"health": health = clampf(value, 0.0, config.max_health)
+		&"mana": mana = clampf(value, 0.0, config.max_mana)
+		&"food": food = clampf(value, 0.0, config.max_food)
+		&"water": water = clampf(value, 0.0, config.max_water)
+		&"sprint": sprint_reserve = clampf(value, 0.0, max_sprint_reserve())
+		_:
+			push_warning("PlayerStats.debug_set: unknown stat %s" % stat)
+			return
+	changed.emit()
+
+
+## Current and maximum of a stat, for the HUD.
+func get_value(stat: StringName) -> float:
+	match stat:
+		&"health": return health
+		&"mana": return mana
+		&"food": return food
+		&"water": return water
+		&"sprint": return sprint_reserve
+	return 0.0
+
+
+func get_max(stat: StringName) -> float:
+	match stat:
+		&"health": return config.max_health
+		&"mana": return config.max_mana
+		&"food": return config.max_food
+		&"water": return config.max_water
+		&"sprint": return max_sprint_reserve()
+	return 0.0
+
+
+static func _snap(v: float) -> float:
+	return 0.0 if v < EPSILON else v

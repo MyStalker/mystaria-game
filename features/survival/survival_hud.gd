@@ -1,0 +1,135 @@
+class_name SurvivalHud
+extends PanelContainer
+## Prototype survival bars: health, mana, sprint reserve (separate, under mana), food, water.
+## Plus a status line (danger, mana reserve in use, too exhausted to work, home prompt) and, while
+## the F6 survival debug view is on, buttons that refill each stat. The final HUD is wave 4.
+
+const BAR_WIDTH := 180.0
+const STATS := [
+	# stat, label, colour, bar height
+	[&"health", "Health", Color("c0443c"), 12.0],
+	[&"mana", "Mana", Color("4a78d8"), 12.0],
+	[&"sprint", "Sprint", Color("7fd6e8"), 7.0],
+	[&"food", "Food", Color("d39a3f"), 9.0],
+	[&"water", "Water", Color("3fb0c9"), 9.0],
+]
+
+var feature: SurvivalFeature
+var _bars := {}
+var _values := {}
+var _status: Label
+var _debug_row: HFlowContainer
+var _sprint_label: Label
+
+
+func _init() -> void:
+	name = "SurvivalHud"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.07, 0.1, 0.72)
+	bg.set_corner_radius_all(4)
+	bg.set_content_margin_all(8)
+	add_theme_stylebox_override("panel", bg)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+
+	for s in STATS:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := _label(s[1], 52.0)
+		row.add_child(label)
+		if s[0] == &"sprint":
+			_sprint_label = label
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(BAR_WIDTH, s[3])
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = s[2]
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color(s[2].darkened(0.75), 0.9)
+		bar.add_theme_stylebox_override("fill", fill)
+		bar.add_theme_stylebox_override("background", back)
+		row.add_child(bar)
+		var value := _label("", 62.0)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(value)
+		col.add_child(row)
+		_bars[s[0]] = bar
+		_values[s[0]] = value
+
+	_status = _label("", 0.0)
+	_status.add_theme_color_override("font_color", Color("ffd27a"))
+	col.add_child(_status)
+
+	_debug_row = HFlowContainer.new()
+	_debug_row.add_theme_constant_override("h_separation", 3)
+	_debug_row.custom_minimum_size.x = BAR_WIDTH + 114.0
+	for pair in [["HP", &"health"], ["MP", &"mana"], ["Sprint", &"sprint"], ["Food", &"food"],
+			["Water", &"water"], ["All (F7)", &"all"]]:
+		var b := Button.new()
+		b.text = "+" + pair[0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 11)
+		b.pressed.connect(_on_restore.bind(pair[1]))
+		_debug_row.add_child(b)
+	for pair in [["Food", &"food"], ["Water", &"water"], ["MP", &"mana"], ["Sprint", &"sprint"]]:
+		var b := Button.new()
+		b.text = "0 " + pair[0]
+		b.tooltip_text = "Debug: empty %s" % pair[0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 11)
+		b.pressed.connect(_on_empty.bind(pair[1]))
+		_debug_row.add_child(b)
+	col.add_child(_debug_row)
+
+
+func _label(text: String, min_width: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.custom_minimum_size.x = min_width
+	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 3)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _process(_delta: float) -> void:
+	if feature == null or feature.stats == null:
+		return
+	var st := feature.stats
+	for s in STATS:
+		var bar: ProgressBar = _bars[s[0]]
+		bar.max_value = st.get_max(s[0])
+		bar.value = st.get_value(s[0])
+		_values[s[0]].text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
+	# Sprint label turns red while sprinting would cost reserve (danger nearby).
+	_sprint_label.add_theme_color_override("font_color", Color("ff6b5e") if feature.in_danger else Color.WHITE)
+
+	var lines := PackedStringArray()
+	if feature.in_danger:
+		lines.append("Danger nearby: sprinting costs mana")
+	if not st.can_work(1.0):
+		lines.append("Too exhausted to work")
+	elif st.is_using_mana_reserve():
+		lines.append("Out of %s: work draws on mana" % ("food and water" if st.food <= 0.0 and st.water <= 0.0 else ("food" if st.food <= 0.0 else "water")))
+	if feature.home_in_range():
+		lines.append("[E] Sleep (restores mana, health to 50%)")
+	if feature.rest_message_time > 0.0:
+		lines.append(feature.rest_message)
+	_status.text = "\n".join(lines)
+	_status.visible = not lines.is_empty()
+	_debug_row.visible = DebugFlags.is_on(&"danger_range")
+
+
+func _on_restore(stat: StringName) -> void:
+	feature.stats.debug_restore(stat)
+
+
+func _on_empty(stat: StringName) -> void:
+	feature.stats.debug_set(stat, 0.0)

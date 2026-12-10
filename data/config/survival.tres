@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SurvivalConfig" format=3]
+
+[ext_resource type="Script" path="res://features/survival/survival_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+max_health = 100.0
+max_mana = 100.0
+max_food = 100.0
+max_water = 100.0
+sprint_reserve_fraction = 0.2
+food_per_work_unit = 0.25
+water_per_work_unit = 0.5
+mana_per_missing_food = 2.0
+mana_per_missing_water = 2.0
+sprint_cost_per_tile = 0.5
+sprint_regen_per_tile = 0.25
+danger_range_multiplier = 3.0
+sprint_uses_mana_when_reserve_empty = true
+home_min_health_fraction = 0.5
+home_interact_range_tiles = 1.5
+debug_danger_marker_enabled = true
+debug_danger_view_range_tiles = 3.0
+debug_danger_distance_tiles = 18.0

@@ -114,8 +114,11 @@ only (a new signal, a new field, a new `.tres`); call them out in the PR descrip
 | Integration (wave 4) | `scenes/` hub, HUD layout, `export_presets.cfg`, docs | everything, carefully |
 
 Work-cost hooks between threads: the excavation thread should ask survival whether work is
-possible before each strike. Until survival lands, excavation should treat work as always
-available behind a single function so wiring it later is a one-line change. Survival will expose
-`PlayerStats` (suggested: on a node in group `&"player_stats"`) with `try_spend_work(units) -> bool`.
+possible before each strike. Survival (`features/survival/`) puts its feature node in group
+`&"player_stats"`; call `try_spend_work(units) -> bool` before a strike (one unit = one basic
+pickaxe strike) and skip the strike on false. Also: `can_work(units)`, `apply_damage(amount,
+source)` (cave-ins), and `.stats` (the `PlayerStats`). Danger: put enemies in group
+`&"danger_sources"` with a `view_range_tiles` property; sprinting within 3x that range costs the
+sprint reserve.
 
 Tests: put feature tests in `tests/unit/test_<feature>_*.gd` extending `TestCase`.
