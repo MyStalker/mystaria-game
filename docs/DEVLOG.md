@@ -10,6 +10,20 @@ configurable values, architectural decisions, deviations from approved design an
 
 Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data/config/survival.tres`.
 
+### Changes after first playtest (Stalker, 2026-12-10)
+- **Sprinting always costs the sprint reserve**, with or without enemies nearby. The
+  danger-proximity rule (3x enemy view range), the red test enemy, the F6 danger rings and the
+  `danger_proximity_changed` signal are removed. This replaces the assignment's danger rule.
+- **The reserve refills for free whenever Rascal isn't sprinting**, standing still or moving
+  (2 per second; empty to full in 10 s).
+- **The sprint reserve is a thin translucent bar laid over the bottom of the mana bar** instead of
+  a bar of its own.
+- **At 0 health nothing happens outside battle**; defeat belongs to future combat. Health already
+  clamped at 0 with no other effect, so no code change.
+- Unchanged: once the reserve is empty, sprinting draws ordinary mana (provisional). Once both are
+  empty, sprint is blocked until Shift is released, so a trickle of regeneration can't make Rascal
+  flicker between walking and sprinting.
+
 ### Implemented
 - `PlayerStats` (simulation only): health, mana, food, water and a separate sprint reserve sized at
   20% of maximum mana. No stamina; walking costs nothing.
@@ -17,48 +31,37 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
   missing is paid in mana (reserve energy), including a partial shortfall. If mana can't cover it,
   the work is refused and nothing is spent; `Events.work_energy_exhausted` fires once per episode.
   Walking is never blocked. One work unit = one basic pickaxe strike (the excavation thread decides).
-- **Sprint reserve.** Sprinting away from danger is free. Within 3x an enemy's view range it drains
-  the reserve, then ordinary mana (provisional, can be turned off in config). With neither left,
-  sprint is blocked and Rascal walks. The reserve refills only while walking normally: not while
-  standing still, not while sprinting, and not while holding Shift with sprint blocked (otherwise
-  he flickered between walk and sprint on the trickle of regenerated reserve).
-- **Danger sources.** Any node in group `danger_sources` with a `view_range_tiles` property (and an
-  optional `active` flag) counts, so future enemies plug in without touching survival. A red
-  "test enemy" marker is placed automatically on sandbox, underground and surface maps, on a
-  reachable open cell about 18 tiles from spawn (view range 3 tiles, danger radius 9 tiles).
+- **Sprint reserve** (as revised above). Sprinting drains the reserve, then ordinary mana
+  (provisional, can be turned off in config). With neither left, sprint is blocked and Rascal walks.
 - **Home recovery.** A placeholder bedroll near spawn on sandbox and hub maps (or wherever map
   metadata `home_cell` says). Press E beside it to sleep: mana full, health raised to at least 50%
   (never lowered), sprint reserve full, no free food or water.
-- **HUD.** Prototype bars for health, mana, sprint reserve (its own bar under mana), food and water,
-  top left, plus status lines (danger nearby, out of food/water so work uses mana, too exhausted to
-  work, sleep prompt). The final HUD layout is wave 4.
-- **Debug.** F6 shows each danger source's view range (solid ring) and sprint-danger radius
-  (dashed ring), plus buttons that refill or empty each stat. Middle-click with F6 on moves the
-  test enemy to the cursor. F7 refills everything.
+- **HUD.** Prototype bars for health, mana (with the sprint reserve overlaid), food and water,
+  top left, plus status lines (out of food/water so work uses mana, too exhausted to work, sleep
+  prompt). The final HUD layout is wave 4.
+- **Debug.** F6 shows buttons that refill or empty each stat. F7 refills everything.
 - Stats persist between worlds (`SurvivalFeature.persistent_stats`), so leaving an expedition keeps
   Rascal's state. `reset_persistent_stats()` starts fresh.
-- New signals on `Events`: `danger_proximity_changed(in_danger)`, `player_rested(location)`.
+- New signal on `Events`: `player_rested(location)`.
   Survival emits the existing `player_damaged` and `work_energy_exhausted`.
 
-### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
-`godot --headless --path . res://tests/test_runner.tscn` → **45 passed, 0 failed** (20 new). Covered:
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-10, after the playtest changes)
+`godot --headless --path . res://tests/test_runner.tscn` → **43 passed, 0 failed** (18 survival). Covered:
 - Stats: start full, reserve is 20% of max mana; work uses food and water at exactly 1:2 and no mana;
   missing food is paid in mana while water is still used; a partial shortfall only charges mana for
   the shortfall; unaffordable work is refused with nothing spent and announced once per episode;
-  danger sprint uses reserve, then mana, then stops; mana fallback can be disabled; walking regen
-  caps at max; home sleep follows the baseline rules; damage clamps at 0 and emits
+  sprint uses reserve, then mana, then stops; mana fallback can be disabled; regeneration is free
+  and caps at max; home sleep follows the baseline rules; damage clamps at 0 and emits
   `player_damaged`; each debug restore works.
-- In a real World with physics frames: the feature joins group `player_stats` and adds five bars;
-  walking costs no food, water or mana and refills the reserve, standing still doesn't; safe sprint
-  runs at 2x and costs nothing; danger sprint drains reserve then mana, then drops Rascal to walking
-  speed, and holding Shift while blocked doesn't regenerate; the danger boundary sits at exactly 3x
-  view range, inactive sources are ignored, and leaving the radius stops the cost; a plain node in
-  the group counts as an enemy; the sandbox gets a bed and a test enemy on open floor with spawn
-  outside danger; E sleeps only when beside the bed; F7 refills everything; stats carry over to a
-  new world.
+- In a real World with physics frames: the feature joins group `player_stats`; the HUD has health,
+  mana, food and water bars with the sprint reserve overlaid on mana and no separate sprint bar;
+  walking costs no food, water or mana; the reserve refills standing still and walking at no cost;
+  sprinting with no enemy around drains reserve, then mana, then drops Rascal to walking speed,
+  stays blocked while Shift is held and resumes after it is released; the sandbox gets a bed on open
+  floor; E sleeps only when beside the bed; F7 refills everything; stats carry over to a new world.
 - The movement test that blocks sprint by hand still passes: survival only changes
   `Rascal.sprint_permitted` when its own verdict changes.
-- Rendered the sandbox under Xvfb with F6 on and checked the HUD and rings by eye.
+- Rendered the sandbox under Xvfb and checked the mana bar with the reserve overlay by eye.
 
 **Not yet verified:** Windows, real keyboard feel, and the excavation thread actually calling
 `try_spend_work` (its branch isn't merged yet).
@@ -70,32 +73,33 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
 | Sprint reserve | 20% of max mana (20) |
 | Food per work unit / water per work unit | 0.25 / 0.5 (about 400 strikes of food, 200 of water) |
 | Mana per missing food / per missing water | 2.0 / 2.0 (1.5 mana per strike with both empty) |
-| Sprint cost in danger | 0.5 per tile (full reserve ≈ 40 tiles ≈ 5 s at sprint speed) |
-| Reserve regen while walking | 0.25 per tile (empty to full ≈ 80 tiles ≈ 20 s of walking) |
-| Danger radius | 3x view range |
+| Sprint cost | 0.5 per tile (full reserve ≈ 40 tiles ≈ 5 s at sprint speed) |
+| Reserve regen when not sprinting | 2 per second (empty to full in 10 s) |
 | Mana sprint fallback | on |
 | Home sleep health floor / bed reach | 50% / 1.5 tiles |
-| Test enemy | on for sandbox, underground, surface; view 3 tiles; ~18 tiles from spawn |
 
 ### Architectural decisions
 - Stats are a plain `RefCounted`; the feature node owns frame logic and is the `player_stats`
   group member other features call. Survival runs its physics step before Rascal's
   (`process_physics_priority = -10`) so the sprint verdict applies the same frame.
-- Sprint costs and regeneration are per tile moved (from `Events.player_moved`), not per second, so
-  bumping into a wall costs and refills nothing.
-- Danger is plain distance, not line of sight, and is separate from Rascal's own visibility.
+- Sprint cost is per tile moved (from `Events.player_moved`), so pushing into a wall costs
+  nothing; regeneration is per second.
 - Home placement comes from the map kind or `home_cell` metadata, so the wave-4 hub can position it.
 
 ### Deviations from approved design
-- None known. The mana fallback for sprinting is the assignment's provisional choice.
+- Sprinting costs the reserve everywhere, not only within 3x an enemy's view range, and the reserve
+  refills while standing still. Both per Stalker's playtest direction, replacing the assignment.
+- The mana fallback for sprinting is the assignment's provisional choice.
 
 ### Open questions for creative direction
-1. What happens at 0 health? Health clamps at 0 for now and nothing else happens.
-2. Should sprint danger need the enemy to have line of sight to Rascal, or is distance enough?
-3. Should sprinting safely also refill the reserve, or only walking (current)?
+1. ~~What happens at 0 health?~~ answered: nothing outside battle; defeat is for future combat.
+2. ~~Should sprint danger need line of sight?~~ moot: sprint now always costs the reserve.
+3. ~~Should safe sprinting refill the reserve?~~ answered: the reserve refills whenever Rascal isn't
+   sprinting, standing or moving.
 4. Are the work costs roughly right? From full, Rascal can strike about 200 times before water runs
    out, then about 100 more with mana covering the water (food still lasts). With both provisions
    empty, a full mana bar pays for about 66 strikes.
+5. Once the reserve is empty, should sprinting keep drawing ordinary mana (current), or stop?
 
 ## 2026-12-10: Excavation and pickaxe durability (sections 8 and 9)
 

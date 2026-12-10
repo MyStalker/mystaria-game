@@ -27,7 +27,7 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | F2 | Tile grid overlay |
 | F3 | Line-of-sight debug view |
 | F5 | Hidden ore overlay (debug) |
-| F6 | Survival debug: danger rings, stat refill/empty buttons; middle-click moves the test enemy |
+| F6 | Survival debug: buttons to refill or empty each stat |
 | F7 | Refill health, mana, food, water and sprint reserve |
 | F8 | Repair carried tools (debug) |
 | F9 | Leave and start a new underground expedition (random seed) |
