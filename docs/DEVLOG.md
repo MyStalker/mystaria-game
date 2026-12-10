@@ -14,8 +14,10 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
 - Sprint is now **2.0× walking speed** (8 tiles/s), up from 1.7×.
 - Standing still, Rascal now **faces the mouse**; while moving he faces his movement direction.
   A 4 px dead zone stops him flickering when the cursor is right on top of him.
-- Placeholder art redrawn in the colours of Stalker's reference image: fluffy charcoal-purple fur,
-  cream chest, muzzle and crest, grey face, pale spots, and a big striped tail that sways.
+- Placeholder art recoloured to Stalker's reference palette (charcoal-purple fur, cream belly,
+  snout and horns, pale spots on the back), keeping the original simple shapes. Only a faint
+  wobble on the body and head edges hints at fur. No tail. (A fluffier version with a big striped
+  tail was tried and rejected by Stalker.)
 - Default zoom (2×) confirmed as correct.
 
 ### Implemented
