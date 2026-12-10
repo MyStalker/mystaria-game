@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_cfg")
 walk_speed_tiles = 4.0
-sprint_multiplier = 1.7
+sprint_multiplier = 2.0
 acceleration_tiles = 60.0
 deceleration_tiles = 80.0
 stride_tiles = 0.55

@@ -10,6 +10,14 @@ configurable values, architectural decisions, deviations from approved design an
 
 Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalker's install).
 
+### Changes after first review (Stalker, 2026-12-10)
+- Sprint is now **2.0× walking speed** (8 tiles/s), up from 1.7×.
+- Standing still, Rascal now **faces the mouse**; while moving he faces his movement direction.
+  A 4 px dead zone stops him flickering when the cursor is right on top of him.
+- Placeholder art redrawn in the colours of Stalker's reference image: fluffy charcoal-purple fur,
+  cream chest, muzzle and crest, grey face, pale spots, and a big striped tail that sways.
+- Default zoom (2×) confirmed as correct.
+
 ### Implemented
 - Godot project (GDScript, GL Compatibility renderer, 1280×720, canvas_items stretch).
 - Square tile grid (`Grid`, 32 px tiles) and simulation-side `TerrainMap` (terrain + per-cell damage,
@@ -34,14 +42,14 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
 - Headless test runner (`tests/test_runner.tscn`) and a screenshot helper.
 
 ### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
-`godot --headless --path . res://tests/test_runner.tscn` → **24 passed, 0 failed**. Covered:
+`godot --headless --path . res://tests/test_runner.tscn` → **25 passed, 0 failed** (after review changes). Covered:
 - Data: all terrain registered; basic pickaxe needs 2/4/6/8 strikes on soft/stone/ore/hard;
   bedrock unbreakable; rubble drops nothing; tool durability clamps and repairs; inventory stacking
   and overflow; tool belt selection.
 - Terrain map: grid conversions (including negatives), damage ratio, terrain change clears damage
   and emits once, out-of-bounds is bedrock, sandbox parses.
 - Movement (real physics frames in a real World): position not tile-snapped; reaches 4.0 tiles/s;
-  diagonal speed equals straight speed; sprint reaches 6.8 tiles/s and falls back to walking when
+  diagonal speed equals straight speed; sprint reaches 8.0 tiles/s and falls back to walking when
   `sprint_permitted` is false; stops when input released; never enters solid cells; slides along
   walls; navigates a one-tile winding tunnel; a wall cell becomes passable the moment it is set to
   floor (excavation path); obstacles block; facing toward/away and left/right follow movement;
@@ -63,7 +71,7 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
 |---|---|---|
 | Tile size | `core/grid/grid.gd` `TILE_SIZE` | 32 px |
 | Walk speed | `data/config/rascal_movement.tres` | 4.0 tiles/s |
-| Sprint multiplier | same | 1.7× (6.8 tiles/s) |
+| Sprint multiplier | same | 2.0× (8 tiles/s) |
 | Acceleration / deceleration | same | 60 / 80 tiles/s² (≈0.07 s to full speed) |
 | Footstep stride | same | 0.55 tiles |
 | Collision radius | same | 9 px |
@@ -79,13 +87,13 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   drop. Simple, and makes "rubble never yields ore" structural.
 - Features load from `features/*/feature.tscn` so parallel threads don't edit the same scene file.
 - Every input action and debug key is defined now so later threads don't edit `project.godot`.
-- Rascal faces toward/away based on movement direction (sprites are toward/away only per Stage 3),
-  and features can turn him with `face_toward()` while mining.
+- Rascal faces toward/away based on movement direction, or the mouse when standing still
+  (sprites are toward/away only per Stage 3); features can turn him with `face_toward()`.
 
 ### Deviations from approved design
 - None known. Sprint costs, survival and visibility are intentionally not in this milestone.
 
 ### Open questions for creative direction
-1. Movement feel: walk 4 tiles/s and sprint 1.7× are starting guesses. Please judge in play.
-2. Should Rascal face the mouse while standing still, or only turn when moving or working?
-3. Tile scale: 32 px tiles at 2× default zoom shows about 20×11 tiles. Too close or too far?
+1. ~~Sprint speed~~ answered: 2× for now. Walk speed (4 tiles/s) still to be judged in play.
+2. ~~Face the mouse when idle?~~ answered: yes, implemented.
+3. ~~Zoom~~ answered: default zoom is correct.

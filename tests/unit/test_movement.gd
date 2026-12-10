@@ -212,3 +212,17 @@ func test_camera_follows_and_zooms() -> void:
 	await physics_frames(60)
 	check(cam.zoom.x < z, "zoomed out")
 	check_eq(cam.rotation, 0.0, "camera never rotates")
+
+
+func test_face_toward_point_with_dead_zone() -> void:
+	_make_world(OPEN_ROOM)
+	var r := world.rascal
+	r.face_toward(r.global_position + Vector2(-20, -30))
+	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "target above: faces away")
+	check(r.facing_left, "target left: faces left")
+	r.face_toward(r.global_position + Vector2(3, 3), 4.0)
+	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "inside dead zone: unchanged")
+	check(r.facing_left, "inside dead zone: still left")
+	r.face_toward(r.global_position + Vector2(10, 40), 4.0)
+	check_eq(r.facing, Rascal.Facing.TOWARD_CAMERA, "target below: faces camera")
+	check(not r.facing_left, "target right: faces right")

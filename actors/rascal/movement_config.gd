@@ -5,7 +5,7 @@ extends Resource
 ## Walking speed in tiles per second.
 @export var walk_speed_tiles: float = 4.0
 ## Sprint speed as a multiple of walking speed.
-@export var sprint_multiplier: float = 1.7
+@export var sprint_multiplier: float = 2.0
 ## Acceleration toward the target velocity, in tiles/s². Higher = snappier.
 @export var acceleration_tiles: float = 60.0
 ## Deceleration when there is no input, in tiles/s².

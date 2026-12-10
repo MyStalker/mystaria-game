@@ -103,11 +103,12 @@ func get_sprint_intent() -> bool:
 
 
 ## Turns to face a world position (e.g. while mining). Movement input overrides it next frame.
-func face_toward(world_pos: Vector2) -> void:
+## `dead_zone` (pixels) avoids flicker when the target is almost straight above/below or beside.
+func face_toward(world_pos: Vector2, dead_zone: float = 1.0) -> void:
 	var d := world_pos - global_position
-	if absf(d.y) > 1.0:
+	if absf(d.y) > dead_zone:
 		facing = Facing.AWAY_FROM_CAMERA if d.y < 0.0 else Facing.TOWARD_CAMERA
-	if absf(d.x) > 1.0:
+	if absf(d.x) > dead_zone:
 		facing_left = d.x < 0.0
 
 
@@ -124,8 +125,11 @@ func _update_aim() -> void:
 		aim_direction = d.normalized()
 
 
+## Moving: face the movement direction. Standing still: face the mouse (Stalker, 2026-12-10).
 func _update_facing(intent: Vector2) -> void:
 	if intent == Vector2.ZERO:
+		if input_enabled and move_intent_override == null:
+			face_toward(aim_world_position, 4.0)
 		return
 	if absf(intent.y) > 0.2:
 		facing = Facing.AWAY_FROM_CAMERA if intent.y < 0.0 else Facing.TOWARD_CAMERA
