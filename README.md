@@ -1,0 +1,39 @@
+# Mystaria — game repository
+
+Design documents (`CREATIVE_STUDIO_GUIDE.md`, `GAME_VISION.md`, `MINING_DESIGN.md`) live at the
+repository root. The Godot project for **Assignment 001: Playable Mining Prototype** lives here too.
+
+## Running the prototype on Windows
+
+1. Install **Godot 4.7.2-stable** (standard build, not .NET). The project uses GDScript only.
+2. Start Godot, choose **Import**, and select `project.godot` in this folder.
+3. Press **F5** (or the ▶ Play button, top right) to run.
+
+The first import takes a few seconds while Godot builds its cache in `.godot/` (ignored by git).
+
+### Controls (current milestone)
+
+| Input | Action |
+|---|---|
+| W A S D | Move (continuous, diagonals normalized) |
+| Shift | Sprint |
+| Mouse | Aim / tile targeting (white outline) |
+| Mouse wheel, `+` / `-` | Zoom |
+| 1 / 2 / 3 | Select tool (pickaxe, prospector) |
+| F1 | Debug info panel |
+| F2 | Tile grid overlay |
+
+F3–F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
+
+## Running the automated tests
+
+```
+godot --headless --path . res://tests/test_runner.tscn
+```
+
+Add `-- --filter=movement` to run a single test file. Exit code 0 means everything passed.
+
+## Documentation
+
+- `docs/ARCHITECTURE.md` — code layout, extension points and who owns which files.
+- `docs/DEVLOG.md` — development log: what is implemented, tested, configurable and open.

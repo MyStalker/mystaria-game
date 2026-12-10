@@ -1,0 +1,41 @@
+extends Node
+## Headless test runner. Run from the project folder:
+##   godot --headless --path . res://tests/test_runner.tscn
+## Runs every res://tests/unit/test_*.gd. Exit code 0 = all passed. Pass `-- --filter=name` to
+## run only files whose name contains `name`.
+
+const UNIT_DIR := "res://tests/unit/"
+
+
+func _ready() -> void:
+	var filter := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--filter="):
+			filter = arg.trim_prefix("--filter=")
+	var files := Array(ResourceLoader.list_directory(UNIT_DIR)).filter(
+		func(f: String) -> bool: return f.begins_with("test_") and f.ends_with(".gd") and (filter.is_empty() or f.contains(filter)))
+	files.sort()
+	print("Test files: ", files)
+	var passed := 0
+	var failed := 0
+	for file: String in files:
+		var script: GDScript = load(UNIT_DIR + file)
+		for method in script.get_script_method_list():
+			var name: String = method.name
+			if not name.begins_with("test_"):
+				continue
+			var test: TestCase = script.new()
+			add_child(test)
+			await test.call(name)
+			if test.failures.is_empty():
+				passed += 1
+				print("  PASS  %s :: %s" % [file, name])
+			else:
+				failed += 1
+				print("  FAIL  %s :: %s" % [file, name])
+				for f in test.failures:
+					print("        - " + f)
+			test.queue_free()
+			await get_tree().process_frame
+	print("\n%d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed > 0 else 0)

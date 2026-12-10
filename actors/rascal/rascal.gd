@@ -1,0 +1,139 @@
+class_name Rascal
+extends CharacterBody2D
+## Rascal, the player kobold. Continuous (non-grid) movement with normalized diagonals,
+## collision against solid terrain, Shift sprint, mouse aim and toward/away facing.
+##
+## Extension points:
+## - `sprint_permitted`: set false by the survival system to block sprinting (no reserve left).
+## - `speed_multiplier`: future magical movement, encumbrance, terrain effects.
+## - `move_intent_override`: drive movement from code (tests, cutscenes, combat grid alignment).
+## - `$Visual` is a placeholder; replace it with an animated sprite scene exposing the same
+##   `facing`, `facing_left` and `moving` properties. Equipment layers belong inside it.
+
+enum MoveState { IDLE, WALK, SPRINT }
+enum Facing { TOWARD_CAMERA, AWAY_FROM_CAMERA }
+
+signal move_state_changed(state: MoveState)
+
+@export var config: MovementConfig = preload("res://data/config/rascal_movement.tres")
+
+var sprint_permitted := true
+var speed_multiplier := 1.0
+## When not null, a Vector2 used instead of WASD input. `sprint_override` likewise for Shift.
+var move_intent_override: Variant = null
+var sprint_override: Variant = null
+## When false, player input is ignored (menus, cutscenes). Overrides still work.
+var input_enabled := true
+
+var move_state: MoveState = MoveState.IDLE
+var facing: Facing = Facing.TOWARD_CAMERA
+var facing_left := false
+
+## Mouse aim, refreshed every frame.
+var aim_world_position := Vector2.ZERO
+var aim_cell := Vector2i.ZERO
+var aim_direction := Vector2.DOWN
+
+var _stride_accum := 0.0
+
+@onready var visual: Node2D = $Visual
+@onready var collision: CollisionShape2D = $Collision
+
+
+func _ready() -> void:
+	add_to_group(&"player")
+	var circle := CircleShape2D.new()
+	circle.radius = config.collision_radius
+	collision.shape = circle
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	# Collide with terrain (layer 1) and world obstacles (layer 2).
+	collision_mask = 0b11
+	collision_layer = 0b100  # layer 3: player
+
+
+func _physics_process(delta: float) -> void:
+	_update_aim()
+	var intent := get_move_intent()
+	var wants_sprint := get_sprint_intent() and sprint_permitted and intent != Vector2.ZERO
+	var tile := float(Grid.TILE_SIZE)
+	var speed := config.walk_speed_tiles * tile * speed_multiplier
+	if wants_sprint:
+		speed *= config.sprint_multiplier
+	var target := intent * speed
+	var rate := (config.acceleration_tiles if intent != Vector2.ZERO else config.deceleration_tiles) * tile
+	velocity = velocity.move_toward(target, rate * delta)
+
+	var before := global_position
+	move_and_slide()
+	var moved := global_position.distance_to(before)
+
+	var new_state := MoveState.IDLE
+	if moved > 0.01 and intent != Vector2.ZERO:
+		new_state = MoveState.SPRINT if wants_sprint else MoveState.WALK
+	_set_move_state(new_state)
+	_update_facing(intent)
+
+	if moved > 0.0:
+		Events.player_moved.emit(moved, move_state == MoveState.SPRINT)
+		_stride_accum += moved
+		var stride := config.stride_tiles * tile
+		if _stride_accum >= stride:
+			_stride_accum = fmod(_stride_accum, stride)
+			Events.footstep.emit(global_position, move_state == MoveState.SPRINT)
+	if visual != null:
+		visual.set("facing", facing)
+		visual.set("facing_left", facing_left)
+		visual.set("moving", move_state != MoveState.IDLE)
+		visual.set("sprinting", move_state == MoveState.SPRINT)
+
+
+## Normalized movement direction from WASD (or the override). Diagonals have length 1.
+func get_move_intent() -> Vector2:
+	if move_intent_override != null:
+		return (move_intent_override as Vector2).limit_length(1.0)
+	if not input_enabled:
+		return Vector2.ZERO
+	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").limit_length(1.0)
+
+
+func get_sprint_intent() -> bool:
+	if sprint_override != null:
+		return sprint_override
+	return input_enabled and Input.is_action_pressed(&"sprint")
+
+
+## Turns to face a world position (e.g. while mining). Movement input overrides it next frame.
+func face_toward(world_pos: Vector2) -> void:
+	var d := world_pos - global_position
+	if absf(d.y) > 1.0:
+		facing = Facing.AWAY_FROM_CAMERA if d.y < 0.0 else Facing.TOWARD_CAMERA
+	if absf(d.x) > 1.0:
+		facing_left = d.x < 0.0
+
+
+## Distance in tiles from Rascal to the centre of a cell.
+func distance_to_cell_tiles(cell: Vector2i) -> float:
+	return global_position.distance_to(Grid.cell_to_world(cell)) / Grid.TILE_SIZE
+
+
+func _update_aim() -> void:
+	aim_world_position = get_global_mouse_position()
+	aim_cell = Grid.world_to_cell(aim_world_position)
+	var d := aim_world_position - global_position
+	if d.length_squared() > 0.0001:
+		aim_direction = d.normalized()
+
+
+func _update_facing(intent: Vector2) -> void:
+	if intent == Vector2.ZERO:
+		return
+	if absf(intent.y) > 0.2:
+		facing = Facing.AWAY_FROM_CAMERA if intent.y < 0.0 else Facing.TOWARD_CAMERA
+	if absf(intent.x) > 0.2:
+		facing_left = intent.x < 0.0
+
+
+func _set_move_state(s: MoveState) -> void:
+	if s != move_state:
+		move_state = s
+		move_state_changed.emit(s)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"wooden_support"
+display_name = "Wooden support"
+category = 2
+max_stack = 20
+weight = 2.0
+placeholder_color = Color(0.63, 0.45, 0.24, 1)
+description = "Stabilises nearby tunnel. Placeable in excavated areas."

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"soft_earth"
+display_name = "Soft earth"
+solid = true
+blocks_vision = true
+excavatable = true
+hardness = 2.0
+impact_category = &"soft"
+placeholder_color = Color(0.54, 0.38, 0.26, 1)
+mining_xp = 1
