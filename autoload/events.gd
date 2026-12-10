@@ -1,0 +1,51 @@
+extends Node
+## Global event bus (autoload "Events"). Gameplay systems announce what happened here; presentation
+## (audio, particles, HUD) listens. Systems should not reach into each other just to trigger
+## feedback. Emitters own the meaning of their signals; listeners must not assume ordering.
+##
+## Adding a signal: add it to the right section with a one-line comment naming its emitter.
+## Positions are world (pixel) coordinates unless the parameter is named `cell`.
+
+# --- World / expedition lifecycle ------------------------------------------------ (world, caves)
+## A world scene finished building and every feature has been set up.
+signal world_ready(context: WorldContext)
+## A procedural expedition was generated (kind: &"underground" or &"surface").
+signal expedition_started(kind: StringName, seed: int)
+## The player left an expedition; its map is discarded.
+signal expedition_ended(kind: StringName)
+
+# --- Rascal movement ---------------------------------------------------------------- (rascal)
+## Emitted every physics frame Rascal actually moves. `distance` in pixels.
+signal player_moved(distance: float, sprinting: bool)
+## Emitted once per stride while moving; audio plays footsteps from this.
+signal footstep(position: Vector2, sprinting: bool)
+
+# --- Excavation & tools ---------------------------------------------------------- (excavation)
+## A swing started (whether or not it hits anything).
+signal tool_swung(tool_id: StringName, position: Vector2)
+## A strike landed on a cell. `stage` is the damage stage after the strike: 0 undamaged ..
+## 3 nearly destroyed. `impact_category` comes from TerrainDef (soft/stone/ore/hard/rubble).
+signal tile_struck(cell: Vector2i, impact_category: StringName, stage: int)
+## A cell was broken by a strike.
+signal tile_broken(cell: Vector2i, terrain_id: StringName)
+## A tool's durability reached zero.
+signal tool_exhausted(tool_id: StringName)
+## Items entered the player's inventory.
+signal item_collected(item_id: StringName, quantity: int, position: Vector2)
+
+# --- Prospecting ----------------------------------------------------------------- (prospector)
+## A prospector reading. `direction` is a unit vector (Vector2.ZERO when nothing was found).
+signal prospect_reading(positive: bool, direction: Vector2)
+
+# --- Structure ---------------------------------------------------------------- (supports/cave-ins)
+signal support_placed(cell: Vector2i)
+signal support_removed(cell: Vector2i)
+## A collapse was triggered; `cells` will collapse after `seconds` unless stabilised.
+signal collapse_warning(cells: Array[Vector2i], seconds: float)
+signal collapse_cancelled(cells: Array[Vector2i])
+signal collapse_happened(cells: Array[Vector2i])
+
+# --- Survival ------------------------------------------------------------------- (survival)
+signal player_damaged(amount: float, source: StringName)
+## Work energy (food/water/mana) ran out; mining is blocked until restored.
+signal work_energy_exhausted

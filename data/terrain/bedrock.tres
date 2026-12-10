@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bedrock"
+display_name = "Bedrock"
+solid = true
+blocks_vision = true
+excavatable = false
+hardness = 0.0
+impact_category = &"none"
+placeholder_color = Color(0.11, 0.10, 0.12, 1)
+

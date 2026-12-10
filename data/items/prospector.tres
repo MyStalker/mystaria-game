@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ToolDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/tool_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tool_type = 1
+mining_power = 0.0
+max_durability = 0
+scan_range_tiles = 12.0
+scan_cone_degrees = 30.0
+surface_scan_radius_tiles = 40.0
+id = &"prospector"
+display_name = "Prospector"
+category = 1
+max_stack = 1
+weight = 1.0
+placeholder_color = Color(0.4, 0.8, 0.9, 1)

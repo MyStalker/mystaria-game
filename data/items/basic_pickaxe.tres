@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ToolDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/tool_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+tool_type = 0
+mining_power = 1.0
+swing_interval = 0.35
+max_durability = 200
+reach_tiles = 1.75
+id = &"basic_pickaxe"
+display_name = "Basic pickaxe"
+category = 1
+max_stack = 1
+weight = 3.0
+placeholder_color = Color(0.7, 0.7, 0.75, 1)
