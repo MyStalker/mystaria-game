@@ -99,6 +99,49 @@ static func walkable_region(map: TerrainMap, from: Vector2i) -> Dictionary:
 	return region
 
 
+## Distance in tiles from every cell of a `size` grid to the nearest of `sources`, ignoring
+## terrain. Two-pass chamfer distance (1 straight, 1.414 diagonal), a close approximation of
+## straight-line distance. Flat array indexed y * size.x + x.
+static func distance_field(size: Vector2i, sources: Array) -> PackedFloat32Array:
+	var w := size.x
+	var h := size.y
+	var dist := PackedFloat32Array()
+	dist.resize(w * h)
+	dist.fill(1e9)
+	for c: Vector2i in sources:
+		if c.x >= 0 and c.y >= 0 and c.x < w and c.y < h:
+			dist[c.y * w + c.x] = 0.0
+	const D := 1.0
+	const DD := 1.41421
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var v := dist[i]
+			if x > 0:
+				v = minf(v, dist[i - 1] + D)
+			if y > 0:
+				v = minf(v, dist[i - w] + D)
+				if x > 0:
+					v = minf(v, dist[i - w - 1] + DD)
+				if x < w - 1:
+					v = minf(v, dist[i - w + 1] + DD)
+			dist[i] = v
+	for y in range(h - 1, -1, -1):
+		for x in range(w - 1, -1, -1):
+			var i := y * w + x
+			var v := dist[i]
+			if x < w - 1:
+				v = minf(v, dist[i + 1] + D)
+			if y < h - 1:
+				v = minf(v, dist[i + w] + D)
+				if x < w - 1:
+					v = minf(v, dist[i + w + 1] + DD)
+				if x > 0:
+					v = minf(v, dist[i + w - 1] + DD)
+			dist[i] = v
+	return dist
+
+
 ## Fewest solid tiles to break to reach any cell of `cells`, given costs from dig_costs().
 static func min_cost(costs: PackedInt32Array, width: int, cells: Array) -> int:
 	var best := UNREACHABLE

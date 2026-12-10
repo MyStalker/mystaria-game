@@ -101,6 +101,8 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
    empty, a full mana bar pays for about 66 strikes.
 5. Once the reserve is empty, should sprinting keep drawing ordinary mana (current), or stop?
 
+---
+
 ## 2026-12-10: Excavation and pickaxe durability (sections 8 and 9)
 
 ### Changes after first playtest (Stalker, 2026-12-10)
@@ -172,6 +174,31 @@ plus two small shared edits: `tool_repaired` signal and the stage-4 note on `til
 
 **Not yet verified:** real mouse feel on Windows, how strikes feel with sound (audio thread), and
 survival refusing work in a real game (only tested with a stand-in stats node).
+
+### Configurable values (prototype, not balance)
+| Value | Where | Current |
+|---|---|---|
+| Mining power / swing interval / reach / durability | `data/items/basic_pickaxe.tres` | 1.0 / 0.35 s / 1.0 tile to the tile's edge / 200 |
+| Floor pickup radius | `features/mining/ground_items.gd` `PICKUP_RADIUS` | 14 px |
+| Terrain hardness | `data/terrain/*.tres` | soft 2, stone 4, ore 6, hard 8, rubble 2 |
+| Durability per strike | `features/mining/mining_config.tres` | 1 |
+| Work units per strike | same | 1.0 |
+| Crack darkening per stage | same | 7% |
+| Chips / debris / dust particles | same | 9 / 26 / 10 |
+| Hit flash | same | 0.09 s at 45% |
+| Camera nudge strike / break | same | 1.2 px / 3 px over 0.12 s |
+
+### Decisions
+- Swings only happen at a valid target, so the swing timer never eats a click aimed at air.
+- The line-of-reach check samples the cell's centre, edge midpoints and corners: a wall face
+  Rascal can see is mineable even when the line to its centre clips a neighbouring corner.
+- ~~Ore that doesn't fit in a full inventory is lost~~ now dropped on the floor (Stalker).
+
+### Open questions for creative direction
+1. ~~Is 0.35 s per swing the right rhythm?~~ Answered: yes. Should mining slow Rascal's walking?
+2. ~~Full inventory~~ answered: ore drops on the floor.
+
+---
 
 ## 2026-12-10: Placeholder audio, buses and volume control (section 14)
 
@@ -257,6 +284,64 @@ will emit.
   `primary_action` (e.g. a pickaxe swing). The panel is collapsed by default; the integration pass
   may move it into the debug or settings panel (`Audio.add_volume_panel_to_hud = false`).
 - `work_energy_exhausted` and the mining thread's new `tool_repaired` signal have no sound yet.
+
+### Configurable values (prototype, not balance)
+| Value | Where | Current |
+|---|---|---|
+| Per-cue volume, pitch and volume spread, overlap, min gap | `audio/cues/*.tres` | e.g. footsteps -14 dB ±8 %, impacts -4 dB ±4–7 % |
+| Bus volumes | in game (Sound panel) or `Audio.set_volume` | 100 % each |
+| Master limiter ceiling | `default_bus_layout.tres` | -0.5 dB |
+| Impact category → cue | `Audio.IMPACT_CUES` | rubble uses the soft impact |
+| Map kind → ambience | `Audio.AMBIENCE_BY_KIND` | underground and sandbox |
+| Positional fade distance | `Audio.MAX_DISTANCE` | 1200 px (about 37 tiles) |
+| Voices | `Audio.POSITIONAL_VOICES` / `FLAT_VOICES` | 16 / 8 |
+| Ambience and rumble fades | `Audio.AMBIENCE_FADE` / `RUMBLE_FADE` | 1.5 s / 0.4 s |
+
+### Architectural decisions
+- Sounds are files plus `.tres` cues rather than generated at runtime, so replacing one is a file
+  drop and tuning is done in the inspector.
+- Audio only listens to `Events`; it adds no signals to `events.gd` and edits no shared scene.
+  The one outward touch is adding the volume panel through the documented `hud.add_panel()`.
+- 2D positional players for world events and flat players for readings and alerts, both pooled
+  in the Audio autoload.
+
+### Deviations from approved design
+- None known.
+
+### Open questions for creative direction
+1. Should the surface have its own ambience (wind, birds)? Not added, as it wasn't asked for.
+2. Should running out of work energy, or repairing the pickaxe, make a sound?
+
+---
+
+## 2026-12-10: Caves, revision after Stalker's first play
+
+### Changes
+- **Rock mix** (Stalker): rock starts soft and is gradually replaced by harder rock, slowly with
+  distance from the exit and quickly with distance from the main path.
+  - New **main path**: a winding trunk tunnel from the entrance to a cavern about 80% of the way
+    across the map, joining the caverns it passes, plus 2 side branches (was: links to the 3
+    nearest caverns). Over 200 seeds the main path reaches 43–55+ tiles from the spawn.
+  - Hardness score = 0.008 per tile from the exit + 0.1 per tile from the main path + noise
+    (±0.45). Soft below 0.6, hard above 1.8, stone between. Measured over 40 seeds: rock beside
+    the main path near the exit is all soft, turning to stone about 5–7 tiles off the path, and
+    rock 20+ tiles off the path is all hard. Beside the path, rock stays soft for about 30 tiles
+    from the exit, then stone creeps in (mean rank 0.6 of 2 at 60+ tiles). The rise is about
+    8 times faster per tile away from the path than away from the exit.
+  - Overall share of solid rock over 200 seeds: 18% soft, 43% stone, 39% hard (was 25/46/29).
+  - `CaveGenConfig`: `exit_hardness_per_tile`, `path_hardness_per_tile`, `hardness_noise_amount`,
+    `main_path_depth` replace `depth_hardness_weight`; `connected_caverns` now counts side branches.
+  - `CaveAnalysis.distance_field()` added (chamfer distance), used for the path distance.
+- **Prospector sound payload** (agreed with the audio thread): `Events.prospect_reading` now carries
+  `strength: int` (0 none, 1 faint, 2 moderate, 3 strong) so audio can raise volume and tone with
+  ore found. Surface readings send 2 when a deposit is found.
+
+### Test results
+`godot --headless --path . res://tests/test_runner.tscn` → **44 passed, 0 failed**. New test
+measures the hardness gradients above; the 200-seed guarantee test still passes and now also
+checks that the main path always leads at least 25 tiles deep.
+
+---
 
 ## 2026-12-10: Milestone 5 (part), procedural caves and the prospector
 
@@ -347,48 +432,13 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 ### Configurable values (prototype, not balance)
 | Value | Where | Current |
 |---|---|---|
-| Mining power / swing interval / reach / durability | `data/items/basic_pickaxe.tres` | 1.0 / 0.35 s / 1.0 tile to the tile's edge / 200 |
-| Floor pickup radius | `features/mining/ground_items.gd` `PICKUP_RADIUS` | 14 px |
-| Terrain hardness | `data/terrain/*.tres` | soft 2, stone 4, ore 6, hard 8, rubble 2 |
-| Durability per strike | `features/mining/mining_config.tres` | 1 |
-| Work units per strike | same | 1.0 |
-| Crack darkening per stage | same | 7% |
-| Chips / debris / dust particles | same | 9 / 26 / 10 |
-| Hit flash | same | 0.09 s at 45% |
-| Camera nudge strike / break | same | 1.2 px / 3 px over 0.12 s |
-
-### Decisions
-- Swings only happen at a valid target, so the swing timer never eats a click aimed at air.
-- The line-of-reach check samples the cell's centre, edge midpoints and corners: a wall face
-  Rascal can see is mineable even when the line to its centre clips a neighbouring corner.
-- ~~Ore that doesn't fit in a full inventory is lost~~ now dropped on the floor (Stalker).
-
-### Open questions for creative direction
-1. ~~Is 0.35 s per swing the right rhythm?~~ Answered: yes. Should mining slow Rascal's walking?
-2. ~~Full inventory~~ answered: ore drops on the floor.
-
-| Per-cue volume, pitch and volume spread, overlap, min gap | `audio/cues/*.tres` | e.g. footsteps -14 dB ±8 %, impacts -4 dB ±4–7 % |
-| Bus volumes | in game (Sound panel) or `Audio.set_volume` | 100 % each |
-| Master limiter ceiling | `default_bus_layout.tres` | -0.5 dB |
-| Impact category → cue | `Audio.IMPACT_CUES` | rubble uses the soft impact |
-| Map kind → ambience | `Audio.AMBIENCE_BY_KIND` | underground and sandbox |
-| Positional fade distance | `Audio.MAX_DISTANCE` | 1200 px (about 37 tiles) |
-| Voices | `Audio.POSITIONAL_VOICES` / `FLAT_VOICES` | 16 / 8 |
-| Ambience and rumble fades | `Audio.AMBIENCE_FADE` / `RUMBLE_FADE` | 1.5 s / 0.4 s |
-
-### Architectural decisions
-- Sounds are files plus `.tres` cues rather than generated at runtime, so replacing one is a file
-  drop and tuning is done in the inspector.
-- Audio only listens to `Events`; it adds no signals to `events.gd` and edits no shared scene.
-  The one outward touch is adding the volume panel through the documented `hud.add_panel()`.
-- 2D positional players for world events and flat players for readings and alerts, both pooled
-  in the Audio autoload.
-
 | Map size | `data/config/cave_generation.tres` | 72×56 tiles |
 | Entrance room, safe radius | same | 7×5, 5 tiles (no ore), +2 (no hard rock) |
 | Cavern open chance, smoothing, min/max size | same | 0.42, 5 passes, 12–160 tiles |
-| Caverns linked to entrance, tunnel wander, wide-tunnel chance | same | 3, 0.4, 0.35 |
-| Hardness noise frequency, soft/hard thresholds, depth weight | same | 0.07, -0.18 / 0.25, 0.45 |
+| Tunnel wander, wide-tunnel chance | same | 0.4, 0.35 |
+| Hardness per tile from exit / from main path, noise amount, frequency | same | 0.008 / 0.1, 0.45, 0.09 |
+| Soft / hard thresholds | same | 0.6 / 1.8 |
+| Main path depth, side branches | same | 0.8 of the map, 2 |
 | Copper veins per map, size, distance bias, elongation | same (`vein_rules`) | 12, 5–15, 0.5, 1.5 |
 | Accessibility guarantee | same | ≥2 veins within 3 dug tiles; 1 vein within 10 tiles |
 | Prospector cone range / width | `data/items/prospector.tres` | 12 tiles / 30° |
@@ -409,12 +459,11 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 - None known.
 
 ### Open questions for creative direction
-1. Should the surface have its own ambience (wind, birds)? Not added, as it wasn't asked for.
-2. Should running out of work energy, or repairing the pickaxe, make a sound?
-
 1. ~~Underground yes/no or rough strength?~~ answered: rough strength, implemented.
 2. ~~Surface distance or arrow only?~~ answered: arrow only, implemented.
-3. Are the cave sizes (72×56 tiles, about 14% open) and the 25/46/29 soft/stone/hard mix right?
+3. ~~Cave sizes and rock mix?~~ answered: rock softest near the exit and main path; revised.
+
+---
 
 ## 2026-12-10: Wave 2, underground visibility and minimap
 

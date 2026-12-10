@@ -25,9 +25,13 @@ extends Resource
 ## Caverns larger than this are trimmed by refilling the cells farthest from their centre,
 ## so one open hall can't swallow the map.
 @export var max_cavern_cells: int = 160
-## How many caverns are linked to the entrance by winding natural tunnels. The rest are sealed
-## pockets the player finds by digging.
-@export var connected_caverns: int = 3
+## The main path: a winding trunk tunnel from the entrance to a cavern about this far across the
+## map (0 = at the entrance, 1 = the farthest corner), joining caverns it passes on the way.
+## Rock is softest along the main path (see Hardness).
+@export_range(0.0, 1.0) var main_path_depth: float = 0.8
+## Side branches: how many more caverns are linked to the main path by natural tunnels. The rest
+## are sealed pockets the player finds by digging.
+@export var connected_caverns: int = 2
 ## 0 = straight tunnels, 1 = fully random walk.
 @export_range(0.0, 0.9) var tunnel_wander: float = 0.4
 ## Chance each tunnel step is carved two tiles wide (room to place supports).
@@ -38,13 +42,20 @@ extends Resource
 @export var soft_terrain: StringName = &"soft_earth"
 @export var medium_terrain: StringName = &"stone"
 @export var hard_terrain: StringName = &"hard_rock"
-@export var hardness_noise_frequency: float = 0.07
-## Noise below this (after the depth term) becomes soft terrain.
-@export var soft_threshold: float = -0.18
-## Noise above this (after the depth term) becomes hard terrain.
-@export var hard_threshold: float = 0.25
-## How much distance from the entrance pushes terrain toward hard rock (0 = no depth effect).
-@export var depth_hardness_weight: float = 0.45
+## Rock starts soft at the exit and along the main path (the passages you can walk from the
+## entrance), and gets harder with distance from both:
+##   score = tiles_from_exit * exit_hardness_per_tile + tiles_from_main_path * path_hardness_per_tile
+##           + noise * hardness_noise_amount
+## Below soft_threshold is soft, above hard_threshold is hard, in between is ordinary stone.
+## Slow increase away from the exit (Stalker, 2026-12-10).
+@export var exit_hardness_per_tile: float = 0.008
+## Quicker increase away from the main path.
+@export var path_hardness_per_tile: float = 0.1
+## Irregular blending between bands (0 = clean contour lines).
+@export var hardness_noise_amount: float = 0.45
+@export var hardness_noise_frequency: float = 0.09
+@export var soft_threshold: float = 0.6
+@export var hard_threshold: float = 1.8
 
 @export_group("Ore")
 @export var vein_rules: Array[OreVeinRule] = []

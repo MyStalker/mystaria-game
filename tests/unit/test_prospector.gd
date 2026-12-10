@@ -156,7 +156,7 @@ func test_feature_scans_only_with_prospector_selected() -> void:
 	var feature := _start_world(_map(BURIED_EAST), &"underground")
 	await physics_frames(2)
 	var readings: Array = []
-	var cb := func(positive: bool, direction: Vector2) -> void: readings.append([positive, direction])
+	var cb := func(positive: bool, direction: Vector2, strength: int) -> void: readings.append([positive, direction, strength])
 	Events.prospect_reading.connect(cb)
 	world.context.tools.select(0)  # pickaxe
 	check(feature.scan(Vector2.RIGHT) == null, "no scan while the pickaxe is selected")
@@ -167,7 +167,7 @@ func test_feature_scans_only_with_prospector_selected() -> void:
 	await get_tree().create_timer(world.context.tools.selected().def.swing_interval + 0.05).timeout
 	r = feature.scan(Vector2.LEFT)
 	check(r != null and not r.positive, "scan west is negative")
-	check_eq(readings, [[true, Vector2.RIGHT], [false, Vector2.ZERO]], "readings announced on Events")
+	check_eq(readings, [[true, Vector2.RIGHT, ProspectorScan.Strength.FAINT], [false, Vector2.ZERO, 0]], "readings announced on Events with strength")
 	check(feature._panel.visible and feature._label.text.contains("nothing"), "HUD shows the negative reading")
 	Events.prospect_reading.disconnect(cb)
 	world.queue_free()

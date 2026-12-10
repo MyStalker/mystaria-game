@@ -8,7 +8,8 @@ extends RefCounted
 ## Same seed + same config = identical map, so any expedition can be reproduced for debugging.
 ##
 ## Steps: entrance room at the top edge -> cellular-automaton caverns -> winding natural tunnels
-## linking the entrance to the nearest few caverns -> hardness bands from noise plus depth ->
+## linking the entrance to the nearest few caverns -> hardness that starts soft at the exit and
+## along the main path and rises with distance from both ->
 ## ore veins grown as single connected clusters -> accessibility guarantee.
 ##
 ## Metadata written to the map:
@@ -32,6 +33,7 @@ var _vein_id: PackedInt32Array    # -1 = no vein
 var _veins: Array = []            # Array of Array[Vector2i]
 var _vein_terrain: Array[StringName] = []
 var _spawn: Vector2i
+var _path_distance: PackedFloat32Array
 var _entrance: Vector2i
 var _room: Rect2i
 var _max_dist: float
@@ -180,42 +182,72 @@ func _open_components() -> Array:
 
 # --- Natural tunnels -------------------------------------------------------------------------
 
-## Links the entrance room to the nearest `connected_caverns` caverns, one at a time, each from
-## whichever part of the network is closest, so tunnels branch naturally.
+## Builds the main path: a winding trunk tunnel from the entrance room down to a cavern about
+## `main_path_depth` of the way across the map, joining any caverns it passes through. Then
+## `connected_caverns` side branches link the nearest remaining caverns to that network.
 func _connect_caverns() -> void:
-	var caverns: Array = []
-	for comp in _open_components():
-		if not comp.has(_spawn):
-			caverns.append(comp)
-	var network: Array[Vector2i] = []
-	for y in range(_room.position.y, _room.end.y):
-		for x in range(_room.position.x, _room.end.x):
-			network.append(Vector2i(x, y))
-	var links := mini(config.connected_caverns, caverns.size())
-	for i in links:
-		var best := -1
+	var caverns := _caverns_off_network()
+	if caverns.is_empty():
+		return
+	var trunk_end: Array = caverns[0]
+	var best_gap := INF
+	for cav in caverns:
+		var gap := absf(_depth(Vector2i(_centroid(cav).round())) - config.main_path_depth)
+		if gap < best_gap:
+			best_gap = gap
+			trunk_end = cav
+	_link(_network_cells(), trunk_end)
+	for i in config.connected_caverns:
+		caverns = _caverns_off_network()
+		if caverns.is_empty():
+			return
+		var network := _network_cells()
+		var best: Array = caverns[0]
 		var best_d := INF
-		var best_from := Vector2i.ZERO
-		for k in caverns.size():
-			var centre := _centroid(caverns[k])
+		for cav in caverns:
+			var centre := _centroid(cav)
 			for n in network:
 				var d := Vector2(n).distance_squared_to(centre)
 				if d < best_d:
 					best_d = d
-					best = k
-					best_from = n
-		var target_cells: Array = caverns[best]
-		var target := best_from
-		var td := INF
-		for c: Vector2i in target_cells:
-			var d := Vector2(c).distance_squared_to(Vector2(best_from))
-			if d < td:
-				td = d
-				target = c
-		network.append_array(_tunnel(best_from, target, target_cells))
-		for c: Vector2i in target_cells:
-			network.append(c)
-		caverns.remove_at(best)
+					best = cav
+		_link(network, best)
+
+
+## Tunnels from the network cell nearest to `cavern` into it.
+func _link(network: Array[Vector2i], cavern: Array) -> void:
+	var centre := _centroid(cavern)
+	var from := network[0]
+	var fd := INF
+	for n in network:
+		var d := Vector2(n).distance_squared_to(centre)
+		if d < fd:
+			fd = d
+			from = n
+	var target: Vector2i = cavern[0]
+	var td := INF
+	for c: Vector2i in cavern:
+		var d := Vector2(c).distance_squared_to(Vector2(from))
+		if d < td:
+			td = d
+			target = c
+	_tunnel(from, target, cavern)
+
+
+## Open cells walkable from the spawn (the main path so far).
+func _network_cells() -> Array[Vector2i]:
+	for comp in _open_components():
+		if comp.has(_spawn):
+			return comp
+	return [_spawn]
+
+
+func _caverns_off_network() -> Array:
+	var out: Array = []
+	for comp in _open_components():
+		if not comp.has(_spawn):
+			out.append(comp)
+	return out
 
 
 ## Random walk biased toward `target`; carves 1–2 wide. Stops on entering the target cavern.
@@ -262,13 +294,15 @@ func _assign_hardness(seed: int) -> void:
 	var soft := Defs.terrain_index(config.soft_terrain)
 	var medium := Defs.terrain_index(config.medium_terrain)
 	var hard := Defs.terrain_index(config.hard_terrain)
+	_path_distance = _distance_from_main_path()
 	_solid_kind = PackedInt32Array()
 	_solid_kind.resize(_w * _h)
 	for y in _h:
 		for x in _w:
 			var cell := Vector2i(x, y)
-			var depth := _depth(cell)
-			var v := noise.get_noise_2d(x, y) + (depth - 0.4) * config.depth_hardness_weight
+			var v := Vector2(cell).distance_to(Vector2(_entrance)) * config.exit_hardness_per_tile \
+					+ _path_distance[y * _w + x] * config.path_hardness_per_tile \
+					+ noise.get_noise_2d(x, y) * config.hardness_noise_amount
 			# Keep the first few metres around the entrance diggable with a basic pickaxe.
 			if Vector2(cell).distance_to(Vector2(_spawn)) <= config.safe_radius + 2.0:
 				v = minf(v, config.hard_threshold - 0.01)
@@ -278,6 +312,12 @@ func _assign_hardness(seed: int) -> void:
 			elif v > config.hard_threshold:
 				kind = hard
 			_solid_kind[y * _w + x] = kind
+
+
+## Distance in tiles from every cell to the nearest main-path cell: the open ground walkable from
+## the spawn (entrance room, trunk tunnel, side branches and the caverns they join).
+func _distance_from_main_path() -> PackedFloat32Array:
+	return CaveAnalysis.distance_field(Vector2i(_w, _h), _network_cells())
 
 
 # --- Ore veins -------------------------------------------------------------------------------
