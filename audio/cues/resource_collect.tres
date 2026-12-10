@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_qgnas"]
+[ext_resource type="AudioStream" path="res://audio/sfx/resource_collect.wav" id="2_gokct"]
+
+[resource]
+script = ExtResource("1_qgnas")
+streams = Array[AudioStream]([ExtResource("2_gokct")])
+volume_db = -6.0
+pitch_variation = 0.03
+positional = false
+max_instances = 3
+min_interval = 0.05

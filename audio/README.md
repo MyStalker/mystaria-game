@@ -1,0 +1,53 @@
+# Placeholder audio
+
+Every sound in the mining prototype is an original placeholder synthesised by
+`tools/generate_placeholder_audio.py` (see `LICENSES.md`). They are meant to be replaced.
+
+## How it fits together
+
+- **`autoload/audio.gd` (`Audio`)** listens to `Events` and plays cues. Gameplay code never calls
+  it; it emits the event and the sound follows.
+- **`cues/<id>.tres` (`SoundCue`)** describes one sound: its variant files, bus, volume, random
+  pitch and volume spread, whether it is positional, how many may overlap, and a minimum gap.
+  Edit these in the Godot inspector to tune the mix.
+- **`sfx/`, `ambience/`** hold the WAV files the cues point at.
+- **`volume_panel.gd` (`VolumePanel`)** is the "Sound" button at the top left of the HUD that opens
+  Master / Effects / Ambience sliders. Settings are saved to `user://audio_settings.cfg`.
+
+Buses (`default_bus_layout.tres`): **Master** (with a safety limiter at -0.5 dB) ← **SFX**
+(all effects) and **Ambience** (background loops).
+
+## Replacing a sound
+
+Easiest: overwrite the WAV (or OGG) with a new file of the same name. Godot re-imports it and every
+cue that uses it picks it up. To use a different file name, more or fewer variants, or a different
+format, open the cue in `cues/` and edit its `streams` list. For a looping sound, set
+**Loop Mode: Forward** in the Import dock (the two placeholder loops already do).
+
+Regenerating the placeholders (`python3 audio/tools/generate_placeholder_audio.py`, needs numpy)
+overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping in real audio.
+
+## Event → cue map
+
+| Event | Cue | Notes |
+|---|---|---|
+| `footstep(pos, sprinting=false)` | `footstep_walk` | 4 variants, ±8 % pitch |
+| `footstep(pos, sprinting=true)` | `footstep_sprint` | 4 variants, ±8 % pitch, heavier |
+| `tool_swung` | `pickaxe_swing` | whoosh |
+| `tile_struck` soft / rubble | `impact_soft` | dull thud, ±7 % pitch |
+| `tile_struck` stone | `impact_stone` | sharp clack, ±6 % pitch |
+| `tile_struck` hard | `impact_hard` | brighter ring, ±5 % pitch |
+| `tile_struck` ore | `impact_ore` | clack plus a crystal chime, ±4 % pitch |
+| `tile_struck` none | (silent) | |
+| `tile_broken` | `terrain_break` | crack and crumble |
+| `item_collected` | `resource_collect` | rising two-note chime |
+| `support_placed` / `support_removed` | `support_place` / `support_remove` | wood knocks / creak |
+| `prospect_reading` | `prospect_positive` / `prospect_negative` | rising beeps / low buzz |
+| `collapse_warning` | `structure_rumble` (loop) | plays until every warning is cancelled or collapses (safety stop after its time + 1 s) |
+| `collapse_happened` | `cave_in` | at the centre of the collapsed cells |
+| `player_damaged` | `player_hurt` | |
+| `tool_exhausted` | `tool_exhausted` | dull clunk |
+| `world_ready` / `expedition_started` | `cave_ambience` (loop) | underground and sandbox maps; fades out when the world closes or `expedition_ended` |
+
+Impact categories map to cues in `Audio.IMPACT_CUES`; map kinds to ambience in
+`Audio.AMBIENCE_BY_KIND`.

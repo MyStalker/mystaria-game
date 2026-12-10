@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_mbewl"]
+[ext_resource type="AudioStream" path="res://audio/sfx/footstep_sprint_1.wav" id="2_aqaw6"]
+[ext_resource type="AudioStream" path="res://audio/sfx/footstep_sprint_2.wav" id="3_4kv2q"]
+[ext_resource type="AudioStream" path="res://audio/sfx/footstep_sprint_3.wav" id="4_vc480"]
+[ext_resource type="AudioStream" path="res://audio/sfx/footstep_sprint_4.wav" id="5_3l1wk"]
+
+[resource]
+script = ExtResource("1_mbewl")
+streams = Array[AudioStream]([ExtResource("2_aqaw6"), ExtResource("3_4kv2q"), ExtResource("4_vc480"), ExtResource("5_3l1wk")])
+volume_db = -11.0
+volume_variation_db = 1.5
+pitch_variation = 0.08
+max_instances = 3

@@ -6,6 +6,108 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Placeholder audio, buses and volume control (section 14)
+
+Branch `claude/project-thread-vjnfoq`. Owns `autoload/audio.gd`, `audio/`, `default_bus_layout.tres`.
+
+### Implemented
+- **36 original placeholder sounds** synthesised by `audio/tools/generate_placeholder_audio.py`
+  (numpy, fixed seed, so re-running gives byte-identical files). Covers every sound section 14
+  lists: walking (4 variants), sprinting (4, heavier), pickaxe swing (2), soft / stone / hard / ore
+  impacts (3 each; ore adds a crystal chime so finding ore is audible), terrain break (2),
+  resource collection, support placement and removal, positive and negative prospector readings,
+  a seamless 3 s structural rumble loop, cave-in (2), taking damage (2), plus a tool-exhausted
+  clunk and an optional **quiet 24 s cave ambience loop** (low air, water drips, distant creaks).
+- **Cues** (`audio/cues/<id>.tres`, `SoundCue` resource): variants, bus, volume, pitch spread,
+  volume spread, positional or flat, max overlapping instances, minimum gap. Variants rotate
+  randomly and never repeat back to back.
+- **Pitch variation** on repeated sounds: footsteps ±8 %, impacts ±4–7 %, swings ±6 %, breaks
+  ±6 %, plus ±1–1.5 dB volume jitter.
+- **Buses**: Master (with a hard limiter at -0.5 dB so stacked impacts can't clip) ← SFX and
+  Ambience.
+- **Volume control**: `Audio.set_volume(bus, 0..1)` / `get_volume`, saved to
+  `user://audio_settings.cfg`. A collapsed **"Sound" button** at the top of the HUD panel column
+  opens Master / Effects / Ambience sliders.
+- **Wired to `Events`**, so other threads' features get sound by emitting what they already emit
+  (full map in `audio/README.md`). Impacts, breaks and supports play at the cell's position
+  (gentle panning, fading out around 37 tiles away); readings, damage and the rumble play flat.
+  The rumble starts on `collapse_warning`, is shared by overlapping warnings, and stops when the
+  last one is cancelled or collapses (or its time + 1 s passes, as a safety net).
+- Cave ambience fades in on underground and sandbox maps and fades out when the world closes or
+  on `expedition_ended`. Surface and hub maps are silent for now.
+- How to replace any sound: `audio/README.md`. Licences: `audio/LICENSES.md` (no external assets).
+
+### Test results (Linux, Godot 4.7.2, 2026-12-10)
+`godot --headless --path . res://tests/test_runner.tscn` → **38 passed, 0 failed** (13 new in
+`tests/unit/test_audio.gd`). Covered:
+- Buses exist and route to Master; all 18 cues load real audio on an existing bus; both loops
+  are imported as looping.
+- Every Events signal above plays the right cue and the player is actually playing; impact
+  category `none` is silent; impacts play at the struck cell's centre.
+- 24 footsteps: every pitch within ±8 %, more than 10 distinct pitches, no variant twice in a row.
+- Spamming 10 sprint footsteps never exceeds the cue's overlap limit.
+- Volume: 50 % = -6 dB, 0 mutes, values clamp; restored after the test.
+- Rumble: two overlapping warnings give one rumble; cancelling one keeps it; the collapse of the
+  other plays the cave-in and fades the rumble out; an unresolved warning stops by itself.
+- Ambience starts in the sandbox on the Ambience bus, stops when the world closes, follows
+  `expedition_started` / `expedition_ended`, and is off for surface maps.
+- The HUD gets one volume panel with three sliders that follow `set_volume`.
+- In a real World, walking Rascal plays walk footsteps, sprinting plays sprint footsteps, and
+  standing still plays none.
+- Main scene ran 120 frames headless with no errors or warnings. Under Xvfb the expanded volume
+  panel renders correctly (screenshot checked by eye), and closing the window exits cleanly
+  (3 runs, no warnings).
+- The generator was re-run and produced byte-identical files; loop seams were checked
+  numerically (the jump at the seam is no bigger than an ordinary sample step).
+
+**Not yet verified:** what any of it **sounds like**. This environment has no audio output, so
+the sounds were designed and checked as numbers (levels, lengths, loop seams), never heard. The
+mix balance, the feel of each impact and the ambience level need Stalker's ears on Windows.
+Mining, prospector, supports and survival sounds are also untested against the real features,
+which are being built in parallel; they are tested by emitting the same Events those features
+will emit.
+
+### Known issues
+- Godot 4.7.2 prints "ObjectDB instances leaked / resources still in use" at exit if any sound
+  is still playing at the moment the engine quits. Workarounds: closing the window goes through
+  `Audio.silence_and_quit()` (stops everything, waits 0.15 s, quits), so Audio sets
+  `auto_accept_quit = false`. Code that quits directly should call `Audio.silence_and_quit()`
+  instead of `get_tree().quit()`. Headless runs skip ambience (`Audio.ambience_in_headless`) so
+  the test runner exits cleanly.
+- Clicking the volume sliders also counts as a left click for any feature that polls
+  `primary_action` (e.g. a pickaxe swing). The panel is collapsed by default; the integration pass
+  may move it into the debug or settings panel (`Audio.add_volume_panel_to_hud = false`).
+- `work_energy_exhausted` and the mining thread's new `tool_repaired` signal have no sound yet.
+
+### Configurable values (prototype, not balance)
+| Value | Where | Current |
+|---|---|---|
+| Per-cue volume, pitch and volume spread, overlap, min gap | `audio/cues/*.tres` | e.g. footsteps -14 dB ±8 %, impacts -4 dB ±4–7 % |
+| Bus volumes | in game (Sound panel) or `Audio.set_volume` | 100 % each |
+| Master limiter ceiling | `default_bus_layout.tres` | -0.5 dB |
+| Impact category → cue | `Audio.IMPACT_CUES` | rubble uses the soft impact |
+| Map kind → ambience | `Audio.AMBIENCE_BY_KIND` | underground and sandbox |
+| Positional fade distance | `Audio.MAX_DISTANCE` | 1200 px (about 37 tiles) |
+| Voices | `Audio.POSITIONAL_VOICES` / `FLAT_VOICES` | 16 / 8 |
+| Ambience and rumble fades | `Audio.AMBIENCE_FADE` / `RUMBLE_FADE` | 1.5 s / 0.4 s |
+
+### Architectural decisions
+- Sounds are files plus `.tres` cues rather than generated at runtime, so replacing one is a file
+  drop and tuning is done in the inspector.
+- Audio only listens to `Events`; it adds no signals to `events.gd` and edits no shared scene.
+  The one outward touch is adding the volume panel through the documented `hud.add_panel()`.
+- 2D positional players for world events and flat players for readings and alerts, both pooled
+  in the Audio autoload.
+
+### Deviations from approved design
+- None known.
+
+### Open questions for creative direction
+1. Should the surface have its own ambience (wind, birds)? Not added, as it wasn't asked for.
+2. Should running out of work energy, or repairing the pickaxe, make a sound?
+
+---
+
 ## 2026-12-10: Milestone 1, project foundation and movement
 
 Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalker's install).
