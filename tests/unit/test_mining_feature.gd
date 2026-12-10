@@ -107,6 +107,7 @@ func test_prospector_selected_does_not_mine() -> void:
 	await physics_frames(30)
 	check_eq(world.context.terrain.get_damage(WALL), 0.0, "no mining with the prospector")
 	check(not m.pickaxe_visual.visible, "pickaxe hidden")
+	check(world.get_node("Overlays/AimIndicator").visible, "mouse-cell outline back for other tools")
 	world.context.tools.select(0)
 	await physics_frames(2)
 	check_eq(world.context.terrain.get_damage(WALL), 1.0, "mines once the pickaxe is selected")
@@ -181,6 +182,62 @@ func test_exhausted_pickaxe_and_debug_repair() -> void:
 	await _cleanup()
 
 
+func test_digs_toward_the_mouse() -> void:
+	_make_world(ROOM)
+	var m := _mining()
+	m.direction_override = Vector2(1, 0.25)  # cursor anywhere to the right, not on the tile
+	m.hold_override = true
+	await physics_frames(2)
+	check_eq(world.context.terrain.get_damage(WALL), 1.0, "struck the adjacent tile in that direction")
+	check_eq(m.effects.target_cell, WALL, "target tile outlined")
+	check(not world.get_node("Overlays/AimIndicator").visible, "mouse-cell outline hidden while digging")
+	m.direction_override = Vector2.LEFT
+	await physics_frames(40)
+	check_eq(world.context.terrain.get_damage(WALL), 1.0, "no strike toward open ground")
+	check_eq(m.effects.target_cell, null, "no outline toward open ground")
+	await _cleanup()
+
+
+func test_full_inventory_drops_ore_on_floor() -> void:
+	_make_world([
+		"########",
+		"#..S$..#",
+		"########",
+	])
+	var m := _mining()
+	var inv := world.context.inventory
+	var ore := Defs.item(&"copper_ore")
+	var filler := Defs.item(&"wooden_support")
+	while inv.free_slots() > 0:
+		inv.add(filler, filler.max_stack)
+	m.direction_override = Vector2.RIGHT
+	for i in 6:
+		m.swing(m.selected_pickaxe())
+	check(not world.context.terrain.is_solid(Vector2i(4, 1)), "ore rock broken")
+	check_eq(inv.count(ore), 0, "no room in the inventory")
+	check_eq(m.ground_items.total(ore), 1, "ore lies on the floor")
+	check(m.panel.hint_text().contains("dropped"), "hint says it was dropped")
+	# Walking over it with a full inventory leaves it there.
+	var r := world.rascal
+	r.move_intent_override = Vector2.RIGHT
+	await physics_frames(40)
+	r.move_intent_override = Vector2.ZERO
+	check_eq(m.ground_items.total(ore), 1, "still on the floor while full")
+	# Make room and walk back over it.
+	inv.remove(filler, filler.max_stack)
+	var collected: Array = []
+	var cb := func(id: StringName, qty: int, _p: Vector2) -> void: collected.append([id, qty])
+	Events.item_collected.connect(cb)
+	r.move_intent_override = Vector2.LEFT
+	await physics_frames(40)
+	r.move_intent_override = Vector2.ZERO
+	Events.item_collected.disconnect(cb)
+	check_eq(inv.count(ore), 1, "picked up once there is room")
+	check_eq(m.ground_items.total(ore), 0, "floor is clear")
+	check_eq(collected, [[&"copper_ore", 1]], "item_collected on pickup")
+	await _cleanup()
+
+
 func test_dig_through_and_walk() -> void:
 	_make_world([
 		"#########",
@@ -189,7 +246,7 @@ func test_dig_through_and_walk() -> void:
 	])
 	var m := _mining()
 	var r := world.rascal
-	m.target_override = Vector2i(3, 1)
+	m.direction_override = Vector2.RIGHT
 	m.hold_override = true
 	r.move_intent_override = Vector2.RIGHT
 	await physics_frames(150)

@@ -4,6 +4,9 @@ extends RefCounted
 ## applies tool work to TerrainMap, wears the tool, awards drops to the inventory and announces
 ## outcomes on Events. MiningFeature drives it from input; tests drive it directly.
 ##
+## Targeting is directional: find_target() walks from Rascal toward the mouse and picks the first
+## solid cell within the tool's reach, so the cursor never has to be over the tile.
+##
 ## Strike pipeline: tool usable -> target valid (solid, breakable, in reach, line of reach clear)
 ## -> work energy available -> damage, durability, break, drop. A refused strike changes nothing.
 
@@ -19,7 +22,7 @@ enum Status {
 	NO_WORK,        ## Survival refused the work cost.
 	NOT_SOLID,      ## Open ground: nothing to strike.
 	UNBREAKABLE,    ## Bedrock and other non-excavatable terrain.
-	OUT_OF_REACH,   ## Further than the tool's reach.
+	OUT_OF_REACH,   ## The cell's nearest edge is further than the tool's reach.
 	BLOCKED,        ## Another solid cell lies between Rascal and the target.
 }
 
@@ -32,7 +35,7 @@ class StrikeResult:
 	var stage: int = 0       ## Stage after the strike (Stage.BROKEN when broken).
 	var drop_item: ItemDef
 	var collected: int = 0   ## Units that went into the inventory.
-	var lost: int = 0        ## Units that did not fit (inventory full).
+	var overflow: int = 0    ## Units that did not fit (inventory full); the caller drops them.
 	var xp: int = 0
 
 	func landed() -> bool:
@@ -91,7 +94,7 @@ func strike(cell: Vector2i, tool: ToolInstance, from: Vector2) -> StrikeResult:
 			r.drop_item = def.drop_item
 			var leftover := inventory.add(def.drop_item, def.drop_quantity) if inventory != null else def.drop_quantity
 			r.collected = def.drop_quantity - leftover
-			r.lost = leftover
+			r.overflow = leftover
 			if r.collected > 0:
 				Events.item_collected.emit(def.drop_item.id, r.collected, Grid.cell_to_world(cell))
 	else:
@@ -160,11 +163,64 @@ static func check_target(p_map: TerrainMap, from: Vector2, cell: Vector2i, reach
 		return Status.NOT_SOLID
 	if not def.excavatable or def.hardness <= 0.0:
 		return Status.UNBREAKABLE
-	if from.distance_to(Grid.cell_to_world(cell)) > reach_tiles * Grid.TILE_SIZE + 0.001:
+	if edge_distance(from, cell) > reach_tiles * Grid.TILE_SIZE + 0.001:
 		return Status.OUT_OF_REACH
 	if not line_of_reach(p_map, from, cell):
 		return Status.BLOCKED
 	return Status.HIT
+
+
+## Distance in pixels from a world position to the nearest point of a cell (0 inside it).
+static func edge_distance(from: Vector2, cell: Vector2i) -> float:
+	var r := Grid.cell_rect(cell)
+	return from.distance_to(Vector2(clampf(from.x, r.position.x, r.end.x), clampf(from.y, r.position.y, r.end.y)))
+
+
+## Directional targeting: the first solid cell a ray from `from` along `direction` enters within
+## `reach_tiles` (measured along the ray). Returns a Vector2i, or null when the ray reaches only
+## open ground. Unbreakable cells are returned too, so the caller can show them as refused.
+## A ray passing exactly through a corner takes whichever cell beside the corner is solid.
+static func find_target(p_map: TerrainMap, from: Vector2, direction: Vector2, reach_tiles: float) -> Variant:
+	if direction.length_squared() < 1e-8:
+		return null
+	var dir := direction.normalized()
+	var ts := float(Grid.TILE_SIZE)
+	var max_t := reach_tiles * ts
+	var c := Grid.world_to_cell(from)
+	var sx := 1 if dir.x > 0.0 else (-1 if dir.x < 0.0 else 0)
+	var sy := 1 if dir.y > 0.0 else (-1 if dir.y < 0.0 else 0)
+	var t_delta_x := ts / absf(dir.x) if sx != 0 else INF
+	var t_delta_y := ts / absf(dir.y) if sy != 0 else INF
+	var t_max_x := INF
+	if sx != 0:
+		t_max_x = (((c.x + 1) * ts if sx > 0 else c.x * ts) - from.x) / dir.x
+	var t_max_y := INF
+	if sy != 0:
+		t_max_y = (((c.y + 1) * ts if sy > 0 else c.y * ts) - from.y) / dir.y
+	for i in 64:
+		if minf(t_max_x, t_max_y) > max_t:
+			return null
+		if absf(t_max_x - t_max_y) < 1e-4:
+			var side_a := c + Vector2i(sx, 0)
+			var side_b := c + Vector2i(0, sy)
+			var first := side_a if absf(dir.x) >= absf(dir.y) else side_b
+			var second := side_b if first == side_a else side_a
+			if p_map.is_solid(first):
+				return first
+			if p_map.is_solid(second):
+				return second
+			c += Vector2i(sx, sy)
+			t_max_x += t_delta_x
+			t_max_y += t_delta_y
+		elif t_max_x < t_max_y:
+			c.x += sx
+			t_max_x += t_delta_x
+		else:
+			c.y += sy
+			t_max_y += t_delta_y
+		if p_map.is_solid(c):
+			return c
+	return null
 
 
 ## Inset (pixels) of the sample points line_of_reach aims at inside the target cell.

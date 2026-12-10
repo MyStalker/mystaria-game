@@ -1,12 +1,14 @@
 class_name MiningFeature
 extends Node
-## Excavation feature: hold the primary action (left mouse) with a pickaxe selected to swing at
-## the cell under the cursor, once per the pickaxe's swing_interval. Rules live in Excavation;
-## this node handles input cadence, aim feedback and wires the presentation nodes:
+## Excavation feature: hold the primary action (left mouse) with a pickaxe selected and Rascal
+## digs in the direction of the mouse: the first solid cell that way within the pickaxe's reach,
+## once per swing_interval. The cursor does not need to be over the tile (Stalker, 2026-12-10).
+## Rules live in Excavation; this node handles input cadence, the target outline and wires:
 ## - crack overlay (under TerrainView, on the tiles),
 ## - impact effects (chips, flash, debris, popups, camera nudge) in the overlay layer,
 ## - the held/swinging pickaxe (child of Rascal),
-## - a HUD panel with durability.
+## - a HUD panel with durability,
+## - ore dropped on the floor when the inventory is full, picked up by walking over it.
 ## F8 (debug_repair_tool) restores every carried tool to full durability.
 
 const CONFIG := preload("res://features/mining/mining_config.tres")
@@ -14,6 +16,7 @@ const CrackOverlay := preload("res://features/mining/crack_overlay.gd")
 const ImpactEffects := preload("res://features/mining/impact_effects.gd")
 const PickaxeVisual := preload("res://features/mining/pickaxe_visual.gd")
 const MiningPanel := preload("res://features/mining/mining_panel.gd")
+const GroundItems := preload("res://features/mining/ground_items.gd")
 
 const AIM_OK := Color(1.0, 0.92, 0.6, 0.85)
 const AIM_REFUSED := Color(1.0, 0.35, 0.3, 0.7)
@@ -23,14 +26,16 @@ var context: WorldContext
 var excavation: Excavation
 
 ## Testing/automation hooks, like Rascal's overrides: when not null they replace the mouse button
-## (bool) and the mouse-targeted cell (Vector2i).
+## (bool), the dig direction (Vector2) or the target cell itself (Vector2i).
 var hold_override: Variant = null
+var direction_override: Variant = null
 var target_override: Variant = null
 
 var crack_overlay: Node2D
 var effects: Node2D
 var pickaxe_visual: Node2D
 var panel: PanelContainer
+var ground_items: Node2D
 
 var _cooldown := 0.0
 var _aim_indicator: Node2D
@@ -47,6 +52,10 @@ func setup(ctx: WorldContext) -> void:
 	crack_overlay.name = "MiningCracks"
 	ctx.terrain_view.add_child(crack_overlay)
 	crack_overlay.bind(ctx.terrain, config)
+
+	ground_items = GroundItems.new()
+	ground_items.name = "MiningGroundItems"
+	ctx.terrain_view.add_child(ground_items)
 
 	effects = ImpactEffects.new()
 	effects.name = "MiningEffects"
@@ -66,12 +75,15 @@ func setup(ctx: WorldContext) -> void:
 	panel.excavation = excavation
 	ctx.hud.add_panel(panel)
 
+	ground_items.on_feedback = func(text: String, at: Vector2) -> void: effects.popup(text, at)
 	_aim_indicator = ctx.overlay_root.get_node_or_null(^"AimIndicator")
 
 
 func _exit_tree() -> void:
+	if _aim_indicator != null and is_instance_valid(_aim_indicator):
+		_aim_indicator.visible = true
 	# Nodes added outside this feature's subtree go with it.
-	for n in [crack_overlay, effects, pickaxe_visual, panel]:
+	for n in [crack_overlay, effects, pickaxe_visual, panel, ground_items]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -80,8 +92,16 @@ func selected_pickaxe() -> ToolInstance:
 	return context.tools.selected_of_type(ToolDef.ToolType.PICKAXE) if context else null
 
 
-func target_cell() -> Vector2i:
-	return target_override if target_override != null else context.rascal.aim_cell
+## Direction Rascal digs in: toward the mouse.
+func dig_direction() -> Vector2:
+	return direction_override if direction_override != null else context.rascal.aim_direction
+
+
+## The cell the next swing would strike, or null when there is only open ground that way.
+func target_cell(pick: ToolInstance) -> Variant:
+	if target_override != null:
+		return target_override
+	return Excavation.find_target(context.terrain, context.rascal.global_position, dig_direction(), pick.def.reach_tiles)
 
 
 func is_holding() -> bool:
@@ -94,6 +114,7 @@ func _physics_process(delta: float) -> void:
 	if context == null:
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
+	ground_items.collect_near(context.rascal.global_position, context.inventory)
 	var pick := selected_pickaxe()
 	pickaxe_visual.shown = pick != null
 	if pick == null:
@@ -103,25 +124,35 @@ func _physics_process(delta: float) -> void:
 		swing(pick)
 
 
+## Outlines the cell Rascal would dig (gold, or red when refused) instead of the cell under the
+## mouse, which is no longer what mining acts on.
 func _process(_delta: float) -> void:
-	if context == null or _aim_indicator == null:
+	if context == null:
 		return
 	var pick := selected_pickaxe()
+	if _aim_indicator != null:
+		_aim_indicator.visible = pick == null
 	if pick == null:
+		effects.target_cell = null
 		return
-	var cell := target_cell()
-	var status := Excavation.check_target(context.terrain, context.rascal.global_position, cell, pick.def.reach_tiles)
-	if status == Excavation.Status.HIT:
-		_aim_indicator.set("color", AIM_OK if pick.is_usable() and excavation.can_work() else AIM_REFUSED)
-	elif status != Excavation.Status.NOT_SOLID:
-		_aim_indicator.set("color", AIM_REFUSED)
+	var cell: Variant = target_cell(pick)
+	effects.target_cell = cell
+	if cell != null:
+		var status := Excavation.check_target(context.terrain, context.rascal.global_position, cell, pick.def.reach_tiles)
+		var ok := status == Excavation.Status.HIT and pick.is_usable() and excavation.can_work()
+		effects.target_color = AIM_OK if ok else AIM_REFUSED
 
 
 ## One swing at the target cell. Only a strike that lands starts the swing timer, so holding the
-## button over open ground or an out-of-reach wall swings the moment a valid target is aimed at.
+## button toward open ground swings the moment Rascal turns or walks up to a wall.
 func swing(pick: ToolInstance) -> Excavation.StrikeResult:
 	var rascal := context.rascal
-	var cell := target_cell()
+	var target: Variant = target_cell(pick)
+	if target == null:
+		var none := Excavation.StrikeResult.new()
+		none.status = Excavation.Status.NOT_SOLID
+		return none
+	var cell: Vector2i = target
 	var result := excavation.strike(cell, pick, rascal.global_position)
 	match result.status:
 		Excavation.Status.HIT, Excavation.Status.BROKE:
@@ -131,9 +162,10 @@ func swing(pick: ToolInstance) -> Excavation.StrikeResult:
 			pickaxe_visual.swing_toward(Grid.cell_to_world(cell))
 			effects.strike(cell, rascal.global_position, result.terrain)
 			if result.status == Excavation.Status.BROKE:
-				effects.broke(cell, result.terrain, result.drop_item, result.collected, result.lost)
-				if result.lost > 0:
-					panel.show_hint("Inventory full: %s left behind" % result.drop_item.display_name)
+				effects.broke(cell, result.terrain, result.drop_item, result.collected, result.overflow)
+				if result.overflow > 0:
+					ground_items.drop(result.drop_item, result.overflow, Grid.cell_to_world(cell))
+					panel.show_hint("Inventory full: %s dropped on the floor" % result.drop_item.display_name)
 			if not pick.is_usable():
 				panel.show_hint("Pickaxe worn out (F8 debug repair)", 3.0)
 		Excavation.Status.TOOL_EXHAUSTED:
