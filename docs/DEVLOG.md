@@ -103,6 +103,103 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
 
 ---
 
+## 2026-12-10: Excavation and pickaxe durability (sections 8 and 9)
+
+### Changes after first playtest (Stalker, 2026-12-10)
+- **Directional digging.** Rascal now digs the adjacent tile in the direction of the mouse; the
+  cursor no longer needs to be over the tile. The target is the first solid cell along a ray from
+  Rascal toward the mouse whose nearest edge is within reach. Reach is now measured to the tile's
+  nearest edge, and the basic pickaxe reach changed from 1.75 to 1.0 tile (adjacent tiles only).
+  The mouse-cell outline is hidden while the pickaxe is selected and the target tile is outlined
+  instead.
+- **Full inventory drops ore on the floor** as a pickup where the tile was, instead of losing it.
+  Walking over it picks it up once there is room (`item_collected` fires then).
+- Swing speed (0.35 s) approved as is.
+- Tests: **51 passed, 0 failed** (4 new: directional targeting, edge-distance reach, digging
+  toward the mouse in a real World, ore dropped and picked up). Checked a render by eye under Xvfb.
+
+Branch `claude/project-thread-xarjnl`. Everything lives in `features/mining/` (see its README),
+plus two small shared edits: `tool_repaired` signal and the stage-4 note on `tile_struck` in
+`autoload/events.gd`.
+
+### Implemented
+- Mouse-directed excavation: hold left mouse with the pickaxe selected (key 1) to strike the
+  cell under the cursor once per `swing_interval`. The first swing is immediate; releasing and
+  clicking again cannot beat the swing timer. Holding over open ground or an unreachable wall
+  does not swing, wear the tool or cost work.
+- Reach and line of reach: the target must be within the tool's reach of Rascal's centre and some
+  part of it must be visible in a straight line that crosses no other solid cell. No mining
+  through walls or through a diagonal pinch; diagonal faces with an open side are mineable.
+- Per-terrain work: damage accumulates in `TerrainMap`, so partly mined tiles keep their progress
+  for the whole expedition. Strikes needed = `ceil(hardness / mining_power)`.
+- Breaking: the cell becomes its `broken_into` terrain (floor) and is walkable at once; ore is
+  awarded only on the breaking strike; rubble and stone award nothing. Mining XP is counted
+  (prototype counter shown in the HUD panel).
+- Five damage stages: undamaged, lightly cracked, heavily cracked, nearly destroyed (cracks plus
+  missing corner chunks and darkening), broken. Reusable placeholder crack overlays are generated
+  at startup (two variants); illustrated overlays can be dropped into `MiningConfig.crack_textures`.
+- Strike feedback: stone chips thrown off the face toward Rascal in the rock's colour, a white
+  hit flash, a small camera nudge, Rascal turns to the target and swings a placeholder pickaxe.
+  Breaking adds a debris burst, dust, ore glints and a floating "+1 Copper ore". Sounds are the
+  audio thread's: it listens to the Events below.
+- Pickaxe: power, swing interval, reach, durability from `data/items/basic_pickaxe.tres`
+  (`ToolDef`). Each landed strike costs `durability_per_strike`. At zero the pickaxe stays on the
+  belt but refuses to strike, with a HUD hint. F8 repairs all carried tools.
+- HUD panel: pickaxe name, durability bar (green, amber at 40%, red at 15%) and hints ("Pickaxe
+  worn out", "Too tired to mine", "Inventory full"). Aim outline turns gold on a mineable cell,
+  red on an unreachable, unbreakable or refused one.
+- Work cost: one hook, `Excavation._try_spend_work()`, calls `try_spend_work(units)` on the
+  survival node in group `player_stats` (PR 2), so no wiring is needed when survival merges.
+  Without survival, work is always available.
+- Events: `tool_swung`, `tile_struck` (stage 1-4, 4 = the breaking strike), `tile_broken`,
+  `item_collected`, `tool_exhausted`, new `tool_repaired`.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
+`godot --headless --path . res://tests/test_runner.tscn` → **47 passed, 0 failed** (22 new).
+- `test_mining_rules.gd` (13): basic pickaxe breaks soft earth / stone / ore rock / hard rock in
+  2 / 4 / 6 / 8 strikes with the expected stage sequence; damage persists while mining elsewhere;
+  ore only on break, none from rubble or stone; full inventory reports lost ore; floor, bedrock,
+  out-of-map, out-of-reach, behind-a-wall and corner-pinch targets refused; diagonal face around
+  an open corner allowed; refused strikes cost nothing; durability per strike, exhaustion keeps
+  the tool, `tool_exhausted` once, repair; custom tool stats change strike counts without code;
+  survival can refuse work and is asked for `work_per_strike`; event order and payloads.
+- `test_mining_feature.gd` (9, real World and physics frames): feature loads, skips the hub;
+  holding breaks stone after four swings at the 0.35 s cadence; release stops, click spam does
+  not speed up; no mining with the prospector selected; crack overlay stages 1, 2, 3 then gone;
+  chips, flash and swing animation spawn and the camera nudge returns to zero; ore lands in the
+  inventory; worn-out pickaxe stops and is kept, F8 (real input event) repairs it; Rascal digs
+  through a wall and walks through the new tunnel.
+- Main scene ran 120 frames headless with no errors. Rendered under Xvfb and checked by eye:
+  crack stages, hit flash, debris and popup all draw.
+
+**Not yet verified:** real mouse feel on Windows, how strikes feel with sound (audio thread), and
+survival refusing work in a real game (only tested with a stand-in stats node).
+
+### Configurable values (prototype, not balance)
+| Value | Where | Current |
+|---|---|---|
+| Mining power / swing interval / reach / durability | `data/items/basic_pickaxe.tres` | 1.0 / 0.35 s / 1.0 tile to the tile's edge / 200 |
+| Floor pickup radius | `features/mining/ground_items.gd` `PICKUP_RADIUS` | 14 px |
+| Terrain hardness | `data/terrain/*.tres` | soft 2, stone 4, ore 6, hard 8, rubble 2 |
+| Durability per strike | `features/mining/mining_config.tres` | 1 |
+| Work units per strike | same | 1.0 |
+| Crack darkening per stage | same | 7% |
+| Chips / debris / dust particles | same | 9 / 26 / 10 |
+| Hit flash | same | 0.09 s at 45% |
+| Camera nudge strike / break | same | 1.2 px / 3 px over 0.12 s |
+
+### Decisions
+- Swings only happen at a valid target, so the swing timer never eats a click aimed at air.
+- The line-of-reach check samples the cell's centre, edge midpoints and corners: a wall face
+  Rascal can see is mineable even when the line to its centre clips a neighbouring corner.
+- ~~Ore that doesn't fit in a full inventory is lost~~ now dropped on the floor (Stalker).
+
+### Open questions for creative direction
+1. ~~Is 0.35 s per swing the right rhythm?~~ Answered: yes. Should mining slow Rascal's walking?
+2. ~~Full inventory~~ answered: ore drops on the floor.
+
+---
+
 ## 2026-12-10: Milestone 1, project foundation and movement
 
 Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalker's install).

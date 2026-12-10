@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MiningConfig" format=3]
+
+[ext_resource type="Script" path="res://features/mining/mining_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+durability_per_strike = 1
+work_per_strike = 1.0
+excluded_kinds = Array[StringName]([&"hub"])
+stage_darkening = 0.07
+chip_particles = 9
+break_particles = 26
+dust_particles = 10
+flash_seconds = 0.09
+flash_alpha = 0.45
+strike_shake_pixels = 1.2
+break_shake_pixels = 3.0
+shake_seconds = 0.12
+swing_visual_seconds = 0.15
+popup_seconds = 1.0
+popup_rise_pixels = 22.0
