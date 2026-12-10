@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/items/coal.tres" id="2_ore"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"coal_ore_rock"
+display_name = "Coal seam"
+solid = true
+blocks_vision = true
+excavatable = true
+hardness = 5.0
+impact_category = &"ore"
+placeholder_color = Color(0.30, 0.29, 0.29, 1)
+drop_item = ExtResource("2_ore")
+drop_quantity = 1
+mineral = true
+mining_xp = 4

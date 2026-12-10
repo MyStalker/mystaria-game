@@ -33,6 +33,9 @@ class Reading:
 	var distance_tiles := -1.0
 	## Underground only: rough signal strength (NONE when negative). Never a count or position.
 	var strength: Strength = Strength.NONE
+	## Which ores were picked up (TerrainDef ids), softest first. Underground: every ore type in
+	## the cone. Surface: the nearest deposit's type. Types only, never positions or counts.
+	var found: Array[StringName] = []
 	## The scan's reach in tiles (cone length or surface radius), for presentation.
 	var range_tiles := 0.0
 	## Underground only: the cone's full angle in degrees.
@@ -56,6 +59,7 @@ static func scan_cone(map: TerrainMap, origin: Vector2, direction: Vector2, rang
 	var centre := Grid.world_to_cell(origin)
 	var r := ceili(range_tiles) + 1
 	var signal_total := 0.0
+	var types := {}
 	for y in range(centre.y - r, centre.y + r + 1):
 		for x in range(centre.x - r, centre.x + r + 1):
 			var cell := Vector2i(x, y)
@@ -68,8 +72,10 @@ static func scan_cone(map: TerrainMap, origin: Vector2, direction: Vector2, rang
 			# Ore under or touching Rascal counts whichever way he aims.
 			if dist < Grid.TILE_SIZE * 0.5 or to.normalized().dot(axis) >= min_cos:
 				signal_total += lerpf(NEAR_WEIGHT, FAR_WEIGHT, dist / reach)
+				types[map.get_terrain(cell).id] = true
 	if signal_total > 0.0:
 		reading.positive = true
+		reading.found = sort_types(types.keys())
 		reading.direction = axis
 		if signal_total >= STRONG_SIGNAL:
 			reading.strength = Strength.STRONG
@@ -80,37 +86,57 @@ static func scan_cone(map: TerrainMap, origin: Vector2, direction: Vector2, rang
 	return reading
 
 
-## Nearest mineral cell (or extra deposit position) within `radius_tiles` of `origin`.
+## Nearest mineral cell (or extra deposit) within `radius_tiles` of `origin`. `extra_deposits`
+## are positions; `extra_ids` (optional, parallel) name each one's terrain type for the symbol.
 static func scan_surface(map: TerrainMap, origin: Vector2, radius_tiles: float,
-		extra_deposits: Array = []) -> Reading:
+		extra_deposits: Array = [], extra_ids: Array = []) -> Reading:
 	var reading := Reading.new()
 	reading.mode = Mode.SURFACE
 	reading.range_tiles = radius_tiles
 	var reach := radius_tiles * Grid.TILE_SIZE
 	var best := INF
 	var best_pos := Vector2.ZERO
+	var best_id := &""
 	var centre := Grid.world_to_cell(origin)
 	var r := ceili(radius_tiles) + 1
 	for y in range(maxi(0, centre.y - r), mini(map.size.y, centre.y + r + 1)):
 		for x in range(maxi(0, centre.x - r), mini(map.size.x, centre.x + r + 1)):
 			var cell := Vector2i(x, y)
-			if not map.get_terrain(cell).mineral:
+			var terrain := map.get_terrain(cell)
+			if not terrain.mineral:
 				continue
 			var d := origin.distance_to(Grid.cell_to_world(cell))
 			if d < best:
 				best = d
 				best_pos = Grid.cell_to_world(cell)
-	for p: Vector2 in extra_deposits:
+				best_id = terrain.id
+	for i in extra_deposits.size():
+		var p: Vector2 = extra_deposits[i]
 		var d := origin.distance_to(p)
 		if d < best:
 			best = d
 			best_pos = p
+			best_id = extra_ids[i] if i < extra_ids.size() else &""
 	if best <= reach:
 		reading.positive = true
 		reading.distance_tiles = best / Grid.TILE_SIZE
 		var to := best_pos - origin
 		reading.direction = to.normalized() if to != Vector2.ZERO else Vector2.DOWN
+		if best_id != &"":
+			reading.found = [best_id] as Array[StringName]
 	return reading
+
+
+## Orders ore types for display: softest (commonest) first, then by id.
+static func sort_types(ids: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in ids:
+		out.append(id)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var ha := Defs.terrain(a).hardness
+		var hb := Defs.terrain(b).hardness
+		return ha < hb if ha != hb else String(a) < String(b))
+	return out
 
 
 ## Eight-way compass word for a direction (screen up = north).

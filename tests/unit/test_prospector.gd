@@ -100,18 +100,57 @@ func test_cone_reports_rough_strength() -> void:
 	check(text.contains("STRONG"), "HUD shows the strength: '%s'" % text)
 
 
-## How strengths spread over real caves: a sweep from the entrance, every direction, 30 seeds.
+## How strengths spread over real caves: 12-direction sweeps from 6 spots along the main path
+## of each of 30 caves.
 func test_strength_spread_in_generated_caves() -> void:
 	var tool: ToolDef = Defs.item(&"prospector")
 	var counts := [0, 0, 0, 0]
 	for s in range(1, 31):
 		var map := CaveGenerator.generate(s)
-		var origin := Grid.cell_to_world(map.metadata["spawn_cell"])
-		for i in 12:
-			var dir := Vector2.RIGHT.rotated(deg_to_rad(i * 30.0))
-			counts[ProspectorScan.scan_cone(map, origin, dir, tool.scan_range_tiles, tool.scan_cone_degrees).strength] += 1
-	print("    entrance sweeps over 30 caves: none %d, faint %d, moderate %d, strong %d" % counts)
+		var main: Array = map.metadata["main_path_cells"]
+		for k in 6:
+			var origin := Grid.cell_to_world(main[(main.size() - 1) * k / 5])
+			for i in 12:
+				var dir := Vector2.RIGHT.rotated(deg_to_rad(i * 30.0))
+				counts[ProspectorScan.scan_cone(map, origin, dir, tool.scan_range_tiles, tool.scan_cone_degrees).strength] += 1
+	print("    sweeps along the main path, 30 caves: none %d, faint %d, moderate %d, strong %d" % counts)
 	check(counts[1] > 0 and counts[2] > 0 and counts[3] > 0, "all three strengths occur in real caves")
+
+
+## The reading names every ore type in the cone (softest first), never where they are.
+func test_cone_reports_ore_types() -> void:
+	var map := TerrainMap.new(Vector2i(30, 21), &"stone")
+	var origin := Grid.cell_to_world(Vector2i(2, 10))
+	map.set_terrain(Vector2i(9, 10), &"ruby_ore_rock")
+	map.set_terrain(Vector2i(11, 10), &"coal_ore_rock")
+	map.set_terrain(Vector2i(2, 2), &"copper_ore_rock")  # outside the cone
+	var r := ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0)
+	check_eq(r.found, [&"coal_ore_rock", &"ruby_ore_rock"] as Array[StringName], "coal and ruby found, copper not")
+	r = ProspectorScan.scan_cone(map, origin, Vector2.UP, 12.0, 30.0)
+	check_eq(r.found, [&"copper_ore_rock"] as Array[StringName], "copper found to the north")
+	check(ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0).found.is_empty(), "nothing to the west")
+	var text: String = load("res://features/prospector/prospector_feature.gd").hud_text(
+			ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0), ProspectorScan.Mode.UNDERGROUND)
+	check(text.contains("coal") and text.contains("ruby"), "HUD names the types: '%s'" % text)
+
+
+## Up to nine symbols, laid out in rows over Rascal's head without overlapping.
+func test_symbol_layout_supports_nine() -> void:
+	var seen := {}
+	for i in 9:
+		var p := ProspectorSymbols.symbol_offset(i, 9)
+		check(p.y < -30.0, "symbol %d above Rascal's head" % i)
+		check(not seen.has(p), "symbol %d has its own spot" % i)
+		seen[p] = true
+	check_eq(ProspectorSymbols.symbol_offset(0, 1), Vector2(0, -ProspectorSymbols.HEAD_OFFSET), "a single symbol is centred")
+	var sym := ProspectorSymbols.new()
+	add_child(sym)
+	var many: Array[StringName] = []
+	for i in 12:
+		many.append(&"coal_ore_rock")
+	sym.show_types(many)
+	check_eq(sym.shown.size(), 9, "at most nine symbols")
+	sym.queue_free()
 
 
 func test_terrain_is_never_mistaken_for_ore() -> void:
@@ -169,6 +208,17 @@ func test_feature_scans_only_with_prospector_selected() -> void:
 	check(r != null and not r.positive, "scan west is negative")
 	check_eq(readings, [[true, Vector2.RIGHT, ProspectorScan.Strength.FAINT], [false, Vector2.ZERO, 0]], "readings announced on Events with strength")
 	check(feature._panel.visible and feature._label.text.contains("nothing"), "HUD shows the negative reading")
+	# Symbols: the positive scan showed copper over Rascal's head; they fade after a few seconds.
+	r = null
+	await get_tree().create_timer(world.context.tools.selected().def.swing_interval + 0.05).timeout
+	r = feature.scan(Vector2.RIGHT)
+	var symbols: ProspectorSymbols = feature._symbols
+	check_eq(symbols.shown, [&"copper_ore_rock"] as Array[StringName], "copper symbol shown")
+	check_eq(symbols.opacity(), 1.0, "fully visible at first")
+	symbols._process(ProspectorSymbols.HOLD_TIME + ProspectorSymbols.FADE_TIME * 0.5)
+	check(symbols.opacity() > 0.0 and symbols.opacity() < 1.0, "fading after the hold")
+	symbols._process(ProspectorSymbols.FADE_TIME)
+	check(symbols.shown.is_empty() and symbols.opacity() == 0.0, "gone after the fade")
 	Events.prospect_reading.disconnect(cb)
 	world.queue_free()
 	await physics_frames(1)
@@ -184,6 +234,7 @@ func test_feature_uses_surface_mode_on_surface_maps() -> void:
 	var r: ProspectorScan.Reading = feature.scan()
 	check(r != null and r.mode == ProspectorScan.Mode.SURFACE, "surface mode")
 	check(r.positive and ProspectorScan.compass(r.direction) == "north", "points north to the deposit")
+	check_eq(feature._symbols.shown, [&"copper_ore_rock"] as Array[StringName], "surface scan shows the deposit's symbol")
 	var text: String = feature._label.text
 	check(text.contains("arrow") and not text.contains("tile") and not text.contains("close"),
 			"HUD points to the arrow and gives no distance: '%s'" % text)

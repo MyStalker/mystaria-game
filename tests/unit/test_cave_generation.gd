@@ -2,7 +2,7 @@ extends TestCase
 ## Procedural underground generation: guarantees checked over many seeds, reproducibility,
 ## distance bias and the fresh-expedition flow.
 
-const SEED_COUNT := 150
+const SEED_COUNT := 200
 ## One screen width at the default zoom (1280 px / (32 px * 2)).
 const SCREEN_TILES := 20.0
 const MAIN := preload("res://scenes/main.tscn")
@@ -20,7 +20,7 @@ func _terrain_snapshot(map: TerrainMap) -> PackedInt32Array:
 
 ## Every guarantee, checked on SEED_COUNT different seeds. Failures name the seed.
 func test_guarantees_hold_over_many_seeds() -> void:
-	var rule: OreVeinRule = config.vein_rules[0]
+	var screens := config.main_path_screens
 	var t0 := Time.get_ticks_msec()
 	var vein_sizes: Array[int] = []
 	var hardness_totals := { &"soft_earth": 0, &"stone": 0, &"hard_rock": 0 }
@@ -91,19 +91,38 @@ func test_guarantees_hold_over_many_seeds() -> void:
 			elif room.kind == &"sealed":
 				check(not walk.has(room.centre), tag + "sealed room %s has no tunnel" % room.centre)
 		path_rooms.append(kinds.get(&"path", 0))
-		check(kinds.get(&"side", 0) >= config.side_rooms - 2, tag + "side rooms placed (%d)" % kinds.get(&"side", 0))
+		var want_side := roundi(config.side_rooms_per_screen * screens)
+		check(kinds.get(&"side", 0) >= want_side - 1, tag + "side rooms placed (%d of %d)" % [kinds.get(&"side", 0), want_side])
 
-		# Veins: each one cluster of 5..15, never merging with a neighbour (8-way check).
+		# Veins: each one cluster within its rule's size range for its depth, in its rule's window,
+		# never merging with a neighbour (8-way check).
 		var veins: Array = map.metadata["veins"]
+		var vein_terrain: Array = map.metadata["vein_terrain"]
+		var vein_along: Array = map.metadata["vein_along"]
 		var clusters4 := CaveAnalysis.mineral_clusters(map, false)
 		var clusters8 := CaveAnalysis.mineral_clusters(map, true)
-		check(veins.size() >= rule.count, tag + "at least %d veins (got %d)" % [rule.count, veins.size()])
 		check_eq(clusters4.size(), veins.size(), tag + "each vein is exactly one 4-connected cluster")
 		check_eq(clusters8.size(), veins.size(), tag + "veins never touch, even diagonally")
-		for cl in clusters8:
-			vein_sizes.append(cl.size())
-			if cl.size() < rule.min_size or cl.size() > rule.max_size:
-				failures.append(tag + "vein of %d tiles" % cl.size())
+		var path_dist := CaveAnalysis.distance_field(map.size, main_cells)
+		var want_exposed := 0
+		var want_buried := 0
+		for rule: OreVeinRule in config.vein_rules:
+			var n := 0
+			for i in veins.size():
+				if vein_terrain[i] == rule.terrain_id:
+					n += 1
+					var sizes := rule.size_range(vein_along[i])
+					var size: int = veins[i].size()
+					vein_sizes.append(size)
+					if size < sizes.x or size > sizes.y:
+						failures.append(tag + "%s vein of %d tiles at %.2f along (allowed %s)" % [rule.terrain_id, size, vein_along[i], sizes])
+					var start: Vector2i = veins[i][0]
+					if not rule.allows(vein_along[i], path_dist[start.y * map.size.x + start.x]):
+						failures.append(tag + "%s vein outside its window (%.2f along, %.1f tiles off the path)" % [rule.terrain_id, vein_along[i], path_dist[start.y * map.size.x + start.x]])
+			var count := rule.vein_count(screens)
+			check(n >= count, tag + "%d %s veins (got %d)" % [count, rule.terrain_id, n])
+			want_exposed += roundi(count * rule.exposed_share)
+			want_buried += count - roundi(count * rule.exposed_share)
 
 		# Accessibility.
 		var costs := CaveAnalysis.dig_costs(map, spawn)
@@ -129,8 +148,8 @@ func test_guarantees_hold_over_many_seeds() -> void:
 			else:
 				buried += 1
 		exposed_counts.append(exposed)
-		check(exposed >= rule.exposed, tag + "at least %d veins exposed on walls (got %d)" % [rule.exposed, exposed])
-		check(buried >= rule.count - rule.exposed, tag + "at least %d veins fully buried (got %d)" % [rule.count - rule.exposed, buried])
+		check(exposed >= want_exposed, tag + "at least %d veins exposed on walls (got %d)" % [want_exposed, exposed])
+		check(buried >= want_buried, tag + "at least %d veins fully buried (got %d)" % [want_buried, buried])
 		var starter := INF
 		for v in veins:
 			for c: Vector2i in v:
@@ -165,10 +184,11 @@ func test_guarantees_hold_over_many_seeds() -> void:
 	print("    main path tiles inside a 2x2 open square: min %.0f%%, median %.0f%%" % [100 * wide_shares[0], 100 * wide_shares[SEED_COUNT / 2]])
 	print("    rooms on the main path: min %d, median %d" % [path_rooms[0], path_rooms[SEED_COUNT / 2]])
 	print("    exposed veins: min %d, median %d" % [exposed_counts[0], exposed_counts[SEED_COUNT / 2]])
-	check(exit_walks[0] >= 15 * SCREEN_TILES, "every main path is long (shortest %d tiles)" % exit_walks[0])
-	check(exit_walks[SEED_COUNT / 2] >= 18 * SCREEN_TILES, "median main path about 20 screens (%d tiles)" % exit_walks[SEED_COUNT / 2])
+	var median_screens := exit_walks[SEED_COUNT / 2] / SCREEN_TILES
+	check(absf(median_screens - screens) <= 1.0, "median main path about %.0f screens (%.1f)" % [screens, median_screens])
+	check(exit_walks[0] / SCREEN_TILES >= screens * 0.7, "no main path much shorter than asked (%.1f screens)" % (exit_walks[0] / SCREEN_TILES))
 	check(wide_shares[0] >= 0.9, "main path is 2+ tiles wide almost everywhere")
-	check(path_rooms[0] >= 6, "every main path passes through rooms")
+	check(path_rooms[0] >= config.min_path_rooms, "every main path passes through at least %d rooms" % config.min_path_rooms)
 	check(ms < 1000.0, "generation stays under 1 s per map (%.0f ms)" % ms)
 
 
@@ -177,14 +197,15 @@ func test_guarantees_hold_over_many_seeds() -> void:
 ## (soft 0, stone 1, hard 2) over 40 seeds.
 func test_rock_hardens_away_from_entrance_and_main_path() -> void:
 	var rank := { &"soft_earth": 0.0, &"stone": 1.0, &"hard_rock": 2.0 }
-	var by_path := {}  # tiles from main path (rounded) -> Vector2(rank sum, count), first 60 tiles of the path
-	var by_progress := {}  # tiles walked along the path (steps of 50) -> Vector2(rank sum, count), walls of the path
+	var by_path := {}  # tiles from main path (rounded) -> Vector2(rank sum, count), first 30% of the path
+	var by_progress := {}  # share of the path walked (steps of 0.2) -> Vector2(rank sum, count), walls of the path
 	var far_off_path := Vector2.ZERO  # rank sum, count for rock 20+ tiles from the main path
-	for s in range(1, 31):
+	for s in range(1, 41):
 		var map := CaveGenerator.generate(s)
 		var main: Array = map.metadata["main_path_cells"]
 		var path_dist := CaveAnalysis.distance_field(map.size, main)
 		var walk := _walk_distances(map, map.metadata["spawn_cell"])
+		var path_len := float(walk[map.metadata["exit_cell"]])
 		# Progress of each map cell = walking distance of the nearest main-path cell (8-way spread).
 		var progress := {}
 		var frontier: Array = []
@@ -207,16 +228,16 @@ func test_rock_hardens_away_from_entrance_and_main_path() -> void:
 				if not rank.has(id):
 					continue
 				var pd := path_dist[y * map.size.x + x]
-				var pr: int = progress[c]
+				var pr: float = minf(progress[c] / path_len, 0.999)
 				if pd >= 20.0:
 					far_off_path += Vector2(rank[id], 1)
-				if pr < 60:
+				if pr < 0.3:
 					var k := roundi(pd)
 					by_path[k] = by_path.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
 				if pd < 1.5:
-					var k := int(pr / 50) * 50
+					var k := int(pr * 5) * 20
 					by_progress[k] = by_progress.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
-	var path_keys := [1, 3, 5, 7, 9, 11, 13, 15]
+	var path_keys := [1, 3, 5, 7, 9, 11, 13]
 	var path_means := []
 	for k in path_keys:
 		if not by_path.has(k) or by_path[k].y < 50:
@@ -228,19 +249,21 @@ func test_rock_hardens_away_from_entrance_and_main_path() -> void:
 	var prog_means := []
 	for k in prog_keys:
 		prog_means.append(by_progress[k].x / by_progress[k].y)
-	print("    mean hardness (0 soft .. 2 hard) in the first 60 tiles, by tiles from main path %s: %s" % [path_keys, path_means.map(func(v: float) -> String: return "%.2f" % v)])
-	print("    mean hardness of the main path's walls, by tiles walked from the entrance %s: %s" % [prog_keys, prog_means.map(func(v: float) -> String: return "%.2f" % v)])
-	print("    mean hardness 20+ tiles from the main path: %.2f" % (far_off_path.x / far_off_path.y))
+	print("    mean hardness (0 soft .. 2 hard) in the first 30%% of the path, by tiles from main path %s: %s" % [path_keys, path_means.map(func(v: float) -> String: return "%.2f" % v)])
+	print("    mean hardness of the main path's walls, by %% of the path walked %s: %s" % [prog_keys, prog_means.map(func(v: float) -> String: return "%.2f" % v)])
+	print("    mean hardness 20+ tiles from the main path: %.2f (%d tiles)" % [far_off_path.x / maxf(1.0, far_off_path.y), far_off_path.y])
 	check(path_means[0] < 0.3, "the main path's walls near the entrance are soft (%.2f)" % path_means[0])
-	check(path_means[-1] >= 1.0, "rock 15 tiles off the main path is stone or harder (%.2f)" % path_means[-1])
-	check(far_off_path.x / far_off_path.y > 1.6, "rock far from the main path is mostly hard")
+	check(path_means[-1] >= 1.0, "rock 13 tiles off the main path is stone or harder (%.2f)" % path_means[-1])
+	if far_off_path.y >= 50:
+		check(far_off_path.x / far_off_path.y > 1.6, "rock far from the main path is mostly hard")
 	for i in range(1, path_means.size()):
 		check(path_means[i] >= path_means[i - 1] - 0.05, "hardness rises with distance from the main path")
 	for i in range(1, prog_means.size()):
 		check(prog_means[i] >= prog_means[i - 1] - 0.1, "hardness rises with distance walked along the path")
 	check(prog_means[-1] > prog_means[0] + 0.5, "the main path's walls harden toward the exit door")
 	var path_rate: float = (path_means[-1] - path_means[0]) / (path_keys[-1] - path_keys[0])
-	var prog_rate: float = (prog_means[-1] - prog_means[0]) / maxf(1.0, prog_keys[-1] - prog_keys[0])
+	# Per tile along the path, using the median path length of these caves (~100 tiles).
+	var prog_rate: float = (prog_means[-1] - prog_means[0]) / maxf(1.0, (prog_keys[-1] - prog_keys[0]) / 100.0 * config.main_path_screens * SCREEN_TILES)
 	print("    rise per tile: away from the main path %.3f, along it %.4f" % [path_rate, prog_rate])
 	check(path_rate > prog_rate * 2.0, "hardness rises faster away from the main path than along it")
 
@@ -271,39 +294,80 @@ func test_natural_open_cells_recorded() -> void:
 			break
 
 
-## Rules with a distance bias put their veins deeper on average than unbiased rules.
-func test_distance_bias_pushes_veins_away_from_entrance() -> void:
-	var means := []
-	for bias in [0.0, 4.0]:
+## Ore by depth over 60 seeds: coal commonest with the biggest veins, copper less common with
+## smaller veins, ruby rare, 1-3 tiles and only near the end; veins grow along the path.
+func test_ore_types_rarity_and_depth() -> void:
+	var stats := {}  # terrain id -> {count, size_sum, near: Vector2(sum, n), far: Vector2(sum, n), min_along}
+	for s in range(1, 61):
+		var map := CaveGenerator.generate(s)
+		var veins: Array = map.metadata["veins"]
+		for i in veins.size():
+			var id: StringName = map.metadata["vein_terrain"][i]
+			var along: float = map.metadata["vein_along"][i]
+			var size: int = veins[i].size()
+			if not stats.has(id):
+				stats[id] = { "count": 0, "size": 0, "near": Vector2.ZERO, "far": Vector2.ZERO, "min_along": 1.0, "max_size": 0 }
+			var st: Dictionary = stats[id]
+			st.count += 1
+			st.size += size
+			st.max_size = maxi(st.max_size, size)
+			st.min_along = minf(st.min_along, along)
+			if along < 0.33:
+				st.near += Vector2(size, 1)
+			elif along > 0.66:
+				st.far += Vector2(size, 1)
+	for id in [&"coal_ore_rock", &"copper_ore_rock", &"ruby_ore_rock"]:
+		var st: Dictionary = stats.get(id, { "count": 0, "size": 0, "near": Vector2.ZERO, "far": Vector2.ZERO, "min_along": 1.0, "max_size": 0 })
+		print("    %s: %.1f veins per cave, mean size %.1f, largest %d; near the entrance %.1f, near the exit %.1f; earliest at %.2f along" % [
+			id, st.count / 60.0, float(st.size) / maxi(1, st.count), st.max_size,
+			st.near.x / maxf(1.0, st.near.y), st.far.x / maxf(1.0, st.far.y), st.min_along])
+	var coal: Dictionary = stats[&"coal_ore_rock"]
+	var copper: Dictionary = stats[&"copper_ore_rock"]
+	var ruby: Dictionary = stats[&"ruby_ore_rock"]
+	check(coal.count > copper.count and copper.count > ruby.count, "coal commonest, then copper, then ruby")
+	check(float(coal.size) / coal.count > float(copper.size) / copper.count, "copper veins smaller than coal")
+	check(ruby.max_size <= 3, "ruby veins are 1-3 tiles")
+	check(ruby.min_along >= 0.75 - 0.001, "ruby only in the last quarter of the path")
+	check(ruby.count >= 60, "every cave has a ruby vein")
+	for st in [coal, copper]:
+		check(st.far.x / st.far.y > st.near.x / st.near.y + 2.0, "veins are larger deeper along the path")
+	check(not stats.has(&"diamond_ore_rock"), "no diamond")
+
+
+## Path length follows `main_path_screens`, so "make caves N screens long" is one number.
+func test_path_length_follows_config() -> void:
+	var lengths := {}
+	for screens in [3.0, 10.0]:
 		var cfg: CaveGenConfig = config.duplicate(true)
-		cfg.vein_rules[0].distance_bias = bias
-		cfg.min_accessible_veins = 0  # don't let guaranteed near veins blur the comparison
-		var total := 0.0
-		var n := 0
-		for s in range(1, 41):
+		cfg.main_path_screens = screens
+		var walks: Array[int] = []
+		for s in range(1, 21):
 			var map := CaveGenerator.generate(s, cfg)
-			var spawn := Vector2(map.metadata["spawn_cell"])
-			for v in map.metadata["veins"]:
-				var centre := Vector2.ZERO
-				for c: Vector2i in v:
-					centre += Vector2(c)
-				total += (centre / v.size()).distance_to(spawn)
-				n += 1
-		means.append(total / n)
-	print("    mean vein distance from spawn: bias 0 -> %.1f tiles, bias 4 -> %.1f tiles" % [means[0], means[1]])
-	check(means[1] > means[0] + 3.0, "biased veins sit farther from the entrance")
+			walks.append(_walk_distances(map, map.metadata["spawn_cell"])[map.metadata["exit_cell"]])
+		walks.sort()
+		lengths[screens] = walks[10] / SCREEN_TILES
+	print("    median main path: asked 3 -> %.1f screens, asked 10 -> %.1f screens" % [lengths[3.0], lengths[10.0]])
+	check(absf(lengths[3.0] - 3.0) <= 1.0, "3-screen caves about 3 screens")
+	check(absf(lengths[10.0] - 10.0) <= 1.5, "10-screen caves about 10 screens")
 
 
-## Ore and terrain types come from the config; a second ore rule works without code changes.
+## A new ore type is only a new rule (no code changes); counts and sizes follow the rule.
 func test_config_drives_ore_and_terrain() -> void:
 	var cfg: CaveGenConfig = config.duplicate(true)
-	cfg.vein_rules[0].count = 3
-	cfg.vein_rules[0].min_size = 8
-	cfg.vein_rules[0].max_size = 8
+	var extra := OreVeinRule.new()
+	extra.terrain_id = &"hard_rock"  # any terrain works as a stand-in for a new ore
+	cfg.vein_rules = [cfg.vein_rules[0], extra] as Array[OreVeinRule]
+	cfg.vein_rules[0].veins_per_screen = 0.6
+	cfg.vein_rules[0].min_veins = 3
+	cfg.vein_rules[0].size_at_entrance = Vector2i(8, 8)
+	cfg.vein_rules[0].size_at_exit = Vector2i(8, 8)
+	extra.veins_per_screen = 0.0
+	extra.min_veins = 0
 	cfg.min_accessible_veins = 1
+	cfg.starter_vein_radius = 0.0
 	var map := CaveGenerator.generate(99, cfg)
 	var veins: Array = map.metadata["veins"]
-	check(veins.size() >= 3 and veins.size() <= 4, "vein count follows the rule (+1 guaranteed at most)")
+	check(veins.size() >= 3 and veins.size() <= 4, "vein count follows the rule (+1 guaranteed at most), got %d" % veins.size())
 	for v in veins:
 		check_eq(v.size(), 8, "vein size follows the rule")
 
