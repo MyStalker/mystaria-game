@@ -7,6 +7,7 @@ script = ExtResource("1_def")
 tool_type = 1
 mining_power = 0.0
 max_durability = 0
+swing_interval = 0.8
 scan_range_tiles = 12.0
 scan_cone_degrees = 30.0
 surface_scan_radius_tiles = 40.0

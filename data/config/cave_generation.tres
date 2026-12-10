@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="CaveGenConfig" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/generation/cave_gen_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://core/generation/ore_vein_rule.gd" id="2_rule"]
+
+[sub_resource type="Resource" id="Resource_copper"]
+script = ExtResource("2_rule")
+terrain_id = &"copper_ore_rock"
+count = 12
+min_size = 5
+max_size = 15
+distance_bias = 0.5
+elongation = 1.5
+
+[resource]
+script = ExtResource("1_cfg")
+map_size = Vector2i(72, 56)
+floor_terrain = &"floor"
+entrance_room_size = Vector2i(7, 5)
+safe_radius = 5.0
+cavern_open_chance = 0.42
+cavern_smoothing_steps = 5
+min_cavern_cells = 12
+max_cavern_cells = 160
+connected_caverns = 3
+tunnel_wander = 0.4
+tunnel_wide_chance = 0.35
+soft_terrain = &"soft_earth"
+medium_terrain = &"stone"
+hard_terrain = &"hard_rock"
+hardness_noise_frequency = 0.07
+soft_threshold = -0.18
+hard_threshold = 0.25
+depth_hardness_weight = 0.45
+vein_rules = Array[ExtResource("2_rule")]([SubResource("Resource_copper")])
+min_accessible_veins = 2
+accessible_dig_tiles = 3
+starter_vein_radius = 10.0

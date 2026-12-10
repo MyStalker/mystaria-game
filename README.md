@@ -22,8 +22,12 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | 1 / 2 / 3 | Select tool (pickaxe, prospector) |
 | F1 | Debug info panel |
 | F2 | Tile grid overlay |
+| Left click (prospector selected) | Prospector scan: aim the cone with the mouse underground |
+| F5 | Hidden ore overlay (debug) |
+| F9 | Leave and start a new underground expedition (random seed) |
 
-F3–F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
+To reopen a specific cave, run with `-- --seed=12345` (the seed is printed and shown in the F1
+panel). F3, F4, F6–F8 and F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
 
 ## Running the automated tests
 

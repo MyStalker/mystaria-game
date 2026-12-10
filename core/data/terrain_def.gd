@@ -22,6 +22,8 @@ extends Resource
 ## Item awarded when the cell is broken (null for none). Rubble must never award ore.
 @export var drop_item: ItemDef
 @export var drop_quantity: int = 0
+## Detected by the prospector (ore-bearing terrain). Rubble and plain rock are never minerals.
+@export var mineral: bool = false
 ## Mining profession XP awarded on break (prototype counter only).
 @export var mining_xp: int = 0
 ## Placeholder colour used to generate tile art until illustrated tiles exist.
