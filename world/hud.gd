@@ -4,6 +4,8 @@ extends CanvasLayer
 ## arrange them properly. Also hosts the F1 debug info panel.
 
 var _panels: VBoxContainer
+## Top-right column: corner widgets (minimap) stacked above the F1 debug label.
+var _corner: VBoxContainer
 var _debug_label: Label
 var context: WorldContext
 
@@ -21,21 +23,36 @@ func _ready() -> void:
 	_panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(_panels)
 
+	_corner = VBoxContainer.new()
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_corner.position += Vector2(-12, 12)
+	_corner.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_corner.add_theme_constant_override("separation", 6)
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_corner)
+
 	_debug_label = Label.new()
-	_debug_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_debug_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_debug_label.position += Vector2(-12, 12)
+	_debug_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_debug_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_debug_label.add_theme_constant_override("outline_size", 4)
 	_debug_label.visible = DebugFlags.is_on(&"info_panel")
-	add_child(_debug_label)
+	_corner.add_child(_debug_label)
 	DebugFlags.changed.connect(_on_debug_flag)
 
 
 ## Adds a widget to the HUD's panel column. Returns it for chaining.
 func add_panel(control: Control) -> Control:
 	_panels.add_child(control)
+	return control
+
+
+## Adds a widget to the top-right corner (e.g. the minimap), above the debug label.
+func add_corner_panel(control: Control) -> Control:
+	control.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_corner.add_child(control)
+	_corner.move_child(_debug_label, -1)
 	return control
 
 

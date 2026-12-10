@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VisibilityConfig" format=3]
+
+[ext_resource type="Script" path="res://features/visibility/visibility_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+enabled_kinds = Array[StringName]([&"underground", &"sandbox"])
+max_sight_tiles = 32.0
+limit_sight_to_screen = true
+screen_margin_tiles = 2.0
+recompute_distance_px = 4.0
+remembered_brightness = 0.75
+remembered_lift = 0.1
+remembered_tint = Color(0.86, 0.9, 1, 1)
+unseen_color = Color(0, 0, 0, 1)
+minimap_enabled = true
+minimap_cell_px = 5
+minimap_window_cells = 40
+minimap_open_color = Color(0.78, 0.7, 0.58, 1)
+minimap_player_color = Color(1, 0.95, 0.4, 1)
+minimap_background = Color(0, 0, 0, 0.7)
