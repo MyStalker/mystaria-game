@@ -177,6 +177,18 @@ survival refusing work in a real game (only tested with a stand-in stats node).
 
 Branch `claude/project-thread-vjnfoq`. Owns `autoload/audio.gd`, `audio/`, `default_bus_layout.tres`.
 
+### Changes after first play (Stalker, 2026-12-10)
+- Sound judged "decent for a placeholder".
+- **Prospector readings now grow with the ore found.** The single positive chime became three
+  sounds: faint (one soft G5 note, -12 dB), moderate (two rising notes ending on E6, -7 dB) and
+  strong (three brighter notes ending on C7 with a shimmer, -2 dB). Audio picks one from an
+  optional third `strength` argument on `prospect_reading` (the prospector's faint / moderate /
+  strong bucket, 1–3), agreed with the prospector thread. Until that argument is emitted, a
+  positive reading plays the moderate sound. Tested: each strength plays its own cue, cue volume
+  rises with strength, and the last note's measured pitch rises (786 / 1317 / 2093 Hz). Not heard.
+- Other sounds are byte-identical to the first version (the new sounds use their own random
+  generator so the shared seed did not shift).
+
 ### Implemented
 - **36 original placeholder sounds** synthesised by `audio/tools/generate_placeholder_audio.py`
   (numpy, fixed seed, so re-running gives byte-identical files). Covers every sound section 14
