@@ -87,3 +87,11 @@ These decisions supersede conflicting earlier status and open-decision statement
 - Presentation: ordinary explorable overworld with environmental objects and NPCs. Entering homes and shops presents a clickable 2D illustration instead of a fully navigable interior. Avoid excessive menus, loading screens and routine selling busywork. Most dialogue uses a 2D visual-novel-style interface, with chat bubbles for seamless in-world dialogue.
 - Engine: Godot selected. Version, language, rendering pipeline and integration architecture remain open.
 - No implementation authorized. World streaming/zone structure, controls, overworld asset representation and technical details remain Stage 3 discussion topics.
+
+### Stage 3 — overworld, movement and travel approvals (December 10, 2026)
+
+- Overworld presentation is illustrated top-down 2D, rather than 3D or 2.5D. Exact sprite style, resolution and animation pipeline remain open.
+- Nearby authored overworld locations should use background loading where practical; procedural expeditions generate at designated boundaries. Illustrated interiors should feel like opening an interface, avoiding unnecessary loading screens.
+- Larger towns offer instant travel between districts through their town map. Discovery requirements and other restrictions remain open.
+- Exploration uses free movement over an underlying tactical grid. Combat is turn-based, occurs seamlessly in the overworld, and aligns positions to the grid upon engagement. Grid alignment and encounter boundary details remain open.
+- Godot remains the approved engine. No implementation authorized.
