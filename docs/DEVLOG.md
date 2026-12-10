@@ -6,6 +6,53 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Caves v2, long winding main path, rooms and an exit door
+
+Stalker asked for long caves (about 20 screens of main path) that wind and change direction
+often, a path that is usually wider than one tile with frequent rooms, extra rooms off the main
+path, ore both buried and exposed, and an exit door at the end. Entering stays on F9.
+
+### Changes
+- **Layout rewritten** (`CaveGenerator`, generator id `caves_v2`). Map is 96×96 tiles, planned in
+  12-tile blocks. The main path is a self-avoiding random walk through 34 blocks that prefers to
+  turn (70%) and drifts downward, so it snakes back and forth and ends near the bottom. Each step
+  is a 2–3 tile wide tunnel; 45% of the blocks it visits hold an irregular room. Stretches are
+  confined to their own blocks so neighbouring legs never merge into shortcuts.
+- **Side rooms**: 10 rooms in empty blocks beside the path, each joined by a 1–2 tile tunnel,
+  plus 5 sealed pockets with no tunnel (found by digging).
+- **Exit door** at the end of the main path (`features/expedition/`): a placeholder doorway;
+  stand at it and press E to leave. The cave is discarded and you return to the start area
+  (`Events.expedition_exit_requested`, handled in `scenes/main.gd`). F9 still starts a new cave.
+- **Ore**: 30 copper veins per cave; 8 start on a passage or room wall (exposed), the rest are
+  fully buried (no tile touches open ground). `OreVeinRule.exposed` sets the split.
+- **Hardness** keeps the approved gradient, now measured along the path: rock is soft at the
+  entrance and along the main path and hardens slowly with distance walked along the path
+  (0.003 per tile) and quickly with distance from it (0.1 per tile).
+- Metadata adds `exit_cell`, `main_path_cells` and `rooms`.
+
+### Test results (Linux, Godot 4.7.2 headless)
+`godot --headless --path . res://tests/test_runner.tscn` → **45 passed, 0 failed**. Over 150 seeds:
+- Shortest walk from entrance to exit door: 358–437 tiles, median 404 (17.9–21.9 screens,
+  median 20.2, counting a screen as 20 tiles wide at default zoom). Exit always reachable on foot.
+- 99–100% of main-path tiles sit in a fully open 2×2 square (path at least 2 wide).
+- 6–14+ rooms on every main path (median 14); every side room is joined to the path on foot and
+  every sealed room is not.
+- Every vein one cluster of 5–15 tiles, none touching; at least 8 exposed and 22 buried in every
+  cave; all earlier guarantees still hold (safe entrance, starter vein, accessibility).
+- Solid rock 15% soft, 57% stone, 28% hard. Path walls near the entrance are all soft; walls turn
+  to stone about 5–7 tiles off the path; rock 20+ tiles off the path is all hard; along the path
+  the walls go from soft to stone over roughly the first 250 tiles walked.
+- About 270 ms per map including the analysis.
+- Exit door: placed at the exit cell, prompt shows beside it, using it discards the cave, returns
+  to the start area and fires `expedition_ended` once; no door in the start area.
+- Main scene with `-- --seed=17` ran 120 frames headless with no errors; screenshots of the
+  entrance and the exit door checked by eye under Xvfb.
+
+**Not yet verified:** how the length and winding feel in real play, and performance of the
+combined build (visibility, mining) on the larger 96×96 map.
+
+---
+
 ## 2026-12-10: Caves, revision after Stalker's first play
 
 ### Changes

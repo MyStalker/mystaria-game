@@ -6,6 +6,8 @@ extends Node
 ## - F9 leaves the current map and starts a brand-new underground expedition with a random seed.
 ##   The old map is discarded; the seed is printed so the cave can be reproduced.
 ## - Launch with `-- --seed=12345` to open that exact expedition directly.
+## - The exit door at the end of a cave's main path (Events.expedition_exit_requested) discards
+##   the cave and returns to the start area.
 
 const WORLD_SCENE := preload("res://world/world.tscn")
 
@@ -13,6 +15,7 @@ var world: World
 
 
 func _ready() -> void:
+	Events.expedition_exit_requested.connect(return_to_start, CONNECT_DEFERRED)
 	var seed := _seed_from_args()
 	if seed >= 0:
 		start_expedition(seed)
@@ -33,6 +36,11 @@ func start_expedition(seed: int) -> void:
 	print("Underground expedition seed %d (reproduce with: -- --seed=%d)" % [seed, seed])
 	_open(map, &"underground")
 	Events.expedition_started.emit(&"underground", seed)
+
+
+## Leaves the current expedition (discarding it) and returns to the start area.
+func return_to_start() -> void:
+	_open(SandboxMap.build(), &"sandbox")
 
 
 func _open(map: TerrainMap, kind: StringName) -> void:

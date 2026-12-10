@@ -13,6 +13,9 @@ signal world_ready(context: WorldContext)
 signal expedition_started(kind: StringName, seed: int)
 ## The player left an expedition; its map is discarded.
 signal expedition_ended(kind: StringName)
+## The player used a way out of the current expedition (e.g. the cave's exit door). The scene
+## that owns maps (scenes/main.gd) discards the expedition and returns to the start area.
+signal expedition_exit_requested
 
 # --- Rascal movement ---------------------------------------------------------------- (rascal)
 ## Emitted every physics frame Rascal actually moves. `distance` in pixels.

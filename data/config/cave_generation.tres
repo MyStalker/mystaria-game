@@ -6,7 +6,8 @@
 [sub_resource type="Resource" id="Resource_copper"]
 script = ExtResource("2_rule")
 terrain_id = &"copper_ore_rock"
-count = 12
+count = 30
+exposed = 8
 min_size = 5
 max_size = 15
 distance_bias = 0.5
@@ -14,22 +15,27 @@ elongation = 1.5
 
 [resource]
 script = ExtResource("1_cfg")
-map_size = Vector2i(72, 56)
+map_size = Vector2i(96, 96)
 floor_terrain = &"floor"
 entrance_room_size = Vector2i(7, 5)
 safe_radius = 5.0
-cavern_open_chance = 0.42
-cavern_smoothing_steps = 5
-min_cavern_cells = 12
-max_cavern_cells = 160
-main_path_depth = 0.8
-connected_caverns = 2
-tunnel_wander = 0.4
-tunnel_wide_chance = 0.35
+block_size = 12
+main_path_blocks = 34
+path_turn_preference = 0.7
+path_width_min = 2
+path_width_max = 3
+path_room_chance = 0.45
+room_radius_min = 3
+room_radius_max = 5
+tunnel_wander = 0.3
+side_rooms = 10
+sealed_rooms = 5
+side_room_radius_min = 2
+side_room_radius_max = 4
 soft_terrain = &"soft_earth"
 medium_terrain = &"stone"
 hard_terrain = &"hard_rock"
-exit_hardness_per_tile = 0.008
+exit_hardness_per_tile = 0.003
 path_hardness_per_tile = 0.1
 hardness_noise_amount = 0.45
 hardness_noise_frequency = 0.09
