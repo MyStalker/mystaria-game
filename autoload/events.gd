@@ -23,13 +23,16 @@ signal footstep(position: Vector2, sprinting: bool)
 # --- Excavation & tools ---------------------------------------------------------- (excavation)
 ## A swing started (whether or not it hits anything).
 signal tool_swung(tool_id: StringName, position: Vector2)
-## A strike landed on a cell. `stage` is the damage stage after the strike: 0 undamaged ..
-## 3 nearly destroyed. `impact_category` comes from TerrainDef (soft/stone/ore/hard/rubble).
+## A strike landed on a cell. `stage` is the damage stage after the strike: 1 lightly cracked,
+## 2 heavily cracked, 3 nearly destroyed, 4 broken (the breaking strike; tile_broken follows).
+## `impact_category` comes from TerrainDef (soft/stone/ore/hard/rubble).
 signal tile_struck(cell: Vector2i, impact_category: StringName, stage: int)
 ## A cell was broken by a strike.
 signal tile_broken(cell: Vector2i, terrain_id: StringName)
 ## A tool's durability reached zero.
 signal tool_exhausted(tool_id: StringName)
+## A tool was restored to full durability (debug repair for now).
+signal tool_repaired(tool_id: StringName)
 ## Items entered the player's inventory.
 signal item_collected(item_id: StringName, quantity: int, position: Vector2)
 
