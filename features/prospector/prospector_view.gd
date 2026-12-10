@@ -2,10 +2,10 @@ class_name ProspectorView
 extends Node2D
 ## World-space presentation of the prospector. Follows Rascal.
 ## - Underground, while the prospector is selected: a faint outline of the scan cone.
-## - After an underground scan: the whole cone pulses outward, green-gold for ore, grey-red for
-##   nothing. The pulse fills the cone uniformly, so it never hints at which tiles hold ore.
+## - After an underground scan: the whole cone pulses outward, green for ore (brighter and with a
+##   thicker edge for a stronger signal), red for nothing. The pulse fills the cone uniformly, so it never hints at which tiles hold ore.
 ## - After a surface scan: a ring sweeps out to the scan radius, then an arrow beside Rascal points
-##   to the nearest deposit (or the ring flashes red when there is none).
+##   to the nearest deposit (or the ring flashes red when there is none). No distance is shown.
 
 const POSITIVE_COLOR := Color(0.55, 1.0, 0.45)
 const NEGATIVE_COLOR := Color(0.85, 0.35, 0.3)
@@ -55,12 +55,14 @@ func _draw() -> void:
 			return
 		var grow := clampf(_age / SWEEP_TIME, 0.0, 1.0)
 		var fade := 1.0 - clampf((_age - SWEEP_TIME) / HOLD_TIME, 0.0, 1.0)
+		# Stronger signals pulse brighter and with a thicker edge.
+		var level := float(_reading.strength) / ProspectorScan.Strength.STRONG if _reading.positive else 0.5
 		var fill := color
-		fill.a = 0.28 * fade
+		fill.a = (0.15 + 0.25 * level) * fade
 		_draw_cone(_pulse_dir, reach * grow, _reading.cone_degrees, fill, true)
 		var edge := color
 		edge.a = 0.9 * fade
-		_draw_cone(_pulse_dir, reach * grow, _reading.cone_degrees, edge, false)
+		_draw_cone(_pulse_dir, reach * grow, _reading.cone_degrees, edge, false, 1.5 + 2.5 * level)
 	else:
 		var grow := clampf(_age / SWEEP_TIME, 0.0, 1.0)
 		var ring_fade := 1.0 - clampf((_age - SWEEP_TIME) / 0.6, 0.0, 1.0)
@@ -74,7 +76,7 @@ func _draw() -> void:
 			_draw_arrow(_reading.direction, Grid.TILE_SIZE * 1.1 + bob, Color(color, a))
 
 
-func _draw_cone(dir: Vector2, length: float, degrees: float, color: Color, filled: bool) -> void:
+func _draw_cone(dir: Vector2, length: float, degrees: float, color: Color, filled: bool, width: float = 2.0) -> void:
 	if length <= 1.0 or dir == Vector2.ZERO:
 		return
 	var half := deg_to_rad(degrees * 0.5)
@@ -87,7 +89,7 @@ func _draw_cone(dir: Vector2, length: float, degrees: float, color: Color, fille
 		draw_colored_polygon(pts, color)
 	else:
 		pts.append(Vector2.ZERO)
-		draw_polyline(pts, color, 2.0, true)
+		draw_polyline(pts, color, width, true)
 
 
 func _draw_arrow(dir: Vector2, start: float, color: Color) -> void:

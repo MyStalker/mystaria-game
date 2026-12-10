@@ -10,6 +10,7 @@ extends Node
 const SURFACE_DEPOSIT_GROUP := &"mineral_deposit"
 ## Seconds the HUD line stays up after a reading while another tool is selected.
 const READING_HOLD := 4.0
+const STRENGTH_WORDS := ["no", "FAINT", "MODERATE", "STRONG"]
 
 var context: WorldContext
 var mode: ProspectorScan.Mode = ProspectorScan.Mode.UNDERGROUND
@@ -124,18 +125,7 @@ static func hud_text(reading: ProspectorScan.Reading, p_mode: ProspectorScan.Mod
 	if reading.mode == ProspectorScan.Mode.SURFACE:
 		if not reading.positive:
 			return "Prospector: no deposits within %d tiles" % roundi(reading.range_tiles)
-		return "Prospector: nearest deposit to the %s, %s" % [
-			ProspectorScan.compass(reading.direction), _distance_words(reading.distance_tiles)]
+		return "Prospector: deposit found, follow the arrow"
 	if reading.positive:
-		return "Prospector: ORE in that direction"
+		return "Prospector: %s ore signal in that direction" % STRENGTH_WORDS[reading.strength]
 	return "Prospector: nothing in that direction"
-
-
-static func _distance_words(tiles: float) -> String:
-	if tiles < 3.0:
-		return "right here"
-	if tiles < 10.0:
-		return "close"
-	if tiles < 25.0:
-		return "some way off"
-	return "far"

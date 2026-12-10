@@ -35,20 +35,22 @@ Branch `claude/project-thread-3ebhfw`. Covers assignment sections 7 and 10.
   in the F1 panel; launch with `-- --seed=N` to reopen that exact cave. `expedition_ended` and
   `expedition_started` fire on `Events`. The integration pass will move this into the test hub.
 - **Prospector** (`features/prospector/`, tool slot 2, click to scan, 0.8 s between scans).
-  - Underground: a mouse-aimed cone (12 tiles, 30°) that sees through walls and says only "ore in
-    that direction" or "nothing in that direction". The reading carries the aim axis, not the
-    bearing or distance to the ore, so it never reveals a tile. A faint cone outline shows the aim
-    while the prospector is selected; a scan pulses the whole cone green (ore) or red (nothing).
+  - Underground: a mouse-aimed cone (12 tiles, 30°) that sees through walls and reports a rough
+    signal, "faint", "moderate" or "strong ore signal in that direction", or "nothing in that
+    direction". More ore, or nearer ore, reads stronger. The reading carries the aim axis and the
+    strength word only, not the bearing, distance or count, so it never reveals a tile. A faint
+    cone outline shows the aim while the prospector is selected; a scan pulses the whole cone green
+    (brighter for stronger signals) or red (nothing).
   - Surface maps (`kind == &"surface"`): a 40-tile radius scan. A ring sweeps out, then an arrow
-    beside Rascal points to the nearest remaining deposit, and the HUD names the compass direction
-    and a rough distance ("close", "some way off", "far"), or says no deposits are in range.
+    beside Rascal points to the nearest remaining deposit (the HUD says "deposit found, follow the
+    arrow"; no distance, per Stalker), or the HUD says no deposits are in range.
     Deposits are terrain marked `mineral`, plus any node in group `&"mineral_deposit"` (hook for
     the surface thread's mineral nodes).
   - Every reading is announced on `Events.prospect_reading(positive, direction)` for audio.
 - **F5 hidden-ore overlay**: outlines every ore tile, drawn above everything. Off by default.
 
 ### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
-`godot --headless --path . res://tests/test_runner.tscn` → **41 passed, 0 failed** (25 existing + 16
+`godot --headless --path . res://tests/test_runner.tscn` → **43 passed, 0 failed** (25 existing + 18
 new). New coverage:
 - 200 seeds (1–200), every guarantee checked on each: spawn and entrance open and connected; no
   ore within 5 tiles and no hard rock within 7 tiles of the spawn; all three hardness types present;
@@ -70,7 +72,9 @@ new). New coverage:
 - Prospector: cone finds ore through solid stone; misses it behind, to the side, out of range;
   cone width respected (10° off: found with 30°, missed with 16°); reading returns the aim, not the
   ore bearing, and the HUD text has no distances or coordinates; hard rock and rubble never read
-  as ore. Surface scan picks the nearest deposit, re-targets after it is mined out, reports "none"
+  as ore. Strength: one distant tile reads faint, a few tiles at mid range moderate, a big nearby
+  vein strong; a 12-direction sweep from the entrance over 30 caves gave 301 nothing, 30 faint,
+  25 moderate, 4 strong. Surface scan picks the nearest deposit, re-targets after it is mined out, reports "none"
   out of range, and counts `mineral_deposit` nodes. In a real World: no scan with the pickaxe
   selected, cooldown blocks a double scan, readings reach `Events`, HUD updates, surface maps use
   surface mode. F5 overlay is off by default and updates when ore is mined.
@@ -101,6 +105,7 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 | Prospector cone range / width | `data/items/prospector.tres` | 12 tiles / 30° |
 | Prospector surface radius | same | 40 tiles |
 | Time between scans | same (`swing_interval`) | 0.8 s |
+| Signal strength weights / thresholds | `features/prospector/prospector_scan.gd` | 1.0 near → 0.25 at range per ore tile; moderate ≥ 2, strong ≥ 5 |
 
 ### Architectural decisions
 - Generation is pure simulation (no nodes) and writes only a `TerrainMap` plus metadata, so the
@@ -115,9 +120,8 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 - None known.
 
 ### Open questions for creative direction
-1. Should the underground prospector stay a plain yes/no, or give a coarse strength ("faint",
-   "strong") now? The design lists precision and sensitivity as later upgrades, so it is yes/no.
-2. Surface scan names a rough distance as well as pointing. Keep, or arrow only?
+1. ~~Underground yes/no or rough strength?~~ answered: rough strength, implemented.
+2. ~~Surface distance or arrow only?~~ answered: arrow only, implemented.
 3. Are the cave sizes (72×56 tiles, about 14% open) and the 25/46/29 soft/stone/hard mix right?
 
 ---

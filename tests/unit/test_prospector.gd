@@ -76,6 +76,44 @@ func test_reading_does_not_reveal_ore_position() -> void:
 	check(not text.contains("12") and not text.contains("tile"), "HUD text carries no coordinates or distances: '%s'" % text)
 
 
+## Rough strength: more ore, or nearer ore, reads stronger. Only three coarse levels.
+func test_cone_reports_rough_strength() -> void:
+	var S := ProspectorScan.Strength
+	var origin := Grid.cell_to_world(Vector2i(2, 10))
+	# One ore tile far away: faint.
+	var map := TerrainMap.new(Vector2i(30, 21), &"stone")
+	map.set_terrain(Vector2i(12, 10), &"copper_ore_rock")
+	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.FAINT, "one distant tile is faint")
+	# A small cluster at mid range: moderate.
+	for x in range(8, 11):
+		map.set_terrain(Vector2i(x, 10), &"copper_ore_rock")
+	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.MODERATE, "a few tiles at mid range are moderate")
+	# A full vein close by: strong.
+	for x in range(4, 9):
+		for y in range(9, 12):
+			map.set_terrain(Vector2i(x, y), &"copper_ore_rock")
+	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.STRONG, "a big nearby vein is strong")
+	var negative := ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0)
+	check(not negative.positive and negative.strength == S.NONE, "negative reading has no strength")
+	var text: String = load("res://features/prospector/prospector_feature.gd").hud_text(
+			ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0), ProspectorScan.Mode.UNDERGROUND)
+	check(text.contains("STRONG"), "HUD shows the strength: '%s'" % text)
+
+
+## How strengths spread over real caves: a sweep from the entrance, every direction, 30 seeds.
+func test_strength_spread_in_generated_caves() -> void:
+	var tool: ToolDef = Defs.item(&"prospector")
+	var counts := [0, 0, 0, 0]
+	for s in range(1, 31):
+		var map := CaveGenerator.generate(s)
+		var origin := Grid.cell_to_world(map.metadata["spawn_cell"])
+		for i in 12:
+			var dir := Vector2.RIGHT.rotated(deg_to_rad(i * 30.0))
+			counts[ProspectorScan.scan_cone(map, origin, dir, tool.scan_range_tiles, tool.scan_cone_degrees).strength] += 1
+	print("    entrance sweeps over 30 caves: none %d, faint %d, moderate %d, strong %d" % counts)
+	check(counts[1] > 0 and counts[2] > 0 and counts[3] > 0, "all three strengths occur in real caves")
+
+
 func test_terrain_is_never_mistaken_for_ore() -> void:
 	var rows := BURIED_EAST.duplicate()
 	rows[5] = "####...S####H###########"
@@ -146,7 +184,9 @@ func test_feature_uses_surface_mode_on_surface_maps() -> void:
 	var r: ProspectorScan.Reading = feature.scan()
 	check(r != null and r.mode == ProspectorScan.Mode.SURFACE, "surface mode")
 	check(r.positive and ProspectorScan.compass(r.direction) == "north", "points north to the deposit")
-	check(feature._label.text.contains("north"), "HUD names the direction: '%s'" % feature._label.text)
+	var text: String = feature._label.text
+	check(text.contains("arrow") and not text.contains("tile") and not text.contains("close"),
+			"HUD points to the arrow and gives no distance: '%s'" % text)
 	world.queue_free()
 	await physics_frames(1)
 
