@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="CaveGenConfig" load_steps=6 format=3]
+
+; Procedural cave settings. docs/CAVE_TUNING.md explains every value in plain words.
+
+[ext_resource type="Script" path="res://core/generation/cave_gen_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://core/generation/ore_vein_rule.gd" id="2_rule"]
+
+[sub_resource type="Resource" id="Rule_coal"]
+script = ExtResource("2_rule")
+terrain_id = &"coal_ore_rock"
+veins_per_screen = 2.0
+min_veins = 2
+appears_from = 0.0
+appears_until = 1.0
+max_tiles_from_path = 0.0
+size_at_entrance = Vector2i(5, 8)
+size_at_exit = Vector2i(10, 16)
+exposed_share = 0.3
+elongation = 1.5
+
+[sub_resource type="Resource" id="Rule_copper"]
+script = ExtResource("2_rule")
+terrain_id = &"copper_ore_rock"
+veins_per_screen = 1.0
+min_veins = 1
+appears_from = 0.0
+appears_until = 1.0
+max_tiles_from_path = 0.0
+size_at_entrance = Vector2i(3, 5)
+size_at_exit = Vector2i(6, 10)
+exposed_share = 0.25
+elongation = 1.5
+
+[sub_resource type="Resource" id="Rule_ruby"]
+script = ExtResource("2_rule")
+terrain_id = &"ruby_ore_rock"
+veins_per_screen = 0.4
+min_veins = 1
+appears_from = 0.75
+appears_until = 1.0
+max_tiles_from_path = 10.0
+size_at_entrance = Vector2i(1, 2)
+size_at_exit = Vector2i(2, 3)
+exposed_share = 0.0
+elongation = 1.0
+
+[resource]
+script = ExtResource("1_cfg")
+main_path_screens = 5.0
+floor_terrain = &"floor"
+entrance_room_size = Vector2i(7, 5)
+safe_radius = 5.0
+block_size = 12
+path_turn_preference = 0.7
+path_width_min = 2
+path_width_max = 3
+path_room_chance = 0.45
+min_path_rooms = 2
+room_radius_min = 3
+room_radius_max = 5
+tunnel_wander = 0.3
+side_rooms_per_screen = 0.5
+sealed_rooms_per_screen = 0.25
+side_room_radius_min = 2
+side_room_radius_max = 4
+soft_terrain = &"soft_earth"
+medium_terrain = &"stone"
+hard_terrain = &"hard_rock"
+along_path_hardness_at_exit = 1.2
+path_hardness_per_tile = 0.1
+hardness_noise_amount = 0.45
+hardness_noise_frequency = 0.09
+soft_threshold = 0.6
+hard_threshold = 1.8
+vein_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_copper"), SubResource("Rule_ruby")])
+min_accessible_veins = 2
+accessible_dig_tiles = 3
+starter_vein_radius = 10.0

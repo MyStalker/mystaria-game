@@ -64,7 +64,19 @@ docs/                     this file, DEVLOG.md
 - Ore is a terrain type (`copper_ore_rock`) with `drop_item`. `rubble` has no drop, so collapsed
   ground can never yield ore.
 - `TerrainMap.metadata`: `spawn_cell` (Vector2i), `seed`, `obstacles` (Array[Vector2i]); generators
-  may add more keys (e.g. `entrance_cell`).
+  may add more keys. The cave generator adds `entrance_cell`, `exit_cell` (exit door at the end of
+  the main path), `natural_open_cells` (open at generation: natural, stable passages),
+  `main_path_cells`, `rooms`, `veins` and `vein_terrain`.
+- `TerrainDef.mineral` marks prospectable ore terrain. Surface mineral nodes can join group
+  `&"mineral_deposit"` (any `Node2D`) to be found by the surface prospector scan.
+
+### Cave generation (`core/generation/`)
+`CaveGenerator.generate(seed, config = null) -> TerrainMap`; tunables in
+`data/config/cave_generation.tres` (`CaveGenConfig` with `OreVeinRule` entries). `CaveAnalysis`
+has dig-cost search, walkable region and ore clusters. `scenes/main.gd` `start_expedition(seed)`
+(F9, or `-- --seed=N`) discards the current map and emits `expedition_ended`/`expedition_started`.
+`features/expedition/` places the exit door; using it emits `expedition_exit_requested`, and
+`scenes/main.gd` returns to the start area.
 
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.

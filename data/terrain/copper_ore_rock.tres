@@ -15,4 +15,5 @@ impact_category = &"ore"
 placeholder_color = Color(0.42, 0.37, 0.33, 1)
 drop_item = ExtResource("2_ore")
 drop_quantity = 1
+mineral = true
 mining_xp = 10

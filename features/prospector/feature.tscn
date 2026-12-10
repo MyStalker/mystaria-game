@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/prospector/prospector_feature.gd" id="1_feat"]
+
+[node name="Prospector" type="Node"]
+script = ExtResource("1_feat")
