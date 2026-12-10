@@ -11,8 +11,9 @@ enum ToolType { PICKAXE, PROSPECTOR }
 ## Seconds between swings while the mining input is held.
 @export var swing_interval: float = 0.35
 @export var max_durability: int = 200
-## Maximum distance (in tiles, from Rascal's centre to the target cell centre) the tool reaches.
-@export var reach_tiles: float = 1.75
+## How far the tool reaches, in tiles, from Rascal's centre to the nearest edge of the target cell.
+## Mining strikes the first solid cell in the mouse direction within this distance.
+@export var reach_tiles: float = 1.0
 ## Prospector settings (ignored by pickaxes).
 @export var scan_range_tiles: float = 12.0
 @export var scan_cone_degrees: float = 30.0

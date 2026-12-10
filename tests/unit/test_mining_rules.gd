@@ -27,7 +27,7 @@ func _pickaxe() -> ToolInstance:
 	return ToolInstance.new(Defs.item(&"basic_pickaxe"))
 
 
-func _custom_tool(power: float, durability: int, reach: float = 1.75) -> ToolInstance:
+func _custom_tool(power: float, durability: int, reach: float = 1.0) -> ToolInstance:
 	var def := ToolDef.new()
 	def.id = &"test_pick"
 	def.mining_power = power
@@ -117,7 +117,7 @@ func test_ore_awarded_only_on_break() -> void:
 	check_eq(inv.count(ore), 1, "rubble and stone gave no ore")
 
 
-func test_inventory_full_reports_lost_ore() -> void:
+func test_inventory_full_reports_overflow() -> void:
 	var map := _map(["...", "..$"])
 	var inv := Inventory.new(1)
 	inv.add(Defs.item(&"wooden_support"), 1)
@@ -127,7 +127,7 @@ func test_inventory_full_reports_lost_ore() -> void:
 		r = ex.strike(Vector2i(2, 1), _pickaxe(), _at(Vector2i(1, 1)))
 	check_eq(r.status, Excavation.Status.BROKE, "broke")
 	check_eq(r.collected, 0, "nothing collected")
-	check_eq(r.lost, 1, "one ore reported lost")
+	check_eq(r.overflow, 1, "one ore reported as overflow for the caller to drop")
 
 
 func test_targets_and_reach() -> void:
@@ -138,19 +138,19 @@ func test_targets_and_reach() -> void:
 		"..#B.",
 	])
 	var from := _at(Vector2i(1, 1))
-	check_eq(Excavation.check_target(map, from, Vector2i(0, 0), 1.75), Excavation.Status.NOT_SOLID, "open floor")
-	check_eq(Excavation.check_target(map, from, Vector2i(2, 1), 1.75), Excavation.Status.HIT, "adjacent wall")
-	check_eq(Excavation.check_target(map, from, Vector2i(1, 2), 1.75), Excavation.Status.HIT, "wall below")
-	check_eq(Excavation.check_target(map, _at(Vector2i(4, 3)), Vector2i(3, 3), 1.75), Excavation.Status.UNBREAKABLE, "bedrock")
-	check_eq(Excavation.check_target(map, from, Vector2i(-1, 1), 1.75), Excavation.Status.UNBREAKABLE, "outside the map")
-	check_eq(Excavation.check_target(map, _at(Vector2i(0, 0)), Vector2i(2, 1), 1.75), Excavation.Status.OUT_OF_REACH, "too far")
+	check_eq(Excavation.check_target(map, from, Vector2i(0, 0), 1.0), Excavation.Status.NOT_SOLID, "open floor")
+	check_eq(Excavation.check_target(map, from, Vector2i(2, 1), 1.0), Excavation.Status.HIT, "adjacent wall")
+	check_eq(Excavation.check_target(map, from, Vector2i(1, 2), 1.0), Excavation.Status.HIT, "wall below")
+	check_eq(Excavation.check_target(map, _at(Vector2i(4, 3)), Vector2i(3, 3), 1.0), Excavation.Status.UNBREAKABLE, "bedrock")
+	check_eq(Excavation.check_target(map, from, Vector2i(-1, 1), 1.0), Excavation.Status.UNBREAKABLE, "outside the map")
+	check_eq(Excavation.check_target(map, _at(Vector2i(0, 0)), Vector2i(2, 1), 1.0), Excavation.Status.OUT_OF_REACH, "too far")
 	# Ore at (2,2) is enclosed: diagonal from (1,1) is pinched by (2,1) and (1,2).
-	check_eq(Excavation.check_target(map, from, Vector2i(2, 2), 1.75), Excavation.Status.BLOCKED, "no mining through a corner pinch")
+	check_eq(Excavation.check_target(map, from, Vector2i(2, 2), 1.0), Excavation.Status.BLOCKED, "no mining through a corner pinch")
 	# Long reach still cannot pass through a wall.
 	check_eq(Excavation.check_target(map, _at(Vector2i(2, 0)), Vector2i(2, 2), 3.0), Excavation.Status.BLOCKED, "no mining through a wall")
 	# Opening one side of the corner allows the diagonal.
 	map.set_terrain(Vector2i(1, 2), &"floor")
-	check_eq(Excavation.check_target(map, from, Vector2i(2, 2), 1.75), Excavation.Status.HIT, "diagonal around one open corner")
+	check_eq(Excavation.check_target(map, from, Vector2i(2, 2), 1.0), Excavation.Status.HIT, "diagonal around one open corner")
 	# Opening the wall allows the straight line.
 	map.set_terrain(Vector2i(2, 1), &"floor")
 	check_eq(Excavation.check_target(map, _at(Vector2i(2, 0)), Vector2i(2, 2), 3.0), Excavation.Status.HIT, "clear straight line")
@@ -161,8 +161,9 @@ func test_off_centre_position_uses_real_line() -> void:
 	# behind the adjacent wall.
 	var map := _map(["....", ".##.", "...."])
 	var from := _at(Vector2i(0, 1)) + Vector2(14, 0)
-	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.75), Excavation.Status.HIT, "adjacent wall")
-	check_eq(Excavation.check_target(map, from, Vector2i(2, 1), 1.75), Excavation.Status.BLOCKED, "wall behind wall")
+	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.0), Excavation.Status.HIT, "adjacent wall")
+	check_eq(Excavation.check_target(map, from, Vector2i(2, 1), 1.0), Excavation.Status.OUT_OF_REACH, "wall behind wall is out of reach")
+	check_eq(Excavation.check_target(map, from, Vector2i(2, 1), 2.0), Excavation.Status.BLOCKED, "and blocked even with long reach")
 
 
 func test_diagonal_face_is_reachable_when_line_clips_a_corner() -> void:
@@ -170,10 +171,51 @@ func test_diagonal_face_is_reachable_when_line_clips_a_corner() -> void:
 	# solid corner of (2,1), but the face of (1,1) above the open (1,2) is in plain view.
 	var map := _map(["....", ".##.", "....", "...."])
 	var from := _at(Vector2i(2, 2)) + Vector2(0, -2)
-	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.75), Excavation.Status.HIT, "visible diagonal face")
+	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.0), Excavation.Status.HIT, "visible diagonal face")
 	# Close the open side and it becomes a pinch.
 	map.set_terrain(Vector2i(1, 2), &"stone")
-	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.75), Excavation.Status.BLOCKED, "pinched diagonal")
+	check_eq(Excavation.check_target(map, from, Vector2i(1, 1), 1.0), Excavation.Status.BLOCKED, "pinched diagonal")
+
+
+func test_reach_is_measured_to_the_nearest_edge() -> void:
+	var from := Vector2(48, 48)  # centre of (1,1)
+	check_near(Excavation.edge_distance(from, Vector2i(2, 1)), 16.0, 0.01, "adjacent face")
+	check_near(Excavation.edge_distance(from, Vector2i(3, 1)), 48.0, 0.01, "two cells away")
+	check_near(Excavation.edge_distance(from, Vector2i(1, 1)), 0.0, 0.01, "inside")
+
+
+func test_directional_targeting() -> void:
+	var map := _map([
+		"#######",
+		"#.....#",
+		"#.....#",
+		"#..#..B",
+		"#######",
+	])
+	var reach := 1.0
+	var c := func(cell: Vector2i) -> Vector2: return _at(cell)
+	check_eq(Excavation.find_target(map, c.call(Vector2i(2, 3)), Vector2.RIGHT, reach), Vector2i(3, 3), "wall to the right")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(2, 3)), Vector2(1, 0.3), reach), Vector2i(3, 3), "mouse need not be over the tile")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(2, 2)), Vector2.UP, reach), null, "wall two cells up is out of reach")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(2, 1)), Vector2.UP, reach), Vector2i(2, 0), "wall above")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(3, 2)), Vector2.LEFT, reach), null, "open ground: no target")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(3, 2)), Vector2.ZERO, reach), null, "no direction: no target")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(5, 3)), Vector2.RIGHT, reach), Vector2i(6, 3), "bedrock is returned")
+	check_eq(Excavation.check_target(map, c.call(Vector2i(5, 3)), Vector2i(6, 3), reach), Excavation.Status.UNBREAKABLE, "and refused")
+	# Exactly into a corner between two walls: the ray takes a wall beside the corner, never the
+	# cell beyond it.
+	var corner: Variant = Excavation.find_target(map, c.call(Vector2i(1, 1)), Vector2(-1, -1), reach)
+	check(corner == Vector2i(0, 1) or corner == Vector2i(1, 0), "corner ray hits a wall beside the corner (%s)" % str(corner))
+	# Rascal standing off-centre, close to a wall: still digs the adjacent tile.
+	check_eq(Excavation.find_target(map, c.call(Vector2i(4, 2)) + Vector2(-14, 10), Vector2.LEFT, reach), null, "open to the left")
+	check_eq(Excavation.find_target(map, c.call(Vector2i(4, 3)) + Vector2(-14, 0), Vector2.LEFT, reach), Vector2i(3, 3), "adjacent while hugging the wall")
+	# Every target found is a valid strike target when it is breakable.
+	var pick := _pickaxe()
+	for dir in [Vector2.RIGHT, Vector2.UP, Vector2(1, -1), Vector2(-0.3, 1)]:
+		var from: Vector2 = c.call(Vector2i(4, 3)) + Vector2(-3, 2)
+		var t: Variant = Excavation.find_target(map, from, dir, pick.def.reach_tiles)
+		if t != null and map.get_terrain(t).excavatable:
+			check_eq(Excavation.check_target(map, from, t, pick.def.reach_tiles), Excavation.Status.HIT, "found target %s is strikeable" % str(t))
 
 
 func test_refused_strikes_change_nothing() -> void:

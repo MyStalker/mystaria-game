@@ -19,6 +19,12 @@ func _init() -> void:
 	_rng.randomize()
 
 
+## Cell outlined as the current mining target (null for none) and its colour. Set every frame by
+## MiningFeature; replaces the mouse-cell outline while the pickaxe is selected.
+var target_cell: Variant = null
+var target_color := Color.WHITE
+
+
 ## A strike landed on `cell` from `from` (Rascal's position).
 func strike(cell: Vector2i, from: Vector2, terrain: TerrainDef) -> void:
 	var rect := Grid.cell_rect(cell)
@@ -32,8 +38,8 @@ func strike(cell: Vector2i, from: Vector2, terrain: TerrainDef) -> void:
 	queue_redraw()
 
 
-## The strike broke the cell. `drop` / `collected` / `lost` describe the award.
-func broke(cell: Vector2i, terrain: TerrainDef, drop: ItemDef, collected: int, lost: int) -> void:
+## The strike broke the cell. `drop` / `collected` / `dropped` describe the award.
+func broke(cell: Vector2i, terrain: TerrainDef, drop: ItemDef, collected: int, dropped: int) -> void:
 	var centre := Grid.cell_to_world(cell)
 	_burst(centre, Vector2.UP, 180.0, config.break_particles, terrain.placeholder_color, Vector2(40, 150), Vector2(2.0, 4.5), 0.5)
 	_burst(centre, Vector2.UP, 180.0, config.dust_particles, Color(0.7, 0.66, 0.6, 0.55), Vector2(10, 35), Vector2(4.0, 7.0), 0.7, 0.0)
@@ -41,9 +47,9 @@ func broke(cell: Vector2i, terrain: TerrainDef, drop: ItemDef, collected: int, l
 		# Ore glints so the award reads as treasure, not more rubble.
 		_burst(centre, Vector2.UP, 180.0, 6, drop.placeholder_color.lightened(0.3), Vector2(30, 80), Vector2(1.5, 2.5), 0.6)
 		if collected > 0:
-			_popup("+%d %s" % [collected, drop.display_name], centre, drop.placeholder_color.lightened(0.45))
-		if lost > 0:
-			_popup("Inventory full", centre + Vector2(0, 12), Color(1, 0.55, 0.45))
+			popup("+%d %s" % [collected, drop.display_name], centre, drop.placeholder_color.lightened(0.45))
+		if dropped > 0:
+			popup("Inventory full: dropped", centre + Vector2(0, 12), Color(1, 0.55, 0.45))
 	_shake(config.break_shake_pixels)
 	queue_redraw()
 
@@ -60,11 +66,12 @@ func _process(delta: float) -> void:
 		p.t += delta
 	_popups = _popups.filter(func(p: Dictionary) -> bool: return p.t < config.popup_seconds)
 	_update_shake(delta)
-	if not _flashes.is_empty() or not _popups.is_empty():
-		queue_redraw()
+	queue_redraw()
 
 
 func _draw() -> void:
+	if target_cell != null:
+		draw_rect(Grid.cell_rect(target_cell).grow(-1), target_color, false, 2.0)
 	for f in _flashes:
 		var k: float = 1.0 - f.t / config.flash_seconds
 		draw_rect(f.rect, Color(1, 1, 1, config.flash_alpha * k))
@@ -122,7 +129,7 @@ func _burst(at: Vector2, direction: Vector2, spread_degrees: float, amount: int,
 	p.finished.connect(p.queue_free)
 
 
-func _popup(text: String, at: Vector2, color: Color) -> void:
+func popup(text: String, at: Vector2, color: Color = Color(1, 0.95, 0.8)) -> void:
 	_popups.append({ "text": text, "pos": at + Vector2(0, -10), "t": 0.0, "color": color })
 
 

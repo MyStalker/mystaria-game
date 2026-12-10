@@ -103,6 +103,19 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
 
 ## 2026-12-10: Excavation and pickaxe durability (sections 8 and 9)
 
+### Changes after first playtest (Stalker, 2026-12-10)
+- **Directional digging.** Rascal now digs the adjacent tile in the direction of the mouse; the
+  cursor no longer needs to be over the tile. The target is the first solid cell along a ray from
+  Rascal toward the mouse whose nearest edge is within reach. Reach is now measured to the tile's
+  nearest edge, and the basic pickaxe reach changed from 1.75 to 1.0 tile (adjacent tiles only).
+  The mouse-cell outline is hidden while the pickaxe is selected and the target tile is outlined
+  instead.
+- **Full inventory drops ore on the floor** as a pickup where the tile was, instead of losing it.
+  Walking over it picks it up once there is room (`item_collected` fires then).
+- Swing speed (0.35 s) approved as is.
+- Tests: **51 passed, 0 failed** (4 new: directional targeting, edge-distance reach, digging
+  toward the mouse in a real World, ore dropped and picked up). Checked a render by eye under Xvfb.
+
 Branch `claude/project-thread-xarjnl`. Everything lives in `features/mining/` (see its README),
 plus two small shared edits: `tool_repaired` signal and the stage-4 note on `tile_struck` in
 `autoload/events.gd`.
@@ -322,7 +335,8 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 ### Configurable values (prototype, not balance)
 | Value | Where | Current |
 |---|---|---|
-| Mining power / swing interval / reach / durability | `data/items/basic_pickaxe.tres` | 1.0 / 0.35 s / 1.75 tiles / 200 |
+| Mining power / swing interval / reach / durability | `data/items/basic_pickaxe.tres` | 1.0 / 0.35 s / 1.0 tile to the tile's edge / 200 |
+| Floor pickup radius | `features/mining/ground_items.gd` `PICKUP_RADIUS` | 14 px |
 | Terrain hardness | `data/terrain/*.tres` | soft 2, stone 4, ore 6, hard 8, rubble 2 |
 | Durability per strike | `features/mining/mining_config.tres` | 1 |
 | Work units per strike | same | 1.0 |
@@ -335,12 +349,11 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 - Swings only happen at a valid target, so the swing timer never eats a click aimed at air.
 - The line-of-reach check samples the cell's centre, edge midpoints and corners: a wall face
   Rascal can see is mineable even when the line to its centre clips a neighbouring corner.
-- Ore that doesn't fit in a full inventory is lost, with a warning. Placeholder until hauling and
-  dropped items are designed.
+- ~~Ore that doesn't fit in a full inventory is lost~~ now dropped on the floor (Stalker).
 
 ### Open questions for creative direction
-1. Is 0.35 s per swing the right rhythm, and should mining slow Rascal's walking?
-2. Full inventory: should the last strike be refused instead of losing ore?
+1. ~~Is 0.35 s per swing the right rhythm?~~ Answered: yes. Should mining slow Rascal's walking?
+2. ~~Full inventory~~ answered: ore drops on the floor.
 
 | Per-cue volume, pitch and volume spread, overlap, min gap | `audio/cues/*.tres` | e.g. footsteps -14 dB ±8 %, impacts -4 dB ±4–7 % |
 | Bus volumes | in game (Sound panel) or `Audio.set_volume` | 100 % each |
