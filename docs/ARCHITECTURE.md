@@ -105,7 +105,7 @@ only (a new signal, a new field, a new `.tres`); call them out in the PR descrip
 | Thread | Owns | Expected shared touches |
 |---|---|---|
 | Visibility | `features/visibility/` | maybe `TerrainView` draw order |
-| Survival & sprint | `features/survival/` (stats, danger zones/markers, home recovery, F6/F7) | sets `Rascal.sprint_permitted`; new signals in `events.gd` |
+| Survival & sprint | `features/survival/` (stats, sprint reserve, home recovery, F6/F7) | sets `Rascal.sprint_permitted`; new signals in `events.gd` |
 | Excavation & tools | `features/mining/` (strikes, crack overlay, particles, durability, repair, F8) | `data/items/*` tool stats, `data/terrain/*` values |
 | Caves & prospector | `core/generation/`, `features/prospector/`, F5/F9 | `scenes/main.gd` (to launch an expedition), new terrain `.tres` |
 | Audio | `autoload/audio.gd`, `audio/`, `default_bus_layout.tres` | none expected |
@@ -114,8 +114,9 @@ only (a new signal, a new field, a new `.tres`); call them out in the PR descrip
 | Integration (wave 4) | `scenes/` hub, HUD layout, `export_presets.cfg`, docs | everything, carefully |
 
 Work-cost hooks between threads: the excavation thread should ask survival whether work is
-possible before each strike. Until survival lands, excavation should treat work as always
-available behind a single function so wiring it later is a one-line change. Survival will expose
-`PlayerStats` (suggested: on a node in group `&"player_stats"`) with `try_spend_work(units) -> bool`.
+possible before each strike. Survival (`features/survival/`) puts its feature node in group
+`&"player_stats"`; call `try_spend_work(units) -> bool` before a strike (one unit = one basic
+pickaxe strike) and skip the strike on false. Also: `can_work(units)`, `apply_damage(amount,
+source)` (cave-ins), and `.stats` (the `PlayerStats`).
 
 Tests: put feature tests in `tests/unit/test_<feature>_*.gd` extending `TestCase`.

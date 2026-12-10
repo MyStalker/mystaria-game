@@ -49,3 +49,5 @@ signal collapse_happened(cells: Array[Vector2i])
 signal player_damaged(amount: float, source: StringName)
 ## Work energy (food/water/mana) ran out; mining is blocked until restored.
 signal work_energy_exhausted
+## Rascal slept and recovered. `location` is &"home" (later: &"camp", &"inn"...).
+signal player_rested(location: StringName)
