@@ -15,7 +15,7 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
   danger-proximity rule (3x enemy view range), the red test enemy, the F6 danger rings and the
   `danger_proximity_changed` signal are removed. This replaces the assignment's danger rule.
 - **The reserve refills for free whenever Rascal isn't sprinting**, standing still or moving
-  (2 per second; empty to full in 10 s).
+  (4 per second; empty to full in 5 s. Doubled from 2 per second at Stalker's request.)
 - **The sprint reserve is a thin translucent bar laid over the bottom of the mana bar** instead of
   a bar of its own.
 - **At 0 health nothing happens outside battle**; defeat belongs to future combat. Health already
@@ -74,7 +74,7 @@ Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data
 | Food per work unit / water per work unit | 0.25 / 0.5 (about 400 strikes of food, 200 of water) |
 | Mana per missing food / per missing water | 2.0 / 2.0 (1.5 mana per strike with both empty) |
 | Sprint cost | 0.5 per tile (full reserve ≈ 40 tiles ≈ 5 s at sprint speed) |
-| Reserve regen when not sprinting | 2 per second (empty to full in 10 s) |
+| Reserve regen when not sprinting | 4 per second (empty to full in 5 s) |
 | Mana sprint fallback | on |
 | Home sleep health floor / bed reach | 50% / 1.5 tiles |
 
