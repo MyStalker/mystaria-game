@@ -20,7 +20,7 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | Mouse | Aim / tile targeting (white outline) |
 | Mouse wheel, `+` / `-` | Zoom |
 | 1 / 2 / 3 | Select tool (pickaxe, prospector) |
-| Hold left click (pickaxe selected) | Mine the outlined tile |
+| Hold left click (pickaxe selected) | Dig toward the mouse (first solid tile within reach, outlined) |
 | Left click (prospector selected) | Prospector scan: aim the cone with the mouse underground |
 | E | Sleep, when beside the home bedroll |
 | F1 | Debug info panel |
