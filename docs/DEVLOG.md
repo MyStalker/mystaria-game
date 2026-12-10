@@ -229,6 +229,92 @@ will emit.
   may move it into the debug or settings panel (`Audio.add_volume_panel_to_hud = false`).
 - `work_energy_exhausted` and the mining thread's new `tool_repaired` signal have no sound yet.
 
+## 2026-12-10: Milestone 5 (part), procedural caves and the prospector
+
+Branch `claude/project-thread-3ebhfw`. Covers assignment sections 7 and 10.
+
+### Implemented
+- **Seeded cave generator** (`core/generation/`). `CaveGenerator.generate(seed)` returns a
+  `TerrainMap`. Same seed and config always give the same map. Steps:
+  1. A safe entrance room (7×5) at a random spot on the top edge, with an opening in the top row
+     (`entrance_cell`, the way out). Rascal spawns in the room.
+  2. Natural caverns from a cellular automaton; specks are filled in and oversized halls trimmed.
+  3. Winding 1–2 tile natural tunnels link the entrance to the nearest 3 caverns, branching from
+     whichever part of the network is closest. Other caverns are sealed pockets found by digging.
+  4. Three hardness bands (soft earth, stone, hard rock) from noise plus a depth term, so rock gets
+     harder farther from the entrance. No hard rock near the entrance.
+  5. Copper veins grown as single connected clusters of 5–15 tiles, stretched along a random axis
+     so they read as seams. Veins never touch each other, even diagonally, so every vein the
+     player uncovers is one vein of the intended size. A distance bias favours deeper spots.
+  6. Guarantees: at least 2 veins reachable by breaking 3 tiles or fewer from the spawn, and at
+     least one vein within 10 tiles of the spawn (so the first prospector sweep finds something).
+     Extra veins are added beside the passages when a seed falls short.
+- Map metadata: `seed`, `spawn_cell`, `entrance_cell`, `natural_open_cells` (open at generation,
+  for the stability thread's "natural passages are stable" rule), `veins`, `vein_terrain`.
+- `CaveAnalysis`: dig-cost search (fewest tiles to break to reach a cell), walkable region and
+  ore clusters. Used by the generator's guarantees, the tests and debug.
+- **Fresh expedition each entry**: F9 discards the current map and generates a new underground
+  expedition with a random seed (inventory and tools carry over). The seed is printed and shown
+  in the F1 panel; launch with `-- --seed=N` to reopen that exact cave. `expedition_ended` and
+  `expedition_started` fire on `Events`. The integration pass will move this into the test hub.
+- **Prospector** (`features/prospector/`, tool slot 2, click to scan, 0.8 s between scans).
+  - Underground: a mouse-aimed cone (12 tiles, 30°) that sees through walls and reports a rough
+    signal, "faint", "moderate" or "strong ore signal in that direction", or "nothing in that
+    direction". More ore, or nearer ore, reads stronger. The reading carries the aim axis and the
+    strength word only, not the bearing, distance or count, so it never reveals a tile. A faint
+    cone outline shows the aim while the prospector is selected; a scan pulses the whole cone green
+    (brighter for stronger signals) or red (nothing).
+  - Surface maps (`kind == &"surface"`): a 40-tile radius scan. A ring sweeps out, then an arrow
+    beside Rascal points to the nearest remaining deposit (the HUD says "deposit found, follow the
+    arrow"; no distance, per Stalker), or the HUD says no deposits are in range.
+    Deposits are terrain marked `mineral`, plus any node in group `&"mineral_deposit"` (hook for
+    the surface thread's mineral nodes).
+  - Every reading is announced on `Events.prospect_reading(positive, direction)` for audio.
+- **F5 hidden-ore overlay**: outlines every ore tile, drawn above everything. Off by default.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
+`godot --headless --path . res://tests/test_runner.tscn` → **43 passed, 0 failed** (25 existing + 18
+new). New coverage:
+- 200 seeds (1–200), every guarantee checked on each: spawn and entrance open and connected; no
+  ore within 5 tiles and no hard rock within 7 tiles of the spawn; all three hardness types present;
+  no bedrock inside the map; natural passages lead out of the room; every vein is one 4-connected
+  cluster of 5–15 tiles and no two veins touch even diagonally; every vein reachable by digging;
+  ≥2 veins within 3 dug tiles; a vein within 10 tiles of the spawn.
+  Measured over those 200 seeds: vein sizes 5–15 (median 10, 2,593 veins); solid rock is 25% soft
+  earth, 46% stone, 29% hard rock; natural open area 8–21% (median 14%); nearest vein needs a
+  median of 1 dug tile (worst 3); walkable area from the spawn at least 111 tiles (median 174);
+  about 100 ms per map including the analysis.
+- Same seed gives an identical map; a different seed gives a different one.
+- Distance bias: mean vein distance from the spawn rises from 33 to 42 tiles when the bias goes
+  from 0 to 4 (40 seeds each).
+- Vein count and size follow the config resource.
+- F9 flow in the real main scene: new expedition replaces the old world (freed, only one world),
+  inventory carried over, new map differs, `expedition_started`/`expedition_ended` fire correctly,
+  Rascal arrives at the spawn cell.
+- Rascal walks out of the entrance room along a generated passage with real physics.
+- Prospector: cone finds ore through solid stone; misses it behind, to the side, out of range;
+  cone width respected (10° off: found with 30°, missed with 16°); reading returns the aim, not the
+  ore bearing, and the HUD text has no distances or coordinates; hard rock and rubble never read
+  as ore. Strength: one distant tile reads faint, a few tiles at mid range moderate, a big nearby
+  vein strong; a 12-direction sweep from the entrance over 30 caves gave 301 nothing, 30 faint,
+  25 moderate, 4 strong. Surface scan picks the nearest deposit, re-targets after it is mined out, reports "none"
+  out of range, and counts `mineral_deposit` nodes. In a real World: no scan with the pickaxe
+  selected, cooldown blocks a double scan, readings reach `Events`, HUD updates, surface maps use
+  surface mode. F5 overlay is off by default and updates when ore is mined.
+- A full 12-direction sweep from the entrance finds ore in 30 of 30 generated caves.
+- Main scene launched headless with `-- --seed=5` for 120 frames: no errors. Screenshots of an
+  underground scan, the F5 overlay and a surface scan rendered under Xvfb and checked by eye.
+
+**Not yet verified:** real mouse and keyboard play on Windows, how the cone feels in play, and
+audio (nothing plays until the audio thread listens to `prospect_reading`).
+
+### Known issues
+- Ore tiles currently look different from plain rock everywhere on the map. Hiding them until
+  seen is the visibility thread's job.
+- The prospector pulse and F5 overlay draw above everything; once fog exists the pulse should
+  stay uniform (it is) so it reveals nothing.
+- No obstacles or props are placed in caves yet.
+
 ### Configurable values (prototype, not balance)
 | Value | Where | Current |
 |---|---|---|
@@ -269,12 +355,37 @@ will emit.
 - 2D positional players for world events and flat players for readings and alerts, both pooled
   in the Audio autoload.
 
+| Map size | `data/config/cave_generation.tres` | 72×56 tiles |
+| Entrance room, safe radius | same | 7×5, 5 tiles (no ore), +2 (no hard rock) |
+| Cavern open chance, smoothing, min/max size | same | 0.42, 5 passes, 12–160 tiles |
+| Caverns linked to entrance, tunnel wander, wide-tunnel chance | same | 3, 0.4, 0.35 |
+| Hardness noise frequency, soft/hard thresholds, depth weight | same | 0.07, -0.18 / 0.25, 0.45 |
+| Copper veins per map, size, distance bias, elongation | same (`vein_rules`) | 12, 5–15, 0.5, 1.5 |
+| Accessibility guarantee | same | ≥2 veins within 3 dug tiles; 1 vein within 10 tiles |
+| Prospector cone range / width | `data/items/prospector.tres` | 12 tiles / 30° |
+| Prospector surface radius | same | 40 tiles |
+| Time between scans | same (`swing_interval`) | 0.8 s |
+| Signal strength weights / thresholds | `features/prospector/prospector_scan.gd` | 1.0 near → 0.25 at range per ore tile; moderate ≥ 2, strong ≥ 5 |
+
+### Architectural decisions
+- Generation is pure simulation (no nodes) and writes only a `TerrainMap` plus metadata, so the
+  surface thread can write its own generator the same way.
+- Ore types are `OreVeinRule` sub-resources in the config: a rare ore later is a new rule with a
+  higher `distance_bias`, no code change.
+- New `TerrainDef.mineral` flag marks prospectable terrain, instead of guessing from drop items.
+- "Distance from the entrance" is straight-line tile distance from the spawn for now (the design
+  leaves the metric open).
+
 ### Deviations from approved design
 - None known.
 
 ### Open questions for creative direction
 1. Should the surface have its own ambience (wind, birds)? Not added, as it wasn't asked for.
 2. Should running out of work energy, or repairing the pickaxe, make a sound?
+
+1. ~~Underground yes/no or rough strength?~~ answered: rough strength, implemented.
+2. ~~Surface distance or arrow only?~~ answered: arrow only, implemented.
+3. Are the cave sizes (72×56 tiles, about 14% open) and the 25/46/29 soft/stone/hard mix right?
 
 ---
 

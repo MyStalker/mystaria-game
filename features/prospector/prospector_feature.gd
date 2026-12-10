@@ -1,0 +1,131 @@
+extends Node
+## Prospector feature. While the prospector is the selected tool, clicking (primary action) scans:
+## a mouse-aimed cone underground, or a radius around Rascal on the surface. Results go out on
+## Events.prospect_reading (audio listens there), to a world-space pulse (ProspectorView) and to
+## a HUD line. Also hosts the F5 hidden-ore debug overlay.
+##
+## Scan settings come from the prospector's ToolDef (scan_range_tiles, scan_cone_degrees,
+## surface_scan_radius_tiles); `swing_interval` is the minimum time between scans.
+
+const SURFACE_DEPOSIT_GROUP := &"mineral_deposit"
+## Seconds the HUD line stays up after a reading while another tool is selected.
+const READING_HOLD := 4.0
+const STRENGTH_WORDS := ["no", "FAINT", "MODERATE", "STRONG"]
+
+var context: WorldContext
+var mode: ProspectorScan.Mode = ProspectorScan.Mode.UNDERGROUND
+var last_reading: ProspectorScan.Reading
+
+var _cooldown := 0.0
+var _since_reading := INF
+var _view: ProspectorView
+var _ore_overlay: HiddenOreOverlay
+var _panel: PanelContainer
+var _label: Label
+
+
+func setup(p_context: WorldContext) -> void:
+	context = p_context
+	mode = ProspectorScan.Mode.SURFACE if context.kind == &"surface" else ProspectorScan.Mode.UNDERGROUND
+
+	_view = ProspectorView.new()
+	_view.rascal = context.rascal
+	context.overlay_root.add_child(_view)
+
+	_ore_overlay = HiddenOreOverlay.new()
+	_ore_overlay.bind(context.terrain)
+	context.overlay_root.add_child(_ore_overlay)
+
+	_panel = PanelContainer.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label = Label.new()
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 4)
+	_panel.add_child(_label)
+	context.hud.add_panel(_panel)
+	_refresh_hud()
+
+
+## The selected prospector, or null if another tool is selected.
+func selected_prospector() -> ToolInstance:
+	if context == null:
+		return null
+	return context.tools.selected_of_type(ToolDef.ToolType.PROSPECTOR)
+
+
+func _process(delta: float) -> void:
+	if context == null:
+		return
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_since_reading += delta
+	var tool := selected_prospector()
+	_view.show_aim = tool != null and mode == ProspectorScan.Mode.UNDERGROUND
+	if tool != null:
+		_view.aim_direction = context.rascal.aim_direction
+		_view.range_tiles = tool.def.scan_range_tiles
+		_view.cone_degrees = tool.def.scan_cone_degrees
+	_refresh_hud()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if context == null or not event.is_action_pressed(&"primary_action"):
+		return
+	if selected_prospector() == null:
+		return
+	if scan() != null:
+		get_viewport().set_input_as_handled()
+
+
+## Performs one scan with the selected prospector. Underground it aims along `direction`
+## (defaults to Rascal's mouse aim). Returns null if no prospector is selected or it is still
+## cooling down.
+func scan(direction: Vector2 = Vector2.ZERO) -> ProspectorScan.Reading:
+	var tool := selected_prospector()
+	if tool == null or _cooldown > 0.0:
+		return null
+	_cooldown = tool.def.swing_interval
+	var origin := context.rascal.global_position
+	var reading: ProspectorScan.Reading
+	var aim := direction if direction != Vector2.ZERO else context.rascal.aim_direction
+	if mode == ProspectorScan.Mode.SURFACE:
+		reading = ProspectorScan.scan_surface(context.terrain, origin, tool.def.surface_scan_radius_tiles,
+				_surface_deposit_positions())
+	else:
+		reading = ProspectorScan.scan_cone(context.terrain, origin, aim, tool.def.scan_range_tiles,
+				tool.def.scan_cone_degrees)
+	last_reading = reading
+	_since_reading = 0.0
+	_view.play(reading, aim)
+	Events.prospect_reading.emit(reading.positive, reading.direction)
+	_refresh_hud()
+	return reading
+
+
+func _surface_deposit_positions() -> Array:
+	var out: Array = []
+	for node in get_tree().get_nodes_in_group(SURFACE_DEPOSIT_GROUP):
+		if node is Node2D:
+			out.append((node as Node2D).global_position)
+	return out
+
+
+func _refresh_hud() -> void:
+	var tool := selected_prospector()
+	_panel.visible = tool != null or _since_reading < READING_HOLD
+	if not _panel.visible:
+		return
+	_label.text = hud_text(last_reading, mode)
+
+
+static func hud_text(reading: ProspectorScan.Reading, p_mode: ProspectorScan.Mode) -> String:
+	if reading == null:
+		if p_mode == ProspectorScan.Mode.SURFACE:
+			return "Prospector (surface): click to find the nearest deposit"
+		return "Prospector: aim with the mouse, click to scan"
+	if reading.mode == ProspectorScan.Mode.SURFACE:
+		if not reading.positive:
+			return "Prospector: no deposits within %d tiles" % roundi(reading.range_tiles)
+		return "Prospector: deposit found, follow the arrow"
+	if reading.positive:
+		return "Prospector: %s ore signal in that direction" % STRENGTH_WORDS[reading.strength]
+	return "Prospector: nothing in that direction"
