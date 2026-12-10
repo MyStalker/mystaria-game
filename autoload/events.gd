@@ -16,6 +16,9 @@ signal expedition_ended(kind: StringName)
 ## The player used a way out of the current expedition (e.g. the cave's exit door). The scene
 ## that owns maps (scenes/main.gd) discards the expedition and returns to the start area.
 signal expedition_exit_requested
+## The player asked to go to the surface mining area (signpost in the start area). The scene
+## that owns maps (scenes/main.gd) opens a fresh surface area. Emitter: features/surface/.
+signal surface_area_requested
 
 # --- Rascal movement ---------------------------------------------------------------- (rascal)
 ## Emitted every physics frame Rascal actually moves. `distance` in pixels.

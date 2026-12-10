@@ -6,6 +6,109 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Wave 3, surface mining area (section 12)
+
+Branch `claude/project-thread-kxscb4`. Folder `features/surface/`, config
+`data/config/surface_mining.tres`, tuning guide `docs/SURFACE_TUNING.md`.
+
+### Implemented
+- **Surface mining area**: a procedurally laid out meadow (56 × 36 tiles) with trees, unminable
+  rock outcrops and small, visible mineral nodes of **coal, copper and ruby only** (no diamond).
+  No tunnels, supports or cave-ins: the nodes are the only thing that can be mined.
+- **Nodes are ordinary mineral terrain** (`coal_node`, `copper_node`, `ruby_node`), so the existing
+  mining and prospector code runs on them unchanged: directional strikes toward the mouse, the
+  same pickaxe power, swing speed and durability, the same work costs (food and water 1:2, then
+  mana), the same inventory and floor drops, the same crack stages, particles and sounds. Node
+  hardness, drop and XP match the underground ore rock (5 / 6 / 8 strikes with the basic pickaxe).
+  A broken node leaves grass. Partial damage is kept for the visit.
+- **Prospector** uses its existing surface mode: an arrow toward the nearest node (no distance)
+  and the floating ore symbol.
+- **Less productive than underground, easier to reach.** A visit averages about 21 ore (14 coal,
+  6 copper, 1–2 rubies) against about 137 ore tiles in a default cave (both measured over 20
+  seeds). Copper starts 10 tiles out; rubies at least 22 tiles out and pushed toward the far side.
+- **Getting there**: a signpost beside Rascal's start (E), F11 from anywhere, or launch with
+  `-- --surface [--seed=N]`. A signpost at the bottom of the surface area (E) walks back home.
+  Each visit is a new area from a printed, reproducible seed. Inventory, tools and survival stats
+  carry over both ways.
+- Every node is guaranteed reachable on foot with an open side to mine from; nodes keep a 2-tile
+  gap so each reads as a separate rock; trees and outcrops keep clear of nodes and of the arrival
+  clearing.
+- Placeholder art: boulder tiles with coloured ore flecks (PNG, drawn by
+  `features/surface/tools/make_placeholder_art.py`), grass, grey outcrops, round trees, wooden
+  signposts. A short arrival hint explains the area.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
+`godot --headless --path . res://tests/test_runner.tscn` → **137 passed, 0 failed** (11 new in
+`test_surface_mining.gd`). Covered:
+- Generation: same seed gives the same area, another seed a different one; over 15 seeds every
+  node count and size is within its rule, nodes are one connected piece, keep the gap and their
+  minimum distance from the arrival point, only coal/copper/ruby node terrain is minable, and
+  every node can be walked up to. Over 8 seeds the surface has under a third of a cave's ore.
+- Node terrain takes the same strikes, drops the same item and gives the same XP as the matching
+  underground ore.
+- In a real surface World: aiming toward the node targets it, aiming at grass targets nothing;
+  the node breaks on exactly the expected strike, damage stages only rise and reach "nearly
+  destroyed" first, the cell becomes walkable grass, coal goes into the inventory, durability drops
+  one per strike, food and water are spent. Partial damage stays; with no food, water or mana the
+  strike is refused and nothing changes.
+- Surface prospector: positive reading pointing at the nearest node, coal symbol, HUD text with no
+  number or distance, reading announced at the fixed surface strength.
+- Main scene: `start_surface` loads mining, prospector, survival and surface, not visibility or the
+  cave door, and announces `expedition_started(&"surface", seed)`. The start-area signpost (kept
+  clear of the home bed) opens the surface, the surface signpost returns home, the inventory is
+  the same object throughout. F11 is bound and opens the surface from inside a cave. No surface
+  signpost in caves.
+- Main scene ran 120 frames headless with no errors, both normally and with `-- --surface --seed=5`.
+  Screenshots under Xvfb (`tests/capture_surface.tscn`) checked by eye: start signpost, arrival,
+  a cracked coal node, the prospector arrow and symbol, zoomed out.
+
+**Not verified:** Windows, real mouse and keyboard feel, and whether the amounts feel right in play.
+
+### Known issues
+- Rascal draws over a node directly north of him (same depth-sorting issue as cave walls).
+- No surface ambience yet (the audio thread's ambience table only lists caves); the surface is quiet.
+
+### Configurable values (prototype, not balance) — `data/config/surface_mining.tres`
+| Value | Current |
+|---|---|
+| Area size | 56 × 36 tiles |
+| Arrival clearing | 4 tiles |
+| Trees / outcrops / outcrop size | 45 / 7 / 3–8 tiles |
+| Gap between nodes / scenery clearance | 2 / 1 tiles |
+| Coal nodes | 6–8 nodes of 1–3 tiles, from 6 tiles out |
+| Copper nodes | 3–5 nodes of 1–2 tiles, from 10 tiles out, prefer far 0.3 |
+| Ruby nodes | 1–2 nodes of 1 tile, from 22 tiles out, prefer far 0.8 |
+| Node hardness | `data/terrain/*_node.tres`: coal 5, copper 6, ruby 8 (same as underground) |
+| Signpost use range | 1.3 tiles |
+| Arrival hint | 8 s |
+
+### Architectural decisions
+- Nodes are terrain cells rather than separate node objects, so excavation, cracks, durability,
+  work costs and the surface prospector are reused with no changes and no copies.
+- Separate node terrain files (not the cave ore files) so surface nodes can look like boulders on
+  grass, leave grass behind, and be tuned apart from underground ore if wanted. They start equal.
+- Each visit is a fresh, seeded area, like caves. Persisting surface deposits is left for the hub
+  and save work.
+
+### Shared files touched (small, additive)
+- `project.godot`: new input action `debug_surface_area` (F11).
+- `autoload/events.gd`: new signal `surface_area_requested`.
+- `scenes/main.gd`: `start_surface(seed)`, F11, the signal, and `-- --surface`.
+- `data/terrain/`: new `grass`, `rock_outcrop`, `coal_node`, `copper_node`, `ruby_node`.
+- `data/config/surface_mining.tres` (new). `README.md` controls, `docs/ARCHITECTURE.md` notes.
+- For the supports and cave-ins thread: structure code should stay off on `kind == &"surface"`.
+
+### Deviations from approved design
+- None known. Surface deposits regenerate every visit (prototype); the design's "authored deposits
+  finite" belongs to the overworld, not this test area.
+
+### Open questions for creative direction
+1. Is about 21 ore per visit the right amount, or should the surface be richer or poorer?
+2. Should surface nodes be quicker to break than underground ore (they match it now)?
+3. Should the surface area stay the same between visits (finite, depleting) instead of new each time?
+
+---
+
 ## 2026-12-10: Wave 2, survival, mana and sprint reserve
 
 Branch `claude/project-thread-dmnswm`. Folder `features/survival/`, config `data/config/survival.tres`.
