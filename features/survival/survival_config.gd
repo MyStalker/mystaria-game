@@ -27,7 +27,7 @@ extends Resource
 ## Sprint reserve spent per tile sprinted (always, not only near enemies: Stalker, 2026-12-10).
 @export var sprint_cost_per_tile: float = 0.5
 ## Sprint reserve regained per second whenever Rascal isn't sprinting, standing or moving. Free.
-@export var sprint_regen_per_second: float = 2.0
+@export var sprint_regen_per_second: float = 4.0
 ## Provisional: once the reserve is empty, keep sprinting on ordinary mana.
 @export var sprint_uses_mana_when_reserve_empty: bool = true
 
