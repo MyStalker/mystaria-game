@@ -6,49 +6,56 @@ extends Resource
 
 @export_group("Map")
 ## Map size in tiles. Everything outside is unbreakable bedrock.
-@export var map_size := Vector2i(72, 56)
+@export var map_size := Vector2i(96, 96)
 @export var floor_terrain: StringName = &"floor"
 
-@export_group("Entrance")
+@export_group("Entrance and exit")
 ## Open room at the top edge where Rascal arrives. Its walls are ordinary excavatable terrain.
 @export var entrance_room_size := Vector2i(7, 5)
 ## No ore and no hard rock within this many tiles of the spawn cell.
 @export var safe_radius: float = 5.0
 
-@export_group("Natural passages")
-## Chance a tile starts open before smoothing. Higher = more and larger caverns.
-@export_range(0.0, 1.0) var cavern_open_chance: float = 0.42
-## Cellular-automaton smoothing passes (more = rounder caverns).
-@export var cavern_smoothing_steps: int = 5
-## Caverns smaller than this are filled back in.
-@export var min_cavern_cells: int = 12
-## Caverns larger than this are trimmed by refilling the cells farthest from their centre,
-## so one open hall can't swallow the map.
-@export var max_cavern_cells: int = 160
-## The main path: a winding trunk tunnel from the entrance to a cavern about this far across the
-## map (0 = at the entrance, 1 = the farthest corner), joining caverns it passes on the way.
-## Rock is softest along the main path (see Hardness).
-@export_range(0.0, 1.0) var main_path_depth: float = 0.8
-## Side branches: how many more caverns are linked to the main path by natural tunnels. The rest
-## are sealed pockets the player finds by digging.
-@export var connected_caverns: int = 2
+@export_group("Main path")
+## The map is planned in square blocks of this many tiles. The main path visits one block per
+## step and never revisits a block, so neighbouring stretches stay apart.
+@export var block_size: int = 12
+## How many blocks the main path passes through, entrance to exit door. Each block is roughly
+## 12–16 tiles of walking. 34 blocks ≈ 400 tiles of walking ≈ 20 screen-widths at default zoom.
+@export var main_path_blocks: int = 34
+## Chance at each block of turning rather than carrying straight on (higher = more winding).
+@export_range(0.0, 1.0) var path_turn_preference: float = 0.7
+## Width of the main path's tunnels in tiles (picked per stretch). 2+ keeps it from being a
+## one-tile crawl.
+@export var path_width_min: int = 2
+@export var path_width_max: int = 3
+## Chance of a room in each block the path passes through.
+@export_range(0.0, 1.0) var path_room_chance: float = 0.45
+## Room half-size in tiles (rooms are irregular ellipses). Keep below block_size / 2.
+@export var room_radius_min: int = 3
+@export var room_radius_max: int = 5
 ## 0 = straight tunnels, 1 = fully random walk.
-@export_range(0.0, 0.9) var tunnel_wander: float = 0.4
-## Chance each tunnel step is carved two tiles wide (room to place supports).
-@export_range(0.0, 1.0) var tunnel_wide_chance: float = 0.35
+@export_range(0.0, 0.9) var tunnel_wander: float = 0.3
+
+@export_group("Side rooms")
+## Rooms in blocks beside the main path, each joined to it by a short narrow tunnel.
+@export var side_rooms: int = 10
+## Sealed pockets in free blocks, with no tunnel: found only by digging.
+@export var sealed_rooms: int = 5
+@export var side_room_radius_min: int = 2
+@export var side_room_radius_max: int = 4
 
 @export_group("Hardness")
 ## Terrain used for the soft / ordinary / hard bands. At least three hardness categories.
 @export var soft_terrain: StringName = &"soft_earth"
 @export var medium_terrain: StringName = &"stone"
 @export var hard_terrain: StringName = &"hard_rock"
-## Rock starts soft at the exit and along the main path (the passages you can walk from the
-## entrance), and gets harder with distance from both:
-##   score = tiles_from_exit * exit_hardness_per_tile + tiles_from_main_path * path_hardness_per_tile
-##           + noise * hardness_noise_amount
+## Rock starts soft at the entrance (the way home) and along the main path, and gets harder
+## the farther along the main path you are and the farther you are from it:
+##   score = tiles_along_main_path * exit_hardness_per_tile
+##           + tiles_from_main_path * path_hardness_per_tile + noise * hardness_noise_amount
 ## Below soft_threshold is soft, above hard_threshold is hard, in between is ordinary stone.
-## Slow increase away from the exit (Stalker, 2026-12-10).
-@export var exit_hardness_per_tile: float = 0.008
+## Slow increase with distance travelled from the entrance (Stalker, 2026-12-10).
+@export var exit_hardness_per_tile: float = 0.003
 ## Quicker increase away from the main path.
 @export var path_hardness_per_tile: float = 0.1
 ## Irregular blending between bands (0 = clean contour lines).

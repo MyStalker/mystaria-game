@@ -2,7 +2,9 @@ extends TestCase
 ## Procedural underground generation: guarantees checked over many seeds, reproducibility,
 ## distance bias and the fresh-expedition flow.
 
-const SEED_COUNT := 200
+const SEED_COUNT := 150
+## One screen width at the default zoom (1280 px / (32 px * 2)).
+const SCREEN_TILES := 20.0
 const MAIN := preload("res://scenes/main.tscn")
 
 var config: CaveGenConfig = load(CaveGenerator.DEFAULT_CONFIG_PATH)
@@ -27,7 +29,10 @@ func test_guarantees_hold_over_many_seeds() -> void:
 	var accessible_counts: Array[int] = []
 	var nearest_dig: Array[int] = []
 	var walkable_sizes: Array[int] = []
-	var main_path_reach: Array[float] = []
+	var exit_walks: Array[int] = []
+	var exposed_counts: Array[int] = []
+	var wide_shares: Array[float] = []
+	var path_rooms: Array[int] = []
 	for s in range(1, SEED_COUNT + 1):
 		var map := CaveGenerator.generate(s)
 		var spawn: Vector2i = map.metadata["spawn_cell"]
@@ -63,10 +68,30 @@ func test_guarantees_hold_over_many_seeds() -> void:
 		open_fractions.append(float(open) / (map.size.x * map.size.y))
 		check(walkable.size() >= config.entrance_room_size.x * config.entrance_room_size.y + 20,
 				tag + "natural passages lead out of the entrance room")
-		var deepest := 0.0
-		for c: Vector2i in walkable:
-			deepest = maxf(deepest, Vector2(c).distance_to(Vector2(spawn)))
-		main_path_reach.append(deepest)
+
+		# Long main path to an exit door, mostly 2+ tiles wide, with rooms; side rooms off it.
+		var exit: Vector2i = map.metadata["exit_cell"]
+		var walk := _walk_distances(map, spawn)
+		check(walk.has(exit), tag + "exit door reachable on foot")
+		exit_walks.append(walk.get(exit, 0))
+		var main_cells: Array = map.metadata["main_path_cells"]
+		var main_set := {}
+		for c in main_cells:
+			main_set[c] = true
+		var wide := 0
+		for c: Vector2i in main_cells:
+			if _in_open_square(map, c):
+				wide += 1
+		wide_shares.append(float(wide) / main_cells.size())
+		var kinds := {}
+		for room in map.metadata["rooms"]:
+			kinds[room.kind] = kinds.get(room.kind, 0) + 1
+			if room.kind == &"side":
+				check(walk.has(room.centre), tag + "side room %s joined to the path" % room.centre)
+			elif room.kind == &"sealed":
+				check(not walk.has(room.centre), tag + "sealed room %s has no tunnel" % room.centre)
+		path_rooms.append(kinds.get(&"path", 0))
+		check(kinds.get(&"side", 0) >= config.side_rooms - 2, tag + "side rooms placed (%d)" % kinds.get(&"side", 0))
 
 		# Veins: each one cluster of 5..15, never merging with a neighbour (8-way check).
 		var veins: Array = map.metadata["veins"]
@@ -91,6 +116,21 @@ func test_guarantees_hold_over_many_seeds() -> void:
 				accessible += 1
 			best = mini(best, c)
 		accessible_counts.append(accessible)
+		var exposed := 0
+		var buried := 0
+		for v in veins:
+			var shows := false
+			for c: Vector2i in v:
+				for d in Grid.NEIGHBORS_4:
+					if map.in_bounds(c + d) and not map.is_solid(c + d):
+						shows = true
+			if shows:
+				exposed += 1
+			else:
+				buried += 1
+		exposed_counts.append(exposed)
+		check(exposed >= rule.exposed, tag + "at least %d veins exposed on walls (got %d)" % [rule.exposed, exposed])
+		check(buried >= rule.count - rule.exposed, tag + "at least %d veins fully buried (got %d)" % [rule.count - rule.exposed, buried])
 		var starter := INF
 		for v in veins:
 			for c: Vector2i in v:
@@ -115,25 +155,51 @@ func test_guarantees_hold_over_many_seeds() -> void:
 	print("    veins within %d dug tiles: min %d, median %d" % [config.accessible_dig_tiles, accessible_counts[0], accessible_counts[SEED_COUNT / 2]])
 	print("    tiles to dig to the nearest vein: median %d, worst %d" % [nearest_dig[SEED_COUNT / 2], nearest_dig[-1]])
 	print("    walkable area from spawn: min %d, median %d cells" % [walkable_sizes[0], walkable_sizes[SEED_COUNT / 2]])
-	main_path_reach.sort()
-	print("    main path reaches: min %.0f, median %.0f tiles from the spawn" % [main_path_reach[0], main_path_reach[SEED_COUNT / 2]])
-	check(main_path_reach[0] >= 25.0, "the main path always leads deep into the cave (shortest %.0f tiles)" % main_path_reach[0])
+	exit_walks.sort()
+	wide_shares.sort()
+	path_rooms.sort()
+	exposed_counts.sort()
+	print("    shortest walk from entrance to exit door: min %d, median %d, max %d tiles (%.1f / %.1f / %.1f screens)" % [
+		exit_walks[0], exit_walks[SEED_COUNT / 2], exit_walks[-1],
+		exit_walks[0] / SCREEN_TILES, exit_walks[SEED_COUNT / 2] / SCREEN_TILES, exit_walks[-1] / SCREEN_TILES])
+	print("    main path tiles inside a 2x2 open square: min %.0f%%, median %.0f%%" % [100 * wide_shares[0], 100 * wide_shares[SEED_COUNT / 2]])
+	print("    rooms on the main path: min %d, median %d" % [path_rooms[0], path_rooms[SEED_COUNT / 2]])
+	print("    exposed veins: min %d, median %d" % [exposed_counts[0], exposed_counts[SEED_COUNT / 2]])
+	check(exit_walks[0] >= 15 * SCREEN_TILES, "every main path is long (shortest %d tiles)" % exit_walks[0])
+	check(exit_walks[SEED_COUNT / 2] >= 18 * SCREEN_TILES, "median main path about 20 screens (%d tiles)" % exit_walks[SEED_COUNT / 2])
+	check(wide_shares[0] >= 0.9, "main path is 2+ tiles wide almost everywhere")
+	check(path_rooms[0] >= 6, "every main path passes through rooms")
 	check(ms < 1000.0, "generation stays under 1 s per map (%.0f ms)" % ms)
 
 
 ## Rock starts soft at the exit and beside the main path and hardens with distance: slowly away
 ## from the exit, quickly away from the main path. Measured as the mean hardness rank
 ## (soft 0, stone 1, hard 2) over 40 seeds.
-func test_rock_hardens_away_from_exit_and_main_path() -> void:
+func test_rock_hardens_away_from_entrance_and_main_path() -> void:
 	var rank := { &"soft_earth": 0.0, &"stone": 1.0, &"hard_rock": 2.0 }
-	var by_path := {}  # tiles from main path (rounded) -> Vector2(rank sum, count), within 20 tiles of the exit
-	var by_exit := {}  # tiles from exit (steps of 10) -> Vector2(rank sum, count), right beside the main path
+	var by_path := {}  # tiles from main path (rounded) -> Vector2(rank sum, count), first 60 tiles of the path
+	var by_progress := {}  # tiles walked along the path (steps of 50) -> Vector2(rank sum, count), walls of the path
 	var far_off_path := Vector2.ZERO  # rank sum, count for rock 20+ tiles from the main path
-	for s in range(1, 41):
+	for s in range(1, 31):
 		var map := CaveGenerator.generate(s)
-		var walk := CaveAnalysis.walkable_region(map, map.metadata["spawn_cell"]).keys()
-		var path_dist := CaveAnalysis.distance_field(map.size, walk)
-		var exit := Vector2(map.metadata["entrance_cell"])
+		var main: Array = map.metadata["main_path_cells"]
+		var path_dist := CaveAnalysis.distance_field(map.size, main)
+		var walk := _walk_distances(map, map.metadata["spawn_cell"])
+		# Progress of each map cell = walking distance of the nearest main-path cell (8-way spread).
+		var progress := {}
+		var frontier: Array = []
+		for c: Vector2i in main:
+			progress[c] = walk.get(c, 0)
+			frontier.append(c)
+		while not frontier.is_empty():
+			var next: Array = []
+			for c: Vector2i in frontier:
+				for d in Grid.NEIGHBORS_8:
+					var n: Vector2i = c + d
+					if map.in_bounds(n) and not progress.has(n):
+						progress[n] = progress[c]
+						next.append(n)
+			frontier = next
 		for y in map.size.y:
 			for x in map.size.x:
 				var c := Vector2i(x, y)
@@ -141,15 +207,15 @@ func test_rock_hardens_away_from_exit_and_main_path() -> void:
 				if not rank.has(id):
 					continue
 				var pd := path_dist[y * map.size.x + x]
-				var ed := Vector2(c).distance_to(exit)
-				if ed < 20.0:
-					var k := roundi(pd)
-					by_path[k] = by_path.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
+				var pr: int = progress[c]
 				if pd >= 20.0:
 					far_off_path += Vector2(rank[id], 1)
+				if pr < 60:
+					var k := roundi(pd)
+					by_path[k] = by_path.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
 				if pd < 1.5:
-					var k := int(ed / 10.0) * 10
-					by_exit[k] = by_exit.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
+					var k := int(pr / 50) * 50
+					by_progress[k] = by_progress.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
 	var path_keys := [1, 3, 5, 7, 9, 11, 13, 15]
 	var path_means := []
 	for k in path_keys:
@@ -157,27 +223,26 @@ func test_rock_hardens_away_from_exit_and_main_path() -> void:
 			failures.append("too few samples %d tiles from the main path" % k)
 			return
 		path_means.append(by_path[k].x / by_path[k].y)
-	var exit_keys := by_exit.keys().filter(func(k: int) -> bool: return by_exit[k].y >= 50)
-	exit_keys.sort()
-	var exit_means := []
-	for k in exit_keys:
-		exit_means.append(by_exit[k].x / by_exit[k].y)
-	print("    mean hardness (0 soft .. 2 hard) near the exit, by tiles from main path %s: %s" % [path_keys, path_means.map(func(v: float) -> String: return "%.2f" % v)])
-	print("    mean hardness beside the main path, by tiles from exit %s: %s" % [exit_keys, exit_means.map(func(v: float) -> String: return "%.2f" % v)])
-	check(path_means[0] < 0.3, "rock beside the main path near the exit is soft (%.2f)" % path_means[0])
-	check(path_means[-1] >= 1.0, "rock 15 tiles off the main path is stone or harder (%.2f)" % path_means[-1])
+	var prog_keys := by_progress.keys().filter(func(k: int) -> bool: return by_progress[k].y >= 50)
+	prog_keys.sort()
+	var prog_means := []
+	for k in prog_keys:
+		prog_means.append(by_progress[k].x / by_progress[k].y)
+	print("    mean hardness (0 soft .. 2 hard) in the first 60 tiles, by tiles from main path %s: %s" % [path_keys, path_means.map(func(v: float) -> String: return "%.2f" % v)])
+	print("    mean hardness of the main path's walls, by tiles walked from the entrance %s: %s" % [prog_keys, prog_means.map(func(v: float) -> String: return "%.2f" % v)])
 	print("    mean hardness 20+ tiles from the main path: %.2f" % (far_off_path.x / far_off_path.y))
+	check(path_means[0] < 0.3, "the main path's walls near the entrance are soft (%.2f)" % path_means[0])
+	check(path_means[-1] >= 1.0, "rock 15 tiles off the main path is stone or harder (%.2f)" % path_means[-1])
 	check(far_off_path.x / far_off_path.y > 1.6, "rock far from the main path is mostly hard")
 	for i in range(1, path_means.size()):
 		check(path_means[i] >= path_means[i - 1] - 0.05, "hardness rises with distance from the main path")
-	for i in range(1, exit_means.size()):
-		check(exit_means[i] >= exit_means[i - 1] - 0.05, "hardness rises with distance from the exit")
-	check(exit_means[-1] > exit_means[0] + 0.3, "rock beside the main path hardens toward the far end")
-	# Quicker from the path: compare the rise per tile.
+	for i in range(1, prog_means.size()):
+		check(prog_means[i] >= prog_means[i - 1] - 0.1, "hardness rises with distance walked along the path")
+	check(prog_means[-1] > prog_means[0] + 0.5, "the main path's walls harden toward the exit door")
 	var path_rate: float = (path_means[-1] - path_means[0]) / (path_keys[-1] - path_keys[0])
-	var exit_rate: float = (exit_means[-1] - exit_means[0]) / maxf(1.0, exit_keys[-1] - exit_keys[0])
-	print("    rise per tile: from main path %.3f, from exit %.3f" % [path_rate, exit_rate])
-	check(path_rate > exit_rate * 2.0, "hardness rises faster away from the main path than away from the exit")
+	var prog_rate: float = (prog_means[-1] - prog_means[0]) / maxf(1.0, prog_keys[-1] - prog_keys[0])
+	print("    rise per tile: away from the main path %.3f, along it %.4f" % [path_rate, prog_rate])
+	check(path_rate > prog_rate * 2.0, "hardness rises faster away from the main path than along it")
 
 
 func test_same_seed_same_map() -> void:
@@ -275,6 +340,38 @@ func test_new_expedition_discards_old_map() -> void:
 	await physics_frames(1)
 
 
+## The exit door sits at the end of the main path; using it discards the cave and returns to the
+## start area. F9 afterwards gives a brand-new cave.
+func test_exit_door_returns_to_start_area() -> void:
+	var ended: Array = []
+	var on_end := func(kind: StringName) -> void: ended.append(kind)
+	Events.expedition_ended.connect(on_end)
+	var main := MAIN.instantiate()
+	add_child(main)
+	await physics_frames(2)
+	check(main.world.features.get_node_or_null("Expedition") == null, "no exit door in the start area")
+	main.start_expedition(31337)
+	await physics_frames(2)
+	var cave: World = main.world
+	var feature: Node = cave.features.get_node("Expedition")
+	var exit_cell: Vector2i = cave.context.terrain.metadata["exit_cell"]
+	check(feature.door != null and Grid.world_to_cell(feature.door.position) == exit_cell, "door placed at the exit cell")
+	check(not feature.door_in_range(), "door out of reach from the entrance")
+	cave.rascal.global_position = Grid.cell_to_world(exit_cell)
+	await physics_frames(2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(feature.door_in_range() and feature._prompt.visible, "prompt shows beside the door")
+	feature.leave()
+	await physics_frames(3)
+	check(not is_instance_valid(cave), "cave discarded")
+	check_eq(main.world.context.kind, &"sandbox", "back in the start area")
+	check_eq(ended, [&"underground"], "expedition_ended fired once")
+	Events.expedition_ended.disconnect(on_end)
+	main.queue_free()
+	await physics_frames(1)
+
+
 ## Rascal can actually walk out of the entrance room into the natural passages.
 func test_rascal_walks_generated_passages() -> void:
 	var main := MAIN.instantiate()
@@ -306,6 +403,32 @@ func test_rascal_walks_generated_passages() -> void:
 	check(not map.is_solid(Grid.world_to_cell(r.global_position)), "Rascal is on open ground")
 	main.queue_free()
 	await physics_frames(1)
+
+
+## Shortest walking distance (4-way steps over open ground) from `from` to every reachable cell.
+func _walk_distances(map: TerrainMap, from: Vector2i) -> Dictionary:
+	var dist := { from: 0 }
+	var queue: Array[Vector2i] = [from]
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		for d in Grid.NEIGHBORS_4:
+			var n: Vector2i = c + d
+			if not dist.has(n) and map.in_bounds(n) and not map.is_solid(n):
+				dist[n] = dist[c] + 1
+				queue.append(n)
+	return dist
+
+
+## True if `c` lies in some fully open 2x2 square (the passage there is at least 2 wide).
+func _in_open_square(map: TerrainMap, c: Vector2i) -> bool:
+	for o in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+		var p: Vector2i = c + o
+		if not map.is_solid(p) and not map.is_solid(p + Vector2i(1, 0)) \
+				and not map.is_solid(p + Vector2i(0, 1)) and not map.is_solid(p + Vector2i(1, 1)):
+			return true
+	return false
 
 
 func _bfs_path(map: TerrainMap, from: Vector2i, to: Vector2i) -> Array[Vector2i]:

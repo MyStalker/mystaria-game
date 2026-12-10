@@ -31,6 +31,7 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | F7 | Refill health, mana, food, water and sprint reserve |
 | F8 | Repair carried tools (debug) |
 | F9 | Leave and start a new underground expedition (random seed) |
+| E (at the exit door) | Leave the cave at the end of its main path and return to the start area |
 
 To reopen a specific cave, run with `-- --seed=12345` (the seed is printed and shown in the F1
 panel). F4 and F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
