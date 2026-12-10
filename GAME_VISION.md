@@ -1,5 +1,5 @@
 # Mystaria — Game Vision
-Status: Stage 1 complete; Stage 2 in progress. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
+Status: Stages 1 and 2 foundational design complete; Stage 3 in progress. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
 
 ## Supreme design ethos
 "The most optimal way to play is the most fun way to play."
@@ -44,7 +44,7 @@ Combat uses current additive d20 foundations; legacy rules archive-only. Digital
 
 ## Roadmap and next steps
 1. Game vision (complete): core philosophy, protagonist, campaign direction and production scope approved.
-2. Core gameplay loops (in progress): minute-to-minute, hourly and campaign; refine survival, resource regeneration, crafting, economy and combat.
+2. Core gameplay loops (foundational design complete): minute-to-minute, hourly and campaign; refine survival, resource regeneration, crafting, economy and combat.
 3. Technical direction: perspective, engine, world architecture, controls and detailed release boundaries; single-player first.
 4. Vertical slice: one small representative playable region.
 5. Placeholder production: replaceable assets required for testing.
@@ -75,3 +75,15 @@ Inventory progression is critical: weightless Shimmer inventory, bags, vehicles 
 
 ## Resume point
 Stage 2 remains in progress. Procedural map lifetime, approximate regional profession bands, starting Shimmer capacity and survival conversion ratios are now settled. Next consolidate the core loops and assess readiness for Stage 3; discuss resource discovery, controlled harvesting regeneration and transport only as needed for the vertical slice. Detailed PP/TP design is deferred until after the vertical slice, inventory expansion to detailed inventory design, and poverty conditions to narrative development. Preserve the superseding decisions above. Design the survivor path first, with optional mastery expanding agency. Do not reopen approved decisions without reason. No engine, perspective, detailed narrative, ending, implementation or balance tests selected/performed. All Stage 2 decisions are game-specific, not changes to shared tabletop canon.
+
+## Stage 2 closure and Stage 3 — approved decisions (December 10, 2026)
+
+These decisions supersede conflicting earlier status and open-decision statements. Stage 2 foundational design is complete; detailed tuning remains deferred to vertical-slice testing.
+
+- Procedural harvesting: rare resources generate farther from the exit, encouraging deeper expeditions rather than entrance rerolling. Exact distribution and distance metric remain open.
+- Controlled harvesting is intentionally difficult to establish, especially for rare resources, and may eventually replace conventional gathering for mastered resources. A seed item, obtained as a rare drop through conventional harvesting, is required in addition to the existing investment framework. Exact seed types and regeneration mechanics remain open.
+- Perspective: top-down, supporting grid-based tactical combat. Exact 2D versus 3D overworld rendering and camera behavior remain open.
+- Combat presentation: seamless tactical combat in the overworld, preserving environmental magic and local terrain/resources (including available water). Some deliberately authored combat arenas feature carefully placed cover and rewards. Exact encounter boundaries, movement and grid presentation remain open.
+- Presentation: ordinary explorable overworld with environmental objects and NPCs. Entering homes and shops presents a clickable 2D illustration instead of a fully navigable interior. Avoid excessive menus, loading screens and routine selling busywork. Most dialogue uses a 2D visual-novel-style interface, with chat bubbles for seamless in-world dialogue.
+- Engine: Godot selected. Version, language, rendering pipeline and integration architecture remain open.
+- No implementation authorized. World streaming/zone structure, controls, overworld asset representation and technical details remain Stage 3 discussion topics.
