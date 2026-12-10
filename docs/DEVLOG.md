@@ -6,6 +6,99 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Wave 2, underground visibility and minimap
+
+Branch `claude/project-thread-u018iy`. Feature folder `features/visibility/`.
+
+### Implemented
+- **Line of sight** (`VisibilityMap`, simulation only). A cell is visible when a straight line
+  from Rascal's exact position (not his cell) reaches any part of it without crossing a
+  vision-blocking cell. Omnidirectional, independent of facing. A line passing exactly through a
+  corner is blocked if either side cell blocks, so there is no seeing through a diagonal crack
+  where two walls touch. Wall cells tucked into a room's inside corner are shown when both walls
+  beside the corner are seen (otherwise every room corner was a black notch).
+- **Three states per cell.** Visible: live, full colour. Remembered: last-observed snapshot of the
+  terrain, monochrome. Unseen: black. Changes out of sight (e.g. a collapse) do not reach the
+  memory until the cell is seen again.
+- **Rendering.** `MemoryLayer` (a collision-free TileMapLayer inside TerrainView) draws the
+  remembered snapshot over the live tiles; `FogRenderer` (one quad, `fog.gdshader`) blacks out
+  unseen cells and greys remembered ones. Fog uses hard cell edges so nothing concealed bleeds
+  through. Fog sits at z 5: above terrain and props, below feature overlays (z 10).
+- **Excavation updates sight before the next frame is drawn** (terrain changes in sight trigger a
+  deferred recompute in the same frame).
+- **Minimap** in the top-right corner (`Minimap`). Same rules: visible cells in colour, remembered
+  cells grey, unseen cells blank, ore only once exposed. A 40×40-cell window centred on Rascal.
+  The F1 debug label now sits under it.
+- **F3** (`debug_line_of_sight`) lifts the fog and tints cells by state: green visible, blue
+  remembered, red unseen.
+- Hooks for later: node in group `&"visibility"` answers `is_cell_visible(cell)` /
+  `is_cell_explored(cell)`; nodes in group `&"hidden_when_unseen"` (future creatures) are hidden
+  whenever their cell is out of sight. Visibility is not enemy detection and nothing reads it as such.
+- Active on `underground` and `sandbox` maps (configurable), so the sandbox shows it today.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-10)
+`godot --headless --path . res://tests/test_runner.tscn` → **41 passed, 0 failed** (16 new in
+`tests/unit/test_visibility.gd`). Covered:
+- Walls block sight; the far room and ore inside rock stay concealed with no snapshot.
+- From 540 eye positions along a corridor, no cell beyond the first wall face is ever visible.
+- Long corridor: both walls stay visible end to end even with Rascal hugging one side.
+- Diagonal cracks between touching walls never leak sight (adjacent and from every position in
+  the room).
+- Memory: cells leaving sight become remembered; an out-of-sight collapse leaves the memory
+  showing floor (live tiles and collision are rubble); seeing it again updates the snapshot.
+- In a running world: breaking a wall reveals the room behind it before the next frame, fog and
+  minimap update (ore appears in colour on the minimap only once exposed); remembered cells show
+  monochrome on both; the memory layer has no collision; facing does not change sight; the
+  `hidden_when_unseen` group works; the feature skips non-enabled map kinds; the minimap sits in
+  the top-right corner; the sight extent covers the whole screen at every zoom level.
+- Flood fill vs brute force over 60 random positions in the sandbox: misses 35 of 8,657 visible
+  cells (0.4%), all far cells seen only through hairline slivers. Misses hide; they never reveal.
+- Timing: sandbox big hall 5 ms per recompute at a 32-tile extent; a fully open 80×80 floor
+  takes ~50 ms at 32 tiles but ~7 ms at the default-zoom extent (~13 tiles), which is why the
+  extent is bounded by the screen by default.
+- Rendering checked by eye under Xvfb (`tests/capture_visibility.tscn` walks Rascal around the
+  sandbox and saves play, zoomed-out and F3 screenshots).
+
+**Not yet verified:** Windows, real keyboard/mouse play, procedural cave maps (generation lands in
+another wave-2 thread), and frame time on large open caverns at the widest zoom.
+
+### Known issues / deviations
+- **Sight extent follows the screen.** Sight is evaluated out to just past the screen corner at
+  the current zoom (capped at 32 tiles). Everything on screen is correct, but parts of a large open
+  cavern that were never on screen are not mapped on the minimap until they are. Turn off
+  `limit_sight_to_screen` to always use 32 tiles (slower in open caverns).
+- Sight is recomputed every 4 px of movement, not every frame.
+- Remembered cells keep a terrain snapshot only. Remembered tile damage is not drawn separately;
+  crack overlays from the mining feature draw on top and are greyed like everything else.
+- Static props (obstacles) in remembered areas are shown live but greyed; only nodes in
+  `hidden_when_unseen` are hidden. Moving creatures should join that group.
+- Rascal can still be drawn over the north wall (milestone 1 known issue); no wall cutaway yet.
+
+### Configurable values (`data/config/visibility.tres`)
+| Value | Current |
+|---|---|
+| Map kinds with line of sight | underground, sandbox |
+| Max sight extent | 32 tiles |
+| Limit extent to the screen (+ margin) | on, +2 tiles |
+| Recompute after Rascal moves | 4 px |
+| Remembered brightness / lift / tint | 0.75 / 0.1 / slightly cool |
+| Unseen colour | black |
+| Minimap cell size / window | 5 px / 40 cells (200 px square) |
+
+### Shared files touched
+- `world/hud.gd`: new `add_corner_panel(control)`; the F1 debug label moved into that top-right
+  column, under any corner panels. No behaviour change otherwise.
+- `data/config/visibility.tres` (new).
+
+### Open questions
+- Should remembered areas also keep a snapshot of objects (supports, dropped items) rather than
+  greying the live ones?
+- Is the screen-bounded sight extent acceptable, or should sight map large caverns beyond the
+  screen at some performance cost?
+- Minimap: toggle key, zoom, or entrance marker wanted? (No input action reserved yet.)
+
+---
+
 ## 2026-12-10: Milestone 1, project foundation and movement
 
 Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalker's install).
