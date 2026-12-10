@@ -1,5 +1,5 @@
 # Mystaria — Game Vision
-Status: Stage 1 in progress. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
+Status: Stage 1 complete; Stage 2 next. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
 
 ## Supreme design ethos
 "The most optimal way to play is the most fun way to play."
@@ -15,9 +15,14 @@ Story-driven open-world RPG inspired by RuneScape, centered on the rising citize
 6. Mastery earns agency: design primarily for players doing enough to get by; exceptional broad mastery unlocks ideal story solutions rather than disproportionate additional power. Solutions require actual resources and work, not merely skill checks (e.g. repair a town's industry using materials and labor).
 
 ## Protagonist and campaign
-Established male protagonist with authored personality, history and goal; choices remain plausible for his character (Geralt reference, not blank slate or self-insert). Humble beginnings with nearly nothing, possibly enslaved or outlawed; exact identity, origin and motivation undecided.
+Approved protagonist: Rascal, a male Kobold with authored personality and history. In his previous life he was an enthusiastic science hobbyist diagnosed with terminal cancer at eight and died aged 21. Reincarnation offers a future in Mystaria. Irreverent, inquisitive, flirtatious, enterprising, inventive and privately earnest; excessive ambition, concealed vulnerability and intellectual vanity are established flaws. He seeks the limits of his potential, mastery of Mystaria's sciences, wealth to pursue them and legendary Hero status. Choices remain plausible for his character (Geralt reference, not blank slate or self-insert). Humble beginnings with nearly nothing; precise arrival circumstances, playable age/maturity details and tentative Moontouched imprint remain open. Character source: [Rascal Character Profile](https://docs.google.com/document/d/1O3vikR169CmFnJhn2rvXwtRs0Yl-whh5kge_n2Uwjg0/edit).
 Branching regional stories with a key finale in each region that enables meaningful progression to the next. Neighboring regions can be visited prematurely but have substantial natural disadvantages (e.g. Scarlands without Clearbreath mask). Optional mini-regions may be disconnected from main story and require environmental preparation (e.g. frozen summit). Physical access is distinct from practical or narrative access. Converging regional branches are a suggested production approach, not a requirement.
 Unlimited eventual mastery; equipped gear determines active combat specialization and action availability. Avoid hundreds of simultaneous actions. Equipment switching rules unresolved.
+
+## Campaign and production scope
+Approved campaign: begin in the Canopy Kingdoms, progress to the Scarlands, then focus heavily on El Dorado itself. Treasure hunters have sought its true philosopher's stones for centuries; some recovered stones have shaped civilizations. Regional plots center on their legacies while Rascal follows the trail of their discoverers toward the lost city. Finding El Dorado is the last act; penetrating it is a substantial megadungeon. Ending, specific regional plots, supporting cast, stone properties and access mystery remain open. Shared canon anchor: mystaria-codex `20_Nymbrin_Wetcraft_and_Hexen_Canon.md` establishes ancient Nymbrin El Dorado, the Great Taking, true stones violating equivalent exchange, Duskpaw history and surviving ancient homunculi. Recovered true stones are approved game-specific direction, not a shared-canon amendment.
+
+Approved first complete game targets: 15–30 hours for a survivor pursuing necessary progression and the main story; 40–80 hours for a completionist pursuing extensive mastery and optional content. These are natural playstyles, not separate campaigns or difficulty settings. Single-player first; three major campaign territories; depth over breadth in professions; authored settlements, stories and discoveries with reusable systemic gameplay and modular assets; no artificial longevity, daily chores, idle progression or mandatory padding. Use a small representative Canopy vertical slice and replaceable placeholders before expensive production. No fixed regional hour allocation, settlement counts, profession counts or asset budgets yet. Engine, perspective and combat presentation remain open; multiplayer is outside initial scope. Specific vertical-slice content remains to be defined.
 
 ## Survival and economy
 Meaningful survival simulation; exact needs and rates unresolved. Resting costs the physical journey home and applicable supplies along the way, not idle waiting.
@@ -38,14 +43,13 @@ Proposed implementation: use shared combat logic/Combat Lab AI where feasible, a
 Combat uses current additive d20 foundations; legacy rules archive-only. Digital adaptation subject to later design.
 
 ## Roadmap and next steps
-1. Game vision (current): core philosophy and above decisions established; protagonist concept/motivation and overall production scope remain open.
-2. Core gameplay loops: minute-to-minute, hourly and campaign; refine survival, resource regeneration, crafting, economy and combat.
-3. Technical direction: perspective, engine, world architecture, controls, multiplayer/release scope.
+1. Game vision (complete): core philosophy, protagonist, campaign direction and production scope approved.
+2. Core gameplay loops (next): minute-to-minute, hourly and campaign; refine survival, resource regeneration, crafting, economy and combat.
+3. Technical direction: perspective, engine, world architecture, controls and detailed release boundaries; single-player first.
 4. Vertical slice: one small representative playable region.
 5. Placeholder production: replaceable assets required for testing.
 6. Implementation: approved specifications handed to Claude Code.
 7. Playtesting: refine fun, economy, balance, progression and usability.
 
 ## Resume point
-Discuss protagonist concept and overarching motivation next: existing Mystarian character or new authored character? Establish an authentic goal tying together survival, wealth, professions, relationships, combat and regional travel. Then settle production scope and finalize Stage 1 before moving into core loops.
-Do not reopen approved decisions without reason. Distinguish proposed mechanics from approved requirements. No engine, perspective, multiplayer, protagonist identity or detailed numerical systems have been selected. No implementation or balance tests performed in this conversation.
+Stage 2: design the minute-to-minute, hour-to-hour and campaign-wide core gameplay loops, beginning with the player's activity cycle and how professions, commerce, survival, exploration and essential combat reinforce each other. Preserve Mastered Production, Flow Mode with configurable risk tolerance, active resource regeneration, authored and procedural harvesting spaces, regional markets and mastery-enabled superior narrative outcomes. Design for survivor completion first, with optional mastery extending the experience. Do not reopen approved decisions without reason. Leave detailed narrative and ending open. No engine, perspective, detailed numerical systems or implementation selected. No implementation or balance tests performed.
