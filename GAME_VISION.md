@@ -1,5 +1,5 @@
 # Mystaria — Game Vision
-Status: Stages 1 and 2 foundational design complete; Stage 3 in progress. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
+Status: Stages 1–3 foundational design complete; Stage 4 ready to begin. Approved game-specific direction as of 2026-12-10; not shared tabletop canon or verified implementation. Read CREATIVE_STUDIO_GUIDE.md first.
 
 ## Supreme design ethos
 "The most optimal way to play is the most fun way to play."
@@ -104,3 +104,10 @@ These decisions supersede conflicting earlier status and open-decision statement
 - Overworld movement uses WASD; combat and dialogue are mouse-driven. Click-to-move is not a baseline requirement. Exact key bindings and accessibility options remain open.
 - Equipment appearance is visually represented using modular sprite layers (weapons, headwear, bodywear, footwear and accessories where appropriate), with reusable animations rather than unique animations for each item. Validate minimum viable layering during the slice; exact slot coverage and asset pipeline remain open.
 - No implementation authorized. Save/persistence policy remains a proposal pending approval; preserve existing expedition lifetime decisions.
+
+### Stage 3 closure and Stage 4 handoff (December 10, 2026)
+
+- Approved saving: manual saves and automatic checkpoints; saving/quitting within a procedural expedition preserves its layout and resources, and reloading does not regenerate them. Actually leaving permanently discards the expedition in the current timeline; ordinary save reloads remain permitted. Authored locations retain discoveries, depleted deposits and other persistent changes. No mandatory online connectivity or ironman restrictions.
+- Stage 3 foundational technical direction is approved and complete. Engine version, language, exact animation technology, integration and other engineering details remain open; favor lightweight sprite transformations before investing in elaborate skeletal animation.
+- Stage 4 vertical slice approved at the conceptual level: a small representative Canopy settlement, quest introduction, home preparation and supplies, procedural harvesting expedition, roaming overworld monsters, a mandatory battle at the quest objective, environmental seamless turn-based combat, return to town for commerce and crafting, recipe mastery unlocking Mastered Production, equipment improvement and a more rewarding subsequent expedition. Roaming enemies retain the established avoidability/Flow Mode principles; the mandatory objective battle's exact enemy, encounter rules and Flow eligibility remain to be decided. Specific content, scope, acceptance criteria and balance are Stage 4 design work.
+- Latest resume point: begin Stage 4 vertical-slice design in a new conversation. Do not begin implementation; design the representative playable loop and minimum assets/systems with Stalker first. Preserve approved decisions and defer detailed PP/TP, inventory expansion, narrative and numerical tuning as previously specified. This section supersedes earlier resume/status statements.
