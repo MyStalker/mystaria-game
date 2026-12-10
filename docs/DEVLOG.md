@@ -6,6 +6,35 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Caves, revision after Stalker's first play
+
+### Changes
+- **Rock mix** (Stalker): rock starts soft and is gradually replaced by harder rock, slowly with
+  distance from the exit and quickly with distance from the main path.
+  - New **main path**: a winding trunk tunnel from the entrance to a cavern about 80% of the way
+    across the map, joining the caverns it passes, plus 2 side branches (was: links to the 3
+    nearest caverns). Over 200 seeds the main path reaches 43–55+ tiles from the spawn.
+  - Hardness score = 0.008 per tile from the exit + 0.1 per tile from the main path + noise
+    (±0.45). Soft below 0.6, hard above 1.8, stone between. Measured over 40 seeds: rock beside
+    the main path near the exit is all soft, turning to stone about 5–7 tiles off the path, and
+    rock 20+ tiles off the path is all hard. Beside the path, rock stays soft for about 30 tiles
+    from the exit, then stone creeps in (mean rank 0.6 of 2 at 60+ tiles). The rise is about
+    8 times faster per tile away from the path than away from the exit.
+  - Overall share of solid rock over 200 seeds: 18% soft, 43% stone, 39% hard (was 25/46/29).
+  - `CaveGenConfig`: `exit_hardness_per_tile`, `path_hardness_per_tile`, `hardness_noise_amount`,
+    `main_path_depth` replace `depth_hardness_weight`; `connected_caverns` now counts side branches.
+  - `CaveAnalysis.distance_field()` added (chamfer distance), used for the path distance.
+- **Prospector sound payload** (agreed with the audio thread): `Events.prospect_reading` now carries
+  `strength: int` (0 none, 1 faint, 2 moderate, 3 strong) so audio can raise volume and tone with
+  ore found. Surface readings send 2 when a deposit is found.
+
+### Test results
+`godot --headless --path . res://tests/test_runner.tscn` → **44 passed, 0 failed**. New test
+measures the hardness gradients above; the 200-seed guarantee test still passes and now also
+checks that the main path always leads at least 25 tiles deep.
+
+---
+
 ## 2026-12-10: Milestone 5 (part), procedural caves and the prospector
 
 Branch `claude/project-thread-3ebhfw`. Covers assignment sections 7 and 10.
@@ -98,8 +127,10 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 | Map size | `data/config/cave_generation.tres` | 72×56 tiles |
 | Entrance room, safe radius | same | 7×5, 5 tiles (no ore), +2 (no hard rock) |
 | Cavern open chance, smoothing, min/max size | same | 0.42, 5 passes, 12–160 tiles |
-| Caverns linked to entrance, tunnel wander, wide-tunnel chance | same | 3, 0.4, 0.35 |
-| Hardness noise frequency, soft/hard thresholds, depth weight | same | 0.07, -0.18 / 0.25, 0.45 |
+| Tunnel wander, wide-tunnel chance | same | 0.4, 0.35 |
+| Hardness per tile from exit / from main path, noise amount, frequency | same | 0.008 / 0.1, 0.45, 0.09 |
+| Soft / hard thresholds | same | 0.6 / 1.8 |
+| Main path depth, side branches | same | 0.8 of the map, 2 |
 | Copper veins per map, size, distance bias, elongation | same (`vein_rules`) | 12, 5–15, 0.5, 1.5 |
 | Accessibility guarantee | same | ≥2 veins within 3 dug tiles; 1 vein within 10 tiles |
 | Prospector cone range / width | `data/items/prospector.tres` | 12 tiles / 30° |
@@ -122,7 +153,7 @@ audio (nothing plays until the audio thread listens to `prospect_reading`).
 ### Open questions for creative direction
 1. ~~Underground yes/no or rough strength?~~ answered: rough strength, implemented.
 2. ~~Surface distance or arrow only?~~ answered: arrow only, implemented.
-3. Are the cave sizes (72×56 tiles, about 14% open) and the 25/46/29 soft/stone/hard mix right?
+3. ~~Cave sizes and rock mix?~~ answered: rock softest near the exit and main path; revised.
 
 ---
 

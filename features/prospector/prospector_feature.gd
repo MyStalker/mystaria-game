@@ -96,9 +96,18 @@ func scan(direction: Vector2 = Vector2.ZERO) -> ProspectorScan.Reading:
 	last_reading = reading
 	_since_reading = 0.0
 	_view.play(reading, aim)
-	Events.prospect_reading.emit(reading.positive, reading.direction)
+	Events.prospect_reading.emit(reading.positive, reading.direction, event_strength(reading))
 	_refresh_hud()
 	return reading
+
+
+## Strength sent with Events.prospect_reading (audio scales volume and tone with it).
+static func event_strength(reading: ProspectorScan.Reading) -> int:
+	if not reading.positive:
+		return ProspectorScan.Strength.NONE
+	if reading.mode == ProspectorScan.Mode.SURFACE:
+		return ProspectorScan.Strength.MODERATE
+	return reading.strength
 
 
 func _surface_deposit_positions() -> Array:

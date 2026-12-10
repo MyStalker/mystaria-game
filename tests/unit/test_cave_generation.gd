@@ -27,6 +27,7 @@ func test_guarantees_hold_over_many_seeds() -> void:
 	var accessible_counts: Array[int] = []
 	var nearest_dig: Array[int] = []
 	var walkable_sizes: Array[int] = []
+	var main_path_reach: Array[float] = []
 	for s in range(1, SEED_COUNT + 1):
 		var map := CaveGenerator.generate(s)
 		var spawn: Vector2i = map.metadata["spawn_cell"]
@@ -62,6 +63,10 @@ func test_guarantees_hold_over_many_seeds() -> void:
 		open_fractions.append(float(open) / (map.size.x * map.size.y))
 		check(walkable.size() >= config.entrance_room_size.x * config.entrance_room_size.y + 20,
 				tag + "natural passages lead out of the entrance room")
+		var deepest := 0.0
+		for c: Vector2i in walkable:
+			deepest = maxf(deepest, Vector2(c).distance_to(Vector2(spawn)))
+		main_path_reach.append(deepest)
 
 		# Veins: each one cluster of 5..15, never merging with a neighbour (8-way check).
 		var veins: Array = map.metadata["veins"]
@@ -110,7 +115,69 @@ func test_guarantees_hold_over_many_seeds() -> void:
 	print("    veins within %d dug tiles: min %d, median %d" % [config.accessible_dig_tiles, accessible_counts[0], accessible_counts[SEED_COUNT / 2]])
 	print("    tiles to dig to the nearest vein: median %d, worst %d" % [nearest_dig[SEED_COUNT / 2], nearest_dig[-1]])
 	print("    walkable area from spawn: min %d, median %d cells" % [walkable_sizes[0], walkable_sizes[SEED_COUNT / 2]])
+	main_path_reach.sort()
+	print("    main path reaches: min %.0f, median %.0f tiles from the spawn" % [main_path_reach[0], main_path_reach[SEED_COUNT / 2]])
+	check(main_path_reach[0] >= 25.0, "the main path always leads deep into the cave (shortest %.0f tiles)" % main_path_reach[0])
 	check(ms < 1000.0, "generation stays under 1 s per map (%.0f ms)" % ms)
+
+
+## Rock starts soft at the exit and beside the main path and hardens with distance: slowly away
+## from the exit, quickly away from the main path. Measured as the mean hardness rank
+## (soft 0, stone 1, hard 2) over 40 seeds.
+func test_rock_hardens_away_from_exit_and_main_path() -> void:
+	var rank := { &"soft_earth": 0.0, &"stone": 1.0, &"hard_rock": 2.0 }
+	var by_path := {}  # tiles from main path (rounded) -> Vector2(rank sum, count), within 20 tiles of the exit
+	var by_exit := {}  # tiles from exit (steps of 10) -> Vector2(rank sum, count), right beside the main path
+	var far_off_path := Vector2.ZERO  # rank sum, count for rock 20+ tiles from the main path
+	for s in range(1, 41):
+		var map := CaveGenerator.generate(s)
+		var walk := CaveAnalysis.walkable_region(map, map.metadata["spawn_cell"]).keys()
+		var path_dist := CaveAnalysis.distance_field(map.size, walk)
+		var exit := Vector2(map.metadata["entrance_cell"])
+		for y in map.size.y:
+			for x in map.size.x:
+				var c := Vector2i(x, y)
+				var id := map.get_terrain(c).id
+				if not rank.has(id):
+					continue
+				var pd := path_dist[y * map.size.x + x]
+				var ed := Vector2(c).distance_to(exit)
+				if ed < 20.0:
+					var k := roundi(pd)
+					by_path[k] = by_path.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
+				if pd >= 20.0:
+					far_off_path += Vector2(rank[id], 1)
+				if pd < 1.5:
+					var k := int(ed / 10.0) * 10
+					by_exit[k] = by_exit.get(k, Vector2.ZERO) + Vector2(rank[id], 1)
+	var path_keys := [1, 3, 5, 7, 9, 11, 13, 15]
+	var path_means := []
+	for k in path_keys:
+		if not by_path.has(k) or by_path[k].y < 50:
+			failures.append("too few samples %d tiles from the main path" % k)
+			return
+		path_means.append(by_path[k].x / by_path[k].y)
+	var exit_keys := by_exit.keys().filter(func(k: int) -> bool: return by_exit[k].y >= 50)
+	exit_keys.sort()
+	var exit_means := []
+	for k in exit_keys:
+		exit_means.append(by_exit[k].x / by_exit[k].y)
+	print("    mean hardness (0 soft .. 2 hard) near the exit, by tiles from main path %s: %s" % [path_keys, path_means.map(func(v: float) -> String: return "%.2f" % v)])
+	print("    mean hardness beside the main path, by tiles from exit %s: %s" % [exit_keys, exit_means.map(func(v: float) -> String: return "%.2f" % v)])
+	check(path_means[0] < 0.3, "rock beside the main path near the exit is soft (%.2f)" % path_means[0])
+	check(path_means[-1] >= 1.0, "rock 15 tiles off the main path is stone or harder (%.2f)" % path_means[-1])
+	print("    mean hardness 20+ tiles from the main path: %.2f" % (far_off_path.x / far_off_path.y))
+	check(far_off_path.x / far_off_path.y > 1.6, "rock far from the main path is mostly hard")
+	for i in range(1, path_means.size()):
+		check(path_means[i] >= path_means[i - 1] - 0.05, "hardness rises with distance from the main path")
+	for i in range(1, exit_means.size()):
+		check(exit_means[i] >= exit_means[i - 1] - 0.05, "hardness rises with distance from the exit")
+	check(exit_means[-1] > exit_means[0] + 0.3, "rock beside the main path hardens toward the far end")
+	# Quicker from the path: compare the rise per tile.
+	var path_rate: float = (path_means[-1] - path_means[0]) / (path_keys[-1] - path_keys[0])
+	var exit_rate: float = (exit_means[-1] - exit_means[0]) / maxf(1.0, exit_keys[-1] - exit_keys[0])
+	print("    rise per tile: from main path %.3f, from exit %.3f" % [path_rate, exit_rate])
+	check(path_rate > exit_rate * 2.0, "hardness rises faster away from the main path than away from the exit")
 
 
 func test_same_seed_same_map() -> void:
