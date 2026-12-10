@@ -2,7 +2,8 @@ extends Node
 ## Prospector feature. While the prospector is the selected tool, clicking (primary action) scans:
 ## a mouse-aimed cone underground, or a radius around Rascal on the surface. Results go out on
 ## Events.prospect_reading (audio listens there), to a world-space pulse (ProspectorView) and to
-## a HUD line. Also hosts the F5 hidden-ore debug overlay.
+## a HUD line, and a symbol over Rascal's head for each ore type picked up (ProspectorSymbols).
+## Also hosts the F5 hidden-ore debug overlay.
 ##
 ## Scan settings come from the prospector's ToolDef (scan_range_tiles, scan_cone_degrees,
 ## surface_scan_radius_tiles); `swing_interval` is the minimum time between scans.
@@ -19,6 +20,7 @@ var last_reading: ProspectorScan.Reading
 var _cooldown := 0.0
 var _since_reading := INF
 var _view: ProspectorView
+var _symbols: ProspectorSymbols
 var _ore_overlay: HiddenOreOverlay
 var _panel: PanelContainer
 var _label: Label
@@ -31,6 +33,10 @@ func setup(p_context: WorldContext) -> void:
 	_view = ProspectorView.new()
 	_view.rascal = context.rascal
 	context.overlay_root.add_child(_view)
+
+	_symbols = ProspectorSymbols.new()
+	_symbols.rascal = context.rascal
+	context.overlay_root.add_child(_symbols)
 
 	_ore_overlay = HiddenOreOverlay.new()
 	_ore_overlay.bind(context.terrain)
@@ -88,14 +94,16 @@ func scan(direction: Vector2 = Vector2.ZERO) -> ProspectorScan.Reading:
 	var reading: ProspectorScan.Reading
 	var aim := direction if direction != Vector2.ZERO else context.rascal.aim_direction
 	if mode == ProspectorScan.Mode.SURFACE:
+		var deposits := _surface_deposits()
 		reading = ProspectorScan.scan_surface(context.terrain, origin, tool.def.surface_scan_radius_tiles,
-				_surface_deposit_positions())
+				deposits[0], deposits[1])
 	else:
 		reading = ProspectorScan.scan_cone(context.terrain, origin, aim, tool.def.scan_range_tiles,
 				tool.def.scan_cone_degrees)
 	last_reading = reading
 	_since_reading = 0.0
 	_view.play(reading, aim)
+	_symbols.show_types(reading.found)
 	Events.prospect_reading.emit(reading.positive, reading.direction, event_strength(reading))
 	_refresh_hud()
 	return reading
@@ -110,12 +118,17 @@ static func event_strength(reading: ProspectorScan.Reading) -> int:
 	return reading.strength
 
 
-func _surface_deposit_positions() -> Array:
-	var out: Array = []
+## [positions, terrain ids] of surface deposit nodes. A node may set `mineral_id` (a TerrainDef
+## id) so the prospector can show its symbol.
+func _surface_deposits() -> Array:
+	var positions: Array = []
+	var ids: Array = []
 	for node in get_tree().get_nodes_in_group(SURFACE_DEPOSIT_GROUP):
 		if node is Node2D:
-			out.append((node as Node2D).global_position)
-	return out
+			positions.append((node as Node2D).global_position)
+			var id: Variant = node.get("mineral_id")
+			ids.append(StringName(id) if id != null else &"")
+	return [positions, ids]
 
 
 func _refresh_hud() -> void:
@@ -136,5 +149,10 @@ static func hud_text(reading: ProspectorScan.Reading, p_mode: ProspectorScan.Mod
 			return "Prospector: no deposits within %d tiles" % roundi(reading.range_tiles)
 		return "Prospector: deposit found, follow the arrow"
 	if reading.positive:
-		return "Prospector: %s ore signal in that direction" % STRENGTH_WORDS[reading.strength]
+		var names := PackedStringArray()
+		for id in reading.found:
+			var item := Defs.terrain(id).drop_item
+			names.append(item.display_name.to_lower() if item != null else String(id))
+		var kinds := " (%s)" % ", ".join(names) if not names.is_empty() else ""
+		return "Prospector: %s ore signal in that direction%s" % [STRENGTH_WORDS[reading.strength], kinds]
 	return "Prospector: nothing in that direction"

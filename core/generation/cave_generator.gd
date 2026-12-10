@@ -19,12 +19,13 @@ extends RefCounted
 ##   obstacles (empty), natural_open_cells (Array[Vector2i], open before any excavation: natural,
 ##   stable passages), main_path_cells (Array[Vector2i]), rooms (Array of {centre, kind} with
 ##   kind &"path", &"side", &"sealed" or &"exit"), veins (Array of Array[Vector2i]),
-##   vein_terrain (Array[StringName], parallel to veins).
+##   vein_terrain (Array[StringName], parallel to veins), vein_along (Array[float], how far along
+##   the path each vein started, 0..1), main_path_screens.
 
 const DEFAULT_CONFIG_PATH := "res://data/config/cave_generation.tres"
 const GENERATOR_ID := "caves_v2"
 const VEIN_ATTEMPTS := 40
-const SEED_CANDIDATES := 12
+const SEED_SAMPLES := 400
 
 var config: CaveGenConfig
 var rng := RandomNumberGenerator.new()
@@ -43,7 +44,9 @@ var _spawn: Vector2i
 var _entrance: Vector2i
 var _exit: Vector2i
 var _room: Rect2i
-var _max_dist: float
+var _size: Vector2i
+var _max_progress := 1.0
+var _vein_along: Array[float] = []
 var _path_distance: PackedFloat32Array
 var _path_progress: PackedFloat32Array
 var _blocks: Vector2i
@@ -65,8 +68,9 @@ static func random_seed() -> int:
 
 func build(seed: int) -> TerrainMap:
 	rng.seed = seed
-	_w = config.map_size.x
-	_h = config.map_size.y
+	_size = config.map_size()
+	_w = _size.x
+	_h = _size.y
 	_open = PackedByteArray()
 	_open.resize(_w * _h)
 	_main = PackedByteArray()
@@ -76,6 +80,7 @@ func build(seed: int) -> TerrainMap:
 	_vein_id.fill(-1)
 	_veins.clear()
 	_vein_terrain.clear()
+	_vein_along.clear()
 	_rooms.clear()
 
 	_place_entrance()
@@ -92,8 +97,9 @@ func build(seed: int) -> TerrainMap:
 
 	var exposable := _wall_cells_beside_open()
 	for rule in config.vein_rules:
-		var exposed := mini(rule.exposed, rule.count)
-		for i in rule.count:
+		var count := rule.vein_count(config.main_path_screens)
+		var exposed := roundi(count * rule.exposed_share)
+		for i in count:
 			if i < exposed:
 				_place_exposed_vein(rule, exposable)
 			else:
@@ -115,6 +121,8 @@ func build(seed: int) -> TerrainMap:
 	map.metadata["rooms"] = _rooms
 	map.metadata["veins"] = _veins
 	map.metadata["vein_terrain"] = _vein_terrain
+	map.metadata["vein_along"] = _vein_along
+	map.metadata["main_path_screens"] = config.main_path_screens
 	return map
 
 
@@ -130,8 +138,6 @@ func _place_entrance() -> void:
 		for x in range(_room.position.x, _room.end.x):
 			_set_open(Vector2i(x, y), true)
 	_set_open(_entrance, true)
-	var far := Vector2(_spawn).distance_to(Vector2(0, _h - 1))
-	_max_dist = maxf(far, Vector2(_spawn).distance_to(Vector2(_w - 1, _h - 1)))
 
 
 # --- Main path -------------------------------------------------------------------------------
@@ -145,7 +151,7 @@ func _build_main_path() -> void:
 	var bs := config.block_size
 	_blocks = Vector2i(_w / bs, _h / bs)
 	var start := Vector2i(clampi(_spawn.x / bs, 0, _blocks.x - 1), 0)
-	var route := _block_route(start, config.main_path_blocks)
+	var route := _block_route(start, config.path_blocks())
 	var pts: Array[Vector2i] = [Vector2i(_spawn.x, _room.end.y - 1)]
 	for i in range(1, route.size()):
 		pts.append(_block_point(route[i]))
@@ -165,6 +171,18 @@ func _build_main_path() -> void:
 			var ry := rng.randi_range(config.room_radius_min, config.room_radius_max)
 			_room_blob(pts[i + 1], rx, ry, true, _block_rect(route[i + 1]).grow(-1))
 			_rooms.append({ "centre": pts[i + 1], "kind": &"path" })
+	# Top up to the minimum number of rooms on the path, at turns that don't have one yet.
+	var turns_free: Array = []
+	for i in range(1, pts.size() - 1):
+		if not _rooms.any(func(room: Dictionary) -> bool: return room.centre == pts[i]):
+			turns_free.append(i)
+	_shuffle(turns_free)
+	while _rooms.size() < config.min_path_rooms and not turns_free.is_empty():
+		var i: int = turns_free.pop_back()
+		var rx := rng.randi_range(config.room_radius_min, config.room_radius_max)
+		var ry := rng.randi_range(config.room_radius_min, config.room_radius_max)
+		_room_blob(pts[i], rx, ry, true, _block_rect(route[i]).grow(-1))
+		_rooms.append({ "centre": pts[i], "kind": &"path" })
 	_room_blob(_exit, 4, 3, true, _block_rect(route[-1]).grow(-1))
 	_rooms.append({ "centre": _exit, "kind": &"exit" })
 
@@ -333,8 +351,10 @@ func _build_side_rooms() -> void:
 	_shuffle(beside)
 	_shuffle(free)
 	var placed := {}
-	for k in config.side_rooms + config.sealed_rooms:
-		var sealed := k >= config.side_rooms
+	var side_rooms := roundi(config.side_rooms_per_screen * config.main_path_screens)
+	var sealed_rooms := roundi(config.sealed_rooms_per_screen * config.main_path_screens)
+	for k in side_rooms + sealed_rooms:
+		var sealed := k >= side_rooms
 		var pool: Array = free if sealed else beside
 		var blk: Variant = null
 		for candidate in pool:
@@ -425,6 +445,13 @@ func _measure_from_main_path() -> void:
 					_path_progress[ni] = _path_progress[ci]
 					next.append(nb)
 		frontier = next
+	_max_progress = maxf(1.0, along[_idx(_exit)])
+
+
+## How far along the main path a cell is: 0 at the entrance, 1 at the exit door (cells off the
+## path take the value of the nearest path tile).
+func _along(cell: Vector2i) -> float:
+	return clampf(_path_progress[_idx(cell)] / _max_progress, 0.0, 1.0)
 
 
 func _assign_hardness(seed: int) -> void:
@@ -441,7 +468,7 @@ func _assign_hardness(seed: int) -> void:
 	for y in _h:
 		for x in _w:
 			var cell := Vector2i(x, y)
-			var v := _path_progress[y * _w + x] * config.exit_hardness_per_tile \
+			var v := _along(cell) * config.along_path_hardness_at_exit \
 					+ _path_distance[y * _w + x] * config.path_hardness_per_tile \
 					+ noise.get_noise_2d(x, y) * config.hardness_noise_amount
 			# Keep the first few metres around the entrance diggable with a basic pickaxe.
@@ -457,37 +484,26 @@ func _assign_hardness(seed: int) -> void:
 
 # --- Ore veins -------------------------------------------------------------------------------
 
-## Picks a start cell, favouring distance from the entrance according to the rule's bias.
+## A random start cell inside the rule's window along the path, or (-1, -1) if none was found.
 func _random_vein_seed(rule: OreVeinRule) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	var total := 0.0
-	var picks: Array[Vector2i] = []
-	var weights: Array[float] = []
-	for i in SEED_CANDIDATES:
+	for i in SEED_SAMPLES:
 		var c := Vector2i(rng.randi_range(1, _w - 2), rng.randi_range(1, _h - 2))
-		if not _can_hold_ore(c, -2):
-			continue
-		var wgt := pow(0.1 + _depth(c), rule.distance_bias)
-		picks.append(c)
-		weights.append(wgt)
-		total += wgt
-	if picks.is_empty():
-		return best
-	var r := rng.randf() * total
-	for i in picks.size():
-		r -= weights[i]
-		if r <= 0.0:
-			return picks[i]
-	return picks[-1]
+		if rule.allows(_along(c), _path_distance[_idx(c)]) and _can_hold_ore(c, -2):
+			return c
+	return Vector2i(-1, -1)
 
 
 ## Exposed veins start on a wall beside open ground, so part of them shows on a passage or
 ## room wall.
 func _place_exposed_vein(rule: OreVeinRule, candidates: Array[Vector2i]) -> bool:
+	var fitting: Array[Vector2i] = []
+	for c in candidates:
+		if rule.allows(_along(c), _path_distance[_idx(c)]):
+			fitting.append(c)
 	for attempt in VEIN_ATTEMPTS:
-		if candidates.is_empty():
+		if fitting.is_empty():
 			return false
-		if _try_grow(rule, candidates[rng.randi_range(0, candidates.size() - 1)]):
+		if _try_grow(rule, fitting[rng.randi_range(0, fitting.size() - 1)]):
 			return true
 	return false
 
@@ -524,7 +540,9 @@ func _try_grow(rule: OreVeinRule, start: Vector2i) -> bool:
 	var id := _veins.size()
 	if not _can_hold_ore(start, id):
 		return false
-	var target := rng.randi_range(rule.min_size, rule.max_size)
+	var along_path := _along(start)
+	var sizes := rule.size_range(along_path)
+	var target := rng.randi_range(sizes.x, sizes.y)
 	var angle := rng.randf() * TAU
 	var axis := Vector2(cos(angle), sin(angle))
 	var cells: Array[Vector2i] = [start]
@@ -555,12 +573,13 @@ func _try_grow(rule: OreVeinRule, start: Vector2i) -> bool:
 				break
 		cells.append(pick)
 		_vein_id[_idx(pick)] = id
-	if cells.size() < rule.min_size:
+	if cells.size() < sizes.x:
 		for c in cells:
 			_vein_id[_idx(c)] = -1
 		return false
 	_veins.append(cells)
 	_vein_terrain.append(rule.terrain_id)
+	_vein_along.append(along_path)
 	return true
 
 
@@ -651,7 +670,7 @@ func _nearest(cells: Array) -> float:
 # --- Helpers ---------------------------------------------------------------------------------
 
 func _write_map() -> TerrainMap:
-	var map := TerrainMap.new(config.map_size, config.medium_terrain)
+	var map := TerrainMap.new(_size, config.medium_terrain)
 	var floor_id := config.floor_terrain
 	for y in _h:
 		for x in _w:
@@ -664,11 +683,6 @@ func _write_map() -> TerrainMap:
 			else:
 				map.set_terrain(cell, Defs.terrain_by_index(_solid_kind[i]).id)
 	return map
-
-
-## 0 at the spawn, 1 at the farthest corner of the map (straight-line distance).
-func _depth(cell: Vector2i) -> float:
-	return clampf(Vector2(cell).distance_to(Vector2(_spawn)) / _max_dist, 0.0, 1.0)
 
 
 func _set_open(c: Vector2i, main: bool) -> void:

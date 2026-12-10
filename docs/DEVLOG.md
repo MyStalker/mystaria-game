@@ -6,6 +6,44 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-10: Caves v3, coal / copper / ruby, deeper veins grow, prospector symbols
+
+Stalker approved the long caves and asked for three ores (coal common, copper less common with
+smaller veins, ruby rare, 1–3 tiles, only near the end), veins that grow larger deeper in, a
+generator that is tuned from one config, a 5-screen cave for this test, and prospector symbols.
+
+### Changes
+- **Ores**: new terrain and items `coal_ore_rock` → coal (hardness 5) and `ruby_ore_rock` →
+  ruby (hardness 8); copper (6) unchanged. Per 5-screen cave: about 10 coal veins, 5 copper,
+  2 ruby. Ruby only in the last quarter of the path and within 10 tiles of it.
+- **Veins grow with depth**: each rule sets a size range at the entrance and at the exit door,
+  and a vein's size comes from how far along the path it is. Coal 5–8 → 10–16, copper 3–5 → 6–10,
+  ruby 1–2 → 2–3.
+- **One config, plain settings**: `data/config/cave_generation.tres` now sizes everything from
+  `main_path_screens` (map size, room counts and ore counts scale with it). Ore rules use
+  `veins_per_screen`, `min_veins`, `appears_from`/`appears_until` (share of the path),
+  `max_tiles_from_path`, `size_at_entrance`/`size_at_exit` and `exposed_share`. Hardness along
+  the path is now `along_path_hardness_at_exit` (relative to the path, so it works at any
+  length). New `min_path_rooms` (2). New guide `docs/CAVE_TUNING.md` lists every setting.
+- **Prospector symbols**: each scan shows one symbol over Rascal's head per ore type it picked
+  up (underground: every type in the cone; surface: the nearest deposit's type), up to 9 in
+  rows of 5. They hold 2.5 s and fade over 1 s. Symbols use the ore item's `icon` if set,
+  otherwise a badge in the item's colour with its initial. The HUD line also names the types.
+  Readings never carry positions or counts.
+
+### Test results (Linux, Godot 4.7.2 headless)
+`godot --headless --path . res://tests/test_runner.tscn` → **48 passed, 0 failed**. Over 200 seeds
+of the 5-screen cave: entrance to exit door 84–120 tiles (median 102, 5.1 screens); path 2+ wide
+on 97–100% of its tiles; 2+ rooms on every path; every vein within its rule's size range for its
+depth and inside its window, none touching; exposure and accessibility guarantees hold.
+Over 60 seeds: coal 10.4 veins per cave (mean 9.9 tiles; 7.2 near the entrance, 12.4 near the
+exit), copper 5.0 (mean 6.0; 4.4 → 7.6), ruby 2.0 (mean 2.5, largest 3, earliest at 0.76 of the
+path). Asking for 3 and 10 screens gave 3.4 and 9.8. Prospector: types reported per cone, 9-symbol
+layout, symbols fade on time, surface scan shows the deposit's symbol. Screenshot of three
+symbols over Rascal checked by eye under Xvfb.
+
+---
+
 ## 2026-12-10: Caves v2, long winding main path, rooms and an exit door
 
 Stalker asked for long caves (about 20 screens of main path) that wind and change direction
