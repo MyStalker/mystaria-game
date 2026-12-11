@@ -8,6 +8,11 @@ extends Node
 ## - Launch with `-- --seed=12345` to open that exact expedition directly.
 ## - The exit door at the end of a cave's main path (Events.expedition_exit_requested) discards
 ##   the cave and returns to the start area.
+##
+## Surface mining area (surface thread):
+## - F11, or the signpost beside Rascal's start (Events.surface_area_requested), opens a fresh
+##   surface mining area with a random seed. Its signpost home returns to the start area.
+## - Launch with `-- --surface` (optionally with `--seed=N`) to open it directly.
 
 const WORLD_SCENE := preload("res://world/world.tscn")
 
@@ -16,8 +21,11 @@ var world: World
 
 func _ready() -> void:
 	Events.expedition_exit_requested.connect(return_to_start, CONNECT_DEFERRED)
+	Events.surface_area_requested.connect(_on_surface_requested, CONNECT_DEFERRED)
 	var seed := _seed_from_args()
-	if seed >= 0:
+	if OS.get_cmdline_user_args().has("--surface"):
+		start_surface(seed if seed >= 0 else SurfaceGenerator.random_seed())
+	elif seed >= 0:
 		start_expedition(seed)
 	else:
 		_open(SandboxMap.build(), &"sandbox")
@@ -26,6 +34,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"debug_new_expedition"):
 		start_expedition(CaveGenerator.random_seed())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"debug_surface_area"):
+		start_surface(SurfaceGenerator.random_seed())
 		get_viewport().set_input_as_handled()
 
 
@@ -36,6 +47,18 @@ func start_expedition(seed: int) -> void:
 	print("Underground expedition seed %d (reproduce with: -- --seed=%d)" % [seed, seed])
 	_open(map, &"underground")
 	Events.expedition_started.emit(&"underground", seed)
+
+
+## Discards the current map and opens a new surface mining area. Inventory and tools carry over.
+func start_surface(seed: int) -> void:
+	var map := SurfaceGenerator.generate(seed)
+	print("Surface mining area seed %d (reproduce with: -- --surface --seed=%d)" % [seed, seed])
+	_open(map, &"surface")
+	Events.expedition_started.emit(&"surface", seed)
+
+
+func _on_surface_requested() -> void:
+	start_surface(SurfaceGenerator.random_seed())
 
 
 ## Leaves the current expedition (discarding it) and returns to the start area.

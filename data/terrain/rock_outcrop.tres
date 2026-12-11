@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+; Surface scenery: large rocks that block movement but cannot be mined. Also the edge of the
+; surface area. Surface mining has no tunnels, so this is never excavatable.
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rock_outcrop"
+display_name = "Rock outcrop"
+solid = true
+blocks_vision = false
+excavatable = false
+hardness = 0.0
+impact_category = &"none"
+placeholder_color = Color(0.45, 0.46, 0.42, 1)
