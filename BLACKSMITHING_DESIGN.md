@@ -780,3 +780,6 @@ Grade A strikes two tiles: the initial targeted square and the square immediatel
 
 ## Latest author UI correction
 Remove standalone working stamina bar; represent working stamina as a translucent overlay on the mana bar, using B02 row 9. This supersedes the separate green working stamina display. Whether underlying work and sprint reserves are the same pool or distinct reserves displayed contextually remains to reconcile; do not silently change numeric work costs or regeneration. No implementation claimed.
+
+## Superseding author clarification: crafting stamina
+Author retracts prior removal of standalone working stamina display. Retain the separate contextual working stamina gauge for crafting and existing approved work costs and regeneration. The translucent overlay on mana represents the sprint reserve, not a replacement for crafting stamina. Supersedes preceding author UI correction.
