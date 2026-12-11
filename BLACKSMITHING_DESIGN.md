@@ -777,3 +777,6 @@ Crafting minigame performance determines C/B/A/S grade. Higher Quality recipes f
 
 ## Superseding author clarification: pickaxe coverage
 Grade A strikes two tiles: the initial targeted square and the square immediately beyond it along the mining direction. Grade S strikes four: those two plus the squares immediately left and right of the initial square, relative to the mining direction. Higher grades also mine faster; exact swing speeds pending. Prior A three/S six examples superseded. C and B single-tile coverage is the working interpretation, not separately specified by the author. Preserve mining power and durability progression. See MINING_DESIGN.md for excavation rules; exact targeting at diagonals and cost tuning remain open.
+
+## Latest author UI correction
+Remove standalone working stamina bar; represent working stamina as a translucent overlay on the mana bar, using B02 row 9. This supersedes the separate green working stamina display. Whether underlying work and sprint reserves are the same pool or distinct reserves displayed contextually remains to reconcile; do not silently change numeric work costs or regeneration. No implementation claimed.
