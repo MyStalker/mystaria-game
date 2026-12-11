@@ -32,9 +32,13 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | F7 | Refill health, mana, food, water and sprint reserve |
 | F8 | Repair carried tools (debug) |
 | F9 | Leave and start a new underground expedition (random seed) |
+| E (at the signpost beside the start) | Walk to the surface mining area (a new one each visit) |
+| E (at the signpost on the surface) | Walk back home to the start area |
+| F11 | Go to a new surface mining area from anywhere (debug) |
 
 To reopen a specific cave, run with `-- --seed=12345` (the seed is printed and shown in the F1
-panel). F4 and F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
+panel). To open the surface mining area directly, run with `-- --surface` (add `--seed=12345` for
+a specific one). F4 and F10 are reserved for later debug overlays and controls (see `docs/ARCHITECTURE.md`).
 
 ## Running the automated tests
 
@@ -47,4 +51,5 @@ Add `-- --filter=movement` to run a single test file. Exit code 0 means everythi
 ## Documentation
 
 - `docs/ARCHITECTURE.md` — code layout, extension points and who owns which files.
+- `docs/SURFACE_TUNING.md` — every surface mining setting, in plain words.
 - `docs/DEVLOG.md` — development log: what is implemented, tested, configurable and open.
