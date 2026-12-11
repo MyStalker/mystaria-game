@@ -1,0 +1,2037 @@
+{
+  "pack": "Mystaria UI pilot A+B",
+  "status": "109 source/runtime integration candidates; B03 official design updated; engine untested, prior texture cleanup not revalidated",
+  "base_viewport_px": [
+    1920,
+    1080
+  ],
+  "asset_count": 109,
+  "group_a_asset_count": 37,
+  "group_b_normalized_item_count": 2,
+  "group_b_original_count": 5,
+  "pending_extraction": [],
+  "assets": [
+    {
+      "asset_id": "ui_slot_inventory_empty",
+      "path": "assets/ui/slots/ui_slot_inventory_empty.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_inventory_empty.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_inventory_empty.png"
+    },
+    {
+      "asset_id": "ui_slot_inventory_occupied",
+      "path": "assets/ui/slots/ui_slot_inventory_occupied.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_inventory_occupied.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_inventory_occupied.png"
+    },
+    {
+      "asset_id": "ui_slot_shimmer_base",
+      "path": "assets/ui/slots/ui_slot_shimmer_base.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_shimmer_base.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_shimmer_base.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_selected",
+      "path": "assets/ui/slots/ui_slot_overlay_selected.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "watercolor_shimmer_slot_overlay_set.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_selected.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_focus",
+      "path": "assets/ui/slots/ui_slot_overlay_focus.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "watercolor_shimmer_slot_overlay_set.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_focus.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_focus.png"
+    },
+    {
+      "asset_id": "ui_slot_shimmer_overlay_celestial",
+      "path": "assets/ui/slots/ui_slot_shimmer_overlay_celestial.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "watercolor_shimmer_slot_overlay_set.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_shimmer_overlay_celestial.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_shimmer_overlay_celestial.png"
+    },
+    {
+      "asset_id": "ui_slot_shimmer_overlay_selected",
+      "path": "assets/ui/slots/ui_slot_shimmer_overlay_selected.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "watercolor_shimmer_slot_overlay_set.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_shimmer_overlay_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_shimmer_overlay_selected.png"
+    },
+    {
+      "asset_id": "ui_slot_shimmer_overlay_focus",
+      "path": "assets/ui/slots/ui_slot_shimmer_overlay_focus.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "source_image": "watercolor_shimmer_slot_overlay_set.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_shimmer_overlay_focus.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_shimmer_overlay_focus.png"
+    },
+    {
+      "asset_id": "ui_frame_main_border",
+      "path": "assets/ui/frames/ui_frame_main_border.png",
+      "source_px": [
+        1024,
+        768
+      ],
+      "runtime_px": [
+        512,
+        384
+      ],
+      "source_image": "a_decorative_ui_border_frame_on_transparent_backgr.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": 32,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/frames/ui_frame_main_border.png",
+      "runtime_archive_path": "runtime/assets/ui/frames/ui_frame_main_border.png"
+    },
+    {
+      "asset_id": "ui_panel_ivory",
+      "path": "assets/ui/frames/ui_panel_ivory.png",
+      "source_px": [
+        512,
+        384
+      ],
+      "runtime_px": [
+        256,
+        192
+      ],
+      "source_image": "a_single_isolated_ui_asset_a_textured_parchment_l.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": 16,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/frames/ui_panel_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/frames/ui_panel_ivory.png"
+    },
+    {
+      "asset_id": "ui_frame_main_background",
+      "path": "assets/ui/frames/ui_frame_main_background.png",
+      "source_px": [
+        1024,
+        768
+      ],
+      "runtime_px": [
+        512,
+        384
+      ],
+      "source_image": "a_clean_asset_sheet_ui_component_sheet_on_a_tran.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/frames/ui_frame_main_background.png",
+      "runtime_archive_path": "runtime/assets/ui/frames/ui_frame_main_background.png"
+    },
+    {
+      "asset_id": "ui_ornament_star",
+      "path": "assets/ui/ornaments/ui_ornament_star.png",
+      "source_px": [
+        256,
+        256
+      ],
+      "runtime_px": [
+        128,
+        128
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_star.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_star.png"
+    },
+    {
+      "asset_id": "ui_ornament_star_small",
+      "path": "assets/ui/ornaments/ui_ornament_star_small.png",
+      "source_px": [
+        128,
+        128
+      ],
+      "runtime_px": [
+        64,
+        64
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_star_small.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_star_small.png"
+    },
+    {
+      "asset_id": "ui_ornament_moon_crescent",
+      "path": "assets/ui/ornaments/ui_ornament_moon_crescent.png",
+      "source_px": [
+        256,
+        256
+      ],
+      "runtime_px": [
+        128,
+        128
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_moon_crescent.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_moon_crescent.png"
+    },
+    {
+      "asset_id": "ui_ornament_moon_full",
+      "path": "assets/ui/ornaments/ui_ornament_moon_full.png",
+      "source_px": [
+        256,
+        256
+      ],
+      "runtime_px": [
+        128,
+        128
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_moon_full.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_moon_full.png"
+    },
+    {
+      "asset_id": "ui_ornament_foliage_left",
+      "path": "assets/ui/ornaments/ui_ornament_foliage_left.png",
+      "source_px": [
+        512,
+        256
+      ],
+      "runtime_px": [
+        256,
+        128
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_foliage_left.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_foliage_left.png"
+    },
+    {
+      "asset_id": "ui_ornament_foliage_right",
+      "path": "assets/ui/ornaments/ui_ornament_foliage_right.png",
+      "source_px": [
+        512,
+        256
+      ],
+      "runtime_px": [
+        256,
+        128
+      ],
+      "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+      "alpha": "RGBA",
+      "approval": "approved visual source; extracted candidate, engine untested",
+      "slice_runtime_px": null,
+      "group": "A",
+      "source_archive_path": "source/assets/ui/ornaments/ui_ornament_foliage_right.png",
+      "runtime_archive_path": "runtime/assets/ui/ornaments/ui_ornament_foliage_right.png"
+    },
+    {
+      "asset_id": "ui_slot_disabled",
+      "path": "assets/ui/slots/ui_slot_disabled.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Standalone disabled slot; use shared hit region.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_disabled.png"
+    },
+    {
+      "asset_id": "ui_slot_filtered",
+      "path": "assets/ui/slots/ui_slot_filtered.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Filtered slot hatch; optional presentation, no gameplay rule.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_filtered.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_filtered.png"
+    },
+    {
+      "asset_id": "ui_badge_lock",
+      "path": "assets/ui/icons/ui_badge_lock.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/icons/ui_badge_lock.png",
+      "runtime_archive_path": "runtime/assets/ui/icons/ui_badge_lock.png"
+    },
+    {
+      "asset_id": "ui_badge_attention",
+      "path": "assets/ui/icons/ui_badge_attention.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/icons/ui_badge_attention.png",
+      "runtime_archive_path": "runtime/assets/ui/icons/ui_badge_attention.png"
+    },
+    {
+      "asset_id": "ui_badge_favorite",
+      "path": "assets/ui/icons/ui_badge_favorite.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/icons/ui_badge_favorite.png",
+      "runtime_archive_path": "runtime/assets/ui/icons/ui_badge_favorite.png"
+    },
+    {
+      "asset_id": "ui_badge_equipped",
+      "path": "assets/ui/icons/ui_badge_equipped.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "bottom-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/icons/ui_badge_equipped.png",
+      "runtime_archive_path": "runtime/assets/ui/icons/ui_badge_equipped.png"
+    },
+    {
+      "asset_id": "ui_badge_stack_count",
+      "path": "assets/ui/slots/ui_badge_stack_count.png",
+      "source_px": [
+        192,
+        80
+      ],
+      "runtime_px": [
+        96,
+        40
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "bottom-right",
+      "notes": "Blank count container; render quantity text dynamically; candidate scalable width.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_badge_stack_count.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_badge_stack_count.png"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_s",
+      "path": "assets/ui/slots/ui_grade_ribbon_s.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_grade_ribbon_s.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_grade_ribbon_s.png"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_a",
+      "path": "assets/ui/slots/ui_grade_ribbon_a.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_grade_ribbon_a.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_grade_ribbon_a.png"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_b",
+      "path": "assets/ui/slots/ui_grade_ribbon_b.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_grade_ribbon_b.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_grade_ribbon_b.png"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_c",
+      "path": "assets/ui/slots/ui_grade_ribbon_c.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_grade_ribbon_c.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_grade_ribbon_c.png"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_f",
+      "path": "assets/ui/slots/ui_grade_ribbon_f.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_grade_ribbon_f.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_grade_ribbon_f.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_danger",
+      "path": "assets/ui/slots/ui_slot_overlay_danger.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_danger.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_danger.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_valid",
+      "path": "assets/ui/slots/ui_slot_overlay_valid.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_valid.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_valid.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_marked",
+      "path": "assets/ui/slots/ui_slot_overlay_marked.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_marked.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_marked.png"
+    },
+    {
+      "asset_id": "ui_slot_overlay_special",
+      "path": "assets/ui/slots/ui_slot_overlay_special.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_overlay_special.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_overlay_special.png"
+    },
+    {
+      "asset_id": "ui_slot_helper_compare",
+      "path": "assets/ui/slots/ui_slot_helper_compare.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_helper_compare.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_helper_compare.png"
+    },
+    {
+      "asset_id": "ui_slot_helper_placement",
+      "path": "assets/ui/slots/ui_slot_helper_placement.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_helper_placement.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_helper_placement.png"
+    },
+    {
+      "asset_id": "ui_slot_helper_add",
+      "path": "assets/ui/slots/ui_slot_helper_add.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_helper_add.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_helper_add.png"
+    },
+    {
+      "asset_id": "ui_slot_helper_discard",
+      "path": "assets/ui/slots/ui_slot_helper_discard.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested",
+      "group": "A",
+      "source_archive_path": "source/assets/ui/slots/ui_slot_helper_discard.png",
+      "runtime_archive_path": "runtime/assets/ui/slots/ui_slot_helper_discard.png"
+    },
+    {
+      "group": "B",
+      "asset_id": "item_boughsteel_pickaxe_q1",
+      "path": "assets/items/item_boughsteel_pickaxe_q1.png",
+      "source_px": [
+        256,
+        256
+      ],
+      "runtime_px": [
+        80,
+        80
+      ],
+      "source_archive_path": "source/assets/items/item_boughsteel_pickaxe_q1.png",
+      "runtime_archive_path": "runtime/assets/items/item_boughsteel_pickaxe_q1.png",
+      "source_image": "originals/group_b/b03_boughsteel_pickaxe_q1.png",
+      "alpha": "RGBA",
+      "approval": "Author-approved official unwrapped branch-handle design; normalized icon candidate, engine untested",
+      "slice_runtime_px": null,
+      "processing": "Largest connected alpha silhouette with 3px edge allowance, proportional resize and transparent centered padding; 256px master and 80px runtime. No baked grade.",
+      "generation_id": "ddcae9f7-16d3-48df-bcdb-361c52cf04fc"
+    },
+    {
+      "group": "B",
+      "asset_id": "item_iron_ore",
+      "path": "assets/items/item_iron_ore.png",
+      "source_px": [
+        256,
+        256
+      ],
+      "runtime_px": [
+        80,
+        80
+      ],
+      "source_archive_path": "source/assets/items/item_iron_ore.png",
+      "runtime_archive_path": "runtime/assets/items/item_iron_ore.png",
+      "source_image": "originals/group_b/b04_iron_ore.png",
+      "alpha": "RGBA",
+      "approval": "approved artwork; normalized icon candidate, not engine validated",
+      "slice_runtime_px": null,
+      "processing": "aspect-preserving crop around largest alpha>=24 connected silhouette, 4px original margin, resize and center on transparent square; source original retained. Check edge fringes and readability."
+    },
+    {
+      "asset_id": "ui_button_primary_normal",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_normal.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_normal.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_normal.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_primary_hover",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_hover.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_hover.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_hover.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_primary_pressed",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_pressed.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_pressed.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_pressed.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_primary_selected",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_selected.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_selected.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_primary_disabled",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_disabled.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_disabled.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_primary_focused",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_primary_focused.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_primary_focused.png",
+      "source_px": [
+        318,
+        155
+      ],
+      "runtime_px": [
+        159,
+        78
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_primary_focused.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_normal",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_normal.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_normal.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_normal.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_hover",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_hover.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_hover.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_hover.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_pressed",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_pressed.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_pressed.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_pressed.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_selected",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_selected.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_selected.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_disabled",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_disabled.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_disabled.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_secondary_focused",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_secondary_focused.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_secondary_focused.png",
+      "source_px": [
+        314,
+        143
+      ],
+      "runtime_px": [
+        157,
+        72
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_secondary_focused.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_normal",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_normal.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_normal.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_normal.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_hover",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_hover.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_hover.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_hover.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_pressed",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_pressed.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_pressed.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_pressed.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_selected",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_selected.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_selected.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_disabled",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_disabled.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_disabled.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_tab_focused",
+      "source_archive_path": "source/assets/ui/buttons/ui_tab_focused.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_tab_focused.png",
+      "source_px": [
+        311,
+        123
+      ],
+      "runtime_px": [
+        156,
+        62
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_tab_focused.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_normal",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_normal.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_normal.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_normal.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_hover",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_hover.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_hover.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_hover.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_pressed",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_pressed.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_pressed.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_pressed.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_selected",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_selected.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_selected.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_selected.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_disabled",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_disabled.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_disabled.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_button_icon_focused",
+      "source_archive_path": "source/assets/ui/buttons/ui_button_icon_focused.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_button_icon_focused.png",
+      "source_px": [
+        180,
+        168
+      ],
+      "runtime_px": [
+        90,
+        84
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_button_icon_focused.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_checkbox_unchecked",
+      "source_archive_path": "source/assets/ui/buttons/ui_checkbox_unchecked.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_checkbox_unchecked.png",
+      "source_px": [
+        107,
+        104
+      ],
+      "runtime_px": [
+        54,
+        52
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_checkbox_unchecked.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_checkbox_checked",
+      "source_archive_path": "source/assets/ui/buttons/ui_checkbox_checked.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_checkbox_checked.png",
+      "source_px": [
+        107,
+        104
+      ],
+      "runtime_px": [
+        54,
+        52
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_checkbox_checked.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_checkbox_disabled",
+      "source_archive_path": "source/assets/ui/buttons/ui_checkbox_disabled.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_checkbox_disabled.png",
+      "source_px": [
+        107,
+        104
+      ],
+      "runtime_px": [
+        54,
+        52
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_checkbox_disabled.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_toggle_on",
+      "source_archive_path": "source/assets/ui/buttons/ui_toggle_on.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_toggle_on.png",
+      "source_px": [
+        206,
+        115
+      ],
+      "runtime_px": [
+        103,
+        58
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_toggle_on.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_toggle_off",
+      "source_archive_path": "source/assets/ui/buttons/ui_toggle_off.png",
+      "runtime_archive_path": "runtime/assets/ui/buttons/ui_toggle_off.png",
+      "source_px": [
+        206,
+        115
+      ],
+      "runtime_px": [
+        103,
+        58
+      ],
+      "group": "B01",
+      "path": "assets/ui/buttons/ui_toggle_off.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_outline_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_outline_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_outline_gold.png",
+      "source_px": [
+        312,
+        128
+      ],
+      "runtime_px": [
+        156,
+        64
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_outline_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_outline_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_outline_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_outline_violet.png",
+      "source_px": [
+        323,
+        131
+      ],
+      "runtime_px": [
+        162,
+        66
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_outline_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_outline_focus_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_outline_focus_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_outline_focus_violet.png",
+      "source_px": [
+        348,
+        149
+      ],
+      "runtime_px": [
+        174,
+        74
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_outline_focus_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_gold_l",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_gold_l.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_gold_l.png",
+      "source_px": [
+        96,
+        118
+      ],
+      "runtime_px": [
+        48,
+        59
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_gold_l.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_gold_m",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_gold_m.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_gold_m.png",
+      "source_px": [
+        62,
+        104
+      ],
+      "runtime_px": [
+        31,
+        52
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_gold_m.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_gold_s",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_gold_s.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_gold_s.png",
+      "source_px": [
+        51,
+        39
+      ],
+      "runtime_px": [
+        26,
+        20
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_gold_s.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_gold_xs",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_gold_xs.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_gold_xs.png",
+      "source_px": [
+        53,
+        28
+      ],
+      "runtime_px": [
+        26,
+        14
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_gold_xs.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_violet_l",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_violet_l.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_violet_l.png",
+      "source_px": [
+        96,
+        128
+      ],
+      "runtime_px": [
+        48,
+        64
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_violet_l.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_violet_m",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_violet_m.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_violet_m.png",
+      "source_px": [
+        61,
+        118
+      ],
+      "runtime_px": [
+        30,
+        59
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_violet_m.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_violet_s",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_violet_s.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_violet_s.png",
+      "source_px": [
+        49,
+        45
+      ],
+      "runtime_px": [
+        24,
+        22
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_violet_s.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_violet_xs",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_violet_xs.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_violet_xs.png",
+      "source_px": [
+        56,
+        36
+      ],
+      "runtime_px": [
+        28,
+        18
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_violet_xs.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_ivory_l",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_ivory_l.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_ivory_l.png",
+      "source_px": [
+        102,
+        123
+      ],
+      "runtime_px": [
+        51,
+        62
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_ivory_l.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_ivory_m",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_ivory_m.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_ivory_m.png",
+      "source_px": [
+        86,
+        115
+      ],
+      "runtime_px": [
+        43,
+        58
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_ivory_m.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_ivory_s",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_ivory_s.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_ivory_s.png",
+      "source_px": [
+        69,
+        105
+      ],
+      "runtime_px": [
+        34,
+        52
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_ivory_s.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_star_ivory_xs",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_star_ivory_xs.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_star_ivory_xs.png",
+      "source_px": [
+        64,
+        98
+      ],
+      "runtime_px": [
+        32,
+        49
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_star_ivory_xs.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_comet_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_comet_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_comet_gold.png",
+      "source_px": [
+        150,
+        89
+      ],
+      "runtime_px": [
+        75,
+        44
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_comet_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_comet_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_comet_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_comet_violet.png",
+      "source_px": [
+        149,
+        86
+      ],
+      "runtime_px": [
+        74,
+        43
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_comet_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_comet_ivory",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_comet_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_comet_ivory.png",
+      "source_px": [
+        111,
+        52
+      ],
+      "runtime_px": [
+        56,
+        26
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_comet_ivory.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_ring_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_ring_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_ring_gold.png",
+      "source_px": [
+        168,
+        167
+      ],
+      "runtime_px": [
+        84,
+        84
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_ring_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_ring_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_ring_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_ring_violet.png",
+      "source_px": [
+        180,
+        159
+      ],
+      "runtime_px": [
+        90,
+        80
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_ring_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_ring_ivory",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_ring_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_ring_ivory.png",
+      "source_px": [
+        96,
+        190
+      ],
+      "runtime_px": [
+        48,
+        95
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_ring_ivory.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_corner_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_corner_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_corner_gold.png",
+      "source_px": [
+        145,
+        128
+      ],
+      "runtime_px": [
+        72,
+        64
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_corner_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_corner_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_corner_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_corner_violet.png",
+      "source_px": [
+        179,
+        128
+      ],
+      "runtime_px": [
+        90,
+        64
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_corner_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_corner_ivory",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_corner_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_corner_ivory.png",
+      "source_px": [
+        171,
+        128
+      ],
+      "runtime_px": [
+        86,
+        64
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_corner_ivory.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_divider_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_divider_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_divider_gold.png",
+      "source_px": [
+        431,
+        72
+      ],
+      "runtime_px": [
+        216,
+        36
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_divider_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_divider_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_divider_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_divider_violet.png",
+      "source_px": [
+        428,
+        74
+      ],
+      "runtime_px": [
+        214,
+        37
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_divider_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_divider_ivory",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_divider_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_divider_ivory.png",
+      "source_px": [
+        570,
+        69
+      ],
+      "runtime_px": [
+        285,
+        34
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_divider_ivory.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_portal_gold",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_portal_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_portal_gold.png",
+      "source_px": [
+        272,
+        165
+      ],
+      "runtime_px": [
+        136,
+        82
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_portal_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_portal_violet",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_portal_violet.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_portal_violet.png",
+      "source_px": [
+        323,
+        168
+      ],
+      "runtime_px": [
+        162,
+        84
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_portal_violet.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_portal_ivory",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_portal_ivory.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_portal_ivory.png",
+      "source_px": [
+        309,
+        152
+      ],
+      "runtime_px": [
+        154,
+        76
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_portal_ivory.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_foliage_left",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_foliage_left.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_foliage_left.png",
+      "source_px": [
+        334,
+        102
+      ],
+      "runtime_px": [
+        167,
+        51
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_foliage_left.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_effect_foliage_right",
+      "source_archive_path": "source/assets/ui/effects/ui_effect_foliage_right.png",
+      "runtime_archive_path": "runtime/assets/ui/effects/ui_effect_foliage_right.png",
+      "source_px": [
+        352,
+        122
+      ],
+      "runtime_px": [
+        176,
+        61
+      ],
+      "group": "B01S",
+      "path": "assets/ui/effects/ui_effect_foliage_right.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_track_dark",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_track_dark.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_track_dark.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_track_dark.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_frame_gold",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_frame_gold.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_frame_gold.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_frame_gold.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_health",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_health.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_health.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_health.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_mana",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_mana.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_mana.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_mana.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_nourishment",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_nourishment.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_nourishment.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_nourishment.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_hydration",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_hydration.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_hydration.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_hydration.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_working_stamina",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_working_stamina.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_working_stamina.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_working_stamina.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_fill_shimmer_guard",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_fill_shimmer_guard.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_fill_shimmer_guard.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_fill_shimmer_guard.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    },
+    {
+      "asset_id": "ui_bar_overlay_sprint",
+      "source_archive_path": "source/assets/ui/bars/ui_bar_overlay_sprint.png",
+      "runtime_archive_path": "runtime/assets/ui/bars/ui_bar_overlay_sprint.png",
+      "source_px": [
+        512,
+        64
+      ],
+      "runtime_px": [
+        256,
+        32
+      ],
+      "group": "B02",
+      "path": "assets/ui/bars/ui_bar_overlay_sprint.png",
+      "alpha": "RGBA",
+      "approval": "Previously processed integration candidate; extraction quality and engine behavior not revalidated in this revision"
+    }
+  ],
+  "group_b_originals": [
+    {
+      "batch_id": "B01",
+      "name": "button_family",
+      "original_filename": "a_clean_transparent_background_checkerboard_tran.png",
+      "archive_path": "originals/group_b/b01_button_family.png",
+      "generation_id": "19a9722a-aa24-4b88-9e02-cc9988cd2f7b",
+      "px": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "sha256": "d3816bb28fab98cd13336f4e43c9363c8987e3f48e2befef498c69b93e2f7954",
+      "approval": "author-approved source art",
+      "notes": "Processed candidates included from previous fixed pack. Original preserved; extraction quality and in-engine validation remain pending."
+    },
+    {
+      "batch_id": "B01S",
+      "name": "ornament_glow_overlays",
+      "original_filename": "a_high_resolution_transparent_background_asset_she.png",
+      "archive_path": "originals/group_b/b01s_ornament_glow_overlays.png",
+      "generation_id": "43096dab-5d57-42b5-8f20-9136d89cc55a",
+      "px": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "sha256": "4870e6165cb85aba98fa42e0415842b4f069f047e8bc3ad7b5d97d2bc90396f8",
+      "approval": "author-approved source art",
+      "notes": "Processed candidates included from previous fixed pack. Original preserved; extraction quality and in-engine validation remain pending."
+    },
+    {
+      "batch_id": "B02",
+      "name": "resource_bars",
+      "original_filename": "a_clean_transparent_background_png_sheet_of_nine_h.png",
+      "archive_path": "originals/group_b/b02_resource_bars.png",
+      "generation_id": "2de30942-29f3-48c6-ac3a-9808cd3a3a81",
+      "px": [
+        1199,
+        1312
+      ],
+      "mode": "RGB",
+      "sha256": "d1f524499d2c2723b689a425f04ca94b4dc1a40b9dfc1d2e6b76510eafcafedb",
+      "approval": "author-approved source art",
+      "notes": "Processed candidates included from previous fixed pack. Original preserved; extraction quality and in-engine validation remain pending."
+    },
+    {
+      "batch_id": "B03",
+      "name": "boughsteel_pickaxe_q1",
+      "original_filename": "a_detailed_watercolor_style_illustration_on_a_tran.png",
+      "archive_path": "originals/group_b/b03_boughsteel_pickaxe_q1.png",
+      "generation_id": "ddcae9f7-16d3-48df-bcdb-361c52cf04fc",
+      "px": [
+        1182,
+        1330
+      ],
+      "mode": "RGBA",
+      "sha256": "4c34e328d62ced779007180418e0142f439eb91c53d0ebac2e838b90db2248a5",
+      "approval": "author-approved source art",
+      "notes": "Official Quality I unwrapped natural branch handle; supersedes bandaged rendering. Previous original archived separately."
+    },
+    {
+      "batch_id": "B04",
+      "name": "iron_ore",
+      "original_filename": "watercolor_iron_ore_rock_cluster.png",
+      "archive_path": "originals/group_b/b04_iron_ore.png",
+      "generation_id": "61e1187d-0a38-4bfb-94c3-bc59f32569a3",
+      "px": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "sha256": "f5604dcbd465a17a5c4f731bc8938916fcab532ea1b6f9d2f623822607779f7d",
+      "approval": "author-approved source art",
+      "notes": "Final approved watercolor ore; source and runtime size candidates included."
+    }
+  ],
+  "references": [
+    "references/approved_inventory.webp",
+    "references/approved_component_sheet.png",
+    "references/approved_b01_state_layout.png"
+  ],
+  "pending_validation": [
+    "B01",
+    "B01S",
+    "B02",
+    "all assets in Godot"
+  ]
+}

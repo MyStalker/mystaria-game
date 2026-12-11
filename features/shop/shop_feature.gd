@@ -189,7 +189,7 @@ func open() -> void:
 	screen = ShopScreen.new()
 	screen.shop = shop
 	screen.close_requested.connect(close)
-	_layer.add_child(screen)
+	_layer.add_child(LegacyUiRoot.wrap(screen))
 	context.rascal.input_enabled = false
 
 
