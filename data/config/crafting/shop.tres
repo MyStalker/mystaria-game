@@ -10,7 +10,7 @@ value = 2.0
 shop_sells = true
 tariff_price = 25.0
 sold_grades = Array[int]([])
-stock = 10
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_coal"]
@@ -20,7 +20,7 @@ value = 2.0
 shop_sells = true
 tariff_price = 10.0
 sold_grades = Array[int]([])
-stock = 10
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_trufula_root"]
@@ -70,7 +70,7 @@ value = 4.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([])
-stock = -1
+stock = 99
 shop_buys = false
 
 [sub_resource type="Resource" id="Entry_crucible"]
@@ -80,7 +80,7 @@ value = 10.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([])
-stock = -1
+stock = 99
 shop_buys = false
 
 [sub_resource type="Resource" id="Entry_billet_mould"]
@@ -90,7 +90,7 @@ value = 6.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([])
-stock = -1
+stock = 99
 shop_buys = false
 
 [sub_resource type="Resource" id="Entry_quenching_oil"]
@@ -100,7 +100,7 @@ value = 3.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([])
-stock = -1
+stock = 99
 shop_buys = false
 
 [sub_resource type="Resource" id="Entry_boughsteel_pickaxe"]
@@ -110,7 +110,7 @@ value = 0.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([1, 2, 3])
-stock = 1
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_boughsteel_hammer"]
@@ -120,7 +120,7 @@ value = 0.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([1, 2, 3])
-stock = 1
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_boughsteel_chisel"]
@@ -130,7 +130,7 @@ value = 0.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([1, 2, 3])
-stock = 1
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_boughsteel_tongs"]
@@ -140,7 +140,7 @@ value = 0.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([1, 2, 3])
-stock = 1
+stock = 99
 shop_buys = true
 
 [sub_resource type="Resource" id="Entry_boughsteel_shovel"]
@@ -150,7 +150,7 @@ value = 0.0
 shop_sells = true
 tariff_price = 0.0
 sold_grades = Array[int]([1, 2, 3])
-stock = 1
+stock = 99
 shop_buys = true
 
 [resource]
