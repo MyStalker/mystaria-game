@@ -6,6 +6,37 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Integration build, ores, Wave 4 hub and blacksmithing together
+
+Branch `claude/project-thread-2egz3v`. One playable build from every open branch, merged in this
+order on top of main: ore swap (PR 10), Wave 4 HUD, hub and Windows build (PR 16), crafting core
+(PR 13), smelting (PR 14), shop and silver (PR 15), quenching (PR 11), casting (PR 12), forging
+(PR 17). Only the docs conflicted (`README.md`, `docs/ARCHITECTURE.md`, `docs/DEVLOG.md`); both
+sides were kept. No code conflicts.
+
+### Changes made during integration
+- `tests/unit/test_inventory.gd`: the Shimmer stack-limit test took the alphabetically first
+  material and assumed one pack slot holds 50 of it. With the new ores that is Adamantite
+  (stacks to 20), so the test now uses the material with the biggest stack. Game code unchanged.
+- README: the workshop row now says it is in the hub.
+
+### Verified (Linux, Godot 4.7.2)
+- `godot --headless --path . res://tests/test_runner.tscn`: 353 passed, 1 failed before the test
+  fix above; the inventory file then passed 7 of 7.
+- In the real game (main scene under Xvfb): the hub shows the four workshop stations (furnace,
+  casting bench, forge, workbench) in the middle row and Mel's stall below them. E at the furnace
+  opens the workshop; Boughsteel billets played the real smelting then casting minigames, and the
+  Boughsteel pickaxe played forging, quenching and then the automatic assembly. E at the stall
+  opens the shop.
+- The Windows export's pack, run with the Linux engine, registers all four minigames and boots
+  with no errors. **Not verified:** the .exe itself on Windows.
+
+### Open
+- The workshop stations and the stall have no name labels over them, unlike the hub's own
+  stations.
+
+---
+
 ## 2026-12-11: Mined materials become coal, Trufula root, iron and Adamantite
 
 Branch `claude/project-thread-n5rsam`. Stalker's decision of 2026-12-11: keep coal, put Trufula

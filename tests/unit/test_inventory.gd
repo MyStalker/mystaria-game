@@ -81,7 +81,11 @@ func test_shimmer_stack_limits_follow_the_inventory_design() -> void:
 	if items.is_empty():
 		check(false, "a material defined")
 		return
+	# The material with the biggest stack, so one pack slot holds the 50 moved below.
 	var ore: ItemDef = items[0]
+	for it: ItemDef in items:
+		if it.max_stack > ore.max_stack:
+			ore = it
 	var pack := Inventory.starting_pack()
 	check_eq(pack.shimmer.stack_limit(ore), mini(20, ore.max_stack), "raw materials stack to 20 in the Shimmer")
 	check_eq(pack.stack_limit(ore), ore.max_stack, "the pack keeps the item's own stack size")
