@@ -89,6 +89,7 @@ What is on the list now (every item the stall sells starts at 99, by Stalker's r
 | Crucible | 10 | 10 | not bought (TBD) | 99 |
 | Billet mould | 6 | 6 | not bought (TBD) | 99 |
 | Quenching oil (flask) | 3 | 3 | not bought (TBD) | 99 |
+| Rope (capture restraint) | 2 | 2 | not bought | never runs out |
 | Boughsteel pickaxe, hammer, chisel, tongs, shovel | 80 at B (light tool) | C 40, B 80, A 120 | C 20, B 40, A 60, S 80 | 99 of each grade |
 
 Trufula root and Adamantite ore appear in the stall as soon as the cave ore change adds those
