@@ -37,6 +37,10 @@ func _press(action: StringName) -> void:
 	ev.action = action
 	ev.pressed = true
 	Input.parse_input_event(ev)
+	# Real frames too: after a slow frame (a cave being generated) Godot runs several physics
+	# steps at once, before the next frame delivers the key press.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await physics_frames(3)
 	var up := InputEventAction.new()
 	up.action = action

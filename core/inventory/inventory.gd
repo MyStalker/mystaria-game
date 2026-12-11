@@ -20,6 +20,9 @@ var slots: Array = []
 ## The weightless Shimmer slots carried alongside the pack; null on the Shimmer itself and on
 ## bare inventories made with Inventory.new().
 var shimmer: Inventory
+## Largest stack per slot by ItemDef.Category, on top of each item's own max_stack. Empty for the
+## pack; the Shimmer gets the prototype limits from INVENTORY_DESIGN.md (inventory.tres).
+var stack_caps: Dictionary = {}
 
 
 func _init(p_capacity: int = 12) -> void:
@@ -32,7 +35,18 @@ static func starting_pack() -> Inventory:
 	var config: InventoryConfig = load(CONFIG_PATH)
 	var pack := Inventory.new(config.pack_slots)
 	pack.shimmer = Inventory.new(config.shimmer_slots)
+	pack.shimmer.stack_caps = {
+		ItemDef.Category.MATERIAL: config.shimmer_material_stack,
+		ItemDef.Category.CONSUMABLE: config.shimmer_consumable_stack,
+		ItemDef.Category.TOOL: config.shimmer_large_item_stack,
+		ItemDef.Category.PLACEABLE: config.shimmer_large_item_stack,
+	}
 	return pack
+
+
+## How many of `item` one slot here can hold.
+func stack_limit(item: ItemDef) -> int:
+	return maxi(1, mini(item.max_stack, int(stack_caps.get(item.category, item.max_stack))))
 
 
 ## Changes the number of slots. Stacks are packed to the front first; the pack never shrinks
@@ -46,7 +60,8 @@ func set_capacity(p_capacity: int) -> int:
 	return capacity
 
 
-## Moves the whole stack in slot `index` into `other` (as much as fits). Returns units moved.
+## Moves the whole stack in slot `index` into `other` (as much as fits, so a stack bigger than the
+## Shimmer's limit leaves the rest behind). Returns units moved.
 func move_stack_to(other: Inventory, index: int) -> int:
 	if other == null or index < 0 or index >= capacity or slots[index] == null:
 		return 0
@@ -87,15 +102,15 @@ func add(item: ItemDef, qty: int) -> int:
 	for slot in slots:
 		if remaining <= 0:
 			break
-		if slot != null and slot.item == item and slot.qty < item.max_stack:
-			var moved := mini(remaining, item.max_stack - slot.qty)
+		if slot != null and slot.item == item and slot.qty < stack_limit(item):
+			var moved := mini(remaining, stack_limit(item) - slot.qty)
 			slot.qty += moved
 			remaining -= moved
 	for i in capacity:
 		if remaining <= 0:
 			break
 		if slots[i] == null:
-			var moved := mini(remaining, item.max_stack)
+			var moved := mini(remaining, stack_limit(item))
 			slots[i] = { "item": item, "qty": moved }
 			remaining -= moved
 	if remaining != qty:

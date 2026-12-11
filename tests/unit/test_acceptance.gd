@@ -117,6 +117,10 @@ func _release_all() -> void:
 
 func _tap(action: StringName) -> void:
 	_hold(action, true)
+	# Real frames too: after a slow frame (a cave being generated) Godot runs several physics
+	# steps at once, before the next frame delivers the key press.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await physics_frames(3)
 	_hold(action, false)
 	await physics_frames(2)

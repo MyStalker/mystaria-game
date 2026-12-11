@@ -72,6 +72,8 @@ func test_overlay_switches_and_keys_stay_in_step() -> void:
 	ev.action = &"debug_hidden_ore"
 	ev.pressed = true
 	Input.parse_input_event(ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await physics_frames(2)
 	check(DebugFlags.is_on(&"hidden_ore"), "F5 turns hidden ore on")
 	check(panel._flag_boxes[&"hidden_ore"].button_pressed, "its switch follows the key")

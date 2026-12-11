@@ -7,7 +7,7 @@ Assignment 001 section 12. Loaded automatically as `features/surface/feature.tsc
 |---|---|
 | `surface_generator.gd` (`SurfaceGenerator`) | Builds the meadow `TerrainMap` from a seed: nodes, outcrops, trees; checks every node is reachable |
 | `surface_config.gd` (`SurfaceConfig`), `surface_node_rule.gd` (`SurfaceNodeRule`) | The tunables (one rule per ore) |
-| `surface_feature.gd` (`SurfaceFeature`) | On the surface: trees, signpost home, arrival hint. In the start area: signpost to the surface |
+| `surface_feature.gd` (`SurfaceFeature`) | On the surface: trees, signpost home, arrival hint. In the start area (the test hub): signpost to the surface |
 | `surface_tree.gd`, `trail_sign.gd` | Placeholder tree obstacle and signpost |
 | `art/*.png`, `tools/make_placeholder_art.py` | Placeholder node boulder tiles and the script that draws them |
 

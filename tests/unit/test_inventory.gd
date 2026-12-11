@@ -50,7 +50,7 @@ func test_stacks_move_into_the_shimmer_and_back() -> void:
 	var a: ItemDef = items[0]
 	var pack := Inventory.starting_pack()
 	pack.add(a, 5)
-	check_eq(pack.move_stack_to(pack.shimmer, 0), 5, "whole stack moved")
+	check_eq(pack.move_stack_to(pack.shimmer, 0), 5, "whole stack of five moved")
 	check_eq(pack.used_slots(), 0, "pack slot freed")
 	check_eq(pack.shimmer.used_slots(), 1, "Shimmer slot used")
 	check_eq(pack.count(a), 5, "things in the Shimmer still count as carried")
@@ -68,12 +68,37 @@ func test_shimmer_holds_three_stacks_only() -> void:
 	var a: ItemDef = items[0]
 	var pack := Inventory.starting_pack()
 	for i in 4:
-		pack.add(a, a.max_stack)
+		pack.slots[i] = { "item": a, "qty": 20 }
 	for i in 4:
 		pack.move_stack_to(pack.shimmer, i)
 	check_eq(pack.shimmer.used_slots(), 3, "three Shimmer slots filled")
 	check_eq(pack.used_slots(), 1, "the fourth stack stays in the pack")
-	check_eq(pack.count(a), 4 * a.max_stack, "nothing lost")
+	check_eq(pack.count(a), 80, "nothing lost")
+
+
+func test_shimmer_stack_limits_follow_the_inventory_design() -> void:
+	var items := _items()
+	if items.is_empty():
+		check(false, "a material defined")
+		return
+	var ore: ItemDef = items[0]
+	var pack := Inventory.starting_pack()
+	check_eq(pack.shimmer.stack_limit(ore), mini(20, ore.max_stack), "raw materials stack to 20 in the Shimmer")
+	check_eq(pack.stack_limit(ore), ore.max_stack, "the pack keeps the item's own stack size")
+	var support := Defs.item(&"wooden_support")
+	check_eq(pack.shimmer.stack_limit(support), 1, "large items take one Shimmer slot each")
+	var pick := Defs.item(&"basic_pickaxe")
+	check_eq(pack.shimmer.stack_limit(pick), 1, "tools take one Shimmer slot each")
+	pack.add(ore, 50)
+	var moved := pack.move_stack_to(pack.shimmer, 0)
+	check_eq(moved, 50 if ore.max_stack < 50 else 50, "a big stack moves as far as the Shimmer allows")
+	check_eq(pack.shimmer.count_here(ore), mini(50, 3 * mini(20, ore.max_stack)), "spread over the Shimmer slots, 20 a slot")
+	check_eq(pack.count(ore), 50, "nothing lost")
+	var p2 := Inventory.starting_pack()
+	p2.add(support, 10)
+	check_eq(p2.move_stack_to(p2.shimmer, 0), 3, "one support per Shimmer slot, so three move")
+	check_eq(p2.shimmer.used_slots(), 3, "filling all three Shimmer slots")
+	check_eq(p2.count_here(support), 7, "the rest stay in the pack")
 
 
 func test_remove_uses_the_pack_first_then_the_shimmer() -> void:
