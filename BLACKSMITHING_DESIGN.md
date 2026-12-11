@@ -58,8 +58,8 @@ Other canon this design leans on:
 Canon conflicts and gaps (also in section 18):
 
 1. **Trufula cannot be an ore.** The approved cave change puts "trufula" where copper was. The
-   Codex makes it a cultivated wood that burns fiercely, so it cannot be smelted. Section 8
-   proposes cave Trufula as root seams that are worked cold. This needs Stalker's call.
+   Codex makes it a cultivated wood that burns fiercely, so it cannot be smelted. **Resolved
+   2026-12-11:** Stalker chose cave Trufula as root seams that are worked cold (section 8.2).
 2. **How Trufula is shaped is not in the Codex.** "Virtually indestructible wood" has no stated
    working method. Section 8 proposes one and labels it not canon.
 3. **Trufula tools near hot metal.** The handoff gives Trufula the light, delicate tools. Canon
@@ -70,6 +70,8 @@ Canon conflicts and gaps (also in section 18):
 
 - Cave ores become coal, trufula (in copper's place), iron (as rare as trufula) and adamantite (in
   ruby's place), with colours and prospector symbols swapped. Another thread makes that change.
+- Cave Trufula is **Trufula root**: woody seams in the rock, washed and carved cold, never
+  smelted, and it burns if heated. The Codex is unchanged (decision card, 2026-12-11).
 - The first craftable pickaxe is Boughsteel. The starting pickaxe is a low-quality Boughsteel one.
 - Use the shortest sensible minigame route to that pickaxe (section 9).
 - **Tool quality affects both precision and power.** This overrides the handoff's "precision, not
@@ -340,11 +342,12 @@ where the other eight approved minigames come in.
 | Pouring window | 1,400 down to 1,250, then it starts to freeze |
 | Forging band | 900 to 1,150; below 800 blows do half; above 1,250 it burns |
 
-### 8.2 Trufula (a wood) [Proposed, needs Stalker's call]
+### 8.2 Trufula (a wood) [Approved reading, proposed details]
 Canon makes Trufula a cultivated wood that cannot go near fire. To honour both that and the
-approved cave change, this design reads the cave deposit as **Trufula root**: pale green woody
-seams that Canopy Trufula growth has pushed through the rock. This is a game-specific reading and
-is not in the Codex.
+approved cave change, the cave deposit is **Trufula root** [Approved 2026-12-11]: pale green
+woody seams that Canopy Trufula growth has pushed through the rock. The cave item is
+`trufula_root`, drawn as wood, not as a metal ore. This is a game-specific reading and is not in
+the Codex. The route and numbers below are still proposals.
 
 - **Route, all cold:** Trufula root → **Wash** (clear the dirt without eroding the wood) →
   **Carve** (the forging minigame in cold mode: chisels and light taps, no heat clock) → tool
@@ -591,7 +594,8 @@ Blacksmithing is one more feature folder, not a separate toy:
 - **Survival.** Crafting calls the existing `try_spend_work` for food and water, and survival
   gains the working stamina pool next to the sprint reserve.
 - **Mining.** Iron ore and coal come from the cave change being made in parallel. Nothing in this
-  design depends on its details beyond the item names `iron_ore` and `coal`.
+  design depends on its details beyond the item names `iron_ore` and `coal`. Cave Trufula should
+  be named and drawn as Trufula root (`trufula_root`).
 - **Feedback.** Steps, grades, records, XP and silver are announced on the shared event bus, so
   audio and HUD listen as they do for mining.
 - **Progress.** Records, XP, level and silver live in one progress object that survives
@@ -664,9 +668,7 @@ the anvil, a day clock, saving.
 
 ## 18. Open questions for Stalker
 
-1. **Trufula is a wood in the Codex.** Is cave Trufula the proposed root seam, worked cold and
-   never smelted (recommended)? The alternatives are to make game Trufula a metal, which departs
-   from shared canon and needs your explicit approval, or to move Trufula out of the caves.
+1. *Answered 2026-12-11:* cave Trufula is root seams, worked cold and never smelted.
 2. **Weakest step decides the item's grade** (recommended, simple to read), or an average of the
    steps?
 3. **Three minigames for the first pickaxe**: smelt, cast, forge (recommended). Or two, dropping
