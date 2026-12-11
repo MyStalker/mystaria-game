@@ -156,7 +156,8 @@ so the two scales are not merged yet (open decision, see below).
 
 ## Revision after Stalker's playtest (2026-12-11)
 
-- Sword: blade about twice as long (44 px) and swing interval halved (0.45 s to 0.225 s).
+- Sword: blade about twice as long (44 px) and swing interval halved (0.45 s to 0.225 s). A swing stops
+  Rascal's movement for its duration plus a 0.25 s recovery window, during which he cannot swing again.
 - In combat the overworld tool keys (tool_1 to tool_3) are consumed and the overworld tool panels are hidden;
   both return when combat ends.
 - Disengage (replaces interpretation #4's opposed roll): leaving a hostile controlled square shows a success

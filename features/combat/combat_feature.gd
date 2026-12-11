@@ -54,6 +54,9 @@ var mouse_cell_override: Variant = null
 
 var _busy := 0.0
 var _swing_t := 0.0
+## Recovery after an overworld swing (Stalker, 2026-12-11): Rascal stays rooted and cannot swing again.
+const SWING_RECOVERY_SECONDS := 0.25
+var _recovery_t := 0.0
 var _swing_target: EnemyActor
 var _swing_visual: Node2D
 var _armed: Dictionary = {}
@@ -207,10 +210,15 @@ func swinging() -> bool:
 	return _swing_t > 0.0
 
 
+## True while the swing or its recovery window roots Rascal in place.
+func swing_locked() -> bool:
+	return _swing_t > 0.0 or _recovery_t > 0.0
+
+
 ## Starts an overworld sword swing. The target is chosen now and kept (original target); the
 ## opening attack resolves when the swing animation finishes. Returns false if no swing started.
 func start_swing() -> bool:
-	if in_combat or swinging() or not context.rascal.input_enabled:
+	if in_combat or swing_locked() or not context.rascal.input_enabled:
 		return false
 	if _carry_active() and _carry.offensive:
 		_flash_message("You already attacked a moment ago.")
@@ -218,6 +226,7 @@ func start_swing() -> bool:
 	var sword := context.tools.find(&"sword")
 	_swing_t = sword.def.swing_interval if sword else 0.225
 	_swing_target = _pick_swing_target()
+	context.rascal.movement_locked = true
 	Events.tool_swung.emit(&"sword", context.rascal.global_position)
 	if _swing_target != null:
 		context.rascal.face_toward(_swing_target.global_position)
@@ -274,9 +283,15 @@ func _physics_process(delta: float) -> void:
 	if _swing_t > 0.0:
 		_swing_t -= delta
 		if _swing_t <= 0.0:
+			_recovery_t = SWING_RECOVERY_SECONDS
 			_resolve_swing()
 			if in_combat:
 				return
+	elif _recovery_t > 0.0:
+		_recovery_t -= delta
+		if _recovery_t <= 0.0:
+			_recovery_t = 0.0
+			context.rascal.movement_locked = false
 	_overworld_enemies(delta)
 
 
@@ -366,6 +381,9 @@ func _on_log(t: String) -> void:
 func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -> void:
 	encounter = enc
 	in_combat = true
+	_swing_t = 0.0
+	_recovery_t = 0.0
+	context.rascal.movement_locked = false
 	selected_action = &""
 	hud.clear_log()
 	for a in initial:

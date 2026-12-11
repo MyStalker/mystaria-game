@@ -24,6 +24,8 @@ var move_intent_override: Variant = null
 var sprint_override: Variant = null
 ## When false, player input is ignored (menus, cutscenes). Overrides still work.
 var input_enabled := true
+## When true (e.g. during a sword swing and its recovery), Rascal does not move, even with an override.
+var movement_locked := false
 
 var move_state: MoveState = MoveState.IDLE
 var facing: Facing = Facing.TOWARD_CAMERA
@@ -89,6 +91,8 @@ func _physics_process(delta: float) -> void:
 
 ## Normalized movement direction from WASD (or the override). Diagonals have length 1.
 func get_move_intent() -> Vector2:
+	if movement_locked:
+		return Vector2.ZERO
 	if move_intent_override != null:
 		return (move_intent_override as Vector2).limit_length(1.0)
 	if not input_enabled:

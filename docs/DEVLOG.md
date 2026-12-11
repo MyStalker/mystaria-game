@@ -10,6 +10,8 @@ configurable values, architectural decisions, deviations from approved design an
 
 ### Changed
 - Sword blade about twice as long; swing twice as fast (interval 0.225 s).
+- An overworld sword swing roots Rascal for the swing plus a 0.25 s recovery window (no movement, no
+  re-swing); `Rascal.movement_locked`, `CombatFeature.SWING_RECOVERY_SECONDS`. Entering combat clears it.
 - Overworld tool keys are locked and the tool UI is hidden during combat, restored on exit.
 - Moving away from an enemy now shows a disengage success chance on the path. d20 + Agility + 2 per Dash
   level vs 10 + controller Attack (55% base vs the test runt, 65% Dash, 75% Double Dash). First Dash
@@ -18,7 +20,7 @@ configurable values, architectural decisions, deviations from approved design an
   tile and the crack overlay is masked to the rock, so no dark square appears while mining.
 
 ### Tested
-- Full suite: 198 passed, 0 failed, no script errors. New test `test_disengage_chance_preview_and_dash_bonus`;
+- Full suite: 199 passed, 0 failed, no script errors. `test_swing_roots_rascal_through_recovery`. New test `test_disengage_chance_preview_and_dash_bonus`;
   world tests check tool panels hide and tool keys lock in combat and return afterward.
 - Visual check of a cracked surface boulder: no dark square.
 

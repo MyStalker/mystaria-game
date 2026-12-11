@@ -135,6 +135,31 @@ func test_miss_does_not_start_combat() -> void:
 	await _cleanup()
 
 
+func test_swing_roots_rascal_through_recovery() -> void:
+	_make_world()
+	_select_sword()
+	var r := world.rascal
+	r.move_intent_override = Vector2.RIGHT
+	check(feature.start_swing(), "swing at empty air started")
+	var start := r.global_position
+	await physics_frames(10)
+	check(r.global_position.distance_to(start) < 0.5, "no movement during the swing")
+	for i in 120:
+		if not feature.swinging():
+			break
+		await get_tree().physics_frame
+	check(feature.swing_locked(), "recovery window follows the swing")
+	check(not feature.start_swing(), "cannot swing again during recovery")
+	await physics_frames(5)
+	check(r.global_position.distance_to(start) < 0.5, "no movement during recovery")
+	await physics_frames(20)
+	check(not feature.swing_locked(), "recovery ends after about 0.25 s")
+	await physics_frames(10)
+	check(r.global_position.distance_to(start) > 2.0, "movement resumes after recovery")
+	r.move_intent_override = null
+	await _cleanup()
+
+
 func test_aware_enemy_approaches_and_starts_normal_combat() -> void:
 	_make_world()
 	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(9, 2), true)
