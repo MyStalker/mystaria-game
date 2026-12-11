@@ -263,6 +263,9 @@ func test_pack_window_opens_and_moves_stacks_to_the_shimmer() -> void:
 	ev.action = &"toggle_inventory"
 	ev.pressed = true
 	Input.parse_input_event(ev)
+	# Parsed input is flushed on process frames, not physics frames.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await physics_frames(2)
 	check(window.visible, "Tab opens the pack window")
 	check_eq(window.pack_buttons.size(), world.context.inventory.capacity, "one button per pack slot")

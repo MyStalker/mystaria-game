@@ -64,6 +64,7 @@ func test_screen_buys_and_sells_through_its_buttons() -> void:
 	world.rascal.global_position = f.stall.global_position + Vector2(0, Grid.TILE_SIZE)
 	await physics_frames(1)
 	await get_tree().process_frame
+	await get_tree().process_frame
 	check(f.stall_in_range(), "standing at the stall")
 	check(f._prompt.visible and f._prompt.text.begins_with("E: Mel's stall"), "E prompt shown")
 	var press := InputEventAction.new()
