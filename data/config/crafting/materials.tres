@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="CraftMaterialsConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_materials_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_material_def.gd" id="2_sub"]
+
+[sub_resource type="Resource" id="Mat_trufula"]
+script = ExtResource("2_sub")
+id = &"trufula"
+display_name = "Trufula"
+weight_class = &"light"
+force_per_action = 0.6
+area = 0.6
+fine_control = 0.5
+stamina_per_action = 0.75
+force_on_resistant_stock = 0.0
+safe_on_hot_work = false
+safe_temperature = 200.0
+ignite_seconds = 1.0
+wear = 0.0
+resistant_stock = false
+working_values = Dictionary[StringName, float]({})
+quench_medium = &""
+
+[sub_resource type="Resource" id="Mat_boughsteel"]
+script = ExtResource("2_sub")
+id = &"boughsteel"
+display_name = "Boughsteel"
+weight_class = &"standard"
+force_per_action = 1.0
+area = 1.0
+fine_control = 1.0
+stamina_per_action = 1.5
+force_on_resistant_stock = 0.5
+safe_on_hot_work = true
+safe_temperature = 200.0
+ignite_seconds = 1.0
+wear = 1.0
+resistant_stock = false
+working_values = Dictionary[StringName, float]({
+&"smelt_band_min": 1250.0,
+&"smelt_band_max": 1400.0,
+&"smelt_ideal": 1325.0,
+&"pour_max": 1400.0,
+&"pour_min": 1250.0,
+&"forge_band_min": 900.0,
+&"forge_band_max": 1150.0,
+&"forge_half_below": 800.0,
+&"forge_burn_above": 1250.0,
+&"quench_min_temperature": 800.0
+})
+quench_medium = &"oil"
+
+[sub_resource type="Resource" id="Mat_adamantite"]
+script = ExtResource("2_sub")
+id = &"adamantite"
+display_name = "Adamantite"
+weight_class = &"heavy"
+force_per_action = 1.8
+area = 1.6
+fine_control = 2.0
+stamina_per_action = 3.0
+force_on_resistant_stock = 1.0
+safe_on_hot_work = true
+safe_temperature = 200.0
+ignite_seconds = 1.0
+wear = 0.0
+resistant_stock = true
+working_values = Dictionary[StringName, float]({
+&"smelt_band_min": 1700.0,
+&"smelt_band_max": 1800.0,
+&"smelt_ideal": 1750.0
+})
+quench_medium = &""
+
+[resource]
+script = ExtResource("1_cfg")
+materials = Array[ExtResource("2_sub")]([SubResource("Mat_trufula"), SubResource("Mat_boughsteel"), SubResource("Mat_adamantite")])

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CraftSpeedConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_speed_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+speed_options = Array[float]([1.0, 0.85, 0.7, 0.5])
+default_speed = 1.0

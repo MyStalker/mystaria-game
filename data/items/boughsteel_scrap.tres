@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = false
+tool_design = &""
+material = &"boughsteel"
+metal_units = 1
+scrap_item = &""
+value_class = &""
+id = &"boughsteel_scrap"
+display_name = "Boughsteel scrap"
+category = 0
+max_stack = 50
+weight = 1.0
+placeholder_color = Color(0.42, 0.44, 0.48, 1)
+description = "Metal recovered from a failed step. One piece replaces one iron ore in a smelting charge."

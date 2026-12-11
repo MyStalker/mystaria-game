@@ -11,7 +11,7 @@ Every sound in the mining prototype is an original placeholder synthesised by
   pitch and volume spread, whether it is positional, how many may overlap, and a minimum gap.
   Edit these in the Godot inspector to tune the mix.
 - **`sfx/`, `ambience/`** hold the WAV files the cues point at.
-- **`volume_panel.gd` (`VolumePanel`)** is the "Sound" button at the top left of the HUD that opens
+- **`volume_panel.gd` (`VolumePanel`)** is the "Sound" button at the bottom left of the HUD that opens
   Master / Effects / Ambience sliders. Settings are saved to `user://audio_settings.cfg`.
 
 Buses (`default_bus_layout.tres`): **Master** (with a safety limiter at -0.5 dB) ← **SFX**
