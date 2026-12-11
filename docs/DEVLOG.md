@@ -20,7 +20,7 @@ the Codex makes Trufula a cultivated wood that cannot go near fire, so in the ca
   | Material | Item id | Cave terrain | Surface node | Strikes | XP | Colour | Badge |
   |---|---|---|---|---|---|---|---|
   | Coal (unchanged) | `coal` | `coal_ore_rock` | `coal_node` | 5 | 4 | near-black | C |
-  | Trufula root | `trufula_root` | `trufula_root_rock` | `trufula_root_node` | 12 | 10 | pale green | T |
+  | Trufula root | `trufula_root` | `trufula_root_rock` | `trufula_root_node` | 12 | 20 | pale green | T |
   | Iron ore | `iron_ore` | `iron_ore_rock` | `iron_node` | 6 | 10 | rust red | I |
   | Adamantite ore | `adamantite_ore` | `adamantite_ore_rock` | `adamantite_node` | 8 | 30 | violet | A |
 
@@ -40,7 +40,8 @@ the Codex makes Trufula a cultivated wood that cannot go near fire, so in the ca
   Trufula root. It is still mined like ore.
 - **Trufula root is twice as hard as iron**: 12 strikes against 6 with the basic pickaxe,
   underground and on the surface (Stalker, 2026-12-11, after the first version of this change
-  had it at 6). Its XP is still 10, the same as iron.
+  had it at 6). It gives twice the XP too: 20 against iron's 10 ("for now", Stalker,
+  2026-12-11).
 - **Why it is underground**: the seams are the roots of a massive Trufula tree in the plot
   (Stalker, 2026-12-11). Small sprigs on the surface come from the same roots.
 - **Prospector symbols** come from the item data, so each material now has its own badge: its
@@ -60,7 +61,8 @@ about 137. A surface visit averages about 28 (14 coal, 6 Trufula root, 6 iron, 1
 `godot --headless --path . res://tests/test_runner.tscn` → **164 passed, 0 failed** (161 before;
 3 new), run again after the hardness and sprig changes. New and changed checks: the eight mineral terrains drop exactly the four items; copper and
 ruby no longer exist; four different colours and badge letters; the Trufula seam has its root
-tile; Trufula root takes 12 strikes and iron 6, in the caves and on the surface; the cave and surface configs list the four
+tile; Trufula root takes 12 strikes and gives 20 XP, iron 6 and 10, in the caves and on the
+surface; the cave and surface configs list the four
 materials in order with iron's rule equal to Trufula root's; over 60 cave seeds iron and Trufula
 root have the same number of veins and tiles within a tenth (5.0 veins per cave each, mean size
 6.2 and 6.1), every cave has both, Adamantite is 1 to 3 tiles and never earlier than 0.75 of the
@@ -78,7 +80,7 @@ tiles, the four badges over Rascal and the four surface nodes were checked by ey
 - **Trufula root still uses the ore impact sound and particles** when struck. A woody sound would
   suit it better; that belongs to the audio feature and was left alone.
 - **Hardness and XP**: iron takes copper's 6 strikes and 10 XP, Adamantite takes ruby's 8 strikes
-  and 30 XP. Trufula root takes 12 strikes for copper's 10 XP.
+  and 30 XP. Trufula root takes 12 strikes for 20 XP, twice iron on both.
 - **A full Trufula vein is slow work**: 12 strikes a tile is 3 food and 6 water per tile at the
   current work cost, and 12 of the basic pickaxe's 200 durability.
 - **Not touched** (Wave 4 HUD and integration work is running in parallel): `world/hud.gd`,
@@ -89,7 +91,7 @@ tiles, the four badges over Rascal and the four surface nodes were checked by ey
 1. ~~Should Trufula root be as hard to mine as iron, or softer?~~ Answered: twice as hard.
 2. ~~Is Trufula root wanted on the surface?~~ Answered: yes, as small sprigs.
 3. The colours: pale green, rust red and violet. Any you would rather have?
-4. Trufula root gives the same 10 XP as iron for twice the strikes. Should it give more?
+4. ~~Should Trufula root give more XP than iron?~~ Answered: twice as much for now (20).
 
 ---
 

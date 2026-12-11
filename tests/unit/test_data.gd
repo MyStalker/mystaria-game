@@ -35,8 +35,8 @@ func test_mined_materials_are_coal_trufula_iron_adamantite() -> void:
 	check_eq(letters.size(), 4, "four different badge letters")
 	# Trufula is a wood (worked cold), so its seam is drawn as roots, not as ore flecks.
 	check(Defs.terrain(&"trufula_root_rock").texture != null, "Trufula root seam has its own root tile")
-	# Trufula root is twice as hard to mine as iron (Stalker, 2026-12-11): 12 strikes against 6
-	# with the basic pickaxe, underground and on the surface.
+	# Trufula root is twice as hard to mine as iron and gives twice the XP (Stalker, 2026-12-11):
+	# 12 strikes against 6 with the basic pickaxe, 20 XP against 10, underground and on the surface.
 	var pick: ToolDef = Defs.item(&"basic_pickaxe")
 	for pair in [[&"iron_ore_rock", &"trufula_root_rock"], [&"iron_node", &"trufula_root_node"]]:
 		var iron := Defs.terrain(pair[0])
@@ -44,6 +44,8 @@ func test_mined_materials_are_coal_trufula_iron_adamantite() -> void:
 		check_eq(trufula.hardness, iron.hardness * 2.0, "%s is twice as hard as %s" % [pair[1], pair[0]])
 		check_eq(iron.strikes_needed(pick.mining_power), 6, "%s strikes" % pair[0])
 		check_eq(trufula.strikes_needed(pick.mining_power), 12, "%s strikes" % pair[1])
+		check_eq(trufula.mining_xp, iron.mining_xp * 2, "%s gives twice the XP of %s" % [pair[1], pair[0]])
+		check_eq(trufula.mining_xp, 20, "%s XP" % pair[1])
 
 
 func test_basic_pickaxe_strike_counts_match_assignment() -> void:

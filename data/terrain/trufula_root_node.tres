@@ -22,4 +22,4 @@ texture = ExtResource("3_art")
 drop_item = ExtResource("2_ore")
 drop_quantity = 1
 mineral = true
-mining_xp = 10
+mining_xp = 20
