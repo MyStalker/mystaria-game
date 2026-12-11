@@ -275,7 +275,7 @@ func _balance_sections() -> Array:
 			[move, "sprint_multiplier", "Sprint speed (times walking)", 1.0, 5.0, 0.1],
 		]],
 		["Health, mana, food, water", [
-			[surv, "max_health", "Maximum health", 5.0, 1000.0, 5.0],
+			[surv, "max_health", "Maximum health", 1.0, 1000.0, 1.0],
 			[surv, "max_mana", "Maximum mana", 5.0, 1000.0, 5.0],
 			[surv, "max_food", "Maximum food", 5.0, 1000.0, 5.0],
 			[surv, "max_water", "Maximum water", 5.0, 1000.0, 5.0],
