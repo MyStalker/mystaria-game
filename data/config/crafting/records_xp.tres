@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftRecordsXpConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_records_xp_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+records_kept_per_step = 3
+repeat_needs_equal_or_better_equipment = true
+xp_share_c = 0.4
+xp_share_b = 0.6
+xp_share_a = 0.8
+xp_share_s = 1.0
+tier_unlock_share = 0.9
+levels_per_tier = 20
+max_level = 300
+tier_order = Array[StringName]([&"boughsteel_basics"])
+tier_names = Dictionary[StringName, String]({
+&"boughsteel_basics": "Boughsteel basics"
+})
