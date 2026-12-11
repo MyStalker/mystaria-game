@@ -107,6 +107,10 @@ func ropes() -> int:
 
 func _place_post() -> void:
 	var map := context.terrain
+	var fixed: Variant = map.metadata.get("vespera_post_cell")
+	if fixed != null:
+		_spawn_post(fixed)
+		return
 	var spawn: Vector2i = map.metadata.get("spawn_cell", map.size / 2)
 	var avoid: Array[Vector2] = []
 	var props: Node2D = context.world.get_node_or_null(^"Props") if context.world else null
@@ -143,9 +147,14 @@ func _place_post() -> void:
 			q.append(n)
 	if best == null:
 		return
+	_spawn_post(best)
+
+
+func _spawn_post(cell: Vector2i) -> void:
+	var props: Node2D = context.world.get_node_or_null(^"Props") if context.world else null
 	post = VesperaPost.new()
 	post.name = "VesperaPost"
-	post.position = Grid.cell_to_world(best)
+	post.position = Grid.cell_to_world(cell)
 	(props if props != null else context.overlay_root).add_child(post)
 
 

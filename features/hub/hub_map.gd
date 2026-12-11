@@ -4,7 +4,8 @@ class_name HubMap
 ##
 ## Letters place stations (see STATIONS); HubFeature draws and runs them. The bed and the surface
 ## signpost belong to the survival and surface features, which read `home_cell` and
-## `surface_trail_cell` from the metadata; the hub only puts a name over them.
+## `surface_trail_cell` from the metadata; the hub only puts a name over them. `V` marks
+## `vespera_post_cell`, where the bounty feature puts Dame Vespera's post.
 
 const LEGEND := { ".": &"floor", "#": &"stone" }
 
@@ -24,7 +25,7 @@ const ROWS := [
 	"#.S........@........C.#",
 	"#.....................#",
 	"#.....................#",
-	"#..B.....O.....P......#",
+	"#..B.....O.....P...V..#",
 	"#.....................#",
 	"#######################",
 ]
@@ -43,6 +44,9 @@ static func build() -> TerrainMap:
 			plain += "#" if ch == "#" else "."
 			if ch == "@":
 				meta["spawn_cell"] = cell
+			elif ch == "V":
+				# Dame Vespera's bounty post (features/bounty), beside the cave entrance.
+				meta["vespera_post_cell"] = cell
 			elif STATIONS.has(ch):
 				var id: StringName = STATIONS[ch]
 				stations.append({ "id": id, "cell": cell })
