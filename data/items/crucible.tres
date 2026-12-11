@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = false
+tool_design = &""
+material = &""
+metal_units = 0
+scrap_item = &""
+value_class = &""
+id = &"crucible"
+display_name = "Crucible"
+category = 0
+max_stack = 10
+weight = 2.0
+placeholder_color = Color(0.62, 0.45, 0.36, 1)
+description = "A clay crucible for the casting bench. Bought from the shop; ceramics will make these later."

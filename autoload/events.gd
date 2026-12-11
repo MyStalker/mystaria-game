@@ -84,3 +84,10 @@ signal player_damaged(amount: float, source: StringName)
 signal work_energy_exhausted
 ## Rascal slept and recovered. `location` is &"home" (later: &"camp", &"inn"...).
 signal player_rested(location: StringName)
+
+# --- Shop ------------------------------------------------------------------------------- (shop)
+## Rascal bought from the stall. `grade` is a CraftGrade int (-1 for ungraded items); `silver`
+## is what he paid in total. Emitter: features/shop/.
+signal shop_bought(item_id: StringName, grade: int, quantity: int, silver: float)
+## Rascal sold to the stall; `silver` is what he was paid in total. Emitter: features/shop/.
+signal shop_sold(item_id: StringName, grade: int, quantity: int, silver: float)
