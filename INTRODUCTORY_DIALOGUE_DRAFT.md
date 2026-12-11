@@ -62,3 +62,17 @@ Brine: "Of course you have."
 Brine: "The biggest loser in Briarreach. Finally, someone worse than me."
 
 Earlier thirty insult drafts not recovered in this update; retrieve before final dialogue production.
+
+## Mossback steak incident (draft; author approved direction, second editorial pass retained)
+Sunday purchase: Mel: "Enjoy it while you got it."
+If more than three: Mel: "...You really think you're going to eat all that?" / Rascal: "You underestimate my capabilities." / Mel: "Apparently."
+First ordinary-inventory expiration: steak icons briefly shimmer, fade and vanish with audio cue. Rascal: "WHAT?!" / "MY STEAKS!" Unique confrontation becomes available downstairs.
+Rascal: "YOU SOLD ME TEMPORARY MEAT!"
+Mel: "You bought Mossback steak. What did you expect?"
+Rascal: "PERMANENCE!"
+Mel: "Why didn't you put it in your Shimmer?"
+Rascal: "WHY DIDN'T YOU TELL ME TO PUT IT IN MY SHIMMER?!"
+Mel: "I thought you knew!"
+Rascal: "...I want a refund."
+Mel: "Absolutely not."
+Conditional on actual expiration; preserved steak survives. Keep initial tooltip and sleep preview spoiler-free, expose expiration and preservation after discovery. Exact triggering/routing and line polish pending.
