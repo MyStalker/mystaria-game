@@ -7,6 +7,7 @@ audio/LICENSES.md.
 
 Usage (from the repository root):
     python3 audio/tools/generate_placeholder_audio.py
+    python3 audio/tools/generate_placeholder_audio.py --only-rumble   # just structure_rumble_loop.wav
 
 Requires Python 3.9+ and numpy. Writes 16-bit mono 44.1 kHz WAV files into audio/sfx/ and
 audio/ambience/, overwriting what is there. To replace a placeholder with real audio you do not
@@ -295,24 +296,49 @@ def prospect_negative() -> np.ndarray:
     return finish(buzz, -10)
 
 
-def structure_rumble(seconds: float = 3.0) -> np.ndarray:
-    """Seamless loop: circular filtering and modulo-placed events keep the ends matching."""
+def structure_rumble(seconds: float = 4.0) -> np.ndarray:
+    """Unsettling roof rumble, a seamless loop: a deep rumble, rock grinding on rock that swells
+    and fades unevenly, groaning creaks from strained stone, and trickling pebbles. Circular
+    filtering and modulo-placed events keep the ends matching. The game raises its volume over the
+    cave-in warning (Audio), so it starts quiet and grows."""
     n = samples(seconds)
     t = t_axis(n)
-    brown = lowpass(white(n), 90, order=3, circular=True)
-    mid = bandpass(white(n), 220, 1.5, circular=True) * 0.25
-    # Amplitude wobble with whole cycles per loop so it lines up at the seam.
-    wobble = 0.7 + 0.3 * np.sin(2 * np.pi * 3 / seconds * t) * np.sin(2 * np.pi * 7 / seconds * t + 1)
-    out = (brown / np.std(brown) + mid / np.std(mid) * 0.3) * wobble
-    # Pebble ticks, wrapped around the loop.
-    for _ in range(int(seconds * 6)):
-        g = samples(0.01)
-        i = rng.integers(0, n)
-        click = bandpass(white(g) * exp_env(g, 0.002), rng.uniform(1500, 4000), 2) * rng.uniform(0.4, 1.0)
-        idx = (np.arange(g) + i) % n
+    loop_rng = np.random.default_rng(1211)
+    brown = lowpass(white(n), 80, order=3, circular=True)
+    brown /= np.std(brown)
+    # Deep, uneven throb (whole cycles per loop so the seam lines up).
+    throb = 0.65 + 0.35 * np.sin(2 * np.pi * 2 / seconds * t) * np.sin(2 * np.pi * 5 / seconds * t + 0.7)
+    out = brown * throb
+    # Grinding: rough mid-band noise, amplitude-modulated by a jittery envelope.
+    grind = bandpass(white(n), 520, 1.2, circular=True) + bandpass(white(n), 1100, 2.5, circular=True) * 0.4
+    grind /= np.std(grind)
+    grit = np.abs(lowpass(white(n), 25, order=2, circular=True))
+    grit /= np.max(grit)
+    swell = np.clip(np.sin(2 * np.pi * 3 / seconds * t + 1.3), 0, 1) ** 2
+    out += grind * (0.15 + 0.55 * grit * swell)
+    # Groans: low creaking glides with a rough sawtooth edge, wrapped around the loop.
+    for _ in range(3):
+        g = samples(loop_rng.uniform(0.35, 0.7))
+        f0 = loop_rng.uniform(70, 140)
+        glide = f0 * (1 + 0.25 * np.sin(np.linspace(0, np.pi * loop_rng.uniform(0.8, 1.6), g)))
+        jitter = 1 + 0.04 * lowpass(white(g), 40)
+        creak = lowpass(tone(g, glide * jitter, "saw"), 900)
+        env = np.sin(np.linspace(0, np.pi, g)) ** 1.5
+        idx = (np.arange(g) + loop_rng.integers(0, n)) % n
+        out[idx] += creak * env * loop_rng.uniform(0.9, 1.4)
+    # Stone cracks and pebble ticks.
+    for _ in range(int(seconds * 7)):
+        g = samples(0.012)
+        click = bandpass(white(g) * exp_env(g, 0.002), loop_rng.uniform(1500, 4500), 2) * loop_rng.uniform(0.4, 1.0)
+        idx = (np.arange(g) + loop_rng.integers(0, n)) % n
         out[idx] += click * 3
+    for _ in range(4):
+        g = samples(0.08)
+        crack = highpass(white(g), 900) * exp_env(g, 0.012, 0.0005)
+        idx = (np.arange(g) + loop_rng.integers(0, n)) % n
+        out[idx] += crack * loop_rng.uniform(1.5, 2.5)
     out = out - np.mean(out)
-    return out / np.max(np.abs(out)) * 10 ** (-4 / 20)
+    return out / np.max(np.abs(out)) * 10 ** (-3 / 20)
 
 
 def cave_in() -> np.ndarray:
@@ -377,6 +403,11 @@ def cave_ambience(seconds: float = 24.0) -> np.ndarray:
 
 
 def main() -> None:
+    import sys
+    if "--only-rumble" in sys.argv:
+        # Regenerates just the roof rumble, leaving every other sound (possibly replaced) alone.
+        write_wav(SFX_DIR / "structure_rumble_loop.wav", structure_rumble())
+        return
     print("Generating placeholder audio")
     for i in range(4):
         write_wav(SFX_DIR / f"footstep_walk_{i + 1}.wav", footstep(False))

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="StructureConfig" format=3]
+
+[ext_resource type="Script" path="res://features/structure/structure_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+enabled_kinds = Array[StringName]([&"underground"])
+stable_max_distance = 3
+unstable_max_distance = 4
+diagonal_steps = true
+rubble_braces = true
+warning_seconds = 3.0
+collapse_includes_unstable = true
+unstable_collapse_chance_per_second = 0.0
+collapse_damage = 70.0
+relocation_max_tiles = 10
+rubble_terrain = &"rubble"
+support_item = &"wooden_support"
+supports_on_expedition_start = 10
+reach_tiles = 2.0
+place_seconds = 0.5
+remove_seconds = 0.75
+unsafe_removal_window_seconds = 60.0
+danger_symbol_seconds = 1.5
+instant_collapse_on_support_removal = true
+show_unstable_tiles = true
+unstable_color = Color(1, 0.7, 0.2, 0.55)
+warning_color = Color(1, 0.2, 0.15, 0.35)
+unstable_pebbles_per_second = 0.6
+warning_pebbles_per_second = 6.0
+warning_shake_pixels = 0.4
+warning_shake_end_pixels = 2.0
+collapse_shake_pixels = 7.0
+support_color = Color(0.63, 0.45, 0.24, 1)

@@ -26,6 +26,7 @@ format, open the cue in `cues/` and edit its `streams` list. For a looping sound
 
 Regenerating the placeholders (`python3 audio/tools/generate_placeholder_audio.py`, needs numpy)
 overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping in real audio.
+`--only-rumble` regenerates just `structure_rumble_loop.wav`.
 
 ## Event → cue map
 
@@ -44,7 +45,7 @@ overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping i
 | `support_placed` / `support_removed` | `support_place` / `support_remove` | wood knocks / creak |
 | `prospect_reading` with ore | `prospect_faint` / `prospect_moderate` / `prospect_strong` | 1, 2 or 3 rising notes; louder (-12 / -7 / -2 dB) and higher (G5 / E6 / C7) as the signal strengthens. Picked by the optional third argument `strength` (1–3); without it, moderate |
 | `prospect_reading` without ore | `prospect_negative` | low buzz |
-| `collapse_warning` | `structure_rumble` (loop) | plays until every warning is cancelled or collapses (safety stop after its time + 1 s) |
+| `collapse_warning` | `structure_rumble` (loop) | grinding rock, groans and pebbles; starts quiet (`Audio.RUMBLE_QUIET_DB`) and swells to the cue volume as the collapse comes due (`RUMBLE_RAMP_SECONDS`); plays until every warning is cancelled or collapses (safety stop after its time + 1 s) |
 | `collapse_happened` | `cave_in` | at the centre of the collapsed cells |
 | `player_damaged` | `player_hurt` | |
 | `tool_exhausted` | `tool_exhausted` | dull clunk |

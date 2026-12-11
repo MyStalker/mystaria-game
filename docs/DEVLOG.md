@@ -6,6 +6,111 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Wave 3, supports and cave-ins (section 11)
+
+Branch `claude/project-thread-gqrb2w`. Folder `features/structure/`, config
+`data/config/structure.tres`, plain-language guide `docs/STRUCTURE_TUNING.md`.
+
+### Changes after Stalker's answers (2026-12-11)
+- **Cave-in damage is 70** (was 35).
+- **Unstable tiles never fall on their own.** Roofs only come down after a warning.
+- **The warning swells.** The rumble starts quiet and grows louder until the roof falls, and the
+  camera shake builds with it (0.4 to 2 px). The placeholder rumble is a new, more unsettling loop:
+  grinding rock, groans and trickling pebbles (still original and synthesised).
+- **Load-bearing supports.** The first click on a support that is holding the roof is refused and a
+  yellow danger symbol appears over Rascal's head. For 60 seconds the next click breaks the support
+  (item returned) with no second symbol. After 60 seconds the symbol comes first again.
+- **Breaking a load-bearing support collapses the roof instantly**, with no countdown.
+- **Supports can be walked through** (already the case; now covered by a test).
+
+### Approved deviation from the assignment (Stalker, 2026-12-11)
+The assignment asks for every cave-in to be telegraphed for about three seconds. Stalker has
+overridden that for one case: when Rascal breaks a support he was just warned about (the danger
+symbol), the roof it held falls at once. Every other cave-in keeps the full warning. Switch:
+`instant_collapse_on_support_removal` in `data/config/structure.tres`.
+
+### Implemented
+- **Local stability.** Every dug tile is measured in steps through open ground to the nearest
+  anchor: a natural passage (cave generator's `natural_open_cells`, always stable), a wooden
+  support, or rubble. 1 to 3 steps stable, 4 unstable, 5+ critical. Diagonal steps count as one;
+  stability never passes through a diagonal crack between two solid tiles.
+- **Wooden supports.** Hold right mouse on an open tile within 2 tiles (0.5 s) to put one up; hold
+  on a support (0.75 s) to take it down and get the item back. Stability is recalculated on place
+  and remove. Rascal is topped up to 10 supports when a cave starts (stand-in for crafting).
+  Supports are roof timbers: they don't block movement.
+- **Cave-ins.** A critical tile starts a cave-in covering it and the unsafe tiles joined to it:
+  3 s of rumble, pulsing red tiles with a timer bar, falling pebbles and a light camera shake, plus
+  a "Cave-in!" countdown on the HUD when Rascal is under it. A support that makes the ground safe in
+  time calls it off. Then the tiles become rubble with a dust burst and a heavy shake.
+- **Rascal caught.** 35 damage (through survival), then moved to the nearest safe tile he has
+  explored, walking open ground only (never through walls, never into unseen chambers, never into
+  another falling area), within 10 steps. With nowhere to go, the roof spares his tile instead of
+  burying him. Standing just outside is safe; brushing the edge only nudges him back onto his tile.
+- **Rubble** is the existing `rubble` terrain: 2 strikes, no drops, not a mineral.
+- **Edge cases.** Taking down a support that holds the roof starts the usual warning (the HUD warns
+  while you hold). Overlapping trouble: a tile belongs to one cave-in at a time and new tiles get
+  their own full warning. Partly braced cave-ins drop the braced tiles and keep the rest on the same
+  timer. A cave-in that blocks a tunnel doesn't chain: rubble braces the tiles beside it.
+- **Visibility.** Collapses Rascal doesn't witness don't reach his remembered map until he sees
+  them again; warnings and pebbles are drawn only on tiles he can see.
+- **Audio** comes from the existing events: `structure_rumble` during warnings, `cave_in`,
+  `support_place`, `support_remove`, `player_hurt`. Leaving the cave mid-warning stops the rumble.
+- **F4 debug overlay:** step count and colour per dug tile, supports "S", natural passages
+  outlined, seconds left per cave-in.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` → **150 passed, 0 failed** after the
+changes above (5 new: `test_structure_stability.gd` 11, `test_structure_world.gd` 12,
+`test_audio.gd` 1). The new ones cover: a broken load-bearing support collapses at once with no
+warning event; first click refused with the symbol, second click breaks it, 70 damage and safe
+relocation; the 60-second window expiring; a click (no hold) is enough inside the window; Rascal
+walks through a support; the rumble is quiet at the start of a warning and loud near the end.
+The first version ran 145 passed, 0 failed, twice
+(19 new: `test_structure_stability.gd` 10, `test_structure_world.gd` 9). Covered: 1–3 stable,
+4 unstable, 5 critical; natural passages stable and read from generated caves; a support in time
+cancels a cave-in and extends safe digging by 3; collapse exactly after the warning, into
+resource-free rubble that digs out in 2 strikes; partial bracing; support removal starts a cave-in;
+overlapping cave-ins keep separate full timers; a collapse that blocks a passage doesn't chain and
+open ground no longer crosses it; the safe-tile search follows open ground, avoids unexplored tiles
+and returns nothing when sealed in; no bracing through diagonal cracks. In a real World: underground
+only, top-up to 10, place/recover with inventory, reach and walls, hold timing and release, caught
+Rascal takes 35 damage and lands on the nearest safe tile up the shaft and can walk away, escaping
+in time costs nothing, nowhere safe spares his tile, unseen collapse stays out of memory until seen,
+no pebbles drawn out of sight, sounds play, rumble starts and stops, F4 toggles.
+Screenshots under Xvfb (`tests/capture_structure.tscn`, seed 12345) checked by eye.
+
+**Not yet verified:** Windows, and real mouse feel of the hold-to-place timing.
+
+### Configurable values (prototype, not balance)
+All in `data/config/structure.tres`; see `docs/STRUCTURE_TUNING.md`. Stable 3, unstable 4, diagonal
+steps on, rubble braces on, warning 3.0 s, unstable tiles join the collapse, unstable self-collapse
+chance 0, damage 70, relocation 10 steps, 10 supports per cave, reach 2 tiles, place 0.5 s,
+remove 0.75 s, danger window 60 s, instant collapse on breaking a load-bearing support, warning
+shake 0.4 to 2 px. Rumble swell: `RUMBLE_QUIET_DB` -26 and `RUMBLE_RAMP_SECONDS` 3 in
+`autoload/audio.gd`.
+
+### Architectural decisions
+- Distance is walked through open ground, not measured straight through rock, so a support in one
+  tunnel never props up a neighbouring one.
+- Only dug tiles are searched, so recalculation stays cheap on big caves.
+- Rubble braces its neighbours. Without that, a cave-in that blocks a tunnel could cut later digging
+  off from every anchor. Switchable.
+- Shared files touched: `autoload/audio.gd` (rumble swell), `audio/sfx/structure_rumble_loop.wav`
+  and its generator, `audio/README.md`, one test in `tests/unit/test_audio.gd`. Nothing else: the
+  feature uses existing `Events` signals, `DebugFlags` F4, `wooden_support.tres` and `rubble.tres`.
+
+### Deviations from approved design
+- Supports are given at cave start rather than crafted (woodworking isn't in this assignment).
+
+### Open questions for creative direction
+1. ~~Unstable tiles caving in on their own?~~ answered: never, only when warned.
+2. ~~Damage and warning?~~ answered: 70 damage; the warning is a swelling rock rumble with a light
+   shake.
+3. ~~Load-bearing supports?~~ answered: refuse once with a danger symbol, then the next click within
+   60 s breaks it and the roof falls at once.
+
+---
+
 ## 2026-12-10: Wave 3, surface mining area (section 12)
 
 Branch `claude/project-thread-kxscb4`. Folder `features/surface/`, config
