@@ -3,7 +3,7 @@ extends TestCase
 ## impact feedback, debug repair and walking through a freshly dug tunnel.
 
 const WORLD := preload("res://world/world.tscn")
-const LEGEND := { ".": &"floor", "#": &"stone", "S": &"floor", "$": &"copper_ore_rock", "H": &"hard_rock" }
+const LEGEND := { ".": &"floor", "#": &"stone", "S": &"floor", "$": &"iron_ore_rock", "H": &"hard_rock" }
 const ROOM := [
 	"##########",
 	"#........#",
@@ -153,7 +153,7 @@ func test_ore_break_awards_inventory() -> void:
 	m.target_override = Vector2i(4, 1)
 	for i in 6:
 		m.swing(m.selected_pickaxe())
-	check_eq(world.context.inventory.count(Defs.item(&"copper_ore")), 1, "ore in the inventory")
+	check_eq(world.context.inventory.count(Defs.item(&"iron_ore")), 1, "ore in the inventory")
 	var particles := m.effects.get_children().filter(func(n: Node) -> bool: return n is CPUParticles2D)
 	check(particles.size() >= 3, "break debris emitted")
 	await _cleanup()
@@ -206,7 +206,7 @@ func test_full_inventory_drops_ore_on_floor() -> void:
 	])
 	var m := _mining()
 	var inv := world.context.inventory
-	var ore := Defs.item(&"copper_ore")
+	var ore := Defs.item(&"iron_ore")
 	var filler := Defs.item(&"wooden_support")
 	while inv.free_slots() > 0:
 		inv.add(filler, filler.max_stack)
@@ -234,7 +234,7 @@ func test_full_inventory_drops_ore_on_floor() -> void:
 	Events.item_collected.disconnect(cb)
 	check_eq(inv.count(ore), 1, "picked up once there is room")
 	check_eq(m.ground_items.total(ore), 0, "floor is clear")
-	check_eq(collected, [[&"copper_ore", 1]], "item_collected on pickup")
+	check_eq(collected, [[&"iron_ore", 1]], "item_collected on pickup")
 	await _cleanup()
 
 

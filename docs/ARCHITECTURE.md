@@ -31,8 +31,11 @@ core/
   data/*.gd               TerrainDef, ItemDef, ToolDef (Resource classes), ToolInstance
   inventory/              Inventory (slots, stacks, capacity), ToolBelt (carried tools, 1–3)
 data/
-  terrain/*.tres          floor, soft_earth, stone, hard_rock, copper_ore_rock, rubble, bedrock
-  items/*.tres            copper_ore, wooden_support, basic_pickaxe, prospector
+  terrain/*.tres          floor, soft_earth, stone, hard_rock, rubble, bedrock; mined terrain:
+                          coal_ore_rock, trufula_root_rock, iron_ore_rock, adamantite_ore_rock
+  terrain/art/            placeholder tile for the Trufula root seam and the script that draws it
+  items/*.tres            coal, trufula_root, iron_ore, adamantite_ore, wooden_support,
+                          basic_pickaxe, prospector
   config/*.tres           tunables (rascal_movement.tres)
 actors/rascal/            Rascal body, placeholder visual, MovementConfig, FollowCamera
 world/
@@ -61,8 +64,11 @@ docs/                     this file, DEVLOG.md
   only ever touches `TerrainMap`.
 - `TerrainDef.hardness` is work to break. Strikes = `ceil(hardness / ToolDef.mining_power)`.
   Basic pickaxe power 1.0 gives soft earth 2, stone 4, ore rock 6, hard rock 8.
-- Ore is a terrain type (`copper_ore_rock`) with `drop_item`. `rubble` has no drop, so collapsed
-  ground can never yield ore.
+- Ore is a terrain type (for example `iron_ore_rock`) with `drop_item`. `rubble` has no drop, so
+  collapsed ground can never yield ore. The mined materials are coal, Trufula root, iron ore and
+  Adamantite ore; their item ids (`coal`, `trufula_root`, `iron_ore`, `adamantite_ore`) are the
+  ones `BLACKSMITHING_DESIGN.md` uses. Trufula root is a wood: mined like ore, but drawn as
+  roots (`TerrainDef.texture`) and never smelted.
 - `TerrainMap.metadata`: `spawn_cell` (Vector2i), `seed`, `obstacles` (Array[Vector2i]); generators
   may add more keys. The cave generator adds `entrance_cell`, `exit_cell` (exit door at the end of
   the main path), `natural_open_cells` (open at generation: natural, stable passages),
@@ -81,7 +87,7 @@ has dig-cost search, walkable region and ore clusters. `scenes/main.gd` `start_e
 ### Surface mining area (`features/surface/`)
 `SurfaceGenerator.generate(seed, config = null) -> TerrainMap` builds an open meadow (`grass`)
 with unminable `rock_outcrop` clumps, trees and visible mineral nodes (`coal_node`,
-`copper_node`, `ruby_node` terrain). Tunables in `data/config/surface_mining.tres`
+`trufula_root_node`, `iron_node`, `adamantite_node` terrain). Tunables in `data/config/surface_mining.tres`
 (`SurfaceConfig` with `SurfaceNodeRule` entries), explained in `docs/SURFACE_TUNING.md`. Nodes
 are ordinary mineral terrain, so mining and the surface prospector work on them unchanged.
 `scenes/main.gd` `start_surface(seed)` (F11, the start-area signpost via

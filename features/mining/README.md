@@ -8,7 +8,7 @@ map kind except `hub`.
 | `excavation.gd` (`Excavation`) | Rules only: target checks, reach and line of reach, strike, damage stages, durability, drops, work-cost hook, Events |
 | `mining_feature.gd` (`MiningFeature`) | Hold-to-swing cadence, directional target and outline, F8 repair, wires the views below |
 | `crack_overlay.gd` | Light / heavy / nearly-destroyed crack overlays drawn on damaged tiles (child of TerrainView) |
-| `impact_effects.gd` | Chips, hit flash, camera nudge, break debris and dust, ore glints, "+1 Copper ore" popups |
+| `impact_effects.gd` | Chips, hit flash, camera nudge, break debris and dust, ore glints, "+1 Iron ore" popups |
 | `pickaxe_visual.gd` | Placeholder pickaxe held by Rascal and its swing arc (child of Rascal) |
 | `mining_panel.gd` | HUD: pickaxe durability bar, XP counter, short hints |
 | `ground_items.gd` | Ore dropped on the floor when the inventory is full; picked up by walking over it |

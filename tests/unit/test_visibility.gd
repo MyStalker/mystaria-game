@@ -2,7 +2,7 @@ extends TestCase
 ## Line of sight, monochrome memory, concealment and the minimap (features/visibility).
 
 const WORLD := preload("res://world/world.tscn")
-const LEGEND := { ".": &"floor", "#": &"stone", "$": &"copper_ore_rock", ",": &"soft_earth", "S": &"floor" }
+const LEGEND := { ".": &"floor", "#": &"stone", "$": &"iron_ore_rock", ",": &"soft_earth", "S": &"floor" }
 
 ## Two rooms split by a one-tile stone wall; ore hidden in the far room and inside the rock.
 const TWO_ROOMS := [
@@ -261,7 +261,7 @@ func test_excavation_updates_sight_before_next_frame() -> void:
 	await get_tree().process_frame
 	check(f.is_cell_visible(Vector2i(7, 2)), "far room visible right after the break")
 	check_eq(f.fog.value_at(Vector2i(7, 2)), 255, "fog cleared")
-	var ore_color: Color = Defs.terrain(&"copper_ore_rock").drop_item.placeholder_color
+	var ore_color: Color = Defs.terrain(&"iron_ore_rock").drop_item.placeholder_color
 	var shown: Color = f.minimap.color_at(Vector2i(7, 2))
 	check(absf(shown.r - ore_color.r) + absf(shown.g - ore_color.g) + absf(shown.b - ore_color.b) < 0.02, "minimap shows exposed ore in colour (%s)" % shown)
 	_teardown()
