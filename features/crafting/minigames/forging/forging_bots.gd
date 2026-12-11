@@ -82,14 +82,19 @@ static func _touches_target(wp: ForgingWorkpiece, c: Vector2i) -> bool:
 	return false
 
 
-## Flawless play with the standard tools: perfect timing, perfect aim, reheats just in time.
+## Flawless play with the standard tools: perfect timing, perfect aim against the sway, reheats
+## just in time and never lets the strain pass its limit.
 static func perfect() -> Callable:
 	return func(g: ForgingMinigame, dt: float) -> void:
 		if not g.accepting_input():
 			return
-		if g.in_forge:
-			if g.temperature >= g.band().y - g.heating_per_second() * dt:
+		if g.forge_held:
+			# Out at the top of the band, or before the strain reaches its limit.
+			if g.in_forge and (g.temperature >= g.band().y - g.heating_per_second() * dt \
+					or g.strain >= g.cfg.strain_limit - 2.0 * dt / g.cfg.strain_full_seconds):
 				g.take_out()
+			return
+		if not g.piece_on_anvil():
 			return
 		var action := next_action(g.wp, g.blow_amount(&"hammer", &"standard"))
 		if action.is_empty():
@@ -100,13 +105,16 @@ static func perfect() -> Callable:
 		if g.temperature - g.cooling_per_second() * (g.time_to_close() + dt) < g.band().x:
 			g.put_in_forge()
 			return
-		g.aim_at_cell(action.cell, action.dir, 0.3 if action.design == &"hammer" else 0.0)
+		# Metal moves away from the hammer: hit the side opposite the way it should go, and steer
+		# exactly against the visible sway.
+		g.aim_at_cell(action.cell, -action.dir, 0.3 if action.design == &"hammer" else 0.0)
+		g.aim_at(g.aim - g.sway_offset_now())
 		if g.time_to_close() <= dt:
 			g.strike()
 
 
-## A human-like player: aims with some error, clicks a little early or late, thinks before each
-## blow and reheats a bit late. Same plan as the perfect player, so all the difference comes
+## A human-like player: aims with some error, steers against only part of the sway, clicks a
+## little early or late, thinks before each blow and reheats a bit late. Same plan as the perfect player, so all the difference comes
 ## from how forgiving the tools are.
 static func typical(seed_value: int = 1) -> Callable:
 	var rng := RandomNumberGenerator.new()
@@ -116,9 +124,11 @@ static func typical(seed_value: int = 1) -> Callable:
 		if not g.accepting_input():
 			return
 		var cfg := g.cfg
-		if g.in_forge:
-			if g.temperature >= g.band().y - 25.0:
+		if g.forge_held:
+			if g.in_forge and (g.temperature >= g.band().y - 25.0 or g.strain >= cfg.strain_limit):
 				g.take_out()
+			return
+		if not g.piece_on_anvil():
 			return
 		if state.action.is_empty():
 			var action := next_action(g.wp, g.blow_amount(&"hammer", &"standard"))
@@ -131,12 +141,12 @@ static func typical(seed_value: int = 1) -> Callable:
 				return
 			state.action = action
 			var lean := cfg.typical_aim_lean_cells if action.design == &"hammer" else 0.0
-			state.aim = Vector2(action.cell) + Vector2(0.5, 0.5) + Vector2(action.dir) * lean \
+			state.aim = Vector2(action.cell) + Vector2(0.5, 0.5) - Vector2(action.dir) * lean \
 					+ Vector2(rng.randfn(0.0, cfg.typical_aim_error_cells), rng.randfn(0.0, cfg.typical_aim_error_cells))
 			state.think = maxf(0.05, rng.randfn(cfg.typical_think_seconds, cfg.typical_think_seconds * 0.3))
 			state.countdown = -1.0
 		g.select_tool(state.action.design, &"standard")
-		g.aim_at(state.aim)
+		g.aim_at(state.aim - g.sway_offset_now() * cfg.typical_sway_tracking)
 		if state.think > 0.0:
 			state.think -= dt
 			if state.think <= 0.0:
@@ -166,7 +176,7 @@ static func over_cutter() -> Callable:
 ## Puts the piece in the fire and walks away: F by burning.
 static func burner() -> Callable:
 	return func(g: ForgingMinigame, _dt: float) -> void:
-		if g.accepting_input() and not g.in_forge and g.elapsed() >= 0.5:
+		if g.accepting_input() and not g.forge_held and g.elapsed() >= 0.5:
 			g.put_in_forge()
 
 

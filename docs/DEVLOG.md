@@ -6,6 +6,46 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Forging feel: steady figure-8 sway, hammer direction, tongs, strain
+
+Branch `claude/project-thread-4ae1i3`, on top of the integration build (`claude/project-thread-2egz3v`).
+Only forging changed, following Stalker's playtest notes.
+
+### What changed
+- **Sway.** The landing point no longer springs around the aim with every ring. It travels a
+  steady figure 8 at one speed (`sway_speed_cells_per_second` 0.5) for every tool; worse tools
+  trace a bigger 8 (`sway_cells_worst` 0.6 at grade C, about 0.4 at B, 0.2 at A) and grade S
+  tools do not sway. The 8 is drawn faintly around the cursor and the ring still sits exactly
+  where the blow lands.
+- **Timing.** Because timing no longer moves the blow, a mistimed click now moves less metal
+  (down to `mistimed_power_share` 0.5). This keeps the ring meaningful. *Deviation:* the notes
+  did not say what timing should do once sway stopped depending on it; this is my reading.
+- **Hammer direction flipped.** Metal travels away from the hammer: hit the top of a lump and it
+  goes down, the left side and it goes right.
+- **Hold Space to reheat.** Holding Space (or the mouse on the forge) makes the tongs carry the
+  piece into the fire over `tongs_seconds` (1 s); letting go carries it back the same way. The
+  Space key cap on the forge lights while held, with "Hold Space to reheat" / "Let go to take it
+  out" under it and a tongs progress bar. No blows while the piece is in the tongs.
+- **Strain.** A strain bar under the heat gauge rises in the fire (full in 3.2 s). Above 75 % it
+  costs 25 % precision a second. Out of the fire it falls twice as fast as heat.
+- **Heat falls 50 % slower:** `cool_seconds_high` / `_low` 10 / 8 → 15 / 12.
+- Scripted players steer against the sway (the typical one follows 70 % of it), aim at the far
+  side of a lump, and leave the fire before the strain limit.
+
+### Verified (Linux, Godot 4.7.2)
+- `godot --headless --path . res://tests/test_runner.tscn`: all passed (see the PR for the count).
+  New forging tests: steady figure 8 (constant speed, full width, half height, crosses the
+  middle), grade S holds still, blows drive metal away from the hammer, tongs timing in and out,
+  strain rise / limit / damage / twice-as-fast fall, heat 15 s / 12 s.
+- Perfect player still scores S on every shape with the C kit; typical player averages about 98
+  with the S kit and 67 with the C kit.
+- Screenshots: `res://tests/capture_forging.tscn` under Xvfb.
+
+### Untested
+- Feel with a real mouse on Windows: sway speed and size are first guesses for playtesting.
+
+---
+
 ## 2026-12-11: Integration build, ores, Wave 4 hub and blacksmithing together
 
 Branch `claude/project-thread-2egz3v`. One playable build from every open branch, merged in this
