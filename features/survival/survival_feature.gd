@@ -30,6 +30,7 @@ var hud_panel: SurvivalHud
 var rest_message := ""
 var rest_message_time := 0.0
 var _sprint_blocked := false
+var _prompt: Label
 
 
 static func reset_persistent_stats() -> void:
@@ -53,7 +54,11 @@ func setup(p_context: WorldContext) -> void:
 
 	hud_panel = SurvivalHud.new()
 	hud_panel.feature = self
-	context.hud.add_panel(hud_panel)
+	context.hud.add_vitals(hud_panel)
+	_prompt = Label.new()
+	_prompt.text = "E: Sleep (restores mana, health to at least 50%)"
+	_prompt.visible = false
+	context.hud.add_prompt(_prompt)
 
 	var props: Node2D = context.world.get_node_or_null("Props") if context.world else null
 	if props == null:
@@ -117,6 +122,7 @@ func _process(delta: float) -> void:
 		rest_message_time = maxf(0.0, rest_message_time - delta)
 	if home:
 		home.highlighted = home_in_range()
+		_prompt.visible = home.highlighted
 
 
 ## Only touches Rascal.sprint_permitted when survival's own verdict changes, so other systems

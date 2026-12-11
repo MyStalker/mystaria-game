@@ -1,8 +1,9 @@
 class_name SurvivalHud
 extends PanelContainer
 ## Prototype survival bars: health, mana (with the sprint reserve as a thin translucent bar laid
-## over it), food and water. Plus a status line (mana reserve in use, too exhausted to work, home
-## prompt) and, while F6 is on, buttons that refill or empty each stat. The final HUD is wave 4.
+## over it), food and water. Plus a status line (mana reserve in use, too exhausted to work, the
+## message after sleeping) and, while F6 is on, buttons that refill or empty each stat. Sits at the
+## top left of the HUD; the sleep prompt is with the other "E:" prompts above the tool bar.
 
 const BAR_WIDTH := 180.0
 const STATS := [
@@ -134,8 +135,6 @@ func _process(_delta: float) -> void:
 		lines.append("Too exhausted to work")
 	elif st.is_using_mana_reserve():
 		lines.append("Out of %s: work draws on mana" % ("food and water" if st.food <= 0.0 and st.water <= 0.0 else ("food" if st.food <= 0.0 else "water")))
-	if feature.home_in_range():
-		lines.append("[E] Sleep (restores mana, health to 50%)")
 	if feature.rest_message_time > 0.0:
 		lines.append(feature.rest_message)
 	_status.text = "\n".join(lines)

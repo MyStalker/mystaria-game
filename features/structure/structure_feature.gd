@@ -11,7 +11,8 @@ extends Node
 ##   roof it held falls instantly (Stalker, 2026-12-11);
 ## - moves Rascal out from under a roof that is coming down: damage, then the nearest safe tile he
 ##   has explored, following open ground (never through walls);
-## - wires StructureView (supports, warnings, pebbles), the F4 stability overlay and the HUD panel.
+## - wires StructureView (supports, warnings, pebbles), the F4 stability overlay and the HUD
+##   warning at the top centre (StructurePanel); the support count is on the HUD pack panel.
 ## Sounds follow from Events (support_placed/removed, collapse_warning/cancelled/happened,
 ## player_damaged), which the Audio autoload already plays.
 
@@ -79,7 +80,9 @@ func setup(ctx: WorldContext) -> void:
 	panel = StructurePanel.new()
 	panel.name = "StructurePanel"
 	panel.feature = self
-	ctx.hud.add_panel(panel)
+	panel.hud = ctx.hud
+	ctx.hud.add_alert(panel)
+	ctx.hud.set_control_hint(&"structure", "Hold right mouse: place or take down a support")
 
 
 func _exit_tree() -> void:
@@ -109,6 +112,28 @@ func danger_seconds() -> float:
 				best = z.time_left if best < 0.0 else minf(best, z.time_left)
 				break
 	return best
+
+
+## Seconds until the next roof falls anywhere in the cave, or -1 when none is coming down.
+func nearest_collapse_seconds() -> float:
+	if system == null:
+		return -1.0
+	var best := -1.0
+	for z in system.zones:
+		best = z.time_left if best < 0.0 else minf(best, z.time_left)
+	return best
+
+
+## True while Rascal stands on, or right next to, ground that is unstable or worse.
+func on_unstable_ground() -> bool:
+	if system == null:
+		return false
+	var here := Grid.world_to_cell(context.rascal.global_position)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if system.stability.is_unsafe(here + Vector2i(dx, dy)):
+				return true
+	return false
 
 
 # --- Supports ------------------------------------------------------------------------------
@@ -167,7 +192,8 @@ func _physics_process(delta: float) -> void:
 
 func _update_hold(delta: float) -> void:
 	var holding: bool = hold_override if hold_override != null \
-		else (context.rascal.input_enabled and Input.is_action_pressed(&"secondary_action"))
+		else (context.rascal.input_enabled and Input.is_action_pressed(&"secondary_action") \
+			and not context.hud.pointer_over_ui())
 	if not holding:
 		_await_release = false
 		_reset_hold()

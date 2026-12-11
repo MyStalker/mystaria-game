@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InventoryConfig" format=3]
+
+; Inventory settings. docs/TUNING.md explains every value in plain words.
+
+[ext_resource type="Script" path="res://core/inventory/inventory_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+pack_slots = 12
+shimmer_slots = 3

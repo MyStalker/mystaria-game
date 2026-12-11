@@ -236,7 +236,10 @@ func test_ambience_follows_world_kind() -> void:
 	var main := MAIN.instantiate()
 	add_child(main)
 	await physics_frames(3)
-	check_eq(Audio.current_ambience(), &"cave_ambience", "sandbox plays cave ambience")
+	check_eq(Audio.current_ambience(), &"", "the test hub is quiet")
+	main.start_expedition(12345)
+	await physics_frames(3)
+	check_eq(Audio.current_ambience(), &"cave_ambience", "a cave plays cave ambience")
 	await get_tree().create_timer(0.2).timeout
 	check(played.has(&"cave_ambience"), "ambience started")
 	var amb_player: Node = players[played.find(&"cave_ambience")] if played.has(&"cave_ambience") else null
