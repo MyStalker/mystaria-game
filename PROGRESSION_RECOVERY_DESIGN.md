@@ -23,3 +23,6 @@ Steak has a 24-hour lifespan; ordinary-inventory steak fades into nothing the ne
 
 ## Home/recovery UI approval
 Author approved revised attic/shop wireframes: grounded workshop, explicit staircase to shop, illuminated clickable hotspots, modular furniture, bed sleep/save/training/refunds and recovery/rent/day/expiration previews. Do not spoil Mossback steak expiration in pre-discovery warnings; after discovery show it normally. Shimmer pauses lifetime rather than resetting; physical storage does not preserve timed goods. Auto-consumption settings may reserve a minimum implement water amount. Exact clock granularity, remaining storage upgrade utility, water conversion and weight remain open.
+
+## Final provision settings approval
+Automatic drinking always prefers ordinary carried water containers; remove implement-first preference. Provide checkbox disabling automatic implement drinking entirely. Manual implement drinking remains possible. When automatic implement drinking is allowed, preserve configurable minimum reservoir reserve. Author approved automatic provision thresholds/preferences, reserved items and water protection, and remaining settings/accessibility wireframes. Exact defaults, hydration conversion and capacity-dependent slider ranges remain tuning details.
