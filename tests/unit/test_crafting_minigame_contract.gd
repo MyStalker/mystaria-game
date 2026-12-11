@@ -69,10 +69,11 @@ func test_result_reports_scores_seconds_and_no_grade() -> void:
 
 
 func test_speed_score_comes_from_the_clock_by_default() -> void:
-	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"quench")  # par 8 s
+	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"quench")
 	var game := CraftBench.open(STAND_IN.scene, ctx, self)
+	var twice_par := ctx.par_seconds * 2.0
 	var result := CraftBench.play(game, func(g: CraftMinigame, _dt: float) -> void:
-		if g.elapsed() >= 16.0:
+		if g.elapsed() >= twice_par:
 			g.complete(1.0))
 	game.queue_free()
 	check_near(result.speed_score, 0.5, 0.01, "twice par gives a speed score of one half")
@@ -96,13 +97,13 @@ func test_speed_slider_does_not_change_the_result() -> void:
 
 
 func test_timeout_fails_the_step() -> void:
-	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"quench")  # par 8 s, timeout 24 s
+	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"quench")
 	var game := CraftBench.open(STAND_IN.scene, ctx, self)
 	var result := CraftBench.play(game)
 	game.queue_free()
 	check(result.failed, "doing nothing ends in failure")
 	check_eq(result.fail_reason, &"timeout", "the reason is a timeout")
-	check_near(result.seconds, 24.0, 0.1, "the timeout is three par times")
+	check_near(result.seconds, ctx.par_seconds * 3.0, 0.1, "the timeout is three par times")
 	check_eq(CraftBench.judge(ctx.rules, result).grade, CraftGrade.F, "a failed step is an F")
 
 
