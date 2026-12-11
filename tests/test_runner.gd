@@ -9,6 +9,8 @@ const UNIT_DIR := "res://tests/unit/"
 
 
 func _ready() -> void:
+	# Older tests expect caves without wandering enemies; spawn tests switch this back on.
+	CombatFeature.natural_spawns = false
 	var filter := ""
 	var only := ""
 	for arg in OS.get_cmdline_user_args():

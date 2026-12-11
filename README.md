@@ -61,6 +61,8 @@ anywhere.
 | Mouse wheel, `+` / `-` | Zoom |
 | F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values |
 | E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
+| E (beside an incapacitated enemy, out of combat) | Capture her with a rope (she then follows Rascal) |
+| E (at Dame Vespera's post in the hub) | Deliver captives, complete the bounty contract, take the next one |
 
 To try crafting without the world, run `res://features/crafting/workshop/test_workshop.tscn` (open
 it in the editor and press F6). To play one crafting minigame on its own, run
@@ -104,6 +106,11 @@ Add these after `--` when launching (from a shortcut's Target box, or in Godot u
 - `--seed=12345` opens that exact cave (the seed is shown in F1, in F10, and printed in the log).
 - `--surface` opens the surface mining area (add `--seed=N` for a particular one).
 - `--practice` opens the practice room.
+- `--combat-test` opens cave 12345 with the Milestone 1 test runt.
+- `--bounty-test` opens cave 12345 with Milestone 2's two runts, a miner and a hunter (see
+  `docs/COMBAT_M2_PLAN.md`). In combat the action bar has Capture (2 actions, needs a rope).
+- `--environment-test` opens cave 12345 with Milestone 3's river, pool, puddles, ice, steam and
+  smoke, and a runt behind the steam.
 
 ## Running the automated tests
 

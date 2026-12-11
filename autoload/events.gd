@@ -97,3 +97,13 @@ signal combat_ended(outcome: int)
 signal shop_bought(item_id: StringName, grade: int, quantity: int, silver: float)
 ## Rascal sold to the stall; `silver` is what he was paid in total. Emitter: features/shop/.
 signal shop_sold(item_id: StringName, grade: int, quantity: int, silver: float)
+
+# --- Enemies, capture and bounties (Milestone 2) -------------------------------------- (combat)
+## An enemy dropped to 0 HP and is incapacitated (eligible for capture). Emitter: features/combat.
+signal enemy_incapacitated(position: Vector2)
+## An incapacitated enemy was tied up and became a persistent captive. Emitter: features/combat.
+signal enemy_captured(enemy_id: StringName, archetype: StringName)
+## Captives were handed to Dame Vespera. Emitter: features/bounty.
+signal captives_delivered(count: int)
+## A bounty contract was completed (its one-time XP already awarded). Emitter: features/bounty.
+signal bounty_contract_completed(contract_id: StringName)

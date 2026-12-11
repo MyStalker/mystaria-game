@@ -68,6 +68,64 @@ sightline, reservoir 3 units (one full tile), implement 1 kg dry, 1 kg per unit 
 - Remembered (out-of-sight) tiles do not show water yet.
 - The cave generator makes no water; rivers and pools come from the scenario until Milestone 4's
   River Kharak arena or a generation pass adds them.
+## 2026-12-11: Assignment 002, Milestone 2, enemy behavior and capture
+
+Branch `claude/project-thread-j44jk2`, based on main after PR 18. Plan, interpretations and open
+questions: `docs/COMBAT_M2_PLAN.md`.
+
+### Implemented
+- **Enemy AI profiles** (`core/combat/combat_ai.gd`): runts swarm and spread around Rascal for Pressure;
+  miners and Kharak-stat enemies close in and prefer Full Attacks; hunters keep their distance, step away
+  from adjacent foes (one disengage attempt per turn), find a firing line and shoot up to 10 tiles.
+  Incapacitated enemies stay put and only attack what is already in reach.
+- **Ranged attacks and stray arrows** (`Encounter`): bow range and clear line required; a missed shot
+  flies on and the first creature in its path (friend or foe) gets a fresh roll; rock stops it.
+- **Overworld hunters**: hold at range, back off inside 4 tiles, shoot arrows that lead Rascal
+  (`Ballistics.lead`). An arrow reaching Rascal is the hunter's opening attack (once; hit starts combat,
+  enemy ambush if the hunter was out of sight; miss flies on). Arrows can strike other kobolds.
+- **Enemy sprint on MP** (`EnemyStamina`): chasing enemies sprint while MP is above half and stop at half.
+- **Capture**: Capture action (2 actions with a pack rope: retrieve + tie) on an adjacent incapacitated
+  enemy, or E beside her out of combat. Captives leave the fight, become persistent entities that walk
+  behind Rascal and travel between maps. Rascal starts with one rope. Capture tutorial on the first
+  eligible enemy.
+- **Bounties** (`BountyLedger`, `features/bounty/`): placeholder Dame Vespera post in the start area
+  (E delivers all captives, completes the active contract, accepts the next). Four sequential contracts
+  from data; contract XP 4/8/14/20 and silver 75/120/180/300 once. Bounty panel on the HUD.
+- **XP**: once per individual (incapacitation or death); capture, later death and delivery add nothing.
+  Fixed a Milestone 1 bug: enemy ids restarted on every map, so a new runt could share an id with an
+  earlier one and lose its XP. Ids are now unique for the session.
+- Fixed a Milestone 1 bug found by the new battle soak test: during the 2 s after a knockout, a
+  still-active enemy could start a second fight with the knocked-out Rascal and trigger a second
+  return to the start. Enemies now wait until he is back home.
+- **Natural spawns**: ordinary caves get three enemy groups chosen by the active contract (no Kharak).
+- **Placeholder art and sound**: per-archetype three-quarter kobolds with mirroring (runt, miner with
+  helmet lamp and pick, hunter with hood, bow and quiver, horned 2x2 Kharak with cape), bound captives,
+  sprint lines, arrows and tracers; reused cues for bow (swing), capture (support place) and delivery
+  (collect).
+
+### Tested
+- Full suite (Linux, Godot 4.7.2 headless): **228 passed, 0 failed**, no script errors. 30 new tests in
+  `test_combat_m2_core.gd` and `test_combat_m2_world.gd`: approved profiles, each AI profile, Kharak
+  2x2 approach, range and line rules, stray arrow hits and rock stop, lead aim math, enemy sprint
+  stop at half, capture rules and costs, captives skip turns and cannot be attacked, XP once across
+  incapacitation / capture / death / delivery, contracts sequential and banked, contract XP once,
+  unique Kharak retire, the full 400 XP route to level 5 and 675 silver, spawn plan determinism,
+  starting rope once, unique ids across maps, tactical capture through the action bar with the
+  tutorial, overworld capture and escort following, captives travelling home and Vespera completing
+  the contract, overworld arrows leading Rascal and striking another kobold, enemy sprint in the
+  world, natural spawns, the `--bounty-test` scenario, and a soak test of a mixed four-enemy battle
+  over three dice seeds.
+- Screenshots under Xvfb (`tests/capture_bounty.tscn`): archetype line-up with an arrow in flight,
+  Capture targeting with the tutorial, captives following Rascal to Vespera.
+- `-- --bounty-test` and an ordinary `-- --seed=777` cave ran 600 frames headless with no errors.
+
+**Not verified:** Windows play feel, how hunters feel to chase, arrow speed and sprint numbers in play.
+
+### Repeatable test scenario
+`godot --path . -- --bounty-test` (cave seed 12345, combat dice seed 7): two runts together about 6
+tiles from Rascal, a miner about 14 tiles along the cave, a hunter about 22. The runt contract is active
+and Rascal has his rope. F9 / exits then give ordinary caves with natural spawns; E at Vespera's post
+in the start area delivers.
 
 ---
 

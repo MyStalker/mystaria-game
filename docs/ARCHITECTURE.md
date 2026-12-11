@@ -237,3 +237,13 @@ For AI and spells: `env.is_hazard(cell, &"collapse")`, `env.is_difficult(cell)`,
 `env.concealment(from, to)`, `env.blocks_vision(from, to)`, and the medium plug-ins
 `deposit_water`, `overshoot_cell`, `take_water`, `add_ice`, `freeze_puddle`, `melt_ice_within`,
 `vaporize`, `make_steam`, `add_smoke`. `env.clone()` gives an independent copy for Flow Mode.
+
+Milestone 2 (`docs/COMBAT_M2_PLAN.md`): `CombatAI` profiles (swarm / brawler / skirmisher),
+ranged attacks and stray arrows in `Encounter`, `Encounter.capture()` and `Combatant.State.CAPTURED`,
+`Ballistics` (overworld lead aim) and `EnemyStamina` (enemy sprint on MP) are pure core classes.
+`BountyLedger` (persistent like `HeroSheet`) owns captives, delivery, sequential contracts and the
+unique Kharak ids; contract XP goes through `Progression.award_contract`. `features/bounty/` draws
+captive escorts, Dame Vespera's placeholder post, the bounty panel and the capture tutorial.
+`features/combat/enemy_spawner.gd` stocks ordinary caves by contract (`CombatFeature.natural_spawns`
+is switched off by the test runner). New events: `enemy_incapacitated`, `enemy_captured`,
+`captives_delivered`, `bounty_contract_completed`.

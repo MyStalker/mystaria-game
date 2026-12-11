@@ -19,7 +19,10 @@ const ACTION_BAR := [
 	[&"half_parry", "Half Parry", &"defend"],
 	[&"full_parry", "Full Parry", &"defend"],
 	[&"interact", "Support", &"other"],
+	[&"capture", "Capture", &"other"],
 ]
+## Default capture cost shown on the button: the rope comes out of the ordinary pack (1) + tie (1).
+const CAPTURE_DEFAULT_COST := 2
 ## Provisional keybinds (exact bindings are under review): action id -> label shown on the button.
 var keybinds := { &"end_turn": "Space", &"cancel": "Esc / Right click" }
 
@@ -86,7 +89,7 @@ func _init() -> void:
 	_bar.add_theme_constant_override("separation", 4)
 	bottom.add_child(_bar)
 	for a in ACTION_BAR:
-		var cost: int = Encounter.ACTION_COSTS[a[0]]
+		var cost: int = CAPTURE_DEFAULT_COST if a[0] == &"capture" else Encounter.ACTION_COSTS[a[0]]
 		var b := Button.new()
 		b.text = a[1] + ("  ◆◆" if cost == 2 else "  ◆")
 		b.focus_mode = Control.FOCUS_NONE
@@ -206,6 +209,7 @@ func _process(delta: float) -> void:
 			Combatant.State.INCAPACITATED: status = " ↓"
 			Combatant.State.DEAD: status = " ✕"
 			Combatant.State.KNOCKED_OUT: status = " KO"
+			Combatant.State.CAPTURED: status = " ⛓"
 		b.text = "%s%s\n%d/%d" % [c.display_name.replace("Kobold ", ""), status, c.pool.get_hp(), c.pool.get_max_hp()]
 		var sb: StyleBoxFlat = b.get_theme_stylebox("normal")
 		sb.border_color = Color(1, 0.85, 0.3) if c == cur else Color(0, 0, 0, 0)
@@ -226,7 +230,7 @@ func _process(delta: float) -> void:
 		hl.display_name, hl.def.level if hl.def else feature.hero.level, hl.pool.get_hp(), hl.pool.get_max_hp(),
 		hl.armor, hl.ap, hl.attack_bonus, hl.agility, hl.move_tiles,
 		("  XP %d" % hl.xp) if hl.xp > 0 else ""]
-	preview_cost = _hover_cost if _hover_cost > 0 else (Encounter.ACTION_COSTS.get(feature.selected_action, 0) if feature.selected_action != &"" else 0)
+	preview_cost = _hover_cost if _hover_cost > 0 else (feature.action_cost(feature.selected_action) if feature.selected_action != &"" else 0)
 	_pips.queue_redraw()
 
 
