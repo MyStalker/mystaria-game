@@ -6,6 +6,9 @@ extends Resource
 @export var tiers: Array[CraftStationTier] = []
 ## The tier every station starts at.
 @export var starting_tier: StringName = &"low"
+## Map kinds where the workshop stands beside Rascal's home. A map can also place it itself with
+## metadata "workshop_cell".
+@export var in_world_kinds: Array[StringName] = [&"sandbox", &"hub"]
 
 
 func find(id: StringName) -> CraftStationTier:

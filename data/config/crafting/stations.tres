@@ -31,3 +31,4 @@ values = Dictionary[StringName, float]({
 script = ExtResource("1_cfg")
 tiers = Array[ExtResource("2_sub")]([SubResource("Tier_low"), SubResource("Tier_high")])
 starting_tier = &"low"
+in_world_kinds = Array[StringName]([&"sandbox", &"hub"])

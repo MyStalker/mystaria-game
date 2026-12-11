@@ -6,7 +6,7 @@ extends RefCounted
 signal changed
 signal xp_gained(profession: StringName, amount: int, total: int)
 signal level_changed(profession: StringName, level: int)
-signal silver_changed(silver: int)
+signal silver_changed(silver: float)
 
 ## profession -> {tier -> XP earned in that tier}.
 var xp: Dictionary = {}
@@ -18,11 +18,14 @@ var records: Dictionary = {}
 var transmute_records: Dictionary = {}
 ## Operations whose transmutation ability Rascal has learned: operation -> true.
 var transmutations: Dictionary = {}
-## Rascal's silver. The shop thread owns the rules; it lives here so there is one object to save.
-var silver: int = 0:
+## Rascal's silver, to two decimal places (COMMERCE_DESIGN.md). The shop thread owns the rules
+## and grants the starting amount; a new game starts at 0 here. It lives here so there is one
+## object to save.
+var silver: float = 0.0:
 	set(v):
-		if v != silver:
-			silver = v
+		var snapped := snappedf(v, 0.01)
+		if snapped != silver:
+			silver = snapped
 			silver_changed.emit(silver)
 			changed.emit()
 
@@ -241,6 +244,6 @@ static func from_dict(d: Dictionary) -> CraftProgress:
 		p.transmute_records[k] = CraftRecord.from_dict(d.transmute_records[k])
 	for o in d.get("transmutations", []):
 		p.transmutations[StringName(o)] = true
-	p.silver = int(d.get("silver", 0))
+	p.silver = float(d.get("silver", 0.0))
 	p._serial = int(d.get("serial", 0))
 	return p
