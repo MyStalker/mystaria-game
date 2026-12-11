@@ -83,9 +83,8 @@ var _rascal_tween: Tween
 
 
 func setup(ctx: WorldContext) -> void:
-	if ctx.kind == &"hub":
-		queue_free()
-		return
+	# Runs in the hub too (no enemies spawn there) so captives can follow Rascal home to
+	# Dame Vespera's post.
 	name = "Combat"
 	context = ctx
 	add_to_group(GROUP)

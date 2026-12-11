@@ -178,7 +178,7 @@ func test_captives_travel_home_and_vespera_completes_the_contract() -> void:
 	check_eq(ledger.captives.size(), 3, "three persistent captives")
 	main.return_to_start()
 	await physics_frames(3)
-	check_eq(main.world.context.kind, &"sandbox", "back in the start area")
+	check_eq(main.world.context.kind, &"hub", "back in the start area (the test hub)")
 	var fc2 := main.world.features.get_node(^"Combat") as CombatFeature
 	var escorts := fc2.enemies.filter(func(e: EnemyActor) -> bool: return e.combatant.state == Combatant.State.CAPTURED)
 	check_eq(escorts.size(), 3, "captives arrived with Rascal as entities")

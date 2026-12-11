@@ -84,6 +84,7 @@ Debug keys (all overlays start switched off; F10 has a switch for each):
 | F9 | New underground expedition from anywhere |
 | F11 | New surface mining area from anywhere |
 | F12 | Back to the hub |
+| Shift+F12 | Spawn a test runt at the mouse (caves, out of combat) |
 
 ### The screen
 
