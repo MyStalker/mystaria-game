@@ -11,6 +11,24 @@ configurable values, architectural decisions, deviations from approved design an
 Branch `claude/project-thread-gqrb2w`. Folder `features/structure/`, config
 `data/config/structure.tres`, plain-language guide `docs/STRUCTURE_TUNING.md`.
 
+### Changes after Stalker's answers (2026-12-11)
+- **Cave-in damage is 70** (was 35).
+- **Unstable tiles never fall on their own.** Roofs only come down after a warning.
+- **The warning swells.** The rumble starts quiet and grows louder until the roof falls, and the
+  camera shake builds with it (0.4 to 2 px). The placeholder rumble is a new, more unsettling loop:
+  grinding rock, groans and trickling pebbles (still original and synthesised).
+- **Load-bearing supports.** The first click on a support that is holding the roof is refused and a
+  yellow danger symbol appears over Rascal's head. For 60 seconds the next click breaks the support
+  (item returned) with no second symbol. After 60 seconds the symbol comes first again.
+- **Breaking a load-bearing support collapses the roof instantly**, with no countdown.
+- **Supports can be walked through** (already the case; now covered by a test).
+
+### Approved deviation from the assignment (Stalker, 2026-12-11)
+The assignment asks for every cave-in to be telegraphed for about three seconds. Stalker has
+overridden that for one case: when Rascal breaks a support he was just warned about (the danger
+symbol), the roof it held falls at once. Every other cave-in keeps the full warning. Switch:
+`instant_collapse_on_support_removal` in `data/config/structure.tres`.
+
 ### Implemented
 - **Local stability.** Every dug tile is measured in steps through open ground to the nearest
   anchor: a natural passage (cave generator's `natural_open_cells`, always stable), a wooden
@@ -41,7 +59,13 @@ Branch `claude/project-thread-gqrb2w`. Folder `features/structure/`, config
   outlined, seconds left per cave-in.
 
 ### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
-`godot --headless --path . res://tests/test_runner.tscn` → **145 passed, 0 failed**, run twice
+`godot --headless --path . res://tests/test_runner.tscn` → **150 passed, 0 failed** after the
+changes above (5 new: `test_structure_stability.gd` 11, `test_structure_world.gd` 12,
+`test_audio.gd` 1). The new ones cover: a broken load-bearing support collapses at once with no
+warning event; first click refused with the symbol, second click breaks it, 70 damage and safe
+relocation; the 60-second window expiring; a click (no hold) is enough inside the window; Rascal
+walks through a support; the rumble is quiet at the start of a warning and loud near the end.
+The first version ran 145 passed, 0 failed, twice
 (19 new: `test_structure_stability.gd` 10, `test_structure_world.gd` 9). Covered: 1–3 stable,
 4 unstable, 5 critical; natural passages stable and read from generated caves; a support in time
 cancels a cave-in and extends safe digging by 3; collapse exactly after the warning, into
@@ -60,8 +84,10 @@ Screenshots under Xvfb (`tests/capture_structure.tscn`, seed 12345) checked by e
 ### Configurable values (prototype, not balance)
 All in `data/config/structure.tres`; see `docs/STRUCTURE_TUNING.md`. Stable 3, unstable 4, diagonal
 steps on, rubble braces on, warning 3.0 s, unstable tiles join the collapse, unstable self-collapse
-chance 0, damage 35, relocation 10 steps, 10 supports per cave, reach 2 tiles, place 0.5 s,
-remove 0.75 s, unsafe removal allowed.
+chance 0, damage 70, relocation 10 steps, 10 supports per cave, reach 2 tiles, place 0.5 s,
+remove 0.75 s, danger window 60 s, instant collapse on breaking a load-bearing support, warning
+shake 0.4 to 2 px. Rumble swell: `RUMBLE_QUIET_DB` -26 and `RUMBLE_RAMP_SECONDS` 3 in
+`autoload/audio.gd`.
 
 ### Architectural decisions
 - Distance is walked through open ground, not measured straight through rock, so a support in one
@@ -69,17 +95,19 @@ remove 0.75 s, unsafe removal allowed.
 - Only dug tiles are searched, so recalculation stays cheap on big caves.
 - Rubble braces its neighbours. Without that, a cave-in that blocks a tunnel could cut later digging
   off from every anchor. Switchable.
-- No shared files were edited. The feature uses existing `Events` signals, `DebugFlags` F4,
-  `wooden_support.tres` and `rubble.tres` as they were.
+- Shared files touched: `autoload/audio.gd` (rumble swell), `audio/sfx/structure_rumble_loop.wav`
+  and its generator, `audio/README.md`, one test in `tests/unit/test_audio.gd`. Nothing else: the
+  feature uses existing `Events` signals, `DebugFlags` F4, `wooden_support.tres` and `rubble.tres`.
 
 ### Deviations from approved design
 - Supports are given at cave start rather than crafted (woodworking isn't in this assignment).
 
 ### Open questions for creative direction
-1. Should unstable tiles ever cave in on their own (`unstable_collapse_chance_per_second`), or stay
-   a warning only?
-2. Is 35 damage "substantial" enough, and 3 seconds the right warning?
-3. Should taking down a load-bearing support be refused instead of starting a cave-in?
+1. ~~Unstable tiles caving in on their own?~~ answered: never, only when warned.
+2. ~~Damage and warning?~~ answered: 70 damage; the warning is a swelling rock rumble with a light
+   shake.
+3. ~~Load-bearing supports?~~ answered: refuse once with a danger symbol, then the next click within
+   60 s breaks it and the roof falls at once.
 
 ---
 

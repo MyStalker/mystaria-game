@@ -36,6 +36,13 @@ itself outside `StructureConfig.enabled_kinds` (underground only). Tunables:
   until Rascal sees the tiles again. Warnings and pebbles are drawn only on currently visible tiles.
 - **Supports don't block movement** (roof timbers Rascal walks under), so they never trap him in a
   one-tile tunnel.
+- **Load-bearing supports** (`CaveInSystem.removal_is_unsafe`): the first click is refused
+  (`Action.UNSAFE`) and a danger symbol shows over Rascal. For `unsafe_removal_window_seconds` the
+  next click breaks it with `remove_support(cell, true)`: the zones it creates collapse at once,
+  with no `collapse_warning` (only `collapse_happened`). Approved exception to "always telegraphed".
+- **Rumble:** Audio swells `structure_rumble` from `RUMBLE_QUIET_DB` to the cue volume as the
+  nearest pending collapse comes due; the view's shake builds from `warning_shake_pixels` to
+  `warning_shake_end_pixels` over the same time.
 - **Test hooks:** `StructureFeature.hold_override` (bool) and `target_override` (Vector2i);
   `act_on(cell)` skips the hold time; `CaveInSystem.advance(seconds)` fast-forwards.
 - **Screenshots:** `xvfb-run godot --path . res://tests/capture_structure.tscn -- --out=/tmp/s.png [--debug]`.

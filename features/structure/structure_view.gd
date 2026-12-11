@@ -8,11 +8,14 @@ extends Node2D
 ## Rascal (z 0) because they are roof timbers he walks under.
 
 const Z := 3
+const SYMBOL_Z := 12
 const PEBBLE_COLORS: Array[Color] = [Color(0.55, 0.5, 0.45), Color(0.42, 0.38, 0.34), Color(0.65, 0.6, 0.52)]
 
 var system: CaveInSystem
 var config: StructureConfig
 var camera: Camera2D
+## For the danger symbol over his head.
+var rascal: Node2D
 ## Callable(cell) -> bool: is the cell in Rascal's sight now? Unset = everything visible.
 var is_visible_cell: Callable
 
@@ -25,6 +28,9 @@ var action_valid := true
 var _pebbles: Array = []   # { pos: Vector2, vel: Vector2, t: float, life: float, size: float, color: Color }
 var _dust: Array = []      # { pos: Vector2, r: float, t: float, life: float }
 var _time := 0.0
+var _symbol: Node2D
+var _danger_t := 0.0
+var _danger_total := 1.0
 var _shake := 0.0
 var _shake_peak := 0.0
 var _applied_offset := Vector2.ZERO
@@ -39,12 +45,29 @@ func _init() -> void:
 
 func _ready() -> void:
 	Events.collapse_happened.connect(_on_collapse_happened)
+	# The danger symbol floats over Rascal's head, above the fog (it is about him, not the terrain).
+	_symbol = Node2D.new()
+	_symbol.name = "DangerSymbol"
+	_symbol.z_index = SYMBOL_Z
+	_symbol.z_as_relative = false
+	_symbol.draw.connect(_draw_symbol)
+	add_child(_symbol)
 
 
 func _exit_tree() -> void:
 	if camera != null and is_instance_valid(camera):
 		camera.offset -= _applied_offset
 		_applied_offset = Vector2.ZERO
+
+
+## Shows the danger symbol (a warning triangle) over Rascal's head for `seconds`.
+func show_danger_symbol(seconds: float) -> void:
+	_danger_total = maxf(seconds, 0.01)
+	_danger_t = _danger_total
+
+
+func danger_symbol_visible() -> bool:
+	return _danger_t > 0.0
 
 
 func _visible(cell: Vector2i) -> bool:
@@ -66,18 +89,21 @@ func _process(delta: float) -> void:
 		for c in system.stability.cells_at_level(StabilityMap.Level.UNSTABLE):
 			if not pending.has(c) and _visible(c) and _rng.randf() < config.unstable_pebbles_per_second * delta:
 				_spawn_pebble(c, 1)
-	var rumbling := false
+	var rumble := -1.0
 	for z in system.zones:
 		var rate := config.warning_pebbles_per_second * (0.5 + z.progress())
 		for c in z.cells:
 			if _visible(c) and _rng.randf() < rate * delta:
 				_spawn_pebble(c, 1 + int(z.progress() * 2.0))
-		rumbling = true
-	if rumbling:
-		_shake = maxf(_shake, config.warning_shake_pixels)
+		rumble = maxf(rumble, z.progress())
+	if rumble >= 0.0:
+		# Light shake that builds as the roof is about to fall.
+		_shake = maxf(_shake, lerpf(config.warning_shake_pixels, config.warning_shake_end_pixels, rumble))
+	_danger_t = maxf(0.0, _danger_t - delta)
 	_step_particles(delta)
 	_update_shake(delta)
 	queue_redraw()
+	_symbol.queue_redraw()
 
 
 func _spawn_pebble(cell: Vector2i, n: int) -> void:
@@ -184,6 +210,20 @@ func _draw() -> void:
 			_draw_support(action_cell, ghost)
 		draw_rect(Grid.cell_rect(action_cell).grow(-1), Color(col, 0.7), false, 1.5)
 		draw_arc(center, ts * 0.42, -PI / 2, -PI / 2 + TAU * action_progress, 32, col, 3.0)
+
+
+## Yellow warning triangle with "!" over Rascal's head, bobbing, fading out at the end.
+func _draw_symbol() -> void:
+	if _danger_t <= 0.0 or rascal == null or not is_instance_valid(rascal):
+		return
+	var a := clampf(_danger_t / minf(0.3, _danger_total), 0.0, 1.0)
+	var top := rascal.global_position + Vector2(0, -52 + sin(_time * 10.0) * 1.5)
+	var ink := Color(0.15, 0.1, 0.0, a)
+	var tri := PackedVector2Array([top + Vector2(0, -9), top + Vector2(10, 8), top + Vector2(-10, 8)])
+	_symbol.draw_colored_polygon(tri, Color(1.0, 0.82, 0.1, a))
+	_symbol.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), ink, 1.5)
+	_symbol.draw_rect(Rect2(top + Vector2(-1.25, -4), Vector2(2.5, 7)), ink)
+	_symbol.draw_rect(Rect2(top + Vector2(-1.25, 4.5), Vector2(2.5, 2.2)), ink)
 
 
 ## Placeholder timber set: two posts and a cap beam across the tunnel. The beam runs across the

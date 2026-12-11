@@ -5,7 +5,10 @@ extends Node
 ## Rules live in CaveInSystem / StabilityMap; this node:
 ## - advances the simulation every physics frame;
 ## - handles the right mouse button: hold on an open tile within reach to put a wooden support up,
-##   hold on a support to take it down (the item comes back);
+##   hold on a support to take it down (the item comes back). A support holding up the roof is
+##   refused the first time, with a danger symbol over Rascal's head; for the next
+##   `unsafe_removal_window_seconds` a click on a load-bearing support breaks it at once and the
+##   roof it held falls instantly (Stalker, 2026-12-11);
 ## - moves Rascal out from under a roof that is coming down: damage, then the nearest safe tile he
 ##   has explored, following open ground (never through walls);
 ## - wires StructureView (supports, warnings, pebbles), the F4 stability overlay and the HUD panel.
@@ -17,7 +20,7 @@ const StructureView := preload("res://features/structure/structure_view.gd")
 const StabilityDebugOverlay := preload("res://features/structure/stability_debug_overlay.gd")
 const StructurePanel := preload("res://features/structure/structure_panel.gd")
 
-## Outcome of a place/remove attempt (for hints and tests).
+## Outcome of a place/remove attempt (for hints and tests). UNSAFE: refused with the danger symbol.
 enum Action { DONE, NO_ITEM, OUT_OF_REACH, BLOCKED, OCCUPIED, UNSAFE, NO_ROOM }
 
 var config: StructureConfig
@@ -36,6 +39,8 @@ var _hold_cell: Variant = null
 var _hold_t := 0.0
 var _await_release := false
 var _support_item: ItemDef
+## Time (seconds, engine clock) until which load-bearing supports break on the next click.
+var _danger_window_until := -1.0
 
 
 func setup(ctx: WorldContext) -> void:
@@ -61,6 +66,7 @@ func setup(ctx: WorldContext) -> void:
 	view.system = system
 	view.config = config
 	view.camera = ctx.camera
+	view.rascal = ctx.rascal
 	view.is_visible_cell = _is_cell_visible
 	ctx.overlay_root.add_child(view)
 
@@ -112,8 +118,6 @@ func check_action(cell: Vector2i) -> Action:
 	if not _in_reach(cell):
 		return Action.OUT_OF_REACH
 	if system.has_support(cell):
-		if not config.allow_unsafe_removal and system.removal_is_unsafe(cell):
-			return Action.UNSAFE
 		if _no_room_for_support():
 			return Action.NO_ROOM
 		return Action.DONE
@@ -126,7 +130,14 @@ func check_action(cell: Vector2i) -> Action:
 	return Action.DONE
 
 
+## True while a load-bearing support breaks on the next click (after the danger symbol).
+func in_danger_window() -> bool:
+	return _danger_window_until >= 0.0 and _now() < _danger_window_until
+
+
 ## Puts a support up (or takes it down) immediately, skipping the hold time. Returns the outcome.
+## A load-bearing support is refused with the danger symbol unless the danger window is open; then
+## it breaks and the roof it held falls at once (instant_collapse_on_support_removal).
 func act_on(cell: Vector2i) -> Action:
 	var status := check_action(cell)
 	if status != Action.DONE:
@@ -134,10 +145,13 @@ func act_on(cell: Vector2i) -> Action:
 		return status
 	if system.has_support(cell):
 		var unsafe := system.removal_is_unsafe(cell)
-		system.remove_support(cell)
+		if unsafe and not in_danger_window():
+			_danger_window_until = _now() + config.unsafe_removal_window_seconds
+			view.show_danger_symbol(config.danger_symbol_seconds)
+			panel.show_hint("That support is holding up the roof!", 2.0)
+			return Action.UNSAFE
+		system.remove_support(cell, unsafe and config.instant_collapse_on_support_removal)
 		context.inventory.add(_support_item, 1)
-		if unsafe:
-			panel.show_hint("The roof groans: it was holding! Get clear.", 2.5)
 	else:
 		context.inventory.remove(_support_item, 1)
 		system.place_support(cell)
@@ -174,9 +188,16 @@ func _update_hold(delta: float) -> void:
 		_hold_t = 0.0
 		view.action_progress = 0.0
 		return
-	if removing and system.removal_is_unsafe(cell):
-		panel.show_hint("This support is holding up the roof!", 0.3)
 	var needed := config.remove_seconds if removing else config.place_seconds
+	if removing and system.removal_is_unsafe(cell):
+		# Load-bearing: no hold. The first click is refused with the danger symbol; the next click
+		# inside the window breaks it.
+		needed = 0.0
+	if needed <= 0.0:
+		act_on(cell)
+		_await_release = true
+		_reset_hold()
+		return
 	_hold_t += delta
 	view.action_progress = clampf(_hold_t / maxf(needed, 0.001), 0.0, 1.0)
 	if _hold_t >= needed:
@@ -199,7 +220,6 @@ func _hint_for(status: Action) -> void:
 		Action.OUT_OF_REACH: panel.show_hint("Too far to reach", 0.6)
 		Action.BLOCKED: panel.show_hint("Supports go on open ground", 0.6)
 		Action.OCCUPIED: panel.show_hint("Already supported", 0.6)
-		Action.UNSAFE: panel.show_hint("It's holding up the roof: won't take it down", 1.2)
 		Action.NO_ROOM: panel.show_hint("No room to carry the support", 1.0)
 
 
@@ -276,6 +296,10 @@ func _is_cell_visible(cell: Vector2i) -> bool:
 func _is_cell_explored(cell: Vector2i) -> bool:
 	var v := _visibility()
 	return v == null or v.is_cell_explored(cell)
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 static func _rect_distance(r: Rect2, p: Vector2) -> float:

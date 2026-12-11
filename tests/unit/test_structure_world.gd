@@ -129,6 +129,66 @@ func test_hold_to_place_takes_time() -> void:
 	await _cleanup()
 
 
+func test_rascal_walks_through_supports() -> void:
+	_make_world()
+	_dig_shaft(3)
+	feature.system.place_support(Vector2i(5, 3))  # one-tile-wide shaft: the support fills its width
+	_place_rascal(Vector2i(5, 2))
+	world.rascal.move_intent_override = Vector2.DOWN
+	await physics_frames(40)
+	world.rascal.move_intent_override = null
+	check_eq(Grid.world_to_cell(world.rascal.global_position), Vector2i(5, 4), "walked through the support to the end of the shaft")
+	await _cleanup()
+
+
+func test_load_bearing_support_needs_a_second_click() -> void:
+	_make_world()
+	var survival := world.features.get_node(^"Survival") as SurvivalFeature
+	_dig_shaft(3)
+	var support := Vector2i(5, 4)
+	feature.system.place_support(support)
+	_dig_shaft(6)
+	check(feature.system.zones.is_empty(), "supported shaft is safe")
+	_place_rascal(Vector2i(5, 6))
+	var health := survival.stats.health
+	var warned := []
+	var cb := func(c: Array[Vector2i], s: float) -> void: warned.append(c)
+	Events.collapse_warning.connect(cb)
+	check_eq(feature.act_on(support), StructureFeature.Action.UNSAFE, "first try refused")
+	check(feature.system.has_support(support), "support still up")
+	check(feature.view.danger_symbol_visible(), "danger symbol over Rascal's head")
+	check(feature.in_danger_window(), "the next click within the window will break it")
+	check_eq(feature.act_on(support), StructureFeature.Action.DONE, "second try breaks it")
+	Events.collapse_warning.disconnect(cb)
+	check(not feature.system.has_support(support), "support gone and back in the bag")
+	check(warned.is_empty(), "no warning: the roof falls at once")
+	check_eq(world.context.terrain.get_terrain(Vector2i(5, 7)).id, &"rubble", "roof fell instantly")
+	check_near(survival.stats.health, health - 70.0, 0.01, "70 damage when caught")
+	check_eq(Grid.world_to_cell(world.rascal.global_position), Vector2i(5, 4), "moved to the nearest safe tile")
+	check(cues.has(&"cave_in"), "cave-in sound")
+	await _cleanup()
+
+
+func test_danger_window_expires_and_click_breaks_without_hold() -> void:
+	_make_world()
+	_dig_shaft(3)
+	var support := Vector2i(5, 4)
+	feature.system.place_support(support)
+	_dig_shaft(6)
+	_place_rascal(Vector2i(5, 3))
+	check_eq(feature.act_on(support), StructureFeature.Action.UNSAFE, "refused")
+	check_near(feature._danger_window_until - StructureFeature._now(), feature.config.unsafe_removal_window_seconds, 0.5, "window lasts 60 s")
+	feature._danger_window_until = StructureFeature._now() - 1.0  # 60 s later
+	check_eq(feature.act_on(support), StructureFeature.Action.UNSAFE, "after the window: refused again with the symbol")
+	# Within the window a plain click (one frame of the button) breaks it, no hold needed.
+	feature.target_override = support
+	feature.hold_override = true
+	await physics_frames(2)
+	feature.hold_override = false
+	check(not feature.system.has_support(support), "a click breaks it")
+	await _cleanup()
+
+
 func test_cave_in_hurts_and_relocates_rascal() -> void:
 	_make_world()
 	var survival := world.features.get_node(^"Survival") as SurvivalFeature
