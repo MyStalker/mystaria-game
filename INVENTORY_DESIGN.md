@@ -36,3 +36,6 @@ Open before implementation: two accessory identities, carrying capacity and exac
 
 ## Superseding author clarification
 DEX and INT each contribute 10 lb per point, not 5. STR and END remain 20 lb each. Capacity = 20*(STR+END)+10*(DEX+INT), before bag bonuses. Earlier half-rate interpretation superseded. Effective versus base attribute treatment remains open.
+
+## Approved inventory UI direction
+Author approved the combined equipment/physical inventory layout with Shimmer below the character; scrollable weight-limited grid without fixed physical slots; symbol-first combinable filters shared with commerce, storage and crafting; direct mouseover tooltips showing sources, uses, properties and miniature diagrams; contextual equipment comparisons; projected burden preview; separate bandolier storage and professional shortcut references; corner markers for grade and protected/equipped/favorite/reserved states; searchable item compendium with discovery tracking and spoiler protection. Select equipment to highlight compatible slots; two-handed equipment highlights both hands. Preserve existing retrieval and use costs, stack rules and protections. Two undefined accessory identities, bandolier capacity, exact weights, visual assets and final input bindings remain open. Wireframe sample quantities and simplified transfers are not implementation or tuning authority.
