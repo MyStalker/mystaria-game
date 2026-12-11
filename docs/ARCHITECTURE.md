@@ -144,3 +144,16 @@ pickaxe strike) and skip the strike on false. Also: `can_work(units)`, `apply_da
 source)` (cave-ins), and `.stats` (the `PlayerStats`).
 
 Tests: put feature tests in `tests/unit/test_<feature>_*.gd` extending `TestCase`.
+
+## Tactical combat (Assignment 002)
+
+`core/combat/` is pure simulation (RefCounted, seeded dice, no nodes). `Encounter` owns initiative,
+turns, actions and resolution and announces everything on signals; `CombatAI` decides enemy steps
+using only Encounter's public API; `CombatRules` holds the formulas. `features/combat/` is input and
+presentation (overworld initiation, mode switch, HUD, overlay, enemy actors). Rascal's HP, Shimmer
+and mana stay in survival's `PlayerStats` (`PlayerStatsPool` adapts it), so there is one resource
+pool. Numbers live in `data/combat/`. Details and the provisional rules: `docs/COMBAT_M1_PLAN.md`.
+
+Hooks other features expose for combat: `SurvivalFeature.set_combat_mode(bool)`,
+`StructureFeature.turn_based` / `collapse_handler`, `Rascal.input_enabled`,
+`Events.combat_started/combat_ended`.
