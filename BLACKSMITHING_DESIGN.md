@@ -501,37 +501,38 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
 
 ### 9.4 Quenching (forge, quench tank)
-- **Goal:** harden the forged head evenly, without cracking it, by cooling it in the right medium
-  for the right time.
-- **Play:** the glowing head waits in the tongs. Click a medium: the water bucket, the oil tank or
-  open air. Hold the mouse to lower the head in; the deeper and straighter it sits, the more evenly
-  it cools. Move the mouse in small strokes to stir: stirring breaks up the steam jacket, while
-  holding still lets one side cool slower. A **hardness gauge** climbs while the head is in. A
-  **stress gauge** climbs when cooling is uneven (tilted, half in, not stirred) and climbs faster
-  in a harsher medium. Release to lift the head out once hardness sits in the target band.
-- **Media:** water hardens fast and builds stress fast; oil is slower and gentle, the Guide's
-  choice for Boughsteel tools; air is too slow to reach the band for Boughsteel at all. The wrong
-  choice is allowed and simply plays worse.
-- **Speed:** time from the start of the step to lift-out against par.
-- **Precision:** how close final hardness is to the band's centre, minus the stress built up.
-- **F:** the stress gauge fills (the head cracks with a sharp ping), hardness is outside the
-  acceptable range at lift-out, or timeout.
-- **Implements:** tongs (how steady the piece is held, tilt wobble), quench tank (how even and
-  stable the bath is).
-- **Sound:** a violent hiss on entry that settles into bubbling as the head cools, a soft chime
-  when hardness enters the band, a sharp ping for a crack.
-
-| Setting | Start value | What it does |
-|---|---|---|
-| `par_seconds` | 8 | Par for the pickaxe head, including choosing the medium. |
-| `hardening_rate_water` / `oil` / `air` | 3.0 / 1.0 / 0.1 | How fast each medium raises hardness. |
-| `stress_rate_water` / `oil` / `air` | 2.5 / 1.0 / 0.2 | How fast uneven cooling builds stress in each medium. |
-| `target_band` | 70 to 85 hardness, centre 78 | The hardness to aim for (0 to 100). |
-| `acceptable_band` | 60 to 92 | Lifting out outside this is an F. |
-| `stress_to_crack` | 100 | Stress at which the head cracks. |
-| `tilt_sway_degrees` | 0 to 8 | A visible tilt of the head in the tongs that the player levels with the mouse, growing as precision falls from 1.00 to 0.70. |
-| `stir_needed_per_second` | 2 strokes | Stirring at least this often keeps cooling even. |
-| `oil_flask_quenches` | 5 | Quenches one flask of oil lasts; the tank starts full. Records store the oil used. |
+Reworked after the December 2026 playtest. Every number is in
+`features/crafting/minigames/quenching/TUNING.md`.
+- **Goal:** harden every part of the forged head evenly, without cracking it, by cooling each part
+  in the right liquid for the right time.
+- **The head** is large and built from blocks, like the forging grid. Thin blocks (the pick's
+  tips) harden and cool fast; thick ones (the middle) slowly. Each block hardens only while it is
+  under a liquid.
+- **Open air** is not a choice any more: it is how the head cools whenever it is not dunked. A part
+  that cools below the material's quench temperature (800 for Boughsteel) before its first dip can
+  no longer harden.
+- **Play:** the head starts on a shelf. Click it to grab it with the tongs at that spot; the grab
+  point matters (grab one end and the other half dips down; the balance point in the middle holds
+  it level). The head is a physics object with weight and momentum: it follows the mouse with a
+  lag and swings. Hold A or D to turn it. The clean way to do a pickaxe is to dip the tips a little,
+  lift out when they are done, flip the head over and dip the middle. Press Enter (or Done) to
+  finish.
+- **Buckets:** an oil tank and a water bucket sit on a rail, too wide to both fit on screen. When
+  nothing is held, A and D slide them, building up speed the longer the key is held. The liquids
+  are simulated: they slosh when the buckets move or the head moves through them, spill over the
+  rim (the bucket is then less full), and rise with the head in them. The oil boils harder the
+  more hot metal is in it; boiling slows hardening and, past a point, builds stress.
+- **Media:** water hardens three times as fast and shocks the metal (stress); oil is the Guide's
+  choice for Boughsteel. The wrong choice is allowed and plays worse.
+- **Speed:** time from the start of the step to Done, against par (20 s).
+- **Precision:** the average block score (full on the centre line, 0 outside the acceptable range),
+  minus the stress built up.
+- **F:** the stress gauge fills (crack), more than a quarter of the blocks are too soft or more
+  than a quarter brittle at Done, or timeout.
+- **Implements:** tongs (how firmly they grip, so how far an off-centre grab sags, and a visible
+  bob the player cancels with the mouse), quench tank (how easily the oil boils).
+- **Sound:** a hiss on entry, bubbling while in, a hiss on lift-out, a chime when a part enters
+  the band, a splash when liquid spills, a sharp ping for a crack.
 
 ### 9.5 Assembly (workbench)
 Automatic. Head plus handle becomes the tool, with a brief fit-and-wedge animation and a solid

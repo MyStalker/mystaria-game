@@ -1,58 +1,76 @@
 ## Quenching (`data/config/crafting/quenching.tres`)
 
-Design: BLACKSMITHING_DESIGN.md section 9.4. Par is on the recipe step (8 s for the pick head,
-including choosing the medium). Every value below can be changed in the Inspector; no code change
-is needed.
+Design: BLACKSMITHING_DESIGN.md section 9.4, reworked to the playtest feedback of December 2026.
+Par is on the recipe step (20 s for the pick head and the chisel). Every value below can be
+changed in the Inspector; no code change is needed.
 
-**How a quench plays.** Click a medium. Hold the mouse button (or Space) to lower the head in.
-Keep it level by moving the mouse left or right, stir with small up-and-down strokes, and let go
-when the hardness needle is on the centre line. Precision is how close the hardness is to the
-centre, minus the stress built up. Speed is par ÷ time to lift-out, as usual.
+**How a quench plays.** The head lies on a shelf. Click it to grab it with the tongs at that spot:
+grab near the balance point (the white ring) or the far end sags. Carry it with the mouse; it has
+weight and swings. Hold A or D to turn it (it settles on a 5° step when you let go). Every block
+of the head hardens only while it is under a liquid; out of the liquid it cools in open air,
+which is the default and is no longer a bucket. Thin blocks (the tips) harden fast, thick ones
+(the middle) slowly, so the clean way to do a pickaxe is to dip the tips a little, lift out when
+they turn green, flip the head over and dip the middle. With nothing held, A and D slide the oil
+tank and the water bucket along their rail (the water bucket starts off screen, right); they
+build up speed and the liquid sloshes, and can spill over the rim. Press Enter or click Done.
+
+Precision is the average block score (1 on the centre line, falling to 0 outside 60–92) minus the
+stress penalty. More than a quarter of the blocks too soft, or more than a quarter brittle, is
+an F. Speed is par ÷ time, as usual.
 
 **What tool and station grade do (never the score).**
-- Tongs: the head tilts on its own, up to `tilt_sway_degrees_max` (8°) with grade C tongs and not
-  at all with grade S. The tilt is the spirit level at the top and the angle of the head. Level it
-  with the mouse.
-- Quench tank (the forge's part): how often you must stir. A High tank needs
-  `stir_needed_per_second` (2.2 strokes a second); a Low one `stir_needed_per_second_worst_tank`
-  (2.9). The blue stir bar drains until the next stroke is due.
+- Tongs: how firmly they grip (grade C grips at `grip_share_worst_tongs`, so an off-centre grab
+  sags further) and how much the head bobs up and down on its own (`tongs_bob_max` with grade C,
+  none with grade S). Move the mouse against the bob to hold it steady.
+- Quench tank (the forge's part): how much hot metal makes the oil boil fully
+  (`boil_blocks_for_full` with a High tank, `boil_blocks_for_full_worst_tank` with a Low one).
 
 | Setting | Value | What it does |
 |---|---|---|
+| `shapes` | pickaxe_head, chisel | Head shapes, one line per row: `.` empty, `1` thin, `2` medium, `3` thick. The quench step uses the shape the recipe's forge step names. |
+| `cell_size` | 28 | Size of one block in world units (the scene is 1000 × 640). The pick head is 17 blocks wide. |
+| `hardening_thin` / `_medium` / `_thick` | 1.8 / 1.0 / 1.0 | Hardening speed by thickness, times `hardness_per_second`. |
+| `cooling_thin` / `_medium` / `_thick` | 1.4 / 1.0 / 0.75 | Cooling speed by thickness (air and liquid). |
 | `start_temperature` | 950 | Heat of the head as it arrives from the forge. |
-| `waiting_cool_per_second` | 30 | Heat lost per second while it waits in the tongs. At these values there are 5 s before it drops below 800, the lowest heat that still hardens Boughsteel (`quench_min_temperature` in materials.tres). |
-| `lower_seconds` | 0.35 | Time to lower it fully in. While part way in it cools unevenly. |
-| `hardness_per_second` | 15 | Hardness gained per second at hardening rate 1. Oil reaches 78 in about 5.2 s. |
-| `hardening_rate_water` / `oil` / `air` | 3.0 / 1.0 / 0.1 | Multipliers of the above. Air cannot reach the band before the step times out. |
-| `jacket_hardening_slowdown` | 0.5 | A full steam jacket halves the hardening. |
-| `cold_hardening_factor` | 0 | Share of hardening left if the head went in below 800. 0 = it cannot harden (an F when lifted out). |
+| `air_cool_per_second` | 6 | Open-air cooling of a medium block. A block that drops below 800 (`quench_min_temperature`) before it has been dipped can no longer harden. |
+| `conduction_per_second` | 0.008 | Heat flowing between touching blocks: quenched tips pull heat from their neighbours. |
+| `liquid_cool_oil` / `_water` | 0.35 / 1.0 | How fast a dipped block falls to the bath's temperature. |
+| `hardness_per_second` | 15 | Hardness per second of a medium block fully under oil, bath calm. Thin tips reach 78 in about 3 s, the middle in about 5 s. |
+| `hardening_rate_water` / `_oil` | 3.0 / 1.0 | Multipliers of the above. |
+| `boil_hardening_slowdown` | 0.4 | A fully boiling bath hardens 40 % slower. |
 | `target_min` / `target_centre` / `target_max` | 70 / 78 / 85 | The green band and its centre line. |
-| `acceptable_min` / `acceptable_max` | 60 / 92 | Lifting out outside these is an F (too soft / brittle). |
-| `centre_tolerance` | 1.0 | Within this many points of the centre counts as dead on. |
-| `score_at_target_edge` / `score_at_acceptable_edge` | 0.5 / 0.2 | Hardness part of precision at the edge of the green band / of the acceptable range. |
+| `acceptable_min` / `acceptable_max` | 60 / 92 | Outside these a block scores 0 (too soft / brittle). |
+| `centre_tolerance` | 1.5 | Within this many points of the centre counts as dead on. |
+| `score_at_target_edge` / `score_at_acceptable_edge` | 0.6 / 0.2 | Block score at the edge of the green band / the acceptable range. |
+| `bad_block_share` | 0.25 | Share of blocks too soft (or brittle) that makes the step an F. |
 | `stress_to_crack` | 100 | Stress at which the head cracks (an F). |
-| `stress_free` | 10 | Stress that costs nothing. A clean oil quench builds about 9. |
+| `stress_free` | 10 | Stress that costs nothing. A clean oil quench builds about 7. |
 | `stress_penalty_at_crack` | 1.0 | Precision lost as stress climbs from 10 to 100. |
-| `uneven_stress_per_second` | 20 | Stress per second at unevenness 1 and stress rate 1. |
-| `stress_rate_water` / `oil` / `air` | 2.5 / 1.0 / 0.2 | How harshly each medium turns uneven cooling into stress. |
-| `shock_stress_per_second_water` / `oil` / `air` | 10 / 1 / 0 | Stress per second even when cooling is perfectly even. Makes water the wrong choice for Boughsteel even for a careful player. |
-| `depth_unevenness` | 1.0 | Unevenness while only part way in (times the share still out). |
-| `tilt_free_degrees` | 1 | Tilt that does no harm. |
-| `tilt_full_unevenness_degrees` | 6 | Tilt beyond the free 1° that counts as fully uneven. |
-| `tilt_sway_degrees_max` | 8 | Tongs' own tilt with the worst tongs (design: 0 to 8°). |
-| `tilt_sway_cycle_seconds` / `tilt_wobble_cycle_seconds` / `tilt_wobble_share` | 2.8 / 1.15 / 0.35 | Shape of the sway: a slow swing with a quicker wobble on top. |
-| `pixels_per_degree` | 8 | Mouse pixels sideways per degree of correction. |
-| `stir_needed_per_second` / `_worst_tank` | 2.2 / 2.9 | Strokes per second the bath needs (High / Low tank). Design start value was 2; raised so stirring matters with the best tank too. |
-| `jacket_build_seconds` | 0.4 | Seconds overdue for a stroke before the steam jacket is fully formed. |
-| `stroke_min_pixels` | 10 | Smallest up or down mouse movement that counts as a stroke. |
-| `oil_flask_quenches` | 5 | Quenches per flask. The tank starts full; when empty, choosing oil takes one `quenching_oil` from Rascal's pack or the workshop. The flask is written into the record. Practice uses no oil. |
-| `bubble_interval_seconds` | 0.4 | Gap between bubbling sounds. |
-| `typical_*` | | Error sizes of the typical scripted player used by the tests (reaction 0.3 s, hand jitter 6 px, strokes every 0.44 ± 0.1 s with a 15% chance of a 0.4 s lapse, lift-out timing ± 0.15 s). |
+| `shock_stress_per_second_water` / `_oil` | 10 / 1 | Stress per second with the whole head under, scaled by the share that is under. |
+| `boil_stress_per_second` / `boil_stress_free` | 12 / 0.65 | Stress per second from boiling above 65 %, rising steeply to the full rate at 100 %. |
+| `stress_rate_water` / `_oil` | 2.5 / 1.0 | Multipliers of the boiling stress. |
+| `gradient_free_degrees` / `gradient_stress_per_second` | 500 / 1 | Stress from touching blocks more than 500° apart. |
+| `gravity` / `block_mass` | 1500 / 0.037 | Weight of the head (the pick head has mass 1). |
+| `grip_stiffness` | 200000 | How firmly the best tongs hold the angle you set. Grabbed by one tip, the pick hangs about 30° (S) to 40° (C) down. |
+| `grip_share_worst_tongs` | 0.7 | Grip of the worst tongs, as a share. |
+| `tongs_bob_max` / `bob_cycle_seconds` / `bob_wobble_cycle_seconds` / `bob_wobble_share` | 18 / 2.8 / 1.15 / 0.35 | The grade C tongs' up-and-down bob: a slow swing with a quicker wobble on top. |
+| `grip_damping_ratio` | 0.7 | How quickly a swing dies down. |
+| `hand_stiffness` / `hand_max_accel` | 60 / 3000 | How quickly the hand follows the mouse, and its top acceleration (heavier heads accelerate slower). |
+| `turn_degrees_per_second` / `turn_snap_degrees` | 120 / 5 | A and D turning speed, and the step the angle settles on. |
+| `grab_reach_cells` | 0.4 | How far outside a block a click still grabs it. |
+| `buoyancy_oil` / `_water` / `liquid_drag` | 0.11 / 0.13 / 6 | Lift and drag of a liquid on the parts that are in it. |
+| `bucket_inner_width` / `bucket_depth` / `bucket_fill` / `bucket_gap` | 560 / 210 / 0.7 / 140 | Bucket size and how full they start. |
+| `scroll_accel` / `scroll_max_speed` / `scroll_friction` / `scroll_bounce` | 1400 / 900 / 1600 / 0.3 | Sliding the buckets: speed gained while A or D is held, top speed, slowing once let go, bounce off the rail's end. |
+| `fluid_columns` / `wave_speed` / `wave_damping` | 48 / 420 / 0.8 | The liquid surface: columns, wave speed, how fast waves die. |
+| `slosh_gain` / `splash_gain` | 0.35 / 0.3 | How hard sliding the buckets, and the head moving in the liquid, make waves. A hard reversal at full speed spills about a quarter of a bucket. |
+| `boil_blocks_for_full` / `_worst_tank` | 24 / 15 | Hot blocks under the surface that make the bath boil fully (High / Low tank). |
+| `boil_response_seconds` / `boil_agitation` | 0.3 / 160 | How fast the boil follows the hot metal, and how hard it shakes the surface. |
+| `oil_bath_start` / `water_bath_start` / `bath_heat_per_block_degree` / `bath_cool_per_second` | 40 / 18 / 0.002 / 0.5 | Bath temperatures. A bucket that has spilled heats up faster. |
+| `oil_flask_quenches` | 5 | Quenches per flask. The first dip into oil uses one; when the tank is empty it takes a `quenching_oil` from Rascal's pack or the workshop. With none, the oil tank is drawn empty. Practice uses no oil. |
+| `typical_*` | | Error sizes of the typical scripted player used by the tests: reaction 0.35 s, grabs 0.8 blocks off the balance point, hand jitter 5, lift-out timing ± 0.15 s, levels when more than 4° off. |
 
-Stamina: `quench_per_second` (0.5) from stamina.tres while the head is in. A normal quench costs
-about 2.7 and no mana.
+Stamina: `quench_per_second` (0.5) from stamina.tres while the head is held.
 
-**Where it lands now (40 seeded typical players, oil).** S kit / High: average 93 (about half S,
-half A). A kit / High: 89. B kit / Low: 75. C kit / Low: 66 (almost all B). Water drops each of
-these by 17 to 20 points. The perfect player scores 100 with every kit; perfect play in water
-scores about 90.
+**Where it lands now (20 seeded typical players, oil).** S kit / High: average 90. A / High: 85.
+B / Low: 76. C / Low: 66. The perfect player scores about 98.6 with every kit (all 27 blocks in
+the green, about 17 s); perfect play in water scores about 74.

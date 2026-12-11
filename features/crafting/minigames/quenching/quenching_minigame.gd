@@ -1,74 +1,166 @@
 class_name QuenchingMinigame
 extends CraftMinigame
 ## Quenching (BLACKSMITHING_DESIGN.md section 9.4): harden the forged head evenly, without
-## cracking it, by cooling it in the right medium for the right time.
+## cracking it, by cooling each part of it in the right liquid for the right time.
 ##
-## Play: click the water bucket, the oil tank or open air. Hold the mouse button (or Space) to
-## lower the head in. Keep it level by moving the mouse left or right against the tongs' tilt,
-## and stir with small up-and-down strokes so no steam jacket forms. Release to lift it out once
-## the hardness needle sits on the centre line of the green band.
+## The head is made of blocks, like the forging grid. Thin blocks (the tips) harden fast, thick
+## ones (the middle) slowly. Every block hardens only while it is under a liquid and otherwise
+## cools in open air, so the craft is to dip the right parts for the right time: for a pickaxe,
+## dip the tips a little, lift out when they are done, flip the head over and dip the middle.
 ##
-## Grade never lowers the score. Worse tongs add a visible tilt sway to level out; a worse quench
-## tank needs quicker stirring. Every number is in res://data/config/crafting/quenching.tres.
-## Every player action is a public method (choose_medium, lower, move_hand, lift_out) so
-## scripted players (QuenchingBots) drive it exactly as the mouse does.
+## The head is a physics object. It starts on a shelf. Click it to grab it with the tongs where
+## the mouse is: grab it near the balance point or the far end sags. Move the mouse to carry it;
+## it swings with its weight. Hold A or D to turn it. When nothing is held, A and D slide the
+## oil and water buckets along their rail instead; the liquid sloshes and can spill. The oil
+## boils harder the more hot metal is in it, which slows hardening and builds stress. Press
+## Enter (or click Done) to finish.
+##
+## Grade never lowers the score. Worse tongs grip more loosely; a worse quench tank boils
+## sooner. Every number is in res://data/config/crafting/quenching.tres. Every player action is
+## a public method (grab, release, move_tongs, set_turn, set_scroll, finish) so scripted players
+## (QuenchingBots) drive it exactly as the mouse and keys do.
 
-enum Phase { CHOOSE, READY, IN, DONE }
+enum Hold { RESTING, HELD, FALLING }
 
-const MEDIA: Array[StringName] = [&"water", &"oil", &"air"]
-const MEDIUM_NAMES := {&"water": "Water bucket", &"oil": "Oil tank", &"air": "Open air"}
+const MEDIA: Array[StringName] = [&"oil", &"water"]
+const MEDIUM_NAMES := {&"oil": "Oil tank", &"water": "Water bucket"}
 const CUE_DIR := "res://features/crafting/minigames/quenching/cues/"
 ## State key on the forge station: quenches left in the oil tank.
 const OIL_STATE_KEY := &"quench_oil_left"
+## The scene, in world units. It is scaled to fit the screen.
+const WORLD := Vector2(1000.0, 640.0)
+const SHELF := Rect2(20.0, 200.0, 340.0, 18.0)
+const RIM_Y := 390.0
+const WALL := 14.0
+const FLOOR_Y := 630.0
+## Where the first bucket's middle sits on screen with the rail at rest.
+const BUCKET_HOME_X := 680.0
+## Physics step, in minigame seconds. Everything runs in fixed steps so a run repeats exactly.
+const STEP := 1.0 / 120.0
+
+
+## One bucket on the rail: its liquid is a row of columns that carry waves.
+class Bucket:
+	extends RefCounted
+	var id: StringName
+	## Middle of the bucket on the rail (world x when the rail is at rest).
+	var rail_x: float = 0.0
+	var width: float = 560.0
+	var depth: float = 210.0
+	var h := PackedFloat32Array()
+	var v := PackedFloat32Array()
+	var start_volume: float = 0.0
+	var bath: float = 20.0
+	var bath_start: float = 20.0
+	## 0 (still) to 1 (boiling hard).
+	var boil: float = 0.0
+	## Liquid lost over the rim, in square world units.
+	var spilled: float = 0.0
+	## How far the head in the liquid raises its level.
+	var displaced: float = 0.0
+	## Share of the head's blocks under the surface right now (0 to 1).
+	var head_share: float = 0.0
+
+	func dx() -> float:
+		return width / maxf(h.size(), 1)
+
+	func volume() -> float:
+		var total := 0.0
+		for x in h:
+			total += x
+		return total * dx()
+
+	## 0 (empty) to 1 (as full as it started).
+	func fill_share() -> float:
+		return volume() / start_volume if start_volume > 0.0 else 0.0
+
+	func mean_height() -> float:
+		return volume() / width
+
 
 var cfg: QuenchingConfig
-var phase: Phase = Phase.CHOOSE
-var medium: StringName = &""
-
-## Forge degrees. Falls while the head waits in the tongs; drawn on the thermometer.
-var temperature: float = 0.0
-## Temperature when the head went in.
-var entry_temperature: float = 0.0
-## True if it went in below the material's quench_min_temperature: it cannot harden properly.
-var cold_entry: bool = false
-## 0 (out) to 1 (fully in).
-var depth: float = 0.0
-## 0 to 100. The hardness gauge.
-var hardness: float = 0.0
-## 0 to stress_to_crack. The stress gauge.
-var stress: float = 0.0
-## 0 (none) to 1 (fully formed): steam that gathers round the head when it is not stirred.
-var jacket: float = 0.0
-## Current unevenness of the cooling (0 = perfectly even). Drives stress.
-var unevenness: float = 0.0
-## Degrees the head is tilted right now (the tongs' sway plus the player's correction).
-var tilt: float = 0.0
-## Where the mouse was when the head went in, and where it is now.
-var anchor := Vector2.ZERO
-var hand := Vector2.ZERO
-## Stir strokes made so far, and minigame seconds since the last one.
-var strokes: int = 0
-var since_stroke: float = 0.0
-## Seconds between strokes that keep the bath even (from the quench tank's grade).
-var stroke_interval: float = 0.5
-## Biggest tilt sway the tongs give, in degrees (0 with the best tongs).
-var sway_amplitude: float = 0.0
-## Quenches left in the oil tank (the station's lasting state).
-var oil_left: int = 0
+var shape_name: StringName = &""
 ## Plain sentence shown above the scene.
 var message: String = ""
+var finished_by_player: bool = false
 
+# --- The head ---------------------------------------------------------------------------------
+## Each block's centre relative to the head's centre of mass, with the head level.
+var blk_local := PackedVector2Array()
+## 1 thin, 2 medium, 3 thick.
+var blk_thick := PackedInt32Array()
+var blk_temp := PackedFloat32Array()
+var blk_hard := PackedFloat32Array()
+## How much of each block is under a liquid (0 to 1), and which liquid.
+var blk_sub := PackedFloat32Array()
+var blk_medium: Array[StringName] = []
+## 1 once the block has been in a liquid.
+var blk_dipped := PackedByteArray()
+## 1 if the block cooled below the material's quench temperature in open air before it was ever
+## dipped: it can no longer harden.
+var blk_missed := PackedByteArray()
+## Touching blocks, as index pairs (flat: i0, j0, i1, j1, ...).
+var pairs := PackedInt32Array()
+var mass: float = 1.0
+var inertia: float = 1.0
+
+var hold: Hold = Hold.RESTING
+## What the head rests on when it is not held: &"shelf", &"floor", &"oil" or &"water".
+var rest_on: StringName = &"shelf"
+var body_pos := Vector2.ZERO
+var body_vel := Vector2.ZERO
+## Radians, clockwise on screen. 0 is the way it lies on the shelf.
+var theta: float = 0.0
+var omega: float = 0.0
+## The angle the tongs try to hold (A and D move it).
+var theta_target: float = 0.0
+## Where on the head the tongs hold it, relative to the centre of mass (head level).
+var grab_local := Vector2.ZERO
+var pivot := Vector2.ZERO
+var pivot_vel := Vector2.ZERO
+var tongs_target := Vector2.ZERO
+var turn_input: int = 0
+var _turn_dir: int = 0
+## 0 to 1: how firmly the tongs grip (1 with the best tongs).
+var grip_strength: float = 1.0
+## Biggest up-and-down bob the tongs give, in world units (0 with the best tongs).
+var sway_amplitude: float = 0.0
 var _sway_phase_a: float = 0.0
 var _sway_phase_b: float = 0.0
-var _stroke_dir: float = 0.0
-var _stroke_travel: float = 0.0
-var _stroke_counted: bool = false
-var _band_chimed: bool = false
+## How many hot blocks under the surface make the oil boil fully (from the quench tank grade).
+var boil_blocks_for_full: float = 14.0
+
+# --- The buckets ------------------------------------------------------------------------------
+var buckets: Array[Bucket] = []
+var scroll_input: int = 0
+var rail_offset: float = 0.0
+var rail_vel: float = 0.0
+var rail_accel: float = 0.0
+var rail_min: float = 0.0
+var rail_max: float = 0.0
+
+# --- Results so far ---------------------------------------------------------------------------
+## 0 to stress_to_crack. The stress gauge.
+var stress: float = 0.0
+## Where the stress came from: thermal shock, boiling, and hot parts next to quenched ones.
+var stress_sources := {"shock": 0.0, "boil": 0.0, "gradient": 0.0}
+var cracked: bool = false
+## Quenches left in the oil tank (the station's lasting state).
+var oil_left: int = 0
+var oil_taken: bool = false
+var media_used: Array[StringName] = []
+var mouse_world := Vector2(-1000, -1000)
+
+var _acc: float = 0.0
+var _step_time: float = 0.0
+var _keys_held := {}
+var _was_in := {}
 var _bubble_timer: float = 0.0
+var _band_timer: float = 0.0
+var _splash_timer: float = 0.0
 var _out_of_stamina: bool = false
-var _hover: StringName = &""
 var _fx_rng := RandomNumberGenerator.new()
-## Cosmetic steam and bubble particles: {pos, vel, life, max_life, size, kind}.
+## Cosmetic steam, bubble and droplet particles in world units: {pos, vel, life, max_life, size, kind}.
 var _particles: Array[Dictionary] = []
 var _crack_flash: float = 0.0
 
@@ -81,29 +173,33 @@ func _start() -> void:
 		cfg = QuenchingConfig.new()
 	CraftAudio.register_cues(CUE_DIR)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+	_fx_rng.seed = context.rng_seed + 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.rng_seed
 	_sway_phase_a = rng.randf() * TAU
 	_sway_phase_b = rng.randf() * TAU
-	_fx_rng.seed = context.rng_seed + 1
-	sway_amplitude = cfg.tilt_sway_degrees_max * context.sway(&"tongs")
-	stroke_interval = 1.0 / maxf(context.implement(&"quench_tank").by_precision(cfg.stir_needed_per_second, cfg.stir_needed_per_second_worst_tank), 0.01)
-	temperature = cfg.start_temperature
-	tilt = drift_degrees_at(0.0)
+	sway_amplitude = cfg.tongs_bob_max * clampf(context.sway(&"tongs"), 0.0, 1.0)
+	grip_strength = 1.0 - (1.0 - cfg.grip_share_worst_tongs) * clampf(context.sway(&"tongs"), 0.0, 1.0)
+	boil_blocks_for_full = context.implement(&"quench_tank").by_precision(cfg.boil_blocks_for_full, cfg.boil_blocks_for_full_worst_tank)
 	oil_left = cfg.oil_flask_quenches
 	if context.station != null:
 		oil_left = int(context.station.state.get(OIL_STATE_KEY, cfg.oil_flask_quenches))
-	message = "Choose how to cool it: click the water bucket, the oil tank or open air."
+	_build_head()
+	_build_buckets()
+	message = "Click the head to grab it with the tongs. The middle balances best."
 	queue_redraw()
 
 
 func _tick(dt: float) -> void:
-	match phase:
-		Phase.CHOOSE, Phase.READY:
-			temperature = maxf(20.0, temperature - cfg.waiting_cool_per_second * dt)
-			tilt = drift_degrees_at(elapsed())
-		Phase.IN:
-			_tick_in(dt)
+	_acc += dt
+	while _acc >= STEP and running:
+		_acc -= STEP
+		_step(STEP)
+	if running and hold == Hold.HELD and not spend_stamina_for(&"quench_per_second", dt):
+		if not _out_of_stamina:
+			_out_of_stamina = true
+			message = "Out of working stamina and mana: Rascal's arms are tiring."
 	_tick_fx(dt)
 	queue_redraw()
 
@@ -111,147 +207,337 @@ func _tick(dt: float) -> void:
 func _guide_lines() -> Array[String]:
 	var c := cfg if cfg != null else QuenchingConfig.new()
 	var lines: Array[String] = [
-		"Click a medium: water bucket, oil tank or open air. Oil is right for Boughsteel tools.",
-		"Hold the mouse button (or Space) to lower the head in. Release to lift it out.",
-		"Lift out when the hardness needle is on the centre line: %d (green band %d to %d)." % [roundi(c.target_centre), roundi(c.target_min), roundi(c.target_max)],
-		"Below %d it is too soft, above %d it is brittle: both are an F." % [roundi(c.acceptable_min), roundi(c.acceptable_max)],
-		"Stir with small up-and-down strokes before the stir bar runs out, or a steam jacket forms.",
-		"Keep the head level: move the mouse left or right against the tilt.",
-		"Uneven cooling builds stress. A full stress gauge cracks the head.",
-		"Water hardens three times as fast and builds stress far faster. Air never gets there for Boughsteel.",
+		"Click the head to grab it with the tongs where the mouse is. Grab it near the middle: grab one end and the other end sags.",
+		"Move the mouse to carry it. Hold A or D to turn it. Click again to let go (over the shelf to put it back).",
+		"When you are not holding it, A and D slide the oil tank and the water bucket along the rail. Stop gently or they slosh and spill.",
+		"A part hardens only while it is under the liquid. Thin parts harden fast, thick parts slowly. Out of the liquid it cools in open air.",
+		"Lift each part out when it reaches the centre line, %d (green band %d to %d). Below %d is too soft, above %d brittle." % [roundi(c.target_centre), roundi(c.target_min), roundi(c.target_max), roundi(c.acceptable_min), roundi(c.acceptable_max)],
+		"For a pickaxe: dip the tips a little and lift out, then flip it over and dip the middle.",
+		"The oil boils harder the more hot metal is in it. Boiling slows hardening and builds stress. Water hardens fast but stresses the metal.",
+		"Press Enter or click Done when every part is in the green.",
 	]
 	if context != null and context.material != null:
-		lines.append("Go in at %d degrees or hotter. The head cools while it waits." % roundi(context.material.value(&"quench_min_temperature", 800.0)))
+		lines.append("Dip each part before it cools below %d degrees in open air, or it cannot harden." % roundi(_min_temperature()))
 	return lines
 
 
-# --- Player actions (the mouse and scripted players both call these) ---------------------------
+# --- Setup --------------------------------------------------------------------------------------
 
-## Picks the cooling medium. Allowed until the head goes in. False if refused (oil tank empty
-## and no flask to refill it).
-func choose_medium(m: StringName) -> bool:
-	if not accepting_input() or not (phase == Phase.CHOOSE or phase == Phase.READY) or not MEDIA.has(m):
+func _build_head() -> void:
+	shape_name = _shape_for_recipe()
+	var rows := cfg.shape_rows(shape_name)
+	var cells: Array[Vector2i] = []
+	var index := {}
+	for y in rows.size():
+		var row := rows[y]
+		for x in row.length():
+			var ch := row[x]
+			if ch in ["1", "2", "3"]:
+				index[Vector2i(x, y)] = cells.size()
+				cells.append(Vector2i(x, y))
+				blk_thick.append(int(ch))
+	var cs := cfg.cell_size
+	var centre := Vector2.ZERO
+	for c in cells:
+		centre += Vector2(c) * cs
+	centre /= maxf(cells.size(), 1)
+	for c in cells:
+		blk_local.append(Vector2(c) * cs - centre)
+		blk_temp.append(cfg.start_temperature)
+		blk_hard.append(0.0)
+		blk_sub.append(0.0)
+		blk_medium.append(&"")
+		blk_dipped.append(0)
+		blk_missed.append(0)
+	for c in cells:
+		for d in [Vector2i(1, 0), Vector2i(0, 1)]:
+			if index.has(c + d):
+				pairs.append(index[c])
+				pairs.append(index[c + d])
+	mass = cfg.block_mass * cells.size()
+	inertia = 0.0
+	for p in blk_local:
+		inertia += cfg.block_mass * (p.length_squared() + cs * cs / 6.0)
+	# Lying on the shelf, level, toward its left end.
+	var lowest := 0.0
+	var left := 0.0
+	for p in blk_local:
+		lowest = maxf(lowest, p.y + cs * 0.5)
+		left = minf(left, p.x - cs * 0.5)
+	body_pos = Vector2(SHELF.position.x + 10.0 - left, SHELF.position.y - lowest)
+	hold = Hold.RESTING
+	rest_on = &"shelf"
+
+
+func _shape_for_recipe() -> StringName:
+	if context.step != null and context.step.params.has("quench_shape"):
+		return StringName(context.step.params["quench_shape"])
+	if context.recipe != null:
+		for s in context.recipe.steps:
+			if s != null and s.params.has("shape") and cfg.shapes.has(StringName(s.params["shape"])):
+				return StringName(s.params["shape"])
+	return cfg.fallback_shape
+
+
+func _build_buckets() -> void:
+	var x := BUCKET_HOME_X
+	for id in MEDIA:
+		var b := Bucket.new()
+		b.id = id
+		b.rail_x = x
+		b.width = cfg.bucket_inner_width
+		b.depth = cfg.bucket_depth
+		var n := maxi(cfg.fluid_columns, 4)
+		var level := cfg.bucket_fill * b.depth
+		if id == &"oil" and not oil_available():
+			level = 0.0
+		b.h.resize(n)
+		b.v.resize(n)
+		for i in n:
+			b.h[i] = level
+			b.v[i] = 0.0
+		b.start_volume = cfg.bucket_fill * b.depth * b.width
+		b.bath_start = cfg.oil_bath_start if id == &"oil" else cfg.water_bath_start
+		b.bath = b.bath_start
+		buckets.append(b)
+		x += b.width + 2.0 * WALL + cfg.bucket_gap
+	# The rail can bring each bucket's middle to BUCKET_HOME_X.
+	rail_max = 0.0
+	rail_min = BUCKET_HOME_X - buckets[-1].rail_x
+
+
+# --- Player actions (the mouse, the keys and scripted players all call these) -------------------
+
+## Grabs the head with the tongs at `at` (world units). False if `at` is not on the head.
+func grab(at: Vector2) -> bool:
+	if not accepting_input() or hold == Hold.HELD:
 		return false
-	if m == &"oil" and oil_left <= 0 and consumable_count(cfg.oil_item) <= 0:
-		message = "The oil tank is empty and there is no quenching oil to refill it."
+	var i := block_at(at)
+	if i < 0:
 		play_sound(&"quench_refused")
 		return false
-	medium = m
-	phase = Phase.READY
+	# Hold exactly where the click was, clamped onto the block that was hit.
+	var local := (at - body_pos).rotated(-theta)
+	var half := cfg.cell_size * 0.5
+	local.x = clampf(local.x, blk_local[i].x - half, blk_local[i].x + half)
+	local.y = clampf(local.y, blk_local[i].y - half, blk_local[i].y + half)
+	grab_local = local
+	pivot = body_pos + local.rotated(theta)
+	pivot_vel = body_vel
+	tongs_target = pivot
+	theta_target = theta
+	omega = 0.0 if hold == Hold.RESTING else omega
+	hold = Hold.HELD
+	rest_on = &""
 	play_sound(&"quench_select")
-	message = "Hold the mouse button (or Space) to lower it into the %s." % _medium_word(m)
+	message = "Carry it with the mouse. Hold A or D to turn it. Dip the parts that need hardening."
 	queue_redraw()
 	return true
 
 
-## Starts holding the head in the chosen medium. `at` is where the mouse is (stage pixels):
-## moving it sideways from here levels the tilt, moving it up and down stirs.
-func lower(at: Vector2 = Vector2.ZERO) -> bool:
-	if not accepting_input() or phase != Phase.READY:
-		return false
-	if medium == &"oil":
-		if oil_left <= 0:
-			if not use_consumable(cfg.oil_item, 1):
-				message = "The oil tank is empty and there is no quenching oil to refill it."
-				return false
-			oil_left = cfg.oil_flask_quenches
-			add_note("Refilled the oil tank with a flask of quenching oil.")
-		oil_left -= 1
-		if context.station != null and not context.practice:
-			context.station.state[OIL_STATE_KEY] = oil_left
-	phase = Phase.IN
-	anchor = at
-	hand = at
-	since_stroke = 0.0
-	_stroke_dir = 0.0
-	_stroke_travel = 0.0
-	entry_temperature = temperature
-	cold_entry = temperature < _min_temperature()
-	play_sound(StringName("quench_enter_%s" % medium))
-	message = "Stir with small up-and-down strokes, keep it level, and let go on the centre line."
-	if cold_entry:
-		message = "It went in below %d degrees: too cold to harden." % roundi(_min_temperature())
-	queue_redraw()
-	return true
-
-
-## Moves the hand holding the tongs (stage pixels). Sideways levels the tilt; up and down stirs.
-func move_hand(pos: Vector2) -> void:
-	if not accepting_input() or phase != Phase.IN:
+## Opens the tongs. Over the shelf the head is put back; anywhere else it drops.
+func release() -> void:
+	if not accepting_input() or hold != Hold.HELD:
 		return
-	var dy := pos.y - hand.y
-	hand = pos
-	if is_zero_approx(dy):
-		return
-	var dir := signf(dy)
-	if dir != _stroke_dir:
-		_stroke_dir = dir
-		_stroke_travel = 0.0
-		_stroke_counted = false
-	_stroke_travel += absf(dy)
-	if not _stroke_counted and _stroke_travel >= cfg.stroke_min_pixels:
-		_stroke_counted = true
-		strokes += 1
-		since_stroke = 0.0
-		if medium != &"air":
-			play_sound(&"quench_stir")
-
-
-## Lifts the head out and ends the step.
-func lift_out() -> void:
-	if not accepting_input() or phase != Phase.IN:
-		return
-	phase = Phase.DONE
+	hold = Hold.FALLING
+	body_vel = pivot_vel
+	turn_input = 0
 	play_sound(&"quench_lift")
-	var h := roundi(hardness)
-	add_note("Medium: %s%s." % [_medium_word(medium), " (the Guide's choice)" if _is_recommended(medium) else ""])
-	add_note("Hardness at lift-out: %d (aim %d, green band %d to %d)." % [h, roundi(cfg.target_centre), roundi(cfg.target_min), roundi(cfg.target_max)])
-	add_note("Stress: %d of %d." % [roundi(stress), roundi(cfg.stress_to_crack)])
-	if medium == &"oil" and not context.practice:
-		add_note("Oil left in the tank: %d of %d quenches." % [oil_left, cfg.oil_flask_quenches])
-	if hardness < cfg.acceptable_min:
-		var why := "Hardness %d is below %d: the head is too soft to hold an edge." % [h, roundi(cfg.acceptable_min)]
-		if cold_entry:
-			why = "It went in at %d degrees, below %d, so it could not harden." % [roundi(entry_temperature), roundi(_min_temperature())]
-		elif medium == &"air":
-			why = "Open air cools Boughsteel far too slowly to harden it."
-		message = why
-		fail(&"too_soft", why)
+	message = "Let go. A and D slide the buckets now. Press Enter when every part is in the green."
+	queue_redraw()
+
+
+## Moves the hand holding the tongs toward `pos` (world units). The head follows with its weight.
+func move_tongs(pos: Vector2) -> void:
+	if not accepting_input():
 		return
-	if hardness > cfg.acceptable_max:
-		message = "Hardness %d is over %d: the head is brittle and would shatter." % [h, roundi(cfg.acceptable_max)]
-		fail(&"too_hard", message)
+	tongs_target = Vector2(clampf(pos.x, 0.0, WORLD.x), clampf(pos.y, 0.0, WORLD.y))
+
+
+## -1 (A), 0 or 1 (D). While the head is held this turns it; when let go, the angle settles on
+## the next turn_snap_degrees.
+func set_turn(dir: int) -> void:
+	dir = clampi(dir, -1, 1)
+	if dir == turn_input:
 		return
-	var precision := final_precision()
-	message = "Lifted out at hardness %d with stress %d." % [h, roundi(stress)]
-	complete(precision)
+	if dir == 0:
+		_snap_turn()
+	else:
+		_turn_dir = dir
+	turn_input = dir
+
+
+## Turns the held head by one snap step, like a quick tap of A or D.
+func tap_turn(dir: int) -> void:
+	if hold != Hold.HELD or dir == 0:
+		return
+	theta_target += signf(dir) * deg_to_rad(maxf(cfg.turn_snap_degrees, 0.5))
+	theta_target = deg_to_rad(snappedf(rad_to_deg(theta_target), maxf(cfg.turn_snap_degrees, 0.5)))
+
+
+## -1 (A: buckets slide left), 0 or 1 (D: right). Only works while nothing is held.
+func set_scroll(dir: int) -> void:
+	scroll_input = clampi(dir, -1, 1)
+
+
+## Ends the step and judges every block.
+func finish() -> void:
+	if not accepting_input():
+		return
+	finished_by_player = true
+	_judge()
 
 
 # --- Read-outs (drawn on screen; scripted players read them too) --------------------------------
 
-## The tongs' own tilt at minigame time `t`, before the player's correction. Always visible:
-## it is how the head tilts when the mouse is not moved sideways.
-func drift_degrees_at(t: float) -> float:
+func block_count() -> int:
+	return blk_local.size()
+
+
+## World position of block `i`'s centre.
+func block_world(i: int) -> Vector2:
+	return body_pos + blk_local[i].rotated(theta)
+
+
+## Block `i` relative to the tongs (where it would be with the tongs at the origin), at angle `angle`.
+func block_from_grip(i: int, angle: float) -> Vector2:
+	return (blk_local[i] - grab_local).rotated(angle)
+
+
+## True if block `i` can still harden (it went into a liquid before it cooled too far).
+func can_harden(i: int) -> bool:
+	return blk_missed[i] == 0
+
+
+## The block under `at` (world units), or -1.
+func block_at(at: Vector2) -> int:
+	var local := (at - body_pos).rotated(-theta)
+	var reach := cfg.cell_size * (0.5 + cfg.grab_reach_cells)
+	var best := -1
+	var best_d := INF
+	for i in blk_local.size():
+		var d := local - blk_local[i]
+		if absf(d.x) <= reach and absf(d.y) <= reach and d.length() < best_d:
+			best_d = d.length()
+			best = i
+	return best
+
+
+## The point on the head nearest its centre of mass: where it balances in the tongs.
+func balance_point() -> Vector2:
+	var best := Vector2.ZERO
+	var best_d := INF
+	var half := cfg.cell_size * 0.5
+	for p in blk_local:
+		var q := Vector2(clampf(0.0, p.x - half, p.x + half), clampf(0.0, p.y - half, p.y + half))
+		if q.length() < best_d:
+			best_d = q.length()
+			best = q
+	return body_pos + best.rotated(theta)
+
+
+func bucket(id: StringName) -> Bucket:
+	for b in buckets:
+		if b.id == id:
+			return b
+	return null
+
+
+## The bucket's inside, in world units, where it is on the rail now.
+func bucket_inner(b: Bucket) -> Rect2:
+	return Rect2(b.rail_x + rail_offset - b.width * 0.5, RIM_Y, b.width, b.depth)
+
+
+## Rail offset that brings bucket `id`'s middle to x = BUCKET_HOME_X.
+func rail_offset_for(id: StringName) -> float:
+	var b := bucket(id)
+	return BUCKET_HOME_X - b.rail_x if b != null else 0.0
+
+
+## World y of the liquid surface at world x (the mean level if `x` is outside the bucket).
+func surface_y(b: Bucket, x: float) -> float:
+	var r := bucket_inner(b)
+	var col := int((x - r.position.x) / b.dx())
+	if col < 0 or col >= b.h.size():
+		return r.end.y - (b.mean_height() + b.displaced)
+	return r.end.y - (b.h[col] + b.displaced)
+
+
+## World y of the bucket's mean liquid level, the head's displacement included.
+func level_y(id: StringName) -> float:
+	var b := bucket(id)
+	return bucket_inner(b).end.y - (b.mean_height() + b.displaced)
+
+
+## True if there is oil to quench in (the tank, or a flask to refill it).
+func oil_available() -> bool:
+	return context.practice or oil_taken or oil_left > 0 or consumable_count(cfg.oil_item) > 0
+
+
+## Blocks under a liquid right now.
+func submerged_count() -> int:
+	var n := 0
+	for s in blk_sub:
+		if s > 0.01:
+			n += 1
+	return n
+
+
+## Hardness gained per second by block `i` right now.
+func hardening_per_second(i: int) -> float:
+	if blk_sub[i] <= 0.0 or blk_missed[i] != 0:
+		return 0.0
+	var b := bucket(blk_medium[i])
+	var boil := b.boil if b != null else 0.0
+	return cfg.hardness_per_second * cfg.hardening_rate(blk_medium[i]) * cfg.thickness_hardening(blk_thick[i]) * quench_share(blk_sub[i]) * (1.0 - cfg.boil_hardening_slowdown * boil)
+
+
+## How much of a block's full hardening it gets when `sub` of it is under the surface: a block
+## mostly under counts fully, one barely touching hardly at all.
+func quench_share(sub: float) -> float:
+	return clampf((sub - 0.25) / 0.5, 0.0, 1.0)
+
+
+## The tongs' own bob at minigame time `t`, before the player's correction (world units, down is
+## positive). Move the mouse against it to hold the head still.
+func drift_at(t: float) -> Vector2:
 	if sway_amplitude <= 0.0:
-		return 0.0
-	var slow := sin(TAU * t / maxf(cfg.tilt_sway_cycle_seconds, 0.01) + _sway_phase_a)
-	var quick := sin(TAU * t / maxf(cfg.tilt_wobble_cycle_seconds, 0.01) + _sway_phase_b)
-	return sway_amplitude * ((1.0 - cfg.tilt_wobble_share) * slow + cfg.tilt_wobble_share * quick)
+		return Vector2.ZERO
+	var slow := sin(TAU * t / maxf(cfg.bob_cycle_seconds, 0.01) + _sway_phase_a)
+	var quick := sin(TAU * t / maxf(cfg.bob_wobble_cycle_seconds, 0.01) + _sway_phase_b)
+	return Vector2(0.0, sway_amplitude * ((1.0 - cfg.bob_wobble_share) * slow + cfg.bob_wobble_share * quick))
 
 
-## Hardness gained per second right now (0 when out).
-func hardening_per_second() -> float:
-	if phase != Phase.IN:
-		return 0.0
-	var rate := cfg.hardness_per_second * cfg.hardening_rate(medium) * depth * (1.0 - cfg.jacket_hardening_slowdown * jacket)
-	if cold_entry:
-		rate *= cfg.cold_hardening_factor
-	return rate
-
-
-## Precision the step would get if lifted out now (0 to 1).
+## Precision the step would get if finished now (0 to 1).
 func final_precision() -> float:
-	return clampf(cfg.hardness_score(hardness) - cfg.stress_penalty(stress), 0.0, 1.0)
+	return clampf(mean_block_score() - cfg.stress_penalty(stress), 0.0, 1.0)
+
+
+func mean_block_score() -> float:
+	if blk_hard.is_empty():
+		return 0.0
+	var total := 0.0
+	for h in blk_hard:
+		total += cfg.hardness_score(h)
+	return total / blk_hard.size()
+
+
+## {"soft": n, "band": n, "ok": n, "brittle": n, "missed": n}
+func block_summary() -> Dictionary:
+	var out := {"soft": 0, "band": 0, "ok": 0, "brittle": 0, "missed": 0}
+	for i in blk_hard.size():
+		var h := blk_hard[i]
+		if h < cfg.acceptable_min:
+			out.soft += 1
+		elif h > cfg.acceptable_max:
+			out.brittle += 1
+		elif h >= cfg.target_min and h <= cfg.target_max:
+			out.band += 1
+		else:
+			out.ok += 1
+		if blk_missed[i] != 0:
+			out.missed += 1
+	return out
 
 
 ## The medium the Guide recommends for this material (oil for Boughsteel).
@@ -261,68 +547,404 @@ func recommended_medium() -> StringName:
 	return &"oil"
 
 
-## Seconds left before the next stir stroke is due (negative when overdue).
-func stroke_time_left() -> float:
-	return stroke_interval - since_stroke
-
-
-## A sensible place to grab the tongs: above the chosen vessel.
-func hold_point() -> Vector2:
-	var r := vessel_rect(medium if medium != &"" else &"oil")
-	return Vector2(r.get_center().x, r.position.y - 40.0)
-
-
 # --- Simulation ---------------------------------------------------------------------------------
 
-func _tick_in(dt: float) -> void:
-	depth = minf(1.0, depth + dt / maxf(cfg.lower_seconds, 0.001))
-	since_stroke += dt
-	if medium == &"air":
-		jacket = 0.0
+func _step(h: float) -> void:
+	_step_time += h
+	_step_rail(h)
+	_step_turn(h)
+	_update_submersion()
+	match hold:
+		Hold.HELD:
+			_step_held(h)
+		Hold.FALLING:
+			_step_falling(h)
+		Hold.RESTING:
+			if rest_on in MEDIA:
+				body_pos.x += rail_vel * h
+	_resolve_collisions()
+	_update_submersion()
+	for b in buckets:
+		_step_fluid(b, h)
+	_step_heat(h)
+	_step_stress(h)
+	_step_sounds(h)
+
+
+func _step_rail(h: float) -> void:
+	var before := rail_vel
+	var dir := scroll_input if hold != Hold.HELD else 0
+	if dir != 0:
+		rail_vel = clampf(rail_vel + dir * cfg.scroll_accel * h, -cfg.scroll_max_speed, cfg.scroll_max_speed)
 	else:
-		jacket = clampf((since_stroke - stroke_interval) / maxf(cfg.jacket_build_seconds, 0.001), 0.0, 1.0)
-	tilt = drift_degrees_at(elapsed()) + (hand.x - anchor.x) / maxf(cfg.pixels_per_degree, 0.001)
-	var tilt_u := maxf(0.0, absf(tilt) - cfg.tilt_free_degrees) / maxf(cfg.tilt_full_unevenness_degrees, 0.001)
-	unevenness = cfg.depth_unevenness * (1.0 - depth) + tilt_u + jacket
-	stress += (cfg.shock_stress_per_second(medium) + cfg.stress_rate(medium) * cfg.uneven_stress_per_second * unevenness) * dt
-	var before := hardness
-	hardness = minf(100.0, hardness + hardening_per_second() * dt)
-	temperature = lerpf(entry_temperature, 80.0 if medium != &"air" else entry_temperature - 200.0, clampf(hardness / cfg.acceptable_max, 0.0, 1.0))
-	if not _band_chimed and before < cfg.target_min and hardness >= cfg.target_min:
-		_band_chimed = true
-		play_sound(&"quench_band")
-	if not spend_stamina_for(&"quench_per_second", dt):
-		if not _out_of_stamina:
-			_out_of_stamina = true
-			message = "Out of working stamina and mana: Rascal's arms are tiring."
-	if medium != &"air":
-		_bubble_timer -= dt
+		rail_vel = move_toward(rail_vel, 0.0, cfg.scroll_friction * h)
+	rail_offset += rail_vel * h
+	if rail_offset > rail_max:
+		rail_offset = rail_max
+		rail_vel = -rail_vel * cfg.scroll_bounce if rail_vel > 0.0 else rail_vel
+	elif rail_offset < rail_min:
+		rail_offset = rail_min
+		rail_vel = -rail_vel * cfg.scroll_bounce if rail_vel < 0.0 else rail_vel
+	rail_accel = (rail_vel - before) / h
+
+
+func _step_turn(h: float) -> void:
+	if hold != Hold.HELD or turn_input == 0:
+		return
+	theta_target += turn_input * deg_to_rad(cfg.turn_degrees_per_second) * h
+
+
+func _snap_turn() -> void:
+	var step := maxf(cfg.turn_snap_degrees, 0.5)
+	var deg := rad_to_deg(theta_target)
+	deg = ceilf(deg / step - 0.001) * step if _turn_dir > 0 else floorf(deg / step + 0.001) * step
+	theta_target = deg_to_rad(deg)
+
+
+func _step_held(h: float) -> void:
+	var k_hand := cfg.hand_stiffness / maxf(mass, 0.3)
+	var a := (tongs_target + drift_at(_step_time) - pivot) * k_hand - pivot_vel * 2.0 * sqrt(k_hand)
+	a = a.limit_length(cfg.hand_max_accel / maxf(mass, 0.3))
+	var g := Vector2(0.0, cfg.gravity)
+	# The liquid lifts and drags each part that is in it.
+	var torque := 0.0
+	var drag_total := Vector2.ZERO
+	for i in blk_local.size():
+		if blk_sub[i] <= 0.0:
+			continue
+		var r := (blk_local[i] - grab_local).rotated(theta)
+		var vel := pivot_vel + Vector2(-r.y, r.x) * omega
+		var f := Vector2(0.0, -cfg.buoyancy(blk_medium[i]) * cfg.block_mass * cfg.gravity * blk_sub[i])
+		var drag := -vel * cfg.liquid_drag * cfg.block_mass * blk_sub[i]
+		drag_total += drag
+		torque += r.cross(f + drag)
+	a += drag_total / mass
+	pivot_vel += a * h
+	pivot += pivot_vel * h
+	# The head swings about the tongs: gravity (and the hand's own acceleration) pull its centre
+	# of mass, the grip pulls it back toward the angle you set.
+	var k_grip := cfg.grip_stiffness * grip_strength
+	var r_com := -grab_local.rotated(theta)
+	var i_pivot := inertia + mass * grab_local.length_squared()
+	var c_grip := 2.0 * cfg.grip_damping_ratio * sqrt(k_grip * i_pivot)
+	torque += r_com.cross((g - a) * mass)
+	torque += k_grip * (theta_target - theta) - c_grip * omega
+	omega += torque / i_pivot * h
+	theta += omega * h
+	body_pos = pivot - grab_local.rotated(theta)
+	body_vel = pivot_vel
+
+
+func _step_falling(h: float) -> void:
+	var force := Vector2(0.0, cfg.gravity * mass)
+	var torque := 0.0
+	for i in blk_local.size():
+		if blk_sub[i] <= 0.0:
+			continue
+		var r := blk_local[i].rotated(theta)
+		var vel := body_vel + Vector2(-r.y, r.x) * omega
+		var f := Vector2(0.0, -cfg.buoyancy(blk_medium[i]) * cfg.block_mass * cfg.gravity * blk_sub[i]) - vel * cfg.liquid_drag * cfg.block_mass * blk_sub[i]
+		force += f
+		torque += r.cross(f)
+	body_vel += force / mass * h
+	body_pos += body_vel * h
+	omega += torque / inertia * h
+	omega *= exp(-1.5 * h)
+	theta += omega * h
+
+
+func _solids() -> Array:
+	var out := [[SHELF, &"shelf"], [Rect2(-200.0, FLOOR_Y, WORLD.x + 400.0, 200.0), &"floor"]]
+	for b in buckets:
+		var r := bucket_inner(b)
+		out.append([Rect2(r.position.x - WALL, r.position.y, WALL, r.size.y + WALL), b.id])
+		out.append([Rect2(r.end.x, r.position.y, WALL, r.size.y + WALL), b.id])
+		out.append([Rect2(r.position.x - WALL, r.end.y, r.size.x + 2.0 * WALL, WALL), b.id])
+	return out
+
+
+## Pushes the head out of the shelf, the floor and the bucket walls.
+func _resolve_collisions() -> void:
+	var solids := _solids()
+	var half := cfg.cell_size * 0.5
+	for _iter in 4:
+		var best_push := Vector2.ZERO
+		var best_owner: StringName = &""
+		for i in blk_local.size():
+			var c := block_world(i)
+			var box := Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0)
+			for s in solids:
+				var r: Rect2 = s[0]
+				if not box.intersects(r):
+					continue
+				var push_l := r.position.x - box.end.x
+				var push_r := r.end.x - box.position.x
+				var push_u := r.position.y - box.end.y
+				var push_d := r.end.y - box.position.y
+				var px := push_l if absf(push_l) < absf(push_r) else push_r
+				var py := push_u if absf(push_u) < absf(push_d) else push_d
+				var push := Vector2(px, 0.0) if absf(px) < absf(py) else Vector2(0.0, py)
+				if push.length() > best_push.length():
+					best_push = push
+					best_owner = s[1]
+		if best_push == Vector2.ZERO:
+			return
+		body_pos += best_push
+		var n := best_push.normalized()
+		if hold == Hold.HELD:
+			pivot += best_push
+			if pivot_vel.dot(n) < 0.0:
+				pivot_vel -= n * pivot_vel.dot(n)
+			body_vel = pivot_vel
+		elif hold == Hold.FALLING:
+			if body_vel.dot(n) < 0.0:
+				body_vel -= n * body_vel.dot(n)
+			if best_push.y < 0.0:
+				hold = Hold.RESTING
+				rest_on = best_owner
+				body_vel = Vector2.ZERO
+				omega = 0.0
+				if rest_on == &"shelf":
+					message = "Back on the shelf. Click it to grab it again, or press Enter to finish."
+
+
+func _update_submersion() -> void:
+	var half := cfg.cell_size * 0.5
+	for b in buckets:
+		b.head_share = 0.0
+	for i in blk_local.size():
+		blk_sub[i] = 0.0
+		blk_medium[i] = &""
+		var c := block_world(i)
+		for b in buckets:
+			var r := bucket_inner(b)
+			if c.x < r.position.x or c.x > r.end.x or c.y + half < RIM_Y - b.depth:
+				continue
+			var s := surface_y(b, c.x)
+			var sub := clampf((c.y + half - s) / cfg.cell_size, 0.0, 1.0)
+			if sub > 0.0:
+				blk_sub[i] = sub
+				blk_medium[i] = b.id
+				b.head_share += sub
+			break
+	var n := maxf(blk_local.size(), 1)
+	for b in buckets:
+		b.displaced = b.head_share * cfg.cell_size * cfg.cell_size / b.width
+		b.head_share /= n
+
+
+func _step_fluid(b: Bucket, h: float) -> void:
+	var n := b.h.size()
+	var dx := b.dx()
+	var c2 := cfg.wave_speed * cfg.wave_speed / (dx * dx)
+	var r := bucket_inner(b)
+	# Waves from the head moving through the liquid.
+	var kick := 0.0
+	for i in blk_local.size():
+		if blk_medium[i] != b.id:
+			continue
+		var col := clampi(int((block_world(i).x - r.position.x) / dx), 0, n - 1)
+		var dv := body_vel.y * cfg.splash_gain * blk_sub[i] * h * 20.0
+		b.v[col] += dv
+		kick += dv
+	var noise_total := 0.0
+	var acc := PackedFloat32Array()
+	acc.resize(n)
+	for i in n:
+		var hl := b.h[maxi(i - 1, 0)]
+		var hr := b.h[mini(i + 1, n - 1)]
+		var a := c2 * (hl + hr - 2.0 * b.h[i]) - cfg.wave_damping * b.v[i]
+		# Sliding the buckets tips the liquid toward the back.
+		a -= rail_accel * cfg.slosh_gain * (((i + 0.5) / n) - 0.5) * 2.0
+		if b.boil > 0.0 and b.h[i] > 0.0:
+			var kickn := _fx_rng.randf_range(-1.0, 1.0) * b.boil * cfg.boil_agitation
+			a += kickn * 10.0
+			noise_total += kickn * 10.0
+		acc[i] = a
+	var mean_fix := noise_total / n
+	for i in n:
+		b.v[i] += (acc[i] - mean_fix) * h - kick / n
+		b.h[i] = maxf(0.0, b.h[i] + b.v[i] * h)
+	# Over the rim it goes.
+	for i in n:
+		var over := b.h[i] + b.displaced - b.depth
+		if over > 0.0:
+			b.h[i] -= minf(over, b.h[i])
+			b.spilled += over * dx
+			if b.v[i] > 0.0:
+				b.v[i] *= 0.5
+			if _splash_timer <= 0.0:
+				_splash_timer = 0.25
+				play_sound(&"quench_stir")
+			var x := r.position.x + (i + 0.5) * dx
+			var out_dir := -1.0 if i < n / 2 else 1.0
+			_particles.append({"pos": Vector2(x, RIM_Y - 2.0), "vel": Vector2(out_dir * _fx_rng.randf_range(40, 160), -_fx_rng.randf_range(60, 200)),
+				"life": 0.0, "max_life": 0.9, "size": _fx_rng.randf_range(3, 6), "kind": 2, "medium": b.id})
+
+
+func _step_heat(h: float) -> void:
+	var min_t := _min_temperature()
+	var heat_in := {}
+	var hot := {}
+	for b in buckets:
+		heat_in[b.id] = 0.0
+		hot[b.id] = 0.0
+	for i in blk_local.size():
+		var t := blk_temp[i]
+		var cool_f := cfg.thickness_cooling(blk_thick[i])
+		var sub := blk_sub[i]
+		var lost := 0.0
+		if sub > 0.0:
+			var b := bucket(blk_medium[i])
+			var before_h := blk_hard[i]
+			blk_hard[i] = minf(100.0, blk_hard[i] + hardening_per_second(i) * h)
+			if before_h < cfg.target_min and blk_hard[i] >= cfg.target_min and _band_timer <= 0.0:
+				_band_timer = 0.3
+				play_sound(&"quench_band")
+			lost = (t - b.bath) * minf(1.0, cfg.liquid_cool(b.id) * cool_f * sub * h)
+			heat_in[b.id] += lost
+			hot[b.id] += sub * clampf((t - b.bath) / 900.0, 0.0, 1.0)
+			blk_dipped[i] = 1
+			if not media_used.has(b.id):
+				media_used.append(b.id)
+		var air := cfg.air_cool_per_second * cool_f * (1.0 - sub) * h
+		blk_temp[i] = maxf(20.0, t - lost - air)
+		if blk_dipped[i] == 0 and blk_missed[i] == 0 and blk_temp[i] < min_t:
+			blk_missed[i] = 1
+	# Heat flows between touching blocks.
+	var k := cfg.conduction_per_second * h
+	for p in range(0, pairs.size(), 2):
+		var a := pairs[p]
+		var c := pairs[p + 1]
+		var flow := (blk_temp[a] - blk_temp[c]) * k
+		blk_temp[a] -= flow
+		blk_temp[c] += flow
+	for b in buckets:
+		var fill := maxf(b.fill_share(), 0.15)
+		b.bath += heat_in[b.id] * cfg.bath_heat_per_block_degree / fill
+		b.bath = move_toward(b.bath, b.bath_start, cfg.bath_cool_per_second * h)
+		var target := clampf(hot[b.id] / maxf(boil_blocks_for_full, 0.1), 0.0, 1.0)
+		b.boil += (target - b.boil) * clampf(h / maxf(cfg.boil_response_seconds, 0.01), 0.0, 1.0)
+		if b.id == &"oil" and b.head_share > 0.0 and not oil_taken:
+			_take_oil()
+
+
+func _take_oil() -> void:
+	oil_taken = true
+	if context.practice:
+		return
+	if oil_left <= 0:
+		if use_consumable(cfg.oil_item, 1):
+			oil_left = cfg.oil_flask_quenches
+			add_note("Refilled the oil tank with a flask of quenching oil.")
+		else:
+			return
+	oil_left -= 1
+	if context.station != null:
+		context.station.state[OIL_STATE_KEY] = oil_left
+
+
+func _step_stress(h: float) -> void:
+	for b in buckets:
+		if b.head_share <= 0.0:
+			continue
+		var shock := cfg.shock_stress_per_second(b.id) * b.head_share * h
+		var over := clampf((b.boil - cfg.boil_stress_free) / maxf(1.0 - cfg.boil_stress_free, 0.01), 0.0, 1.0)
+		var boiling := cfg.stress_rate(b.id) * cfg.boil_stress_per_second * over * over * b.head_share * h
+		stress += shock + boiling
+		stress_sources.shock += shock
+		stress_sources.boil += boiling
+	for p in range(0, pairs.size(), 2):
+		var d := absf(blk_temp[pairs[p]] - blk_temp[pairs[p + 1]]) - cfg.gradient_free_degrees
+		if d > 0.0:
+			var g := d / 1000.0 * cfg.gradient_stress_per_second * h
+			stress += g
+			stress_sources.gradient += g
+	if stress >= cfg.stress_to_crack and running:
+		stress = cfg.stress_to_crack
+		cracked = true
+		_crack_flash = 1.0
+		play_sound(&"quench_crack")
+		message = "Ping! The head cracked: the cooling was too harsh or too uneven."
+		_add_common_notes()
+		fail(&"cracked", "The head cracked from harsh, uneven cooling. Use oil, keep the bath from boiling hard and dip one part at a time.")
+
+
+func _step_sounds(h: float) -> void:
+	_band_timer -= h
+	_splash_timer -= h
+	for b in buckets:
+		var now_in := b.head_share > 0.0
+		var was_in: bool = _was_in.get(b.id, false)
+		if now_in and not was_in:
+			play_sound(StringName("quench_enter_%s" % b.id))
+		elif was_in and not now_in:
+			play_sound(&"quench_enter_air")
+		_was_in[b.id] = now_in
+	if submerged_count() > 0:
+		_bubble_timer -= h
 		if _bubble_timer <= 0.0:
 			_bubble_timer = cfg.bubble_interval_seconds
 			play_sound(&"quench_bubble")
-	if stress >= cfg.stress_to_crack:
-		stress = cfg.stress_to_crack
-		phase = Phase.DONE
-		_crack_flash = 1.0
-		play_sound(&"quench_crack")
-		message = "Ping! The head cracked: the cooling was too uneven."
-		add_note("Medium: %s. Hardness when it cracked: %d." % [_medium_word(medium), roundi(hardness)])
-		fail(&"cracked", "The head cracked from uneven cooling. Stir, keep it level and go fully in.")
+
+
+func _judge() -> void:
+	var n := maxi(blk_hard.size(), 1)
+	var s := block_summary()
+	_add_common_notes()
+	if float(s.soft) / n > cfg.bad_block_share:
+		var why := "%d of %d parts are too soft (below %d) to hold an edge." % [s.soft, n, roundi(cfg.acceptable_min)]
+		if s.missed * 2 >= s.soft and s.missed * 2 >= n:
+			why = "%d parts cooled below %d degrees in open air before they reached the liquid, so they could not harden." % [s.missed, roundi(_min_temperature())]
+		elif media_used.is_empty():
+			why = "It only cooled in open air, which is far too slow to harden %s." % (context.material.display_name if context.material else "it")
+		elif s.missed * 2 >= s.soft:
+			why = "%d parts cooled below %d degrees in open air before they reached the liquid, so they could not harden." % [s.missed, roundi(_min_temperature())]
+		message = why
+		fail(&"too_soft", why)
+		return
+	if float(s.brittle) / n > cfg.bad_block_share:
+		message = "%d of %d parts are over %d: the head is brittle and would shatter." % [s.brittle, n, roundi(cfg.acceptable_max)]
+		fail(&"too_hard", message)
+		return
+	var precision := final_precision()
+	message = "Done: %d of %d parts in the green, stress %d." % [s.band, n, roundi(stress)]
+	complete(precision)
+
+
+func _add_common_notes() -> void:
+	var s := block_summary()
+	var n := blk_hard.size()
+	var used := []
+	for m in media_used:
+		used.append(_medium_word(m) + (" (the Guide's choice)" if m == recommended_medium() else ""))
+	add_note("Cooled in: %s." % (", ".join(used) if not used.is_empty() else "open air only"))
+	add_note("Parts in the green band: %d of %d (soft %d, brittle %d)." % [s.band, n, s.soft, s.brittle])
+	if s.missed > 0:
+		add_note("Parts that cooled below %d degrees before being dipped: %d." % [roundi(_min_temperature()), s.missed])
+	add_note("Average hardness score: %d%%. Stress: %d of %d." % [roundi(mean_block_score() * 100.0), roundi(stress), roundi(cfg.stress_to_crack)])
+	if stress > cfg.stress_free:
+		var words := {"shock": "thermal shock from the liquid", "boil": "a hard-boiling bath", "gradient": "quenched parts right next to hot ones"}
+		var worst := "shock"
+		for k in stress_sources:
+			if stress_sources[k] > stress_sources[worst]:
+				worst = k
+		add_note("Most of the stress came from %s." % words[worst])
+	for b in buckets:
+		if b.spilled > b.start_volume * 0.02:
+			add_note("Spilled %d%% of the %s." % [roundi(100.0 * b.spilled / b.start_volume), _medium_word(b.id)])
+	if oil_taken and not context.practice:
+		add_note("Oil left in the tank: %d of %d quenches." % [oil_left, cfg.oil_flask_quenches])
 
 
 func _min_temperature() -> float:
 	return context.material.value(&"quench_min_temperature", 800.0) if context.material != null else 800.0
 
 
-func _is_recommended(m: StringName) -> bool:
-	return m == recommended_medium()
-
-
 func _medium_word(m: StringName) -> String:
 	match m:
 		&"water": return "water"
 		&"oil": return "oil"
-		&"air": return "open air"
 	return String(m)
 
 
@@ -330,99 +952,102 @@ func _medium_word(m: StringName) -> String:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var v := vessel_at(event.position)
-		if v != _hover:
-			_hover = v
-			queue_redraw()
-		if accepting_input() and phase == Phase.IN:
-			move_hand(event.position)
+		mouse_world = screen_to_world(event.position)
+		if accepting_input() and hold == Hold.HELD:
+			move_tongs(mouse_world)
 		return
 	if not accepting_input():
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			var v := vessel_at(event.position)
-			if (phase == Phase.CHOOSE or phase == Phase.READY) and v != &"" and v != medium:
-				choose_medium(v)
-			elif phase == Phase.READY:
-				lower(event.position)
-			accept_event()
-		elif phase == Phase.IN:
-			lift_out()
-			accept_event()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		grab_focus()
+		if done_button_rect().has_point(event.position):
+			finish()
+		elif hold == Hold.HELD:
+			release()
+		else:
+			var w := screen_to_world(event.position)
+			if grab(w):
+				move_tongs(w)
+		accept_event()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not accepting_input() or not (event is InputEventKey) or event.echo:
 		return
-	if event.physical_keycode != KEY_SPACE and event.keycode != KEY_SPACE:
-		return
-	if event.pressed and phase == Phase.READY:
-		lower(get_local_mouse_position())
-		get_viewport().set_input_as_handled()
-	elif not event.pressed and phase == Phase.IN:
-		lift_out()
-		get_viewport().set_input_as_handled()
+	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+	match key:
+		KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT:
+			_keys_held[key] = event.pressed
+			var dir := 0
+			if _keys_held.get(KEY_A, false) or _keys_held.get(KEY_LEFT, false):
+				dir -= 1
+			if _keys_held.get(KEY_D, false) or _keys_held.get(KEY_RIGHT, false):
+				dir += 1
+			set_turn(dir if hold == Hold.HELD else 0)
+			set_scroll(dir if hold != Hold.HELD else 0)
+			get_viewport().set_input_as_handled()
+		KEY_ENTER, KEY_KP_ENTER:
+			if event.pressed:
+				finish()
+				get_viewport().set_input_as_handled()
 
 
 # --- Layout -------------------------------------------------------------------------------------
 
 func _scene_width() -> float:
-	return size.x * 0.68
+	return size.x * 0.7
 
 
-func vessel_rect(m: StringName) -> Rect2:
-	var w := _scene_width()
-	var i := MEDIA.find(m)
-	var vw := w * 0.22
-	var gap := (w - 3.0 * vw) / 4.0
-	var x := gap + i * (vw + gap)
-	var top := size.y * 0.56
-	return Rect2(x, top, vw, size.y * 0.34)
+func _world_scale() -> float:
+	return minf(_scene_width() / WORLD.x, maxf(size.y - 110.0, 100.0) / WORLD.y)
 
 
-func vessel_at(pos: Vector2) -> StringName:
-	for m in MEDIA:
-		if vessel_rect(m).grow(8.0).has_point(pos):
-			return m
-	return &""
+func _world_origin() -> Vector2:
+	var s := _world_scale()
+	return Vector2((_scene_width() - WORLD.x * s) * 0.5, 62.0)
 
 
-## Where the head is drawn: hanging in the middle, above its vessel, or in it.
-func _head_centre() -> Vector2:
-	if medium == &"":
-		return Vector2(_scene_width() * 0.5, size.y * 0.4)
-	var r := vessel_rect(medium)
-	var above := Vector2(r.get_center().x, r.position.y - 46.0)
-	var inside := Vector2(r.get_center().x, r.position.y + r.size.y * 0.42)
-	var p := above.lerp(inside, depth)
-	if phase == Phase.IN or phase == Phase.DONE:
-		p.y += clampf((hand.y - anchor.y) * 0.35, -10.0, 10.0)
-	return p
+func world_to_screen(p: Vector2) -> Vector2:
+	return _world_origin() + p * _world_scale()
+
+
+func screen_to_world(p: Vector2) -> Vector2:
+	return (p - _world_origin()) / _world_scale()
+
+
+func done_button_rect() -> Rect2:
+	var x0 := _scene_width()
+	return Rect2(x0 + 16.0, size.y - 64.0, size.x - x0 - 32.0, 40.0)
 
 
 # --- Drawing (placeholder art) ------------------------------------------------------------------
 
 func _tick_fx(dt: float) -> void:
 	_crack_flash = maxf(0.0, _crack_flash - dt * 1.5)
-	if phase == Phase.IN and medium != &"air":
-		var r := vessel_rect(medium)
-		var head := _head_centre()
-		var heat := clampf((temperature - 80.0) / 800.0, 0.0, 1.0)
-		var want := (6.0 if medium == &"water" else 3.0) * (0.3 + heat) * dt * 10.0
+	for b in buckets:
+		if b.head_share <= 0.0 and b.boil < 0.05:
+			continue
+		var r := bucket_inner(b)
+		var want := (b.boil * 40.0 + b.head_share * 20.0) * dt
 		while want > 0.0:
 			if _fx_rng.randf() < want:
-				_particles.append({"pos": Vector2(head.x + _fx_rng.randf_range(-50, 50), r.position.y + 4.0),
-					"vel": Vector2(_fx_rng.randf_range(-12, 12), -_fx_rng.randf_range(30, 70)),
-					"life": 0.0, "max_life": _fx_rng.randf_range(0.6, 1.2), "size": _fx_rng.randf_range(6, 14), "kind": 0})
+				var x := _fx_rng.randf_range(r.position.x + 10, r.end.x - 10)
+				# Bubbles rise from the metal; steam leaves the surface.
+				_particles.append({"pos": Vector2(x, surface_y(b, x) - 2.0), "vel": Vector2(_fx_rng.randf_range(-15, 15), -_fx_rng.randf_range(40, 90)),
+					"life": 0.0, "max_life": _fx_rng.randf_range(0.6, 1.2), "size": _fx_rng.randf_range(8, 18), "kind": 0, "medium": b.id})
 			want -= 1.0
-		if _fx_rng.randf() < dt * 14.0:
-			_particles.append({"pos": head + Vector2(_fx_rng.randf_range(-45, 45), _fx_rng.randf_range(-6, 10)),
-				"vel": Vector2(0, -_fx_rng.randf_range(40, 80)), "life": 0.0, "max_life": 0.4, "size": _fx_rng.randf_range(2, 4), "kind": 1})
+	for i in blk_local.size():
+		if blk_sub[i] > 0.0 and _fx_rng.randf() < dt * 6.0 * clampf(blk_temp[i] / 600.0, 0.0, 1.0):
+			_particles.append({"pos": block_world(i) + Vector2(_fx_rng.randf_range(-10, 10), 0), "vel": Vector2(0, -_fx_rng.randf_range(60, 120)),
+				"life": 0.0, "max_life": 0.35, "size": _fx_rng.randf_range(2, 5), "kind": 1, "medium": blk_medium[i]})
 	for p in _particles:
 		p.life += dt
 		p.pos += p.vel * dt
+		if p.kind == 2:
+			p.vel.y += cfg.gravity * 0.5 * dt
 	_particles = _particles.filter(func(p: Dictionary) -> bool: return p.life < p.max_life)
+	if _particles.size() > 400:
+		_particles = _particles.slice(_particles.size() - 400)
 
 
 func _draw() -> void:
@@ -430,99 +1055,150 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var sw := _scene_width()
+	var s := _world_scale()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.08, 0.09))
-	# Forge glow on the back wall and a floor.
-	draw_rect(Rect2(0, size.y * 0.9, sw, size.y * 0.1), Color(0.16, 0.13, 0.11))
-	# The forge the head came from, glowing at the back.
-	var forge := Rect2(sw * 0.82, size.y * 0.14, sw * 0.15, size.y * 0.3)
+	# Back wall with the forge glowing, the floor, the rail.
+	var forge := _wr(Rect2(860, 60, 120, 220))
 	draw_rect(forge, Color(0.28, 0.17, 0.13))
-	for row in 6:
-		var y := forge.position.y + row * forge.size.y / 6.0
-		draw_line(Vector2(forge.position.x, y), Vector2(forge.end.x, y), Color(0.18, 0.1, 0.08), 2.0)
-	var mouth := Rect2(forge.position.x + forge.size.x * 0.2, forge.position.y + forge.size.y * 0.45, forge.size.x * 0.6, forge.size.y * 0.3)
+	var mouth := Rect2(forge.position + forge.size * Vector2(0.2, 0.45), forge.size * Vector2(0.6, 0.3))
 	draw_rect(mouth, Color(1.0, 0.45, 0.1))
-	draw_circle(mouth.get_center(), forge.size.x * 0.5, Color(1.0, 0.45, 0.1, 0.07))
-	draw_string(font, Vector2(18, 30), message, HORIZONTAL_ALIGNMENT_LEFT, sw - 30, 18, Color(0.95, 0.92, 0.85))
-	var guide := "Guide: oil for %s. Aim for hardness %d." % [context.material.display_name if context.material else "this", roundi(cfg.target_centre)]
-	draw_string(font, Vector2(18, 54), guide, HORIZONTAL_ALIGNMENT_LEFT, sw - 30, 14, Color(0.7, 0.72, 0.78))
-	for m in MEDIA:
-		_draw_vessel(m, font)
-	_draw_head()
-	_draw_level(font)
+	draw_circle(mouth.get_center(), forge.size.x * 0.6, Color(1.0, 0.45, 0.1, 0.06))
+	draw_rect(_wr(Rect2(-100, FLOOR_Y, WORLD.x + 200, 60)), Color(0.16, 0.13, 0.11))
+	draw_line(world_to_screen(Vector2(0, FLOOR_Y - 4)), world_to_screen(Vector2(WORLD.x, FLOOR_Y - 4)), Color(0.35, 0.33, 0.32), 4.0 * s)
+	# The shelf.
+	draw_rect(_wr(SHELF), Color(0.45, 0.3, 0.17))
+	for bx in [SHELF.position.x + 30.0, SHELF.end.x - 40.0]:
+		var p := PackedVector2Array([world_to_screen(Vector2(bx, SHELF.end.y)), world_to_screen(Vector2(bx + 12, SHELF.end.y)), world_to_screen(Vector2(bx + 12, SHELF.end.y + 50)), world_to_screen(Vector2(bx, SHELF.end.y + 30))])
+		draw_colored_polygon(p, Color(0.32, 0.22, 0.13))
+	draw_string(font, world_to_screen(Vector2(SHELF.position.x, SHELF.end.y + 22)), "Shelf", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.6, 0.55, 0.5))
+	for b in buckets:
+		_draw_bucket(b, font)
+	_draw_head(font)
 	for p in _particles:
 		var a: float = 1.0 - p.life / p.max_life
-		if p.kind == 0:
-			draw_circle(p.pos, p.size * (1.0 + p.life), Color(0.9, 0.9, 0.95, 0.25 * a))
-		else:
-			draw_arc(p.pos, p.size, 0, TAU, 10, Color(0.85, 0.9, 1.0, 0.6 * a), 1.0)
+		var pos := world_to_screen(p.pos)
+		match int(p.kind):
+			0:
+				draw_circle(pos, p.size * s * (1.0 + p.life), Color(0.9, 0.9, 0.95, 0.22 * a))
+			1:
+				draw_arc(pos, p.size * s, 0, TAU, 10, Color(0.85, 0.9, 1.0, 0.6 * a), 1.0)
+			2:
+				draw_circle(pos, p.size * s, _liquid_colour(p.medium).lightened(0.1) * Color(1, 1, 1, a))
+	_draw_offscreen_hints(font)
+	draw_rect(Rect2(0, 0, sw, 58), Color(0.09, 0.08, 0.09, 0.9))
+	draw_string(font, Vector2(18, 26), message, HORIZONTAL_ALIGNMENT_LEFT, sw - 30, 17, Color(0.95, 0.92, 0.85))
+	var guide := "Guide: oil for %s. Each part to hardness %d, then lift it out." % [context.material.display_name if context.material else "this", roundi(cfg.target_centre)]
+	draw_string(font, Vector2(18, 48), guide, HORIZONTAL_ALIGNMENT_LEFT, sw - 30, 13, Color(0.7, 0.72, 0.78))
+	_draw_controls(font)
 	_draw_panel(font)
 	if _crack_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35 * _crack_flash))
 
 
-func _draw_vessel(m: StringName, font: Font) -> void:
-	var r := vessel_rect(m)
-	var lit := (_hover == m and (phase == Phase.CHOOSE or phase == Phase.READY)) or medium == m
-	var rim := Color(0.95, 0.85, 0.5) if lit else Color(0.45, 0.42, 0.4)
-	match m:
-		&"water":
-			var pts := PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end - Vector2(r.size.x * 0.1, 0), Vector2(r.position.x + r.size.x * 0.1, r.end.y)])
-			draw_colored_polygon(pts, Color(0.33, 0.24, 0.16))
-			var liquid := PackedVector2Array([r.position + Vector2(r.size.x * 0.03, 14), r.position + Vector2(r.size.x * 0.97, 14), r.end - Vector2(r.size.x * 0.12, 6), Vector2(r.position.x + r.size.x * 0.12, r.end.y - 6)])
-			draw_colored_polygon(liquid, Color(0.25, 0.5, 0.85, 0.85))
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), rim, 3.0)
-		&"oil":
-			draw_rect(r, Color(0.22, 0.22, 0.24))
-			draw_rect(Rect2(r.position + Vector2(6, 18), r.size - Vector2(12, 24)), Color(0.42, 0.3, 0.08, 0.95))
-			draw_line(r.position + Vector2(10, 22), r.position + Vector2(r.size.x * 0.5, 22), Color(0.85, 0.7, 0.3, 0.5), 2.0)
-			draw_rect(r, rim, false, 3.0)
-			var tank := "%d of %d quenches left" % [oil_left, cfg.oil_flask_quenches] if not context.practice else "Practice: oil is free"
-			draw_string(font, Vector2(r.position.x, r.end.y + 38), tank, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, Color(0.75, 0.7, 0.6))
-		&"air":
-			draw_line(Vector2(r.get_center().x, r.position.y + 20), Vector2(r.get_center().x, r.end.y), Color(0.4, 0.38, 0.36), 6.0)
-			draw_line(Vector2(r.position.x + 20, r.end.y), Vector2(r.end.x - 20, r.end.y), Color(0.4, 0.38, 0.36), 6.0)
-			for i in 3:
-				var y := r.position.y + 40.0 + i * 28.0
-				draw_line(Vector2(r.position.x + 10, y), Vector2(r.position.x + r.size.x * 0.35, y), Color(0.7, 0.8, 0.9, 0.4), 2.0)
-			draw_rect(r, rim if lit else Color(0.3, 0.3, 0.3, 0.5), false, 2.0)
-	var label := String(MEDIUM_NAMES[m])
-	if _is_recommended(m):
-		label += " (Guide)"
-	draw_string(font, Vector2(r.position.x, r.end.y + 20), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, rim)
+func _wr(r: Rect2) -> Rect2:
+	return Rect2(world_to_screen(r.position), r.size * _world_scale())
 
 
-func _draw_head() -> void:
-	var c := _head_centre()
-	var angle := deg_to_rad(tilt)
-	# Tongs: two arms from above, rotating with the tilt.
-	var up := Vector2(0, -1).rotated(angle)
-	var side := Vector2(1, 0).rotated(angle)
-	var grip := c + up * 18.0
-	var top := c + up * 110.0
-	draw_line(grip - side * 6.0, top - side * 3.0, Color(0.55, 0.55, 0.58), 5.0)
-	draw_line(grip + side * 6.0, top + side * 3.0, Color(0.48, 0.48, 0.5), 5.0)
-	# The pick head: a curved bar with an eye in the middle.
+func _liquid_colour(m: StringName) -> Color:
+	return Color(0.55, 0.38, 0.1, 0.92) if m == &"oil" else Color(0.25, 0.5, 0.85, 0.85)
+
+
+func _draw_bucket(b: Bucket, font: Font) -> void:
+	var r := bucket_inner(b)
+	if r.end.x < -40.0 or r.position.x > WORLD.x + 40.0:
+		return
+	var s := _world_scale()
+	var shell := Color(0.24, 0.24, 0.26) if b.id == &"oil" else Color(0.36, 0.25, 0.16)
+	draw_rect(_wr(Rect2(r.position.x - WALL, r.position.y, WALL, r.size.y + WALL)), shell)
+	draw_rect(_wr(Rect2(r.end.x, r.position.y, WALL, r.size.y + WALL)), shell)
+	draw_rect(_wr(Rect2(r.position.x - WALL, r.end.y, r.size.x + 2.0 * WALL, WALL)), shell)
+	draw_rect(_wr(r), Color(0.06, 0.06, 0.07))
+	# The liquid surface, column by column.
 	var pts := PackedVector2Array()
-	for i in 13:
-		var f := i / 12.0
-		var x := lerpf(-62.0, 62.0, f)
-		pts.append(Vector2(x, -10.0 + 14.0 * pow(absf(x) / 62.0, 2.0)))
-	for i in 13:
-		var f := 1.0 - i / 12.0
-		var x := lerpf(-62.0, 62.0, f)
-		var thick := lerpf(16.0, 6.0, absf(x) / 62.0)
-		pts.append(Vector2(x, -10.0 + thick + 14.0 * pow(absf(x) / 62.0, 2.0)))
-	var xf := Transform2D(angle, c)
-	var col := _heat_colour(temperature)
-	draw_colored_polygon(xf * pts, col)
-	draw_polyline(xf * (pts + PackedVector2Array([pts[0]])), col.darkened(0.45), 2.0)
-	draw_circle(xf * Vector2(0, -2), 4.0, Color(0.1, 0.08, 0.08))
-	if jacket > 0.02:
-		draw_circle(c, 74.0, Color(0.95, 0.95, 1.0, 0.28 * jacket))
-		draw_arc(c, 74.0, 0, TAU, 32, Color(1, 1, 1, 0.5 * jacket), 2.0)
-	if phase == Phase.DONE and stress >= cfg.stress_to_crack:
-		draw_line(xf * Vector2(-8, -12), xf * Vector2(4, 0), Color.BLACK, 3.0)
-		draw_line(xf * Vector2(4, 0), xf * Vector2(-2, 10), Color.BLACK, 3.0)
+	pts.append(world_to_screen(Vector2(r.position.x, r.end.y)))
+	var dx := b.dx()
+	for i in b.h.size():
+		pts.append(world_to_screen(Vector2(r.position.x + (i + 0.5) * dx, r.end.y - minf(b.h[i] + b.displaced, b.depth))))
+	pts.append(world_to_screen(Vector2(r.end.x, r.end.y)))
+	if b.mean_height() > 2.0:
+		var col := _liquid_colour(b.id)
+		col = col.lerp(Color(0.85, 0.5, 0.15, 0.92), clampf((b.bath - b.bath_start) / 120.0, 0.0, 0.5)) if b.id == &"oil" else col
+		draw_colored_polygon(pts, col)
+		draw_polyline(pts.slice(1, pts.size() - 1), col.lightened(0.35), 2.0)
+	var label := String(MEDIUM_NAMES[b.id])
+	if b.id == recommended_medium():
+		label += " (Guide)"
+	# Labels sit inside the bucket, near the bottom, over the liquid.
+	var lp := world_to_screen(Vector2(r.position.x, r.end.y - 62))
+	draw_string(font, lp + Vector2(1, 13), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 14, Color(0, 0, 0, 0.6))
+	draw_string(font, lp + Vector2(0, 12), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 14, Color(1.0, 0.95, 0.75))
+	var info := "%d%% full, %d degrees" % [roundi(100.0 * b.fill_share()), roundi(b.bath)]
+	if b.boil > 0.05:
+		info += ", boiling %d%%" % roundi(b.boil * 100.0)
+	if b.id == &"oil":
+		if not oil_available():
+			info = "Empty: no quenching oil to refill it"
+		elif not context.practice:
+			info += "  (tank: %d of %d quenches)" % [oil_left, cfg.oil_flask_quenches]
+	draw_string(font, lp + Vector2(1, 29), info, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 12, Color(0, 0, 0, 0.6))
+	draw_string(font, lp + Vector2(0, 28), info, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 12, Color(0.95, 0.92, 0.85))
+
+
+func _draw_head(font: Font) -> void:
+	var s := _world_scale()
+	var half := cfg.cell_size * 0.5
+	var hover := block_at(mouse_world) if hold != Hold.HELD else -1
+	for i in blk_local.size():
+		var c := block_world(i)
+		var corners := PackedVector2Array()
+		for d in [Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]:
+			corners.append(world_to_screen(c + d.rotated(theta)))
+		draw_colored_polygon(corners, _heat_colour(blk_temp[i]))
+		# Hardness fill: a bar up the side of the block, coloured by where it stands.
+		var hf := clampf(blk_hard[i] / 100.0, 0.0, 1.0)
+		var state_col := _hardness_colour(i)
+		if hf > 0.03:
+			var bar := PackedVector2Array()
+			for d in [Vector2(-half + 3, half - 3 - (2 * half - 6) * hf), Vector2(-half + 8, half - 3 - (2 * half - 6) * hf), Vector2(-half + 8, half - 3), Vector2(-half + 3, half - 3)]:
+				bar.append(world_to_screen(c + d.rotated(theta)))
+			draw_colored_polygon(bar, state_col)
+		var outline := corners.duplicate()
+		outline.append(corners[0])
+		draw_polyline(outline, state_col if blk_hard[i] > 1.0 else Color(0.15, 0.1, 0.08), float(blk_thick[i]) * 0.8 + 0.6)
+		if blk_missed[i] != 0:
+			draw_line(corners[0], corners[2], Color(0.6, 0.7, 1.0, 0.8), 1.5)
+	if hover >= 0:
+		var c := block_world(hover)
+		draw_rect(Rect2(world_to_screen(c - Vector2(half, half)), Vector2(half, half) * 2.0 * s), Color(1, 0.95, 0.6), false, 2.0)
+	if hold != Hold.HELD:
+		# The balance point: grab here and the head hangs level.
+		var bp := world_to_screen(balance_point())
+		draw_circle(bp, 5.0, Color(1, 1, 1, 0.8))
+		draw_arc(bp, 9.0, 0, TAU, 16, Color(1, 1, 1, 0.6), 1.5)
+	else:
+		# The tongs: two long arms up and to the right from where they grip.
+		var grip := world_to_screen(pivot)
+		var hand := grip + Vector2(150, -170) * s
+		draw_line(grip + Vector2(-4, 3), hand + Vector2(-3, 0), Color(0.55, 0.55, 0.58), 5.0)
+		draw_line(grip + Vector2(4, -3), hand + Vector2(3, 0), Color(0.45, 0.45, 0.48), 5.0)
+		draw_circle(grip, 6.0, Color(0.3, 0.3, 0.32))
+	if cracked:
+		var c := world_to_screen(body_pos)
+		draw_line(c + Vector2(-10, -14), c + Vector2(5, 0), Color.BLACK, 3.0)
+		draw_line(c + Vector2(5, 0), c + Vector2(-3, 12), Color.BLACK, 3.0)
+
+
+func _hardness_colour(i: int) -> Color:
+	var h := blk_hard[i]
+	if h > cfg.acceptable_max:
+		return Color(1.0, 0.3, 0.3)
+	if absf(h - cfg.target_centre) <= cfg.centre_tolerance:
+		return Color(1.0, 0.9, 0.4)
+	if h >= cfg.target_min and h <= cfg.target_max:
+		return Color(0.4, 0.95, 0.45)
+	if h >= cfg.acceptable_min:
+		return Color(0.85, 0.85, 0.4)
+	return Color(0.55, 0.75, 1.0)
 
 
 func _heat_colour(t: float) -> Color:
@@ -535,88 +1211,113 @@ func _heat_colour(t: float) -> Color:
 	return stops[-1][1]
 
 
-## A spirit level: the bubble shows the head's tilt. Green middle = no harm.
-func _draw_level(font: Font) -> void:
+## Arrows at the screen edge for a bucket that is off screen.
+func _draw_offscreen_hints(font: Font) -> void:
+	for b in buckets:
+		var r := bucket_inner(b)
+		var y := RIM_Y - 60.0
+		if r.get_center().x > WORLD.x:
+			var p := world_to_screen(Vector2(WORLD.x - 10, y))
+			draw_colored_polygon(PackedVector2Array([p, p + Vector2(-16, -12), p + Vector2(-16, 12)]), Color(0.95, 0.85, 0.5))
+			draw_string(font, p + Vector2(-200, -16), "%s  (A)" % MEDIUM_NAMES[b.id], HORIZONTAL_ALIGNMENT_RIGHT, 180, 13, Color(0.95, 0.85, 0.5))
+		elif r.get_center().x < 0.0:
+			var p := world_to_screen(Vector2(10, y))
+			draw_colored_polygon(PackedVector2Array([p, p + Vector2(16, -12), p + Vector2(16, 12)]), Color(0.95, 0.85, 0.5))
+			draw_string(font, p + Vector2(20, -16), "(D)  %s" % MEDIUM_NAMES[b.id], HORIZONTAL_ALIGNMENT_LEFT, 180, 13, Color(0.95, 0.85, 0.5))
+
+
+## The key strip under the scene: what A and D do right now.
+func _draw_controls(font: Font) -> void:
 	var sw := _scene_width()
-	var r := Rect2(sw * 0.5 - 150, 74, 300, 22)
-	draw_rect(r, Color(0.18, 0.2, 0.16))
-	var free_w := cfg.tilt_free_degrees / 12.0 * r.size.x * 0.5
-	draw_rect(Rect2(r.get_center().x - free_w, r.position.y, free_w * 2.0, r.size.y), Color(0.25, 0.55, 0.3, 0.8))
-	var bx := r.get_center().x + clampf(tilt / 12.0, -1.0, 1.0) * (r.size.x * 0.5 - 10.0)
-	var bad := absf(tilt) > cfg.tilt_free_degrees
-	draw_circle(Vector2(bx, r.get_center().y), 9.0, Color(1.0, 0.55, 0.4) if bad else Color(0.85, 1.0, 0.75))
-	draw_rect(r, Color(0.6, 0.6, 0.55), false, 2.0)
-	var hint := "Level: %+.1f deg" % tilt
-	if sway_amplitude > 0.0:
-		hint += "   (tongs sway up to %.0f deg: move the mouse against it)" % sway_amplitude
-	draw_string(font, Vector2(r.position.x - 80, r.end.y + 18), hint, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 160, 13, Color(0.8, 0.8, 0.75))
+	var y := size.y - 40.0
+	draw_rect(Rect2(0, y - 8, sw, 48), Color(0.07, 0.07, 0.08, 0.92))
+	var x := 16.0
+	var held := hold == Hold.HELD
+	x = _key_cap(font, Vector2(x, y), "A", turn_input < 0 or (not held and scroll_input < 0))
+	x = _key_cap(font, Vector2(x + 4, y), "D", turn_input > 0 or (not held and scroll_input > 0))
+	var what := "turn the head" if held else "slide the buckets"
+	draw_string(font, Vector2(x + 8, y + 19), what, HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.95, 0.9, 0.7))
+	x += 170.0
+	x = _key_cap(font, Vector2(x, y), "Click", false)
+	draw_string(font, Vector2(x + 8, y + 19), "let go" if held else "grab with the tongs", HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.85, 0.85, 0.85))
+	x += 170.0
+	x = _key_cap(font, Vector2(x, y), "Enter", false)
+	draw_string(font, Vector2(x + 8, y + 19), "done", HORIZONTAL_ALIGNMENT_LEFT, 80, 14, Color(0.85, 0.85, 0.85))
+
+
+func _key_cap(font: Font, at: Vector2, text: String, lit: bool) -> float:
+	var w := maxf(28.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 14.0)
+	var r := Rect2(at, Vector2(w, 26))
+	draw_rect(r, Color(0.95, 0.8, 0.35) if lit else Color(0.22, 0.22, 0.25))
+	draw_rect(r, Color(0.6, 0.6, 0.62), false, 1.0)
+	draw_string(font, at + Vector2(0, 18), text, HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(0.1, 0.1, 0.1) if lit else Color(0.95, 0.95, 0.95))
+	return at.x + w
 
 
 func _draw_panel(font: Font) -> void:
 	var x0 := _scene_width()
 	var pw := size.x - x0
 	draw_rect(Rect2(x0, 0, pw, size.y), Color(0.12, 0.11, 0.13))
-	var gh := size.y * 0.58
-	var gy := 70.0
-	var col_w := pw / 3.0
-	draw_string(font, Vector2(x0 + 12, 30), "Time %.1f s  (par %.0f s)" % [elapsed(), context.par_seconds], HORIZONTAL_ALIGNMENT_LEFT, pw - 20, 15, Color(0.85, 0.85, 0.9))
-	# Thermometer.
-	var tr := Rect2(x0 + col_w * 0.5 - 12, gy, 24, gh)
-	_draw_gauge(tr, temperature / 1200.0, Color(0.95, 0.45, 0.15))
-	var min_t := _min_temperature()
-	_draw_mark(tr, min_t / 1200.0, Color(0.6, 0.8, 1.0), "%d" % roundi(min_t), font)
-	draw_string(font, Vector2(tr.position.x - 40, tr.end.y + 20), "Heat %d" % roundi(temperature), HORIZONTAL_ALIGNMENT_CENTER, 104, 14, Color(0.9, 0.8, 0.7))
-	# Hardness gauge with the acceptable range, the green band and the centre line.
-	var hr := Rect2(x0 + col_w * 1.5 - 16, gy, 32, gh)
+	var y := 30.0
+	draw_string(font, Vector2(x0 + 14, y), "Time %.1f s  (par %.0f s)" % [elapsed(), context.par_seconds], HORIZONTAL_ALIGNMENT_LEFT, pw - 20, 15, Color(0.85, 0.85, 0.9))
+	y += 30.0
+	var s := block_summary()
+	var n := blk_hard.size()
+	var rows := [
+		[Color(0.4, 0.95, 0.45), "In the green: %d of %d" % [s.band, n]],
+		[Color(0.55, 0.75, 1.0), "Too soft yet: %d" % s.soft],
+		[Color(1.0, 0.3, 0.3), "Brittle: %d" % s.brittle],
+	]
+	if s.missed > 0:
+		rows.append([Color(0.6, 0.7, 1.0), "Went cold before a dip: %d" % s.missed])
+	for row in rows:
+		draw_rect(Rect2(x0 + 14, y - 11, 12, 12), row[0])
+		draw_string(font, Vector2(x0 + 32, y), row[1], HORIZONTAL_ALIGNMENT_LEFT, pw - 40, 14, Color(0.88, 0.88, 0.9))
+		y += 22.0
+	y += 8.0
+	# Hardness gauge: every block's hardness as a tick on one bar, with the bands.
+	var hr := Rect2(x0 + 14, y, pw - 28, 26)
 	draw_rect(hr, Color(0.06, 0.06, 0.07))
-	_band(hr, cfg.acceptable_min, cfg.acceptable_max, Color(0.55, 0.5, 0.2, 0.45))
-	_band(hr, cfg.target_min, cfg.target_max, Color(0.25, 0.64, 0.3, 0.8))
-	var hf := clampf(hardness / 100.0, 0.0, 1.0)
-	draw_rect(Rect2(hr.position.x + 10, hr.end.y - hr.size.y * hf, hr.size.x - 20, hr.size.y * hf), Color(0.9, 0.92, 0.98))
+	_hband(hr, cfg.acceptable_min, cfg.acceptable_max, Color(0.55, 0.5, 0.2, 0.45))
+	_hband(hr, cfg.target_min, cfg.target_max, Color(0.25, 0.64, 0.3, 0.8))
+	for i in n:
+		var hx := hr.position.x + hr.size.x * clampf(blk_hard[i] / 100.0, 0.0, 1.0)
+		draw_line(Vector2(hx, hr.position.y + 3), Vector2(hx, hr.end.y - 3), _hardness_colour(i), 2.0)
+	var cx := hr.position.x + hr.size.x * cfg.target_centre / 100.0
+	draw_line(Vector2(cx, hr.position.y - 4), Vector2(cx, hr.end.y + 4), Color.WHITE, 2.0)
 	draw_rect(hr, Color(0.5, 0.5, 0.55), false, 1.0)
-	_draw_mark(hr, cfg.target_centre / 100.0, Color(1, 1, 1), "%d" % roundi(cfg.target_centre), font)
-	draw_string(font, Vector2(hr.position.x - 40, hr.end.y + 20), "Hardness %d" % roundi(hardness), HORIZONTAL_ALIGNMENT_CENTER, 112, 14, Color(0.85, 0.95, 0.85))
-	# Stress gauge.
-	var sr := Rect2(x0 + col_w * 2.5 - 12, gy, 24, gh)
-	_draw_gauge(sr, stress / cfg.stress_to_crack, Color(0.9, 0.25, 0.25).lerp(Color(1, 0.9, 0.3), 1.0 - stress / cfg.stress_to_crack))
-	draw_string(font, Vector2(sr.position.x - 40, sr.end.y + 20), "Stress %d" % roundi(stress), HORIZONTAL_ALIGNMENT_CENTER, 104, 14, Color(1.0, 0.75, 0.7))
-	# Stir bar: drains until the next stroke is due.
-	var by := gy + gh + 48.0
-	if medium != &"air":
-		var bar := Rect2(x0 + 16, by, pw - 32, 16)
-		draw_rect(bar, Color(0.06, 0.06, 0.07))
-		var left := clampf(stroke_time_left() / stroke_interval, 0.0, 1.0) if phase == Phase.IN else 1.0
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), Color(0.4, 0.7, 1.0) if left > 0.0 else Color(1, 0.4, 0.3))
-		draw_rect(bar, Color(0.5, 0.5, 0.55), false, 1.0)
-		var stir_text := "Stir: a stroke every %.2f s" % stroke_interval
-		if phase == Phase.IN and jacket > 0.0:
-			stir_text = "Steam jacket! Stir now"
-		draw_string(font, Vector2(bar.position.x, bar.end.y + 18), stir_text, HORIZONTAL_ALIGNMENT_LEFT, bar.size.x, 13, Color(0.8, 0.85, 0.95))
-	# Score so far (not a grade).
-	if phase == Phase.IN:
-		var now := "If lifted now: precision %d%%" % roundi(final_precision() * 100.0)
-		if hardness < cfg.acceptable_min:
-			now = "Too soft to lift out yet (below %d)" % roundi(cfg.acceptable_min)
-		elif hardness > cfg.acceptable_max:
-			now = "Too hard: brittle above %d" % roundi(cfg.acceptable_max)
-		draw_string(font, Vector2(x0 + 16, size.y - 18), now, HORIZONTAL_ALIGNMENT_LEFT, pw - 32, 13, Color(0.7, 0.75, 0.8))
+	draw_string(font, Vector2(hr.position.x, hr.end.y + 16), "Hardness of every part (aim %d)" % roundi(cfg.target_centre), HORIZONTAL_ALIGNMENT_LEFT, hr.size.x, 12, Color(0.75, 0.78, 0.8))
+	y = hr.end.y + 40.0
+	# Stress.
+	var sr := Rect2(x0 + 14, y, pw - 28, 16)
+	draw_rect(sr, Color(0.06, 0.06, 0.07))
+	var sf := clampf(stress / cfg.stress_to_crack, 0.0, 1.0)
+	draw_rect(Rect2(sr.position, Vector2(sr.size.x * sf, sr.size.y)), Color(1, 0.9, 0.3).lerp(Color(0.9, 0.25, 0.25), sf))
+	draw_rect(sr, Color(0.5, 0.5, 0.55), false, 1.0)
+	draw_string(font, Vector2(sr.position.x, sr.end.y + 16), "Stress %d (cracks at %d)" % [roundi(stress), roundi(cfg.stress_to_crack)], HORIZONTAL_ALIGNMENT_LEFT, sr.size.x, 12, Color(1.0, 0.75, 0.7))
+	y = sr.end.y + 40.0
+	# The baths.
+	for b in buckets:
+		draw_string(font, Vector2(x0 + 14, y), "%s boil" % _medium_word(b.id).capitalize(), HORIZONTAL_ALIGNMENT_LEFT, 90, 13, Color(0.85, 0.82, 0.75))
+		var br := Rect2(x0 + 100, y - 11, pw - 114, 12)
+		draw_rect(br, Color(0.06, 0.06, 0.07))
+		draw_rect(Rect2(br.position, Vector2(br.size.x * b.boil, br.size.y)), Color(1.0, 0.6, 0.2))
+		draw_rect(br, Color(0.5, 0.5, 0.55), false, 1.0)
+		y += 22.0
+	y += 6.0
+	draw_string(font, Vector2(x0 + 14, y), "Grip: %d%%   Held: %s" % [roundi(grip_strength * 100.0), "yes" if hold == Hold.HELD else "no"], HORIZONTAL_ALIGNMENT_LEFT, pw - 28, 12, Color(0.7, 0.72, 0.75))
+	if hold == Hold.HELD:
+		y += 18.0
+		draw_string(font, Vector2(x0 + 14, y), "Angle %+d deg" % roundi(rad_to_deg(wrapf(theta, -PI, PI))), HORIZONTAL_ALIGNMENT_LEFT, pw - 28, 12, Color(0.7, 0.72, 0.75))
+	var now := "If finished now: precision %d%%" % roundi(final_precision() * 100.0)
+	draw_string(font, Vector2(x0 + 14, size.y - 78), now, HORIZONTAL_ALIGNMENT_LEFT, pw - 28, 13, Color(0.7, 0.75, 0.8))
+	var dr := done_button_rect()
+	draw_rect(dr, Color(0.25, 0.45, 0.3))
+	draw_rect(dr, Color(0.6, 0.8, 0.6), false, 2.0)
+	draw_string(font, dr.position + Vector2(0, 26), "Done (Enter)", HORIZONTAL_ALIGNMENT_CENTER, dr.size.x, 16, Color(0.95, 1.0, 0.95))
 
 
-func _draw_gauge(r: Rect2, fill: float, colour: Color, background := true) -> void:
-	if background:
-		draw_rect(r, Color(0.06, 0.06, 0.07))
-	var f := clampf(fill, 0.0, 1.0)
-	draw_rect(Rect2(r.position.x + 4, r.end.y - r.size.y * f, r.size.x - 8, r.size.y * f), colour)
-	draw_rect(r, Color(0.5, 0.5, 0.55), false, 1.0)
-
-
-func _band(r: Rect2, from: float, to: float, colour: Color) -> void:
-	var y0 := r.end.y - r.size.y * to / 100.0
-	var y1 := r.end.y - r.size.y * from / 100.0
-	draw_rect(Rect2(r.position.x, y0, r.size.x, y1 - y0), colour)
-
-
-func _draw_mark(r: Rect2, at: float, colour: Color, text: String, font: Font) -> void:
-	var y := r.end.y - r.size.y * clampf(at, 0.0, 1.0)
-	draw_line(Vector2(r.position.x - 6, y), Vector2(r.end.x + 6, y), colour, 2.0)
-	draw_string(font, Vector2(r.end.x + 8, y + 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, colour)
+func _hband(r: Rect2, from: float, to: float, colour: Color) -> void:
+	var x0 := r.position.x + r.size.x * from / 100.0
+	var x1 := r.position.x + r.size.x * to / 100.0
+	draw_rect(Rect2(x0, r.position.y, x1 - x0, r.size.y), colour)
