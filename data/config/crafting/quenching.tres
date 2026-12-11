@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="QuenchingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/quenching/quenching_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+start_temperature = 950.0
+waiting_cool_per_second = 30.0
+lower_seconds = 0.35
+hardness_per_second = 15.0
+hardening_rate_water = 3.0
+hardening_rate_oil = 1.0
+hardening_rate_air = 0.1
+jacket_hardening_slowdown = 0.5
+cold_hardening_factor = 0.0
+target_min = 70.0
+target_max = 85.0
+target_centre = 78.0
+acceptable_min = 60.0
+acceptable_max = 92.0
+centre_tolerance = 1.0
+score_at_target_edge = 0.5
+score_at_acceptable_edge = 0.2
+stress_to_crack = 100.0
+stress_free = 10.0
+stress_penalty_at_crack = 1.0
+uneven_stress_per_second = 20.0
+stress_rate_water = 2.5
+stress_rate_oil = 1.0
+stress_rate_air = 0.2
+shock_stress_per_second_water = 10.0
+shock_stress_per_second_oil = 1.0
+shock_stress_per_second_air = 0.0
+depth_unevenness = 1.0
+tilt_free_degrees = 1.0
+tilt_full_unevenness_degrees = 6.0
+tilt_sway_degrees_max = 8.0
+tilt_sway_cycle_seconds = 2.8
+tilt_wobble_cycle_seconds = 1.15
+tilt_wobble_share = 0.35
+pixels_per_degree = 8.0
+stir_needed_per_second = 2.2
+stir_needed_per_second_worst_tank = 2.9
+jacket_build_seconds = 0.4
+stroke_min_pixels = 10.0
+oil_flask_quenches = 5
+oil_item = &"quenching_oil"
+bubble_interval_seconds = 0.4
+typical_choose_seconds = 1.2
+typical_reaction_seconds = 0.3
+typical_hand_jitter_pixels = 6.0
+typical_stroke_interval_seconds = 0.44
+typical_stroke_jitter_seconds = 0.1
+typical_lapse_chance = 0.15
+typical_lapse_seconds = 0.4
+typical_stroke_pixels = 18.0
+typical_release_error_seconds = 0.15
