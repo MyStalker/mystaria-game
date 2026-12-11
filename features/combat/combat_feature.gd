@@ -29,8 +29,14 @@ const RESET_GUARD_SECONDS := 6.0
 ## Launch flag for the repeatable scenario (see docs/COMBAT_M1_PLAN.md).
 const TEST_FLAG := "--combat-test"
 const TEST_DICE_SEED := 7
+## Launch flag for the Milestone 2 scenario: a runt pair, a miner and a hunter (docs/COMBAT_M2_PLAN.md).
+const BOUNTY_TEST_FLAG := "--bounty-test"
+const EnemySpawner := preload("res://features/combat/enemy_spawner.gd")
 
 static var _scenario_spawned := false
+## Session switch for natural expedition spawns (the headless test runner turns it off so older
+## tests keep their empty caves; spawning tests turn it back on).
+static var natural_spawns := true
 
 var config: CombatConfig
 var context: WorldContext
@@ -60,7 +66,14 @@ var _recovery_t := 0.0
 var _swing_target: EnemyActor
 var _swing_visual: Node2D
 var _armed: Dictionary = {}
-var _next_id := 1
+## Individual ids are unique for the whole session (XP is awarded once per id, and the ledger is
+## persistent), so the counter is static rather than per map.
+static var _next_id := 1
+## True between a knockout and the return to the start area.
+var _knocked_out := false
+## Overworld arrows in flight (and tactical tracers).
+var arrows: Array[CombatArrow] = []
+var ledger: BountyLedger
 var _carry: Dictionary = {}
 var _message := ""
 var _message_t := 0.0
@@ -76,6 +89,7 @@ func setup(ctx: WorldContext) -> void:
 	add_to_group(GROUP)
 	config = load(CONFIG_PATH)
 	hero = HeroSheet.get_persistent()
+	ledger = BountyLedger.get_persistent()
 	if context.tools.find(&"sword") == null and Defs.has_item(&"sword"):
 		context.tools.add(ToolInstance.new(Defs.item(&"sword")))
 	overlay = TacticalOverlay.new()
@@ -103,9 +117,30 @@ func _exit_tree() -> void:
 func _on_world_ready(_ctx: WorldContext) -> void:
 	survival = get_tree().get_first_node_in_group(&"player_stats")
 	structure = get_tree().get_first_node_in_group(&"structure")
-	if OS.get_cmdline_user_args().has(TEST_FLAG) and context.kind == &"underground" and not _scenario_spawned:
+	var args := OS.get_cmdline_user_args()
+	if args.has(TEST_FLAG) and context.kind == &"underground" and not _scenario_spawned:
 		_scenario_spawned = true
 		spawn_test_scenario()
+	elif args.has(BOUNTY_TEST_FLAG) and context.kind == &"underground" and not _scenario_spawned:
+		_scenario_spawned = true
+		spawn_bounty_scenario()
+	elif context.kind == &"underground" and config.spawn_enemies_in_expeditions and natural_spawns:
+		spawn_expedition_enemies()
+
+
+## Places enemy groups for an ordinary expedition, chosen by the active bounty contract
+## (features/combat/enemy_spawner.gd; PROVISIONAL tables). Deterministic per cave seed.
+func spawn_expedition_enemies() -> Array[EnemyActor]:
+	var out: Array[EnemyActor] = []
+	var spawn: Vector2i = context.terrain.metadata.get("spawn_cell", Vector2i.ZERO)
+	var seed_v: Variant = context.terrain.metadata.get("seed", 0)
+	var plan: Array = EnemySpawner.plan(context.terrain, spawn, ledger, hash(str(seed_v)))
+	for e in plan:
+		if _free_for_enemy(e.cell):
+			out.append(spawn_enemy(enemy_def(e.def), e.cell))
+	if not out.is_empty():
+		print("Expedition enemies: %d placed" % out.size())
+	return out
 
 
 # --- Enemies --------------------------------------------------------------------------------
@@ -117,6 +152,8 @@ func enemy_def(id: StringName) -> EnemyDef:
 func spawn_enemy(def: EnemyDef, cell: Vector2i, aware: bool = false, id: StringName = &"") -> EnemyActor:
 	var c := Combatant.from_enemy(def, id if id != &"" else StringName("%s_%d" % [def.id, _next_id]))
 	_next_id += 1
+	if def.unique and ledger.config.unique_kharak_ids.has(c.id):
+		c.display_name = ledger.unique_name(c.id)
 	c.cell = cell
 	c.aware = aware
 	var a := EnemyActor.new()
@@ -126,6 +163,20 @@ func spawn_enemy(def: EnemyDef, cell: Vector2i, aware: bool = false, id: StringN
 	(props if props else context.overlay_root).add_child(a)
 	a.snap_to_cell()
 	a.set_meta(&"notice", 0.0)
+	enemies.append(a)
+	return a
+
+
+## Re-creates the body of a persistent captive arriving on this map with Rascal.
+func spawn_captive(c: Combatant, pos: Vector2) -> EnemyActor:
+	var a := EnemyActor.new()
+	a.name = String(c.id)
+	a.combatant = c
+	a.escorting = true
+	var props: Node2D = context.world.get_node_or_null("Props")
+	(props if props else context.overlay_root).add_child(a)
+	a.global_position = pos
+	c.cell = Grid.world_to_cell(pos)
 	enemies.append(a)
 	return a
 
@@ -152,6 +203,23 @@ func spawn_test_scenario() -> Array[EnemyActor]:
 	_message = "Combat test: a runt waits nearby. Select the sword (3) and strike it."
 	_message_t = 8.0
 	print("Combat test scenario: runts at %s and %s (dice seed %d)" % [near, far, dice_seed])
+	return out
+
+
+## Fixed-seed Milestone 2 scenario (launch with `-- --bounty-test`): two runts together nearby, a
+## miner and a hunter farther along the cave. The runt contract is active and Rascal has his rope.
+func spawn_bounty_scenario() -> Array[EnemyActor]:
+	var out: Array[EnemyActor] = []
+	var spawn: Vector2i = context.terrain.metadata.get("spawn_cell", Vector2i.ZERO)
+	var dist := _open_distances(spawn, 60)
+	var picks := [[&"runt", 6, &"bt_runt_a"], [&"runt", 7, &"bt_runt_b"], [&"miner", 14, &"bt_miner"], [&"hunter", 22, &"bt_hunter"]]
+	for p in picks:
+		var cell: Variant = _cell_at_distance(dist, p[1])
+		if cell != null:
+			out.append(spawn_enemy(enemy_def(p[0]), cell, false, p[2]))
+	_message = "Bounty test: incapacitate a runt, then Capture her (or press E beside her after combat)."
+	_message_t = 8.0
+	print("Bounty test scenario: %s (dice seed %d)" % [out.map(func(a: EnemyActor) -> String: return "%s@%s" % [a.combatant.id, a.combatant.cell]), dice_seed])
 	return out
 
 
@@ -278,7 +346,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _message_t > 0.0:
 		_message_t -= delta
-	if in_combat:
+	_update_arrows(delta)
+	if in_combat or _knocked_out:
 		return
 	if _swing_t > 0.0:
 		_swing_t -= delta
@@ -299,9 +368,12 @@ func _overworld_enemies(delta: float) -> void:
 	var rc := rascal_cell()
 	for a in enemies:
 		var c := a.combatant
-		if c.state != Combatant.State.ACTIVE or a.stun_time > 0.0 or a.alert_time > 0.0:
-			continue  # down, stunned, or still reacting to having just noticed Rascal
+		if c.state != Combatant.State.ACTIVE:
+			continue
 		var def := c.def
+		if a.stun_time > 0.0 or a.alert_time > 0.0:
+			a.stamina.regen(c.pool, def, delta)
+			continue  # stunned, or still reacting to having just noticed Rascal
 		if not c.aware:
 			var n: float = a.get_meta(&"notice", 0.0)
 			if LineOfSight.sees(context.terrain, c.cell, rc, def.notice_tiles):
@@ -312,20 +384,196 @@ func _overworld_enemies(delta: float) -> void:
 			else:
 				n = maxf(0.0, n - delta)
 			a.set_meta(&"notice", n)
+			a.stamina.regen(c.pool, def, delta)
 			continue
 		if not LineOfSight.sees(context.terrain, c.cell, rc, c.vision_tiles):
+			a.stamina.update(c.pool, def, false)
+			a.stamina.regen(c.pool, def, delta)
 			continue
-		# Aware and seeing Rascal: close in, then start ordinary combat.
+		if c.ranged_range > 0 and _overworld_skirmish(a, rc, delta):
+			continue
+		# Aware and seeing Rascal: close in (sprinting on MP while above half), then start combat.
 		var step: Variant = _overworld_step(c, rc)
 		var goal := a.footprint_centre(step if step != null else c.cell)
 		if step == null and Combatant.gap_cells(c.cell, c.footprint, rc, 1) <= 1 \
 				and a.global_position.distance_to(goal) < 2.0:
 			start_combat_from_enemy(a)
 			return
-		a.global_position = a.global_position.move_toward(goal, def.overworld_speed_tiles * Grid.TILE_SIZE * delta)
-		if absf(goal.x - a.global_position.x) > 0.5:
-			a.facing_left = goal.x < a.global_position.x
-		c.cell = Grid.world_to_cell(a.global_position) if step != null and a.global_position.distance_to(goal) < Grid.TILE_SIZE * 0.5 else c.cell
+		var far := Combatant.gap_cells(c.cell, c.footprint, rc, 1) > 2
+		_overworld_walk(a, step, goal, delta, far)
+
+
+## Moves an overworld enemy toward `goal` (sprinting if its stamina allows) and keeps its cell.
+func _overworld_walk(a: EnemyActor, step: Variant, goal: Vector2, delta: float, sprint_wanted: bool) -> void:
+	var c := a.combatant
+	var def := c.def
+	var sprint := a.stamina.update(c.pool, def, sprint_wanted)
+	var speed := def.overworld_speed_tiles * (def.sprint_speed_multiplier if sprint else 1.0)
+	var before := a.global_position
+	a.global_position = a.global_position.move_toward(goal, speed * Grid.TILE_SIZE * delta)
+	a.sprinting = sprint
+	if sprint:
+		a.stamina.spend(c.pool, def, before.distance_to(a.global_position) / Grid.TILE_SIZE)
+	else:
+		a.stamina.regen(c.pool, def, delta)
+	if absf(goal.x - a.global_position.x) > 0.5:
+		a.facing_left = goal.x < a.global_position.x
+	if step != null and a.global_position.distance_to(goal) < Grid.TILE_SIZE * 0.5:
+		c.cell = Grid.world_to_cell(a.global_position - Vector2(c.footprint - 1, c.footprint - 1) * Grid.TILE_SIZE * 0.5)
+
+
+## Hunters in the overworld: with Rascal in range and a clear line they hold position (backing
+## off when he is closer than their preferred range) and shoot arrows that lead his movement.
+## Returns true when it handled the enemy this frame.
+func _overworld_skirmish(a: EnemyActor, rc: Vector2i, delta: float) -> bool:
+	var c := a.combatant
+	var def := c.def
+	var gap := Combatant.gap_cells(c.cell, c.footprint, rc, 1)
+	if gap <= 1 or gap > c.ranged_range or not LineOfSight.clear(context.terrain, c.cell, rc):
+		return false
+	if gap < def.preferred_range_tiles:
+		var away: Variant = _overworld_retreat(c, rc)
+		if away != null:
+			_overworld_walk(a, away, a.footprint_centre(away), delta, true)
+	else:
+		a.stamina.update(c.pool, def, false)
+		a.stamina.regen(c.pool, def, delta)
+		a.sprinting = false
+		a.facing_left = context.rascal.global_position.x < a.global_position.x
+	a.shot_cooldown -= delta
+	if a.shot_cooldown <= 0.0:
+		a.shot_cooldown = def.shot_interval_seconds
+		shoot_arrow(a)
+	return true
+
+
+## First step toward a nearby cell farther from Rascal that still has a clear line to him.
+func _overworld_retreat(c: Combatant, rc: Vector2i) -> Variant:
+	var grid := TacticalGrid.new(context.terrain)
+	grid.occupants = enemies.map(func(e: EnemyActor) -> Combatant: return e.combatant)
+	var r := grid.reachable(c.cell, c.footprint, 4, c)
+	var best: Variant = null
+	var best_d := Vector2(c.cell).distance_to(Vector2(rc)) + 0.5
+	for cell in r.cost:
+		var d := Vector2(cell).distance_to(Vector2(rc))
+		if d > best_d and d <= c.ranged_range and LineOfSight.clear(context.terrain, cell, rc):
+			best_d = d
+			best = cell
+	if best == null:
+		return null
+	var path := TacticalGrid.path_to(r, c.cell, best)
+	return path[0] if not path.is_empty() else null
+
+
+# --- Arrows ---------------------------------------------------------------------------------
+
+## Looses an overworld arrow at Rascal, aimed where he will be (Ballistics.lead).
+func shoot_arrow(a: EnemyActor) -> CombatArrow:
+	var def := a.combatant.def
+	var speed := def.arrow_speed_tiles * Grid.TILE_SIZE
+	var from := a.global_position
+	var r := context.rascal
+	var aim := Ballistics.lead(from, r.global_position, r.velocity, speed)
+	var arrow := CombatArrow.new()
+	arrow.global_position = from
+	arrow.velocity = (aim - from).normalized() * speed
+	arrow.shooter = a
+	arrow.passed = [a]
+	arrow.max_distance = (a.combatant.ranged_range + 3) * Grid.TILE_SIZE
+	context.overlay_root.add_child(arrow)
+	arrows.append(arrow)
+	a.lunge(aim, 0.6)
+	Audio.play(&"pickaxe_swing", from)
+	return arrow
+
+
+## Tactical tracer from `from` to `to` (the roll already happened). Returns its duration.
+func _arrow_tracer(from: Vector2, to: Vector2) -> float:
+	var arrow := CombatArrow.new()
+	arrow.visual_only = true
+	arrow.global_position = from
+	arrow.end_point = to
+	var speed := 30.0 * Grid.TILE_SIZE / maxf(config.animation_speed_scale, 0.05)
+	arrow.velocity = (to - from).normalized() * speed
+	context.overlay_root.add_child(arrow)
+	arrows.append(arrow)
+	return from.distance_to(to) / speed
+
+
+func _update_arrows(delta: float) -> void:
+	for arrow in arrows.duplicate():
+		if not is_instance_valid(arrow):
+			arrows.erase(arrow)
+			continue
+		var alive: bool = arrow.advance(delta, context.terrain)
+		if alive and not arrow.visual_only:
+			alive = _arrow_contact(arrow)
+		if not alive:
+			arrows.erase(arrow)
+			arrow.queue_free()
+
+
+## Resolves contact with the first creature the arrow touches. Returns false if it stopped.
+func _arrow_contact(arrow: CombatArrow) -> bool:
+	var shooter := arrow.shooter
+	if shooter == null or not is_instance_valid(shooter):
+		return false
+	var r := context.rascal
+	if not in_combat and not arrow.passed.has(r) and arrow.global_position.distance_to(r.global_position) < CombatArrow.HIT_RADIUS:
+		arrow.passed.append(r)
+		if _arrow_hits_rascal(arrow):
+			return false
+		if in_combat:
+			return false
+	for e in enemies:
+		if arrow.passed.has(e) or not (e.combatant.state in [Combatant.State.ACTIVE, Combatant.State.INCAPACITATED]):
+			continue
+		if arrow.global_position.distance_to(e.global_position) < CombatArrow.HIT_RADIUS * e.combatant.footprint:
+			arrow.passed.append(e)
+			if _arrow_hits_enemy(arrow, e):
+				return false
+	return true
+
+
+## An overworld arrow reached Rascal: the hunter's opening attack (resolved once, its first-turn
+## commitment spent). A hit starts combat (enemy ambush if Rascal could not see the hunter); a
+## miss flies on. Returns true on a hit.
+func _arrow_hits_rascal(arrow: CombatArrow) -> bool:
+	var hunter := arrow.shooter
+	if in_combat or hunter.combatant.state != Combatant.State.ACTIVE:
+		return false
+	var enc := _new_encounter()
+	enc.add(hunter.combatant)
+	var r := enc.resolve_opening(hunter.combatant, enc.player())
+	if not r.hit:
+		overlay.float_text(context.rascal.global_position, "Miss", Color(0.85, 0.85, 0.85))
+		return false
+	var seen := _is_cell_visible(hunter.combatant.cell)
+	r.no_tracer = true
+	_enter_combat(enc, Encounter.Opening.NORMAL if seen else Encounter.Opening.ENEMY_AMBUSH, [hunter])
+	_present_attack(r)
+	return true
+
+
+## A stray overworld arrow reached another creature: it gets the hunter's attack roll. A hit stops
+## the arrow and alerts the victim; a miss flies on. XP stays once per individual.
+func _arrow_hits_enemy(arrow: CombatArrow, victim: EnemyActor) -> bool:
+	encounter_count += 1
+	var enc := Encounter.new(context.terrain, config, CombatDice.new(dice_seed + 1000 + encounter_count))
+	enc.progression = hero.progression
+	enc.log_line.connect(_on_log)
+	var r := enc.resolve_free_attack(arrow.shooter.combatant, victim.combatant)
+	victim.combatant.aware = true
+	if not r.hit:
+		overlay.float_text(victim.global_position, "Miss", Color(0.85, 0.85, 0.85))
+		return false
+	victim.recoil(arrow.global_position - arrow.velocity.normalized() * 8.0)
+	victim.alert_time = maxf(victim.alert_time, 0.6)
+	overlay.float_text(victim.global_position, "%d" % r.damage, Color(1, 0.95, 0.6))
+	Audio.play(&"impact_soft", victim.global_position)
+	if r.incapacitated:
+		Events.enemy_incapacitated.emit(victim.global_position)
+	return true
 
 
 func _overworld_step(c: Combatant, goal: Vector2i) -> Variant:
@@ -346,7 +594,7 @@ func _overworld_step(c: Combatant, goal: Vector2i) -> Variant:
 
 ## An aware enemy reached Rascal: ordinary initiative (no opening attack).
 func start_combat_from_enemy(a: EnemyActor) -> void:
-	if in_combat:
+	if in_combat or _knocked_out:
 		return
 	var enc := _new_encounter()
 	enc.add(a.combatant)
@@ -381,6 +629,10 @@ func _on_log(t: String) -> void:
 func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -> void:
 	encounter = enc
 	in_combat = true
+	for arrow in arrows.duplicate():
+		if not arrow.visual_only:
+			arrows.erase(arrow)
+			arrow.queue_free()
 	_swing_t = 0.0
 	_recovery_t = 0.0
 	context.rascal.movement_locked = false
@@ -408,6 +660,8 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 	enc.state_changed.connect(func(_c: Combatant) -> void: hud.rebuild_portraits())
 	enc.ended.connect(_on_ended)
 	enc.defense_prepared.connect(_on_defense_prepared)
+	enc.state_changed.connect(_on_state_changed)
+	enc.captured.connect(_on_encounter_captured)
 	var r := context.rascal
 	r.input_enabled = false
 	r.velocity = Vector2.ZERO
@@ -464,12 +718,16 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 	context.camera.target = r
 	Events.combat_ended.emit(outcome)
 	if outcome == Encounter.Outcome.DEFEAT:
+		# Nobody may re-engage the knocked-out Rascal while he is dragged back (fixes a second
+		# fight, and a second return-to-start, starting inside the 2 s window).
+		_knocked_out = true
 		_flash_message("Rascal was knocked out. Dragged back to the start...")
 		r.input_enabled = false
 		get_tree().create_timer(2.0).timeout.connect(_after_defeat)
 
 
 func _after_defeat() -> void:
+	_knocked_out = false
 	if survival != null:
 		var st: PlayerStats = survival.stats
 		# Natural awakening: at least 10% of maximum ordinary HP (Codex knockout table).
@@ -583,6 +841,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not in_combat:
 		if event.is_action_pressed(&"primary_action") and sword_selected() and start_swing():
 			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(&"interact") and try_overworld_capture():
+			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed(&"debug_spawn_enemy"):
 			var cell := _mouse_cell()
 			if _free_for_enemy(cell):
@@ -623,14 +883,29 @@ func select_action(id: StringName) -> void:
 		encounter.dash(me, id == Encounter.DOUBLE_DASH)
 		selected_action = &""
 		return
-	if encounter.can_use(me, id).ok:
+	if action_state(id).ok:
 		selected_action = id
 
 
 func action_state(id: StringName) -> Dictionary:
 	if encounter == null or not is_player_turn():
 		return { "ok": false, "reason": "Not your turn" }
+	if id == Encounter.CAPTURE:
+		var me := encounter.player()
+		var cost := action_cost(id)
+		if me.actions_left < cost:
+			return { "ok": false, "reason": "Needs %d actions (rope from the pack + tie)" % cost }
+		if ropes() <= 0:
+			return { "ok": false, "reason": "No rope left" }
+		return { "ok": true, "reason": "" }
 	return encounter.can_use(encounter.player(), id)
+
+
+## Actions an action would cost Rascal now (Capture adds taking the rope out of the pack).
+func action_cost(id: StringName) -> int:
+	if id == Encounter.CAPTURE:
+		return Encounter.ACTION_COSTS[Encounter.CAPTURE] + config.restraint_retrieval_actions
+	return Encounter.ACTION_COSTS.get(id, 1)
 
 
 ## Handles a left click on a cell during Rascal's turn: targeted action if one is selected, else
@@ -660,6 +935,13 @@ func click_cell(cell: Vector2i) -> String:
 			return "prepared"
 		Encounter.INTERACT:
 			return _support_action(cell)
+		Encounter.CAPTURE:
+			var cr := encounter.capture(me, who, ropes() > 0, config.restraint_retrieval_actions)
+			if not cr.ok:
+				_flash_message(cr.reason)
+				return cr.reason
+			selected_action = &""
+			return "captured"
 	if who != null:
 		return "occupied"
 	var mv := encounter.move(me, cell)
@@ -691,6 +973,74 @@ func _support_action(cell: Vector2i) -> String:
 	selected_action = &""
 	encounter.spend_interact(me, ("breaks a load-bearing support!" if unsafe else "takes down a support") if was_support else "puts up a support")
 	return "support"
+
+
+# --- Capture (Milestone 2) -----------------------------------------------------------------
+
+func rope_item() -> ItemDef:
+	return Defs.item(&"rope") if Defs.has_item(&"rope") else null
+
+
+func ropes() -> int:
+	var item := rope_item()
+	return context.inventory.count(item) if item != null else 0
+
+
+## Incapacitated enemy next to Rascal that could be captured outside combat, or null.
+func capture_candidate() -> EnemyActor:
+	var rc := rascal_cell()
+	var best: EnemyActor = null
+	var best_d := INF
+	for a in enemies:
+		var c := a.combatant
+		if c.state != Combatant.State.INCAPACITATED or Combatant.gap_cells(rc, 1, c.cell, c.footprint) > 1:
+			continue
+		var d := a.global_position.distance_to(context.rascal.global_position)
+		if d < best_d:
+			best_d = d
+			best = a
+	return best
+
+
+## E beside an incapacitated enemy outside combat: tie her up (no action economy out of combat).
+## Returns true when the key press was used.
+func try_overworld_capture() -> bool:
+	if in_combat or not context.rascal.input_enabled:
+		return false
+	var a := capture_candidate()
+	if a == null:
+		return false
+	if ropes() <= 0:
+		_flash_message("No rope left to tie her up.")
+		return true
+	a.combatant.state = Combatant.State.CAPTURED
+	a.combatant.stunned_turns = 0
+	_register_capture(a.combatant)
+	return true
+
+
+func _on_encounter_captured(_by: Combatant, target: Combatant) -> void:
+	_register_capture(target)
+
+
+## Shared by tactical and overworld capture: uses one rope, records the persistent captive.
+func _register_capture(c: Combatant) -> void:
+	var item := rope_item()
+	if item != null:
+		context.inventory.remove(item, 1)
+	ledger.capture(c)
+	var a := actor_for(c)
+	var pos := a.global_position if a else Grid.cell_to_world(c.cell)
+	if a:
+		a.highlighted = false
+	overlay.float_text(pos + Vector2(0, -16), "Captured!", Color(0.7, 0.95, 1.0))
+	Audio.play(&"support_place", pos)
+	Events.enemy_captured.emit(c.id, c.def.id if c.def else &"")
+
+
+func _on_state_changed(c: Combatant) -> void:
+	if c.state == Combatant.State.INCAPACITATED and c.team == Combatant.HOSTILE:
+		Events.enemy_incapacitated.emit(_world_of(c))
 
 
 # --- Cave-ins in tactical mode --------------------------------------------------------------
@@ -771,13 +1121,23 @@ func _present_attack(r: Dictionary) -> void:
 	var to := _world_of(target)
 	var scale := config.animation_speed_scale
 	var a := actor_for(attacker)
-	if a:
+	if r.get("ranged", false):
+		# Bow shot: a quick tracer (overshooting on a miss) instead of a lunge.
+		if a and not r.get("stray_from", false):
+			a.facing_left = to.x < a.global_position.x
+			a.lunge(to, 0.6 * scale)
+		var end := to if r.hit else to + (to - from).normalized() * Grid.TILE_SIZE * 2.5
+		if not r.get("no_tracer", false):
+			_busy = maxf(_busy, _arrow_tracer(from, end) + 0.2 * scale)
+		Audio.play(&"pickaxe_swing", from)
+	elif a:
 		_busy = maxf(_busy, a.lunge(to, scale) + 0.25 * scale)
+		Events.tool_swung.emit(&"sword", from)
 	elif attacker.is_player:
 		context.rascal.face_toward(to)
 		_swing_visual.flash(to)
 		_busy = maxf(_busy, 0.3 * scale)
-	Events.tool_swung.emit(&"sword", from)
+		Events.tool_swung.emit(&"sword", from)
 	var t := actor_for(target)
 	if not r.hit:
 		overlay.float_text(to, "Miss", Color(0.85, 0.85, 0.85))
@@ -826,6 +1186,7 @@ func hint_text() -> String:
 		Encounter.QUICK_ATTACK, Encounter.FULL_ATTACK: return "Click an enemy in reach (Esc to cancel)"
 		Encounter.HALF_PARRY, Encounter.FULL_PARRY: return "Click Rascal (next attack on him) or an enemy (its next attack)"
 		Encounter.INTERACT: return "Click a tile next to Rascal to put up, take down or break a support"
+		Encounter.CAPTURE: return "Click an incapacitated enemy next to Rascal to tie her up (%d rope%s)" % [ropes(), "" if ropes() == 1 else "s"]
 	if is_player_turn():
 		return "Click the ground to move (%d tiles left)" % encounter.player().move_left()
 	return ""
@@ -867,6 +1228,15 @@ func _update_overlay() -> void:
 			overlay.target_labels.append({ "pos": _world_of(h) + Vector2(0, -30),
 				"text": "%d%%" % roundi(p.chance * 100.0) if ok.ok else ok.reason,
 				"color": Color(0.6, 1.0, 0.6) if ok.ok else Color(0.8, 0.8, 0.8) })
+		return
+	if selected_action == Encounter.CAPTURE:
+		for h in encounter.hostiles():
+			if h.state != Combatant.State.INCAPACITATED:
+				continue
+			var cc := encounter.can_capture(me, h, ropes() > 0, config.restraint_retrieval_actions)
+			overlay.target_labels.append({ "pos": _world_of(h) + Vector2(0, -30),
+				"text": "Capture" if cc.ok else cc.reason,
+				"color": Color(0.6, 0.9, 1.0) if cc.ok else Color(0.8, 0.8, 0.8) })
 		return
 	if selected_action != &"":
 		return

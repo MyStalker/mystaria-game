@@ -69,3 +69,13 @@ signal player_rested(location: StringName)
 signal combat_started(opening: int)
 ## Tactical mode ended. `outcome` is Encounter.Outcome as an int.
 signal combat_ended(outcome: int)
+
+# --- Enemies, capture and bounties (Milestone 2) -------------------------------------- (combat)
+## An enemy dropped to 0 HP and is incapacitated (eligible for capture). Emitter: features/combat.
+signal enemy_incapacitated(position: Vector2)
+## An incapacitated enemy was tied up and became a persistent captive. Emitter: features/combat.
+signal enemy_captured(enemy_id: StringName, archetype: StringName)
+## Captives were handed to Dame Vespera. Emitter: features/bounty.
+signal captives_delivered(count: int)
+## A bounty contract was completed (its one-time XP already awarded). Emitter: features/bounty.
+signal bounty_contract_completed(contract_id: StringName)

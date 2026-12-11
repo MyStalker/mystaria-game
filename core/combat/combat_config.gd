@@ -28,6 +28,15 @@ extends Resource
 @export var incapacitated_attack_penalty: int = -4
 @export var incapacitated_damage_factor: float = 0.5
 
+@export_group("Ranged and capture (Milestone 2)")
+## PROVISIONAL: a missed arrow flies on and the first creature in its path gets a fresh attack roll.
+@export var stray_arrows: bool = true
+## Actions to take a restraint out of the ordinary pack (INVENTORY_DESIGN: ordinary retrieval costs
+## one action; Shimmer and eligible bandolier retrieval are free). The use itself costs 1 more.
+@export var restraint_retrieval_actions: int = 1
+## Ordinary underground expeditions get enemy groups chosen by the active contract (PROVISIONAL).
+@export var spawn_enemies_in_expeditions: bool = true
+
 @export_group("Cave-ins")
 ## PROVISIONAL natural hazard DC for the Reflex avoidance check (Codex: GM-set, no value).
 @export var cave_in_hazard_dc: int = 12

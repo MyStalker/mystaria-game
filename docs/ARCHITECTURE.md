@@ -157,3 +157,13 @@ pool. Numbers live in `data/combat/`. Details and the provisional rules: `docs/C
 Hooks other features expose for combat: `SurvivalFeature.set_combat_mode(bool)`,
 `StructureFeature.turn_based` / `collapse_handler`, `Rascal.input_enabled`,
 `Events.combat_started/combat_ended`.
+
+Milestone 2 (`docs/COMBAT_M2_PLAN.md`): `CombatAI` profiles (swarm / brawler / skirmisher),
+ranged attacks and stray arrows in `Encounter`, `Encounter.capture()` and `Combatant.State.CAPTURED`,
+`Ballistics` (overworld lead aim) and `EnemyStamina` (enemy sprint on MP) are pure core classes.
+`BountyLedger` (persistent like `HeroSheet`) owns captives, delivery, sequential contracts and the
+unique Kharak ids; contract XP goes through `Progression.award_contract`. `features/bounty/` draws
+captive escorts, Dame Vespera's placeholder post, the bounty panel and the capture tutorial.
+`features/combat/enemy_spawner.gd` stocks ordinary caves by contract (`CombatFeature.natural_spawns`
+is switched off by the test runner). New events: `enemy_incapacitated`, `enemy_captured`,
+`captives_delivered`, `bounty_contract_completed`.

@@ -20,3 +20,7 @@ xp = 16
 footprint = 1
 boss = false
 color = Color(0.4, 0.6, 0.35, 1)
+ai_profile = &"skirmisher"
+ranged_range_tiles = 10
+preferred_range_tiles = 4
+perception_tiles = 10.0
