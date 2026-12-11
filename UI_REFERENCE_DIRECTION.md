@@ -71,3 +71,6 @@ Author approved B02 resource bar source sheet (generation 2de30942-29f3-48c6-ac3
 
 ## Superseding author clarification: working stamina retained
 Author retracts removal of crafting working stamina. B02 row 7 green working stamina bar is retained for crafting; row 9 translucent mana overlay remains the sprint reserve display. Preserve distinct contextual crafting stamina presentation and approved mechanics. Supersedes preceding B02 resource-display correction. All nine B02 source rows approved, pending technical processing. Next B03 Boughsteel pickaxe icon.
+
+## B03 approved pickaxe artwork
+Author approved final Quality I Boughsteel pickaxe source artwork (generation f8174cd9-a1b8-4c1c-99a7-6330a0dfea6b; a_high_detail_game_style_illustration_of_a_single.png). Distinctive double-ended metallic crescent head, organic branch shaft wrapping around the head, relatively slim curved two-handed handle, broad neat tightly wound ivory cloth grip, diagonal three-quarter view toward upper left. No background or glow. Earlier pickaxe studies superseded. Grade remains a dynamic overlay, not part of icon artwork. Alpha and 256x256 processed icon readability pending validation. Next B04 iron ore icon, natural ungraded raw ore, same painterly item style, isolated transparent source, no labels or magical glow. No binaries uploaded or runtime integration claimed.
