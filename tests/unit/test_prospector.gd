@@ -3,7 +3,7 @@ extends TestCase
 ## F5 hidden-ore overlay.
 
 const WORLD := preload("res://world/world.tscn")
-const LEGEND := { ".": &"floor", "#": &"stone", "H": &"hard_rock", "$": &"copper_ore_rock", "S": &"floor" }
+const LEGEND := { ".": &"floor", "#": &"stone", "H": &"hard_rock", "$": &"iron_ore_rock", "S": &"floor" }
 
 ## Rascal at S (5, 5). One ore tile 5 tiles east of him behind solid stone.
 const BURIED_EAST := [
@@ -82,16 +82,16 @@ func test_cone_reports_rough_strength() -> void:
 	var origin := Grid.cell_to_world(Vector2i(2, 10))
 	# One ore tile far away: faint.
 	var map := TerrainMap.new(Vector2i(30, 21), &"stone")
-	map.set_terrain(Vector2i(12, 10), &"copper_ore_rock")
+	map.set_terrain(Vector2i(12, 10), &"iron_ore_rock")
 	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.FAINT, "one distant tile is faint")
 	# A small cluster at mid range: moderate.
 	for x in range(8, 11):
-		map.set_terrain(Vector2i(x, 10), &"copper_ore_rock")
+		map.set_terrain(Vector2i(x, 10), &"iron_ore_rock")
 	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.MODERATE, "a few tiles at mid range are moderate")
 	# A full vein close by: strong.
 	for x in range(4, 9):
 		for y in range(9, 12):
-			map.set_terrain(Vector2i(x, y), &"copper_ore_rock")
+			map.set_terrain(Vector2i(x, y), &"iron_ore_rock")
 	check_eq(ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0).strength, S.STRONG, "a big nearby vein is strong")
 	var negative := ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0)
 	check(not negative.positive and negative.strength == S.NONE, "negative reading has no strength")
@@ -121,17 +121,19 @@ func test_strength_spread_in_generated_caves() -> void:
 func test_cone_reports_ore_types() -> void:
 	var map := TerrainMap.new(Vector2i(30, 21), &"stone")
 	var origin := Grid.cell_to_world(Vector2i(2, 10))
-	map.set_terrain(Vector2i(9, 10), &"ruby_ore_rock")
+	map.set_terrain(Vector2i(9, 10), &"adamantite_ore_rock")
 	map.set_terrain(Vector2i(11, 10), &"coal_ore_rock")
-	map.set_terrain(Vector2i(2, 2), &"copper_ore_rock")  # outside the cone
+	map.set_terrain(Vector2i(10, 11), &"trufula_root_rock")
+	map.set_terrain(Vector2i(2, 2), &"iron_ore_rock")  # outside the cone
 	var r := ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0)
-	check_eq(r.found, [&"coal_ore_rock", &"ruby_ore_rock"] as Array[StringName], "coal and ruby found, copper not")
+	check_eq(r.found, [&"coal_ore_rock", &"trufula_root_rock", &"adamantite_ore_rock"] as Array[StringName], "coal, Trufula root and adamantite found, iron not")
 	r = ProspectorScan.scan_cone(map, origin, Vector2.UP, 12.0, 30.0)
-	check_eq(r.found, [&"copper_ore_rock"] as Array[StringName], "copper found to the north")
+	check_eq(r.found, [&"iron_ore_rock"] as Array[StringName], "iron found to the north")
 	check(ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0).found.is_empty(), "nothing to the west")
 	var text: String = load("res://features/prospector/prospector_feature.gd").hud_text(
 			ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0), ProspectorScan.Mode.UNDERGROUND)
-	check(text.contains("coal") and text.contains("ruby"), "HUD names the types: '%s'" % text)
+	check(text.contains("coal") and text.contains("trufula root") and text.contains("adamantite ore"), "HUD names the types: '%s'" % text)
+	check(not text.contains("iron"), "HUD leaves out types outside the cone: '%s'" % text)
 
 
 ## Up to nine symbols, laid out in rows over Rascal's head without overlapping.
@@ -165,8 +167,8 @@ func test_terrain_is_never_mistaken_for_ore() -> void:
 func test_surface_points_to_nearest_deposit() -> void:
 	var map := TerrainMap.new(Vector2i(60, 60), &"floor")
 	var origin := Grid.cell_to_world(Vector2i(30, 30))
-	map.set_terrain(Vector2i(30, 50), &"copper_ore_rock")  # 20 tiles south
-	map.set_terrain(Vector2i(38, 30), &"copper_ore_rock")  # 8 tiles east (nearest)
+	map.set_terrain(Vector2i(30, 50), &"iron_ore_rock")  # 20 tiles south
+	map.set_terrain(Vector2i(38, 30), &"iron_ore_rock")  # 8 tiles east (nearest)
 	var r := ProspectorScan.scan_surface(map, origin, 40.0)
 	check(r.positive, "deposit found")
 	check(r.direction.is_equal_approx(Vector2.RIGHT), "points east to the nearest one (got %s)" % r.direction)
@@ -208,12 +210,12 @@ func test_feature_scans_only_with_prospector_selected() -> void:
 	check(r != null and not r.positive, "scan west is negative")
 	check_eq(readings, [[true, Vector2.RIGHT, ProspectorScan.Strength.FAINT], [false, Vector2.ZERO, 0]], "readings announced on Events with strength")
 	check(feature._panel.visible and feature._label.text.contains("nothing"), "HUD shows the negative reading")
-	# Symbols: the positive scan showed copper over Rascal's head; they fade after a few seconds.
+	# Symbols: the positive scan showed iron over Rascal's head; they fade after a few seconds.
 	r = null
 	await get_tree().create_timer(world.context.tools.selected().def.swing_interval + 0.05).timeout
 	r = feature.scan(Vector2.RIGHT)
 	var symbols: ProspectorSymbols = feature._symbols
-	check_eq(symbols.shown, [&"copper_ore_rock"] as Array[StringName], "copper symbol shown")
+	check_eq(symbols.shown, [&"iron_ore_rock"] as Array[StringName], "iron symbol shown")
 	check_eq(symbols.opacity(), 1.0, "fully visible at first")
 	symbols._process(ProspectorSymbols.HOLD_TIME + ProspectorSymbols.FADE_TIME * 0.5)
 	check(symbols.opacity() > 0.0 and symbols.opacity() < 1.0, "fading after the hold")
@@ -227,14 +229,14 @@ func test_feature_scans_only_with_prospector_selected() -> void:
 func test_feature_uses_surface_mode_on_surface_maps() -> void:
 	var map := TerrainMap.new(Vector2i(40, 40), &"floor")
 	map.metadata["spawn_cell"] = Vector2i(20, 20)
-	map.set_terrain(Vector2i(20, 10), &"copper_ore_rock")
+	map.set_terrain(Vector2i(20, 10), &"iron_ore_rock")
 	var feature := _start_world(map, &"surface")
 	await physics_frames(2)
 	world.context.tools.select(1)
 	var r: ProspectorScan.Reading = feature.scan()
 	check(r != null and r.mode == ProspectorScan.Mode.SURFACE, "surface mode")
 	check(r.positive and ProspectorScan.compass(r.direction) == "north", "points north to the deposit")
-	check_eq(feature._symbols.shown, [&"copper_ore_rock"] as Array[StringName], "surface scan shows the deposit's symbol")
+	check_eq(feature._symbols.shown, [&"iron_ore_rock"] as Array[StringName], "surface scan shows the deposit's symbol")
 	var text: String = feature._label.text
 	check(text.contains("arrow") and not text.contains("tile") and not text.contains("close"),
 			"HUD points to the arrow and gives no distance: '%s'" % text)

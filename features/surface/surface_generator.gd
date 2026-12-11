@@ -1,8 +1,8 @@
 class_name SurfaceGenerator
 extends RefCounted
 ## Builds the surface mining area: an open meadow with trees, unminable rock outcrops and small,
-## visible mineral nodes (coal, copper, ruby by default). No tunnels: the only excavatable
-## terrain is the nodes themselves. Pure simulation, returns a TerrainMap.
+## visible mineral nodes (coal, Trufula root, iron and adamantite by default). No tunnels: the
+## only excavatable terrain is the nodes themselves. Pure simulation, returns a TerrainMap.
 ##
 ##   var map := SurfaceGenerator.generate(12345)             # default config
 ##   var map := SurfaceGenerator.generate(seed, my_config)   # custom SurfaceConfig

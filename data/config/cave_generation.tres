@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CaveGenConfig" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CaveGenConfig" load_steps=7 format=3]
 
 ; Procedural cave settings. docs/CAVE_TUNING.md explains every value in plain words.
 
@@ -18,9 +18,22 @@ size_at_exit = Vector2i(10, 16)
 exposed_share = 0.3
 elongation = 1.5
 
-[sub_resource type="Resource" id="Rule_copper"]
+[sub_resource type="Resource" id="Rule_trufula"]
 script = ExtResource("2_rule")
-terrain_id = &"copper_ore_rock"
+terrain_id = &"trufula_root_rock"
+veins_per_screen = 1.0
+min_veins = 1
+appears_from = 0.0
+appears_until = 1.0
+max_tiles_from_path = 0.0
+size_at_entrance = Vector2i(3, 5)
+size_at_exit = Vector2i(6, 10)
+exposed_share = 0.25
+elongation = 2.5
+
+[sub_resource type="Resource" id="Rule_iron"]
+script = ExtResource("2_rule")
+terrain_id = &"iron_ore_rock"
 veins_per_screen = 1.0
 min_veins = 1
 appears_from = 0.0
@@ -31,9 +44,9 @@ size_at_exit = Vector2i(6, 10)
 exposed_share = 0.25
 elongation = 1.5
 
-[sub_resource type="Resource" id="Rule_ruby"]
+[sub_resource type="Resource" id="Rule_adamantite"]
 script = ExtResource("2_rule")
-terrain_id = &"ruby_ore_rock"
+terrain_id = &"adamantite_ore_rock"
 veins_per_screen = 0.4
 min_veins = 1
 appears_from = 0.75
@@ -72,7 +85,7 @@ hardness_noise_amount = 0.45
 hardness_noise_frequency = 0.09
 soft_threshold = 0.6
 hard_threshold = 1.8
-vein_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_copper"), SubResource("Rule_ruby")])
+vein_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_adamantite")])
 min_accessible_veins = 2
 accessible_dig_tiles = 3
 starter_vein_radius = 10.0

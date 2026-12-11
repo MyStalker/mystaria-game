@@ -1,18 +1,18 @@
 [gd_resource type="Resource" script_class="TerrainDef" format=3]
 
 [ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
-[ext_resource type="Resource" path="res://data/items/copper_ore.tres" id="2_ore"]
+[ext_resource type="Resource" path="res://data/items/iron_ore.tres" id="2_ore"]
 
 [resource]
 script = ExtResource("1_def")
-id = &"copper_ore_rock"
-display_name = "Copper-bearing rock"
+id = &"iron_ore_rock"
+display_name = "Iron-bearing rock"
 solid = true
 blocks_vision = true
 excavatable = true
 hardness = 6.0
 impact_category = &"ore"
-placeholder_color = Color(0.42, 0.37, 0.33, 1)
+placeholder_color = Color(0.44, 0.36, 0.33, 1)
 drop_item = ExtResource("2_ore")
 drop_quantity = 1
 mineral = true

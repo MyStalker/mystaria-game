@@ -5,7 +5,7 @@ class_name SandboxMap
 
 const LEGEND := {
 	".": &"floor", "S": &"floor", "o": &"floor",
-	",": &"soft_earth", "#": &"stone", "H": &"hard_rock", "$": &"copper_ore_rock",
+	",": &"soft_earth", "#": &"stone", "H": &"hard_rock", "$": &"iron_ore_rock",
 	"r": &"rubble", "B": &"bedrock",
 }
 

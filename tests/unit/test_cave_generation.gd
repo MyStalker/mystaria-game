@@ -294,8 +294,9 @@ func test_natural_open_cells_recorded() -> void:
 			break
 
 
-## Ore by depth over 60 seeds: coal commonest with the biggest veins, copper less common with
-## smaller veins, ruby rare, 1-3 tiles and only near the end; veins grow along the path.
+## Ore by depth over 60 seeds: coal commonest with the biggest veins; Trufula root and iron less
+## common with smaller veins, and as rare as each other; adamantite rare, 1-3 tiles and only near
+## the end; veins grow along the path.
 func test_ore_types_rarity_and_depth() -> void:
 	var stats := {}  # terrain id -> {count, size_sum, near: Vector2(sum, n), far: Vector2(sum, n), min_along}
 	for s in range(1, 61):
@@ -316,22 +317,49 @@ func test_ore_types_rarity_and_depth() -> void:
 				st.near += Vector2(size, 1)
 			elif along > 0.66:
 				st.far += Vector2(size, 1)
-	for id in [&"coal_ore_rock", &"copper_ore_rock", &"ruby_ore_rock"]:
+	for id in [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"adamantite_ore_rock"]:
 		var st: Dictionary = stats.get(id, { "count": 0, "size": 0, "near": Vector2.ZERO, "far": Vector2.ZERO, "min_along": 1.0, "max_size": 0 })
 		print("    %s: %.1f veins per cave, mean size %.1f, largest %d; near the entrance %.1f, near the exit %.1f; earliest at %.2f along" % [
 			id, st.count / 60.0, float(st.size) / maxi(1, st.count), st.max_size,
 			st.near.x / maxf(1.0, st.near.y), st.far.x / maxf(1.0, st.far.y), st.min_along])
 	var coal: Dictionary = stats[&"coal_ore_rock"]
-	var copper: Dictionary = stats[&"copper_ore_rock"]
-	var ruby: Dictionary = stats[&"ruby_ore_rock"]
-	check(coal.count > copper.count and copper.count > ruby.count, "coal commonest, then copper, then ruby")
-	check(float(coal.size) / coal.count > float(copper.size) / copper.count, "copper veins smaller than coal")
-	check(ruby.max_size <= 3, "ruby veins are 1-3 tiles")
-	check(ruby.min_along >= 0.75 - 0.001, "ruby only in the last quarter of the path")
-	check(ruby.count >= 60, "every cave has a ruby vein")
-	for st in [coal, copper]:
+	var trufula: Dictionary = stats[&"trufula_root_rock"]
+	var iron: Dictionary = stats[&"iron_ore_rock"]
+	var adamantite: Dictionary = stats[&"adamantite_ore_rock"]
+	for st in [trufula, iron]:
+		check(coal.count > st.count and st.count > adamantite.count, "coal commonest, then Trufula root and iron, then adamantite")
+		check(float(coal.size) / coal.count > float(st.size) / st.count, "Trufula root and iron veins smaller than coal")
+		check(st.count >= 60, "every cave has Trufula root and iron")
+	# "As rare as": the same number of veins and the same amount to mine, within a tenth.
+	check(absf(iron.count - trufula.count) <= 0.1 * trufula.count,
+			"iron has as many veins as Trufula root (%d vs %d)" % [iron.count, trufula.count])
+	check(absf(iron.size - trufula.size) <= 0.1 * trufula.size,
+			"iron has as many tiles as Trufula root (%d vs %d)" % [iron.size, trufula.size])
+	check(adamantite.max_size <= 3, "adamantite veins are 1-3 tiles")
+	check(adamantite.min_along >= 0.75 - 0.001, "adamantite only in the last quarter of the path")
+	check(adamantite.count >= 60, "every cave has an adamantite vein")
+	for st in [coal, trufula, iron]:
 		check(st.far.x / st.far.y > st.near.x / st.near.y + 2.0, "veins are larger deeper along the path")
-	check(not stats.has(&"diamond_ore_rock"), "no diamond")
+	for old in [&"copper_ore_rock", &"ruby_ore_rock", &"diamond_ore_rock"]:
+		check(not stats.has(old), "no %s" % old)
+
+
+## The cave config lists exactly the four approved materials, coal first (the first rule also
+## supplies the guaranteed veins by the entrance), with iron on the same settings as Trufula root
+## apart from seam shape.
+func test_cave_ore_rules_match_the_approved_materials() -> void:
+	var ids: Array[StringName] = []
+	var by_id := {}
+	for r: OreVeinRule in config.vein_rules:
+		ids.append(r.terrain_id)
+		by_id[r.terrain_id] = r
+	check_eq(ids, [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"adamantite_ore_rock"] as Array[StringName], "vein rules")
+	var t: OreVeinRule = by_id[&"trufula_root_rock"]
+	var i: OreVeinRule = by_id[&"iron_ore_rock"]
+	check_eq([i.veins_per_screen, i.min_veins, i.appears_from, i.appears_until, i.max_tiles_from_path, i.size_at_entrance, i.size_at_exit, i.exposed_share],
+			[t.veins_per_screen, t.min_veins, t.appears_from, t.appears_until, t.max_tiles_from_path, t.size_at_entrance, t.size_at_exit, t.exposed_share],
+			"iron is as rare as Trufula root")
+	check(t.elongation > i.elongation, "Trufula root runs in longer seams than iron")
 
 
 ## Path length follows `main_path_screens`, so "make caves N screens long" is one number.

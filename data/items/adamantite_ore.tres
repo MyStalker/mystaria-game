@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1_def")
-id = &"ruby"
-display_name = "Ruby"
+id = &"adamantite_ore"
+display_name = "Adamantite ore"
 category = 0
 max_stack = 20
 weight = 1.0
-placeholder_color = Color(0.9, 0.12, 0.22, 1)
-description = "Prototype gem. Values are placeholders."
+placeholder_color = Color(0.45, 0.35, 0.80, 1)
+description = "Rare, dense metal ore found near the end of a cave. Values are placeholders."

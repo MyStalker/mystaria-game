@@ -69,7 +69,7 @@ func test_events_trigger_expected_cues() -> void:
 		[func() -> void: Events.tile_struck.emit(Vector2i(1, 1), &"hard", 2), &"impact_hard"],
 		[func() -> void: Events.tile_struck.emit(Vector2i(1, 1), &"ore", 3), &"impact_ore"],
 		[func() -> void: Events.tile_broken.emit(Vector2i(1, 1), &"stone"), &"terrain_break"],
-		[func() -> void: Events.item_collected.emit(&"copper_ore", 1, Vector2.ZERO), &"resource_collect"],
+		[func() -> void: Events.item_collected.emit(&"iron_ore", 1, Vector2.ZERO), &"resource_collect"],
 		[func() -> void: Events.support_placed.emit(Vector2i(2, 2)), &"support_place"],
 		[func() -> void: Events.support_removed.emit(Vector2i(2, 2)), &"support_remove"],
 		[func() -> void: Events.prospect_reading.emit(true, Vector2.RIGHT), &"prospect_moderate"],

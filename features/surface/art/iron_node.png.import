@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwfwtirldnmxw"
-path="res://.godot/imported/copper_node.png-f3110478a77ec40f4b3cf55c3504ec33.ctex"
+uid="uid://stoab7rx3deo"
+path="res://.godot/imported/iron_node.png-a2aa5e114c5c4d39536a5981ae807ba8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://features/surface/art/copper_node.png"
-dest_files=["res://.godot/imported/copper_node.png-f3110478a77ec40f4b3cf55c3504ec33.ctex"]
+source_file="res://features/surface/art/iron_node.png"
+dest_files=["res://.godot/imported/iron_node.png-a2aa5e114c5c4d39536a5981ae807ba8.ctex"]
 
 [params]
 

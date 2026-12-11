@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfuir2bxqev6r"
-path="res://.godot/imported/ruby_node.png-fc66229924a2f5223da97ece96f7cd5a.ctex"
+uid="uid://cde4l1n56ustf"
+path="res://.godot/imported/trufula_root_rock.png-e2a66d845f369741e57ed5c59ed07206.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://features/surface/art/ruby_node.png"
-dest_files=["res://.godot/imported/ruby_node.png-fc66229924a2f5223da97ece96f7cd5a.ctex"]
+source_file="res://data/terrain/art/trufula_root_rock.png"
+dest_files=["res://.godot/imported/trufula_root_rock.png-e2a66d845f369741e57ed5c59ed07206.ctex"]
 
 [params]
 
