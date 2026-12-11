@@ -17,3 +17,6 @@ The shared home/workshop building beside the guard post reads primarily as Mel's
 
 ## Author revision: Plenty Day discovery
 Mel says “enjoy it while you got it” when Rascal buys Mossback steak, and reacts with obvious surprise if he buys more than three. Steak vanishes after 24 hours; next morning ordinary-inventory steak fades into nothing. Rascal freaks out and confronts Mel; she cannot refund him. Steak kept in Shimmer survives because its contents are suspended in time. Discovery is in-character, not explained upfront by the shop. Dialogue wording beyond supplied phrase, exact event triggers and optionality remain to develop. Unlimited stock and Sunday discount unchanged.
+
+## Author dialogue highlighting and Brine quest revision
+Yellow ! marks available quest dialogue; yellow ? marks turn-in dialogue. Temporary dialogue (e.g. Plenty Day) highlighted purple until selected once, then loses highlight. A Tide of Contempt is approved as the name of Brine's optional insult quest, appearing only upon first conversation with him. Reveal unlock requirements for the next three insults, not the whole list; preserve spontaneous discovery, queued eligible insults and existing permanent rewards.
