@@ -44,8 +44,11 @@ extends Resource
 @export var draught_sway_max: float = 12.0
 ## Seconds for one full swing of the draught.
 @export var draught_period_seconds: float = 7.0
-## Lowest temperature shown on the thermometer. The top is the furnace's maximum temperature.
+## Lowest temperature shown on the thermometer.
 @export var display_min_temperature: float = 800.0
+## The thermometer shows this many degrees above the band (or up to the furnace's maximum, if
+## lower), so the band is drawn the same size whatever the furnace.
+@export var display_headroom_degrees: float = 200.0
 ## The furnace never cools below this (its walls stay warm).
 @export var ambient_temperature: float = 300.0
 

@@ -13,6 +13,7 @@ ideal_half_width = 30.0
 draught_sway_max = 12.0
 draught_period_seconds = 7.0
 display_min_temperature = 800.0
+display_headroom_degrees = 200.0
 ambient_temperature = 300.0
 start_fuel_lumps = 2.0
 fuel_bed_max_lumps = 3.0

@@ -32,12 +32,12 @@ func _r(x0: float, y0: float, x1: float, y1: float) -> Rect2:
 
 
 func bellows_rect() -> Rect2: return _r(0.06, 0.34, 0.21, 0.64)
-func coal_rect() -> Rect2: return _r(0.05, 0.72, 0.22, 0.95)
+func coal_rect() -> Rect2: return _r(0.05, 0.70, 0.22, 0.93)
 func furnace_rect() -> Rect2: return _r(0.27, 0.14, 0.53, 0.80)
 func firebox_rect() -> Rect2: return _r(0.30, 0.40, 0.50, 0.70)
-func ash_rect() -> Rect2: return _r(0.32, 0.80, 0.48, 0.95)
+func ash_rect() -> Rect2: return _r(0.32, 0.80, 0.48, 0.92)
 func chimney_rect() -> Rect2: return _r(0.37, 0.02, 0.43, 0.14)
-func thermo_rect() -> Rect2: return _r(0.60, 0.07, 0.635, 0.93)
+func thermo_rect() -> Rect2: return _r(0.60, 0.05, 0.635, 0.88)
 func panel_rect() -> Rect2: return _r(0.70, 0.04, 0.985, 0.96)
 
 
@@ -52,9 +52,14 @@ func hit(p: Vector2) -> StringName:
 	return &""
 
 
+## Top of the thermometer scale.
+func display_max() -> float:
+	return minf(game.furnace_max, game.band_max + game.cfg.display_headroom_degrees)
+
+
 func temp_to_y(t: float) -> float:
 	var r := thermo_rect()
-	var k := inverse_lerp(game.cfg.display_min_temperature, game.furnace_max, t)
+	var k := inverse_lerp(game.cfg.display_min_temperature, display_max(), t)
 	return lerpf(r.end.y, r.position.y, clampf(k, 0.0, 1.0))
 
 
@@ -272,12 +277,12 @@ func _draw_thermometer() -> void:
 	draw_rect(Rect2(r.position.x, y_max, r.size.x, y_min - y_max), BAND.darkened(0.25))
 	draw_rect(Rect2(r.position.x, y_i1, r.size.x, y_i0 - y_i1), Color("e8b923"))
 	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, y_max - r.position.y), HOT.darkened(0.3))
-	for t in [game.band_min, game.ideal, game.band_max, game.furnace_max]:
+	for t in [game.band_min, game.ideal, game.band_max, display_max()]:
 		var y := temp_to_y(t)
 		draw_line(Vector2(r.position.x - 6, y), Vector2(r.position.x, y), TEXT_DIM, 1.0)
 		_text(Vector2(r.position.x - 56, y + 5), str(roundi(t)), 12, TEXT_DIM)
-	_text(Vector2(r.end.x + 6, (y_i0 + y_i1) * 0.5 + 5), "ideal", 12, Color("e8b923"))
-	_text(Vector2(r.end.x + 6, y_max - 4), "burns", 12, HOT)
+	_text(Vector2(r.end.x + 40, (y_i0 + y_i1) * 0.5 + 5), "ideal", 12, Color("e8b923"))
+	_text(Vector2(r.end.x + 40, y_max - 4), "burns", 12, HOT)
 	# Hollow marker: where the heat already on its way (and the draught) will take the furnace.
 	# Worse bellows deliver their heat later, so this runs further ahead of the real marker.
 	var ahead := game.forecast(game.heat_arrival)
