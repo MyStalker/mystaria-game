@@ -10,4 +10,4 @@ operation = &"quench"
 display_name = "Quenching"
 scene = ExtResource("2_scene")
 config = ExtResource("3_config")
-guide_text = "Click a medium (oil for Boughsteel). Hold the mouse button or Space to lower the head in. Stir with small up-and-down strokes, move the mouse sideways to keep it level, and let go when the hardness needle is on the centre line."
+guide_text = "Click the head to grab it with the tongs (the middle balances best). Carry it with the mouse and hold A or D to turn it. Dip only the parts that need hardening and lift them out at the centre line: for a pickaxe, the tips first, then flip it and dip the middle. With nothing held, A and D slide the oil and water buckets. Press Enter when every part is green."
