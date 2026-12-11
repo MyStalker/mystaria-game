@@ -1,8 +1,8 @@
 extends Control
 ## Plays the quenching minigame with the perfect scripted player for a while and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
-##   godot --path . res://tests/capture_quenching.tscn -- --out=/tmp/quench.png [--kit=c --tier=low --seconds=6 --release]
-## --release lets go of the head at that moment and shows the buckets sliding (A held).
+##   godot --path . res://tests/capture_quenching.tscn -- --out=/tmp/quench.png [--kit=c --tier=low --seconds=6 --slide --steady]
+## --slide shows the buckets sliding with nothing held; --steady shows Shift held.
 
 func _ready() -> void:
 	var out := "user://quenching.png"
@@ -10,6 +10,7 @@ func _ready() -> void:
 	var tier := &"high"
 	var seconds := 6.0
 	var slide := false
+	var steady := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
@@ -21,6 +22,8 @@ func _ready() -> void:
 			seconds = arg.trim_prefix("--seconds=").to_float()
 		elif arg == "--slide":
 			slide = true
+		elif arg == "--steady":
+			steady = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stage := Control.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,6 +43,8 @@ func _ready() -> void:
 		while game.running and game.elapsed() < seconds:
 			bot.play(game, 1.0 / 60.0)
 			game.advance(1.0 / 60.0)
+	if steady:
+		game.set_steady(true)
 	game.mouse_world = game.block_world(0) if game.hold != QuenchingMinigame.Hold.HELD else Vector2(-1000, -1000)
 	game.queue_redraw()
 	for i in 5:

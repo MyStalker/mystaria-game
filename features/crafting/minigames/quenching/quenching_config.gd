@@ -67,9 +67,21 @@ extends Resource
 ## Within this many points of the centre counts as dead on.
 @export var centre_tolerance: float = 1.5
 ## Score of a block at the edge of the target band (70 or 85).
-@export_range(0.0, 1.0) var score_at_target_edge: float = 0.6
+@export_range(0.0, 1.0) var score_at_target_edge: float = 0.7
 ## Score of a block at the edge of the acceptable range (60 or 92).
-@export_range(0.0, 1.0) var score_at_acceptable_edge: float = 0.2
+@export_range(0.0, 1.0) var score_at_acceptable_edge: float = 0.35
+## A block's own hardening eases down across the green band to this share of normal at the
+## centre line and above: metal already in the green is slow to change.
+@export_range(0.0, 1.0) var green_hardening_share: float = 0.25
+## Share of a quenching block's hardening that its touching neighbours (out of the liquid) take
+## along with it, as its heat is drawn out through them.
+@export_range(0.0, 1.0) var neighbour_hardening_share: float = 0.3
+## That share is multiplied by this for a neighbour already in the green.
+@export_range(0.0, 1.0) var neighbour_share_when_green: float = 0.1
+## With at least this share of blocks in the green, the head is never an F for soft or brittle
+## parts, and its precision is at least mostly_green_precision_floor (a B at par time).
+@export_range(0.0, 1.0) var mostly_green_share: float = 0.6
+@export_range(0.0, 1.0) var mostly_green_precision_floor: float = 0.3
 ## Finishing with more than this share of blocks too soft (or more than this share brittle) is
 ## an F.
 @export_range(0.0, 1.0) var bad_block_share: float = 0.25
@@ -83,7 +95,7 @@ extends Resource
 @export_range(0.0, 1.0) var stress_penalty_at_crack: float = 1.0
 ## Stress per second from thermal shock with the whole head under water. Scaled by the share of
 ## the head that is in. Makes water the wrong choice for Boughsteel even for a careful player.
-@export var shock_stress_per_second_water: float = 10.0
+@export var shock_stress_per_second_water: float = 20.0
 ## The same under oil.
 @export var shock_stress_per_second_oil: float = 1.0
 ## Stress per second with the whole head in a fully boiling bath, at stress rate 1.
