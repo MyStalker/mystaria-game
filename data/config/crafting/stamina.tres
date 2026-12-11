@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftStaminaConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_stamina_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+working_stamina_fraction = 0.3
+working_stamina_regen_per_second = 1.0
+stamina_overdraft_to_mana = 1.0
+action_costs = Dictionary[StringName, float]({
+&"bellows_pump": 1.0,
+&"ash_scoop": 1.5,
+&"add_fuel": 0.5,
+&"pour_per_second": 0.5,
+&"blow_light": 0.75,
+&"blow_standard": 1.5,
+&"blow_heavy": 3.0,
+&"quench_per_second": 0.5
+})
+work_units_by_operation = Dictionary[StringName, float]({
+&"smelt": 4.0,
+&"cast": 2.0,
+&"forge": 6.0,
+&"quench": 1.0,
+&"assemble": 1.0
+})
+work_units_default = 1.0

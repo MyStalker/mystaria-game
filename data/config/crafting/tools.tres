@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CraftToolsConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_tools_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+pickaxe_power_c = 1.0
+pickaxe_power_b = 1.35
+pickaxe_power_a = 1.7
+pickaxe_power_s = 2.0
+pickaxe_durability_c = 200
+pickaxe_durability_b = 280
+pickaxe_durability_a = 340
+pickaxe_durability_s = 400
+pickaxe_swing_interval = 0.35
+pickaxe_reach_tiles = 1.0
+starting_kit = Array[StringName]([&"boughsteel_hammer", &"boughsteel_chisel", &"boughsteel_tongs", &"boughsteel_shovel"])
+starting_kit_grade = 1

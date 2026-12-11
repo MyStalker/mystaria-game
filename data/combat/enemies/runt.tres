@@ -20,3 +20,4 @@ xp = 2
 footprint = 1
 boss = false
 color = Color(0.78, 0.55, 0.35, 1)
+ai_profile = &"swarm"

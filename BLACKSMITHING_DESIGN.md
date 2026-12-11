@@ -422,15 +422,26 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 
 ### 9.1 Smelting (furnace)
 - **Goal:** melt the charge by keeping the furnace in the temperature band.
-- **Play:** Space pumps the bellows; each pump adds heat. Heat leaks away constantly. Fuel burns
-  down, faster when hotter; click the coal pile to add a lump. Ash builds up and chokes the
-  airflow so pumps do less; click the ash door to shovel it out. A melt bar fills only while the
-  temperature is inside the band, fastest at the centre.
+- **Play:** Space pumps the bellows; each pump adds heat. Heat leaks away constantly. The fire
+  bed under the crucible is a small physics box. Hold left click on the coal pile to scoop a
+  handful of coal pieces onto the shovel (a piece is not a whole lump of coal; the pack is drawn
+  on a lump at a time), then one left click over the bed drops the lot; the pieces fall, tumble
+  and settle, and cannot be picked up again. Each piece heats the area around it: coal piled on
+  one side heats the crucible unevenly and cracks it. Coal burns down, faster when hotter, and
+  drops ash particles that sift to the bottom of the bed; ash and powder choke the airflow so
+  pumps do less, and left there they fill the box. Hold right click to brush: the bristle head
+  sweeps the way the mouse last moved, shoves light coal, and destroys any ash or powder it
+  touches. Big lumps (and too much coal at once) stop it. Shift + left click smacks the coal
+  with the shovel, breaking lumps into smaller pieces and powder: a way to dig down to the ash,
+  at the cost of fuel. One billet is easy; a bulk melt needs a steady routine of brushing. A melt
+  bar fills only while the temperature is inside the band, fastest at the centre.
 - **Speed:** time to fill the melt bar against par.
-- **Precision:** share of the time spent near the ideal centre, minus time spent overheated.
-- **F:** the burn meter fills from overheating, or the fire dies with no coal left, or timeout.
+- **Precision:** share of the time spent near the ideal centre, minus time spent overheated and
+  time with the fire lopsided.
+- **F:** the burn meter fills from overheating, the crucible cracks from a lopsided fire, the fire
+  dies with no coal left, or timeout.
 - **Implements:** bellows (heat per pump, evenness), furnace tier (heat loss, maximum
-  temperature), shovel (ash cleared per scoop, spill).
+  temperature), shovel (coal per shovelful, how far its blade swings from the mouse).
 - **Sound:** bellows whoosh, fire roar that rises with heat, coal clatter, ash scrape, a bubbling
   cue when the melt completes.
 
@@ -448,38 +459,50 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `extra_coal_is_consumed` | yes | Lumps added during play come out of the inventory and are stored in the record. |
 
 ### 9.2 Casting (casting bench)
-- **Goal:** fill each mould to its line before the metal freezes.
-- **Play:** move the mouse to aim the stream; hold the button to tilt, harder for a faster pour.
-  Too fast splashes and overfills; too slow lets the metal chill. Two billet moulds per charge.
-- **Speed:** time to fill both moulds against par.
-- **Precision:** metal landed in the moulds against metal poured, and how close each fill is to
-  its line. Weights here are 0.4 speed, 0.6 precision.
+Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong perspective.
+- **Goal:** fill every cell of the craft's mould before the metal freezes, without spilling.
+- **View:** each craft has its own **mould**, seen from above (billets, a pickaxe head, ...). The
+  mould is a grid of cells: thick, deep parts (dark) and thin, shallow edges and tips (light).
+- **Play:** move the mouse to aim the crucible's spout. **W pours faster, S pours slower**; the
+  flow stays where you leave it. A thick part takes a fast pour; a thin edge splashes metal out
+  unless the stream over it is slow. Metal spreads into the rest of the mould by itself, deepest
+  parts first, so the quick way is to pour fast into the body, then slowly into the thin parts
+  the metal cannot reach in time, and ease off near the top so the pile under the stream does
+  not spill over. Two billet moulds per charge for Boughsteel billets.
+- **Speed:** time to fill every mould against par.
+- **Precision:** how much of the poured metal stayed in the moulds (splashes, spills over the top
+  and misses all count against it) and how full every cell is. Weights 0.4 speed, 0.6 precision.
 - **F:** any mould under `min_fill` when the metal freezes or runs out.
-- **Implements:** crucible (stream wobble), tongs (steadiness, tilt response), moulds (how
-  forgiving the line is).
+- **Implements:** crucible (stream drifts in a figure of eight), tongs (how fast the spout
+  follows the mouse; how fast W and S change the flow), moulds (how forgiving the fill band is).
 - **Sound:** a thick glugging pour that changes pitch with flow, splash hiss, a clear "tink" when
-  a mould reaches the line.
+  a mould reaches its band.
 
 | Setting | Start value | What it does |
 |---|---|---|
-| `par_seconds` | 12 | Par for two moulds. |
-| `freeze_seconds` | 30 | Time from the first tilt until the metal is too cold to pour. |
-| `ideal_flow_min` / `ideal_flow_max` | 0.4 / 0.7 | The flow range (0 to 1) that neither chills nor splashes. |
-| `fill_tolerance` | 5% | How far from the line still counts as perfect, at precision 1.00 (3.5% at 0.70). |
-| `min_fill` | 80% | Below this a billet is not usable. |
-| `stream_sway` | 0 to 10 px | A visible side-to-side sway of the stream that the player steers against, growing as precision falls from 1.00 to 0.70. |
+| `par_seconds` | 12 | Par for two billet moulds. |
+| `freeze_seconds` | 30 | Time from the first pour until the metal is too cold to pour. |
+| `safe_flow_per_depth` | 0.3 | Fastest flow a cell takes without splashing: thin 0.3, medium 0.6, thick 0.9. |
+| `fill_tolerance` | 5% (3% Low moulds) | How far from full still counts as perfect. |
+| `min_fill` | 80% | Below this a casting is not usable. |
+| `stream_sway_max` | 0 to 28 px | A visible figure-of-eight drift of the stream that the player steers against. |
+| Mould shapes | `data/config/crafting/moulds/` | One text-drawn shape per craft, named by the recipe's cast step. |
 
 ### 9.3 Forging (forge and anvil)
 - **Goal:** turn the billet into the target shape, shown as an outline over the workpiece.
-- **Play:** the workpiece is a small grid of metal. Hammers push metal outward from where they
-  land; chisels cut metal away. Keys 1 to 6 pick the tool (the slice kit has one hammer and one
-  chisel). Click to strike. The piece cools while worked and moves less when cold; click the
-  forge to reheat, which takes a moment. A match percentage is always visible. Press Done when
-  satisfied.
+- **Play:** the workpiece is a small grid of metal. Hammers drive metal away from the hammer
+  (hit the top of a lump and the metal travels down); chisels cut metal away. Keys 1 to 6 pick
+  the tool (the slice kit has one hammer and one chisel). Click to strike. The piece cools while
+  worked and moves less when cold; hold Space and tongs carry it into the forge over a second,
+  let go and they carry it back out. The fire raises a strain bar: above 75 % the piece quickly
+  loses precision, and strain falls twice as fast as heat once out of the fire. A match
+  percentage is always visible. Press Done when satisfied.
 - **Speed:** time to Done against par. Par is fixed for the recipe and reachable with the standard
   hammer and chisel alone, at any grade.
-- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes lands the blow
-  exactly where aimed; clicking early or late shifts it. Lower-grade tools have a tighter ring.
+- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes gives a full
+  blow; clicking early or late moves less metal. Lower-grade tools sway the landing point along
+  a slow, steady figure 8 (same speed for every tool, wider for worse ones, none at grade S),
+  always drawn, so the player steers against it. Lower-grade anvils have a tighter ring.
 - **Precision:** final shape match, minus metal cut away that the target needed.
 - **F:** too much metal removed to make the shape, the piece burned in the forge, or timeout.
 - **Implements:** hammer and chisel (metal moved per blow, landing scatter), anvil (how true
@@ -494,44 +517,47 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `match_for_full_precision` / `match_for_zero_precision` | 97% / 70% | Shape match that scores precision 1 and 0. |
 | `metal_moved_per_blow` | 1.0 | At power 1.00; scaled by the tool's power, so a grade C hammer needs about 4 blows for every 3. |
 | `timing_ring_window` | 0.20 down to 0.14 s | How long the ring counts as "on time" as precision falls from 1.00 to 0.70. |
-| `mistimed_blow_offset_cells` | up to 0.6 | How far a badly timed blow lands from where it was aimed. A well-timed blow never misses. |
-| `cool_seconds` | 10 | Time from full heat to the bottom of the working band. |
+| `sway_cells_worst` | 0.6 | How far a grade C tool sways along a steady figure 8 (grade S: no sway). A badly timed blow moves less metal (`mistimed_power_share` 0.5). |
+| `cool_seconds` | 15 | Time from full heat to the bottom of the working band. |
 | `reheat_seconds` | 2 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
+| `tongs_seconds` | 1 | Hold Space: the tongs take this long to carry the piece in, and the same back out on release. |
+| `strain_limit` | 75% | Strain rises in the fire; above this it costs precision quickly. It falls twice as fast as heat. |
 
 ### 9.4 Quenching (forge, quench tank)
-- **Goal:** harden the forged head evenly, without cracking it, by cooling it in the right medium
-  for the right time.
-- **Play:** the glowing head waits in the tongs. Click a medium: the water bucket, the oil tank or
-  open air. Hold the mouse to lower the head in; the deeper and straighter it sits, the more evenly
-  it cools. Move the mouse in small strokes to stir: stirring breaks up the steam jacket, while
-  holding still lets one side cool slower. A **hardness gauge** climbs while the head is in. A
-  **stress gauge** climbs when cooling is uneven (tilted, half in, not stirred) and climbs faster
-  in a harsher medium. Release to lift the head out once hardness sits in the target band.
-- **Media:** water hardens fast and builds stress fast; oil is slower and gentle, the Guide's
-  choice for Boughsteel tools; air is too slow to reach the band for Boughsteel at all. The wrong
-  choice is allowed and simply plays worse.
-- **Speed:** time from the start of the step to lift-out against par.
-- **Precision:** how close final hardness is to the band's centre, minus the stress built up.
-- **F:** the stress gauge fills (the head cracks with a sharp ping), hardness is outside the
-  acceptable range at lift-out, or timeout.
-- **Implements:** tongs (how steady the piece is held, tilt wobble), quench tank (how even and
-  stable the bath is).
-- **Sound:** a violent hiss on entry that settles into bubbling as the head cools, a soft chime
-  when hardness enters the band, a sharp ping for a crack.
-
-| Setting | Start value | What it does |
-|---|---|---|
-| `par_seconds` | 8 | Par for the pickaxe head, including choosing the medium. |
-| `hardening_rate_water` / `oil` / `air` | 3.0 / 1.0 / 0.1 | How fast each medium raises hardness. |
-| `stress_rate_water` / `oil` / `air` | 2.5 / 1.0 / 0.2 | How fast uneven cooling builds stress in each medium. |
-| `target_band` | 70 to 85 hardness, centre 78 | The hardness to aim for (0 to 100). |
-| `acceptable_band` | 60 to 92 | Lifting out outside this is an F. |
-| `stress_to_crack` | 100 | Stress at which the head cracks. |
-| `tilt_sway_degrees` | 0 to 8 | A visible tilt of the head in the tongs that the player levels with the mouse, growing as precision falls from 1.00 to 0.70. |
-| `stir_needed_per_second` | 2 strokes | Stirring at least this often keeps cooling even. |
-| `oil_flask_quenches` | 5 | Quenches one flask of oil lasts; the tank starts full. Records store the oil used. |
+Reworked after the December 2026 playtest. Every number is in
+`features/crafting/minigames/quenching/TUNING.md`.
+- **Goal:** harden every part of the forged head evenly, without cracking it, by cooling each part
+  in the right liquid for the right time.
+- **The head** is large and built from blocks, like the forging grid. Thin blocks (the pick's
+  tips) harden and cool fast; thick ones (the middle) slowly. Each block hardens only while it is
+  under a liquid.
+- **Open air** is not a choice any more: it is how the head cools whenever it is not dunked. A part
+  that cools below the material's quench temperature (800 for Boughsteel) before its first dip can
+  no longer harden.
+- **Play:** the head starts on a shelf. Click it to grab it with the tongs at that spot; the grab
+  point matters (grab one end and the other half dips down; the balance point in the middle holds
+  it level). The head is a physics object with weight and momentum: it follows the mouse with a
+  lag and swings. Hold A or D to turn it. The clean way to do a pickaxe is to dip the tips a little,
+  lift out when they are done, flip the head over and dip the middle. Press Enter (or Done) to
+  finish.
+- **Buckets:** an oil tank and a water bucket sit on a rail, too wide to both fit on screen. When
+  nothing is held, A and D slide them, building up speed the longer the key is held. The liquids
+  are simulated: they slosh when the buckets move or the head moves through them, spill over the
+  rim (the bucket is then less full), and rise with the head in them. The oil boils harder the
+  more hot metal is in it; boiling slows hardening and, past a point, builds stress.
+- **Media:** water hardens three times as fast and shocks the metal (stress); oil is the Guide's
+  choice for Boughsteel. The wrong choice is allowed and plays worse.
+- **Speed:** time from the start of the step to Done, against par (20 s).
+- **Precision:** the average block score (full on the centre line, 0 outside the acceptable range),
+  minus the stress built up.
+- **F:** the stress gauge fills (crack), more than a quarter of the blocks are too soft or more
+  than a quarter brittle at Done, or timeout.
+- **Implements:** tongs (how firmly they grip, so how far an off-centre grab sags, and a visible
+  bob the player cancels with the mouse), quench tank (how easily the oil boils).
+- **Sound:** a hiss on entry, bubbling while in, a hiss on lift-out, a chime when a part enters
+  the band, a splash when liquid spills, a sharp ping for a crack.
 
 ### 9.5 Assembly (workbench)
 Automatic. Head plus handle becomes the tool, with a brief fit-and-wedge animation and a solid

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CraftGradesConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_grades_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+speed_weight = 0.5
+precision_weight = 0.5
+grade_s_from = 90.0
+grade_a_from = 75.0
+grade_b_from = 55.0
+grade_c_from = 35.0
+timeout_par_multiple = 3.0
+colour_s = Color(0.909804, 0.72549, 0.137255, 1)
+colour_a = Color(0.247059, 0.639216, 0.301961, 1)
+colour_b = Color(0.94902, 0.886275, 0.294118, 1)
+colour_c = Color(0.839216, 0.270588, 0.254902, 1)
+colour_f = Color(0.168627, 0.168627, 0.168627, 1)
+colour_pending = Color(0.431373, 0.431373, 0.470588, 1)
+power_c = 0.7
+power_b = 0.8
+power_a = 0.9
+power_s = 1.0
+precision_c = 0.7
+precision_b = 0.8
+precision_a = 0.9
+precision_s = 1.0
+f_recovery_share = 0.5
+scrap_as_ore = 1
+recycle_item_share = 0.5

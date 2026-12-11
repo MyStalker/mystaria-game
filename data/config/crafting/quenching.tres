@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="QuenchingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/quenching/quenching_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+shapes = Dictionary[StringName, String]({
+&"pickaxe_head": ".....3333333.....
+...3333...3333...
+.1111.......1111.
+11.............11",
+&"chisel": "3333111
+3333111"
+})
+fallback_shape = &"pickaxe_head"
+cell_size = 28.0
+hardening_thin = 1.8
+hardening_medium = 1.0
+hardening_thick = 1.0
+cooling_thin = 1.4
+cooling_medium = 1.0
+cooling_thick = 0.75
+start_temperature = 950.0
+air_cool_per_second = 6.0
+conduction_per_second = 0.008
+liquid_cool_oil = 0.35
+liquid_cool_water = 1.0
+hardness_per_second = 15.0
+hardening_rate_water = 3.0
+hardening_rate_oil = 1.0
+boil_hardening_slowdown = 0.4
+target_min = 70.0
+target_max = 85.0
+target_centre = 78.0
+acceptable_min = 60.0
+acceptable_max = 92.0
+centre_tolerance = 1.5
+score_at_target_edge = 0.6
+score_at_acceptable_edge = 0.2
+bad_block_share = 0.25
+stress_to_crack = 100.0
+stress_free = 10.0
+stress_penalty_at_crack = 1.0
+shock_stress_per_second_water = 10.0
+shock_stress_per_second_oil = 1.0
+boil_stress_per_second = 12.0
+boil_stress_free = 0.65
+stress_rate_water = 2.5
+stress_rate_oil = 1.0
+gradient_free_degrees = 500.0
+gradient_stress_per_second = 1.0
+gravity = 1500.0
+block_mass = 0.037
+grip_stiffness = 200000.0
+grip_share_worst_tongs = 0.7
+tongs_bob_max = 18.0
+bob_cycle_seconds = 2.8
+bob_wobble_cycle_seconds = 1.15
+bob_wobble_share = 0.35
+grip_damping_ratio = 0.7
+hand_stiffness = 60.0
+hand_max_accel = 3000.0
+turn_degrees_per_second = 120.0
+turn_snap_degrees = 5.0
+grab_reach_cells = 0.4
+buoyancy_oil = 0.11
+buoyancy_water = 0.13
+liquid_drag = 6.0
+bucket_inner_width = 560.0
+bucket_depth = 210.0
+bucket_fill = 0.7
+bucket_gap = 140.0
+scroll_accel = 1400.0
+scroll_max_speed = 900.0
+scroll_friction = 1600.0
+scroll_bounce = 0.3
+fluid_columns = 48
+wave_speed = 420.0
+wave_damping = 0.8
+slosh_gain = 0.35
+splash_gain = 0.3
+boil_blocks_for_full = 24.0
+boil_blocks_for_full_worst_tank = 15.0
+boil_response_seconds = 0.3
+boil_agitation = 160.0
+oil_bath_start = 40.0
+water_bath_start = 18.0
+bath_heat_per_block_degree = 0.002
+bath_cool_per_second = 0.5
+oil_flask_quenches = 5
+oil_item = &"quenching_oil"
+bubble_interval_seconds = 0.4
+typical_reaction_seconds = 0.35
+typical_grab_error_cells = 0.8
+typical_hand_jitter = 5.0
+typical_release_error_seconds = 0.15
+typical_level_tolerance_degrees = 4.0

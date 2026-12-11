@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CastingMould" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/casting/casting_mould.gd" id="1_mould"]
+
+[resource]
+script = ExtResource("1_mould")
+display_name = "Pickaxe head mould"
+rows = PackedStringArray("1.....................1", "12...................21", ".122.....33333.....221.", "..1222223333333222221..", "....112223333322211....", "........1233321........")

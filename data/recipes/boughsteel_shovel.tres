@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_forge"]
+script = ExtResource("2_step")
+id = &"forge"
+display_name = "Forge"
+operation = &"forge"
+station = &"forge"
+tools = Array[StringName]([&"hammer", &"chisel"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_billet": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_shovel_blade"
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 60
+metal_units = 3
+scrap_item = &"boughsteel_scrap"
+params = {
+"shape": &"shovel_blade"
+}
+
+[sub_resource type="Resource" id="Step_assemble"]
+script = ExtResource("2_step")
+id = &"assemble"
+display_name = "Assemble"
+operation = &"assemble"
+station = &"workbench"
+tools = Array[StringName]([])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_shovel_blade": 1,
+&"wooden_handle": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_shovel"
+output_quantity = 1
+automatic = true
+par_seconds = 1.0
+work_units = -1.0
+xp_value = 0
+metal_units = 3
+scrap_item = &"boughsteel_scrap"
+params = {}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"boughsteel_shovel"
+display_name = "Boughsteel shovel"
+profession = &"blacksmithing"
+tier = &"boughsteel_basics"
+material = &"boughsteel"
+sort_order = 50
+listed = true
+description = "1 billet and a wooden handle. Not quenched."
+steps = Array[ExtResource("2_step")]([SubResource("Step_forge"), SubResource("Step_assemble")])

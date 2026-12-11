@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &"chisel"
+material = &"boughsteel"
+metal_units = 3
+scrap_item = &"boughsteel_scrap"
+value_class = &"light_tool"
+id = &"boughsteel_chisel"
+display_name = "Boughsteel chisel"
+category = 1
+max_stack = 1
+weight = 1.0
+placeholder_color = Color(0.66, 0.68, 0.74, 1)
+description = "Standard-weight chisel for crushing and forging."

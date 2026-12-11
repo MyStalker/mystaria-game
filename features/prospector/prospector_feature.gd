@@ -43,13 +43,18 @@ func setup(p_context: WorldContext) -> void:
 	context.overlay_root.add_child(_ore_overlay)
 
 	_panel = PanelContainer.new()
+	_panel.name = "ProspectorReadout"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label = Label.new()
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 4)
+	_panel.add_theme_stylebox_override("panel", Hud.panel_style(Hud.PANEL_COLOR, 6))
+	_label = Hud.make_label("", 15)
 	_panel.add_child(_label)
-	context.hud.add_tool_panel(_panel)
+	context.hud.add_readout(_panel)
 	_refresh_hud()
+
+
+func _exit_tree() -> void:
+	if context != null and is_instance_valid(context.hud):
+		context.hud.set_control_hint(&"prospector", "")
 
 
 ## The selected prospector, or null if another tool is selected.
@@ -133,10 +138,17 @@ func _surface_deposits() -> Array:
 
 func _refresh_hud() -> void:
 	var tool := selected_prospector()
+	context.hud.set_control_hint(&"prospector", "" if tool == null else (
+			"Left click: scan around Rascal" if mode == ProspectorScan.Mode.SURFACE else "Left click: scan where the mouse points"))
 	_panel.visible = tool != null or _since_reading < READING_HOLD
 	if not _panel.visible:
 		return
 	_label.text = hud_text(last_reading, mode)
+	# Green for a find, red for nothing, white before the first scan.
+	var color := Color.WHITE
+	if last_reading != null:
+		color = ProspectorView.POSITIVE_COLOR if last_reading.positive else Color(1.0, 0.6, 0.55)
+	_label.add_theme_color_override("font_color", color)
 
 
 static func hud_text(reading: ProspectorScan.Reading, p_mode: ProspectorScan.Mode) -> String:
