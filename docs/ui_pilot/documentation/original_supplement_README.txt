@@ -1,0 +1,2 @@
+Mystaria Group A supplement
+Source and runtime PNGs. Original Group A unchanged. Derived from approved sheet with approximate masks, inpainting and canonical grade recoloring. Review badge edges, overlay registration and text contrast in Godot. Grade letters, F cross and counts are dynamic. Locked state combines existing slot base + lock badge; no duplicated base. Optional helper graphics do not authorize gameplay mechanics.
