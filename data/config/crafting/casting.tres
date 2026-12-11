@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="CastingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/casting/casting_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+speed_weight = 0.4
+precision_weight = 0.6
+landed_weight = 0.5
+fill_weight = 0.5
+freeze_seconds = 30.0
+chill_cooling_factor = 2.0
+spare_metal_share = 0.4
+pour_start_tilt = 0.2
+pour_rate = 0.36
+ideal_flow_min = 0.4
+ideal_flow_max = 0.7
+splash_share_at_full_flow = 0.6
+tilt_drag_px = 220.0
+fill_tolerance_best = 0.05
+fill_tolerance_worst = 0.03
+fill_error_for_zero = 0.08
+min_fill = 0.8
+brim_fill = 1.2
+mould_mouth_width = 40.0
+mould_spacing = 320.0
+stream_width_at_full_flow = 18.0
+stream_sway_max = 20.0
+stream_sway_period = 1.7
+aim_follow_best = 14.0
+aim_follow_worst = 5.0
+tilt_follow_best = 6.0
+tilt_follow_worst = 3.0
+settle_seconds = 0.6
+glug_interval_fast = 0.16
+glug_interval_slow = 0.42
+bot_reaction_seconds = 0.25
+bot_aim_error_px = 10.0
+bot_sway_counter_share = 0.5
+bot_flow_error = 0.12
+bot_ease_off_fill = 0.85
+bot_stop_error = 0.06
