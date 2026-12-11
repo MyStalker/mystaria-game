@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftStationsConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_stations_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_station_tier.gd" id="2_sub"]
+
+[sub_resource type="Resource" id="Tier_low"]
+script = ExtResource("2_sub")
+id = &"low"
+display_name = "Low"
+like_grade = 1
+power = 0.7
+precision = 0.7
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1500.0,
+&"furnace_heat_loss_per_second": 25.0
+})
+
+[sub_resource type="Resource" id="Tier_high"]
+script = ExtResource("2_sub")
+id = &"high"
+display_name = "High"
+like_grade = 4
+power = 1.0
+precision = 1.0
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1900.0,
+&"furnace_heat_loss_per_second": 15.0
+})
+
+[resource]
+script = ExtResource("1_cfg")
+tiers = Array[ExtResource("2_sub")]([SubResource("Tier_low"), SubResource("Tier_high")])
+starting_tier = &"low"
