@@ -4,14 +4,20 @@ extends CraftMinigame
 ## shape drawn on the anvil, then press Done.
 ##
 ## Controls (mouse and Space): hover the anvil to aim, left-click to strike as the ring closes.
-## Hit the side of a lump to push its excess metal that way; hit its centre to spread it. Click a
-## tool on the rack (or keys 1 to 6, right-click swaps hammer and chisel) to change tools. Click
-## the forge or press Space to put the piece in the fire and take it out again.
+## A blow drives metal away from the hammer: hit the top of a lump to push its excess down, its
+## left side to push it right, its centre to spread it. Click a tool on the rack (or keys 1 to 6,
+## right-click swaps hammer and chisel) to change tools. Hold Space (or hold the mouse on the
+## forge) and the tongs carry the piece into the fire over a second; let go and they carry it
+## back out the same way.
 ##
 ## Grade rules (MINIGAME_INTERFACE.md): grade never touches the score. A lower-grade hammer or
-## chisel moves less metal per blow and lands mistimed blows further off; a lower-grade anvil has
-## a tighter timing window; a Low forge cools faster and reheats slower. The ring's centre is
-## always drawn exactly where the blow would land right now, so every sway is visible.
+## chisel moves less metal per blow and sways further along a steady figure 8 (grade S does not
+## sway); a lower-grade anvil has a tighter timing window; a Low forge cools faster and reheats
+## slower. The ring's centre is always drawn exactly where the blow would land right now, so the
+## sway is always visible and can be steered against.
+##
+## Heat and strain: the fire raises strain as well as heat. Strain above the limit (75 %) eats
+## precision quickly; out of the fire it falls twice as fast as the heat does.
 
 signal blow_struck(info: Dictionary)
 
@@ -31,9 +37,18 @@ var current_slot: int = -1
 ## Aim point in grid units (cell x spans [x, x + 1)).
 var aim: Vector2 = Vector2(-10, -10)
 var temperature: float = 0.0
+## True while the piece sits in the fire (the tongs have finished carrying it in).
 var in_forge: bool = false
+## True while Space (or the mouse on the forge) is held.
+var forge_held: bool = false
+## Where the tongs are: 0 = the piece is on the anvil, 1 = it is in the fire.
+var tongs: float = 0.0
 ## Seconds the piece has been in the fire this visit.
 var fire_seconds: float = 0.0
+## 0 to 1. Rises in the fire, falls out of it; above cfg.strain_limit it damages the piece.
+var strain: float = 0.0
+## Precision lost to strain so far.
+var strain_damage: float = 0.0
 
 var ring_phase: float = 0.0
 ## True until the ring has closed once since the last blow (no "late" side yet).
@@ -45,7 +60,10 @@ var reheats: int = 0
 var message: String = ""
 var _message_time: float = 0.0
 var _chimed: bool = false
-var _offset_angle0: float = 0.0
+## Distance travelled along the unit figure 8 (see figure_eight_at).
+var _sway_u: float = 0.0
+var _strain_fall: float = 0.1
+var _forge_by_mouse: bool = false
 var _band_min: float = 900.0
 var _band_max: float = 1150.0
 var _half_below: float = 800.0
@@ -73,7 +91,7 @@ func _start() -> void:
 		cfg = load("res://data/config/crafting/forging.tres")
 	CraftAudio.register_cues(CUES_DIR)
 	_rng.seed = context.rng_seed
-	_offset_angle0 = _rng.randf() * TAU
+	_sway_u = _rng.randf() * figure_eight_length()
 	shape_name = context.step.params.get("shape", cfg.fallback_shape) if context.step != null else cfg.fallback_shape
 	if not cfg.shapes.has(shape_name):
 		shape_name = cfg.fallback_shape
@@ -88,6 +106,7 @@ func _start() -> void:
 	var forge := context.implement(&"forge")
 	_cool_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
 	_heat_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.reheat_seconds_high, cfg.reheat_seconds_low))
+	_strain_fall = cfg.strain_fall_vs_heat / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
 	_window = context.implement(&"anvil").by_precision(cfg.timing_window_best, cfg.timing_window_worst)
 	temperature = cfg.start_temperature if cfg.start_temperature > 0.0 else _band_max
 
@@ -104,20 +123,49 @@ func _start() -> void:
 
 func _tick(dt: float) -> void:
 	_vis_time += dt
+	_sway_u += dt * cfg.sway_speed_cells_per_second / maxf(0.05, sway_cells())
+	var step := dt / maxf(0.01, cfg.tongs_seconds)
+	if forge_held:
+		tongs = minf(1.0, tongs + step)
+		if tongs >= 1.0 and not in_forge:
+			in_forge = true
+			fire_seconds = 0.0
+			reheats += 1
+			play_sound(&"forge_reheat")
+	elif tongs > 0.0:
+		if in_forge:
+			in_forge = false
+			play_sound(&"forge_take_out")
+		tongs = maxf(0.0, tongs - step)
+		if tongs <= 0.0:
+			ring_phase = 0.0
+			ring_fresh = true
 	if in_forge:
 		temperature = minf(temperature + _heat_rate * dt, _burn_above + 150.0)
 		fire_seconds += dt
+		var rise := 1.0 / maxf(0.1, cfg.strain_full_seconds)
+		var before := strain
+		strain = minf(1.0, strain + rise * dt)
+		# Count only the part of this tick spent above the limit, whatever the frame length.
+		if strain > cfg.strain_limit:
+			var above := dt if before >= cfg.strain_limit else (strain - cfg.strain_limit) / rise
+			strain_damage += cfg.strain_damage_per_second * minf(dt, above)
 		if fire_seconds > cfg.burn_seconds_in_forge:
 			play_sound(&"forge_burn")
 			fail(&"burned", "The piece was left in the fire too long and burned.")
 			return
 	else:
 		temperature = maxf(20.0, temperature - _cool_rate * dt)
-		ring_phase += dt
-		var close := ring_close_seconds()
-		while ring_phase >= close:
-			ring_phase -= close
-			ring_fresh = false
+		if strain > cfg.strain_limit:
+			var above := (strain - cfg.strain_limit) / maxf(0.0001, _strain_fall)
+			strain_damage += cfg.strain_damage_per_second * minf(dt, above)
+		strain = maxf(0.0, strain - _strain_fall * dt)
+		if piece_on_anvil():
+			ring_phase += dt
+			var close := ring_close_seconds()
+			while ring_phase >= close:
+				ring_phase -= close
+				ring_fresh = false
 	_tick_effects(dt)
 	if _message_time > 0.0:
 		_message_time -= dt
@@ -129,11 +177,13 @@ func _tick(dt: float) -> void:
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"Forging: match the glowing outline. The match % is always shown; press Done when happy.",
-		"Hover the anvil to aim. Click as the ring closes: an on-time blow lands exactly on the aim.",
-		"Hammer: hit the side of a thick lump to push its extra metal that way; hit its centre to spread it four ways. Flat cells (1.0) do not move.",
+		"Hover the anvil to aim. Click as the ring closes for a full blow; mistimed blows move less metal.",
+		"Worse tools sway in a slow, steady figure 8 (grade S tools hold still). The ring shows where the blow lands: steer against the sway.",
+		"Hammer: metal moves away from the hammer. Hit the top of a thick lump to push its extra metal down, its left side to push it right; hit its centre to spread it four ways. Flat cells (1.0) do not move.",
 		"Chisel: cuts metal out of a cell. Push the spare metal off the end of the piece, then cut it away.",
-		"Working heat %d to %d. Below %d metal moves half as far. Click the forge or press Space to reheat; more than %d s in the fire burns the piece." % [
-			roundi(_band_min), roundi(_band_max), roundi(_half_below), roundi(cfg.burn_seconds_in_forge)],
+		"Working heat %d to %d. Below %d metal moves half as far. Hold Space (or hold the mouse on the forge) to reheat: the tongs take %s s each way. More than %d s in the fire burns the piece." % [
+			roundi(_band_min), roundi(_band_max), roundi(_half_below), str(snappedf(cfg.tongs_seconds, 0.1)), roundi(cfg.burn_seconds_in_forge)],
+		"Strain rises while the piece is in the fire and falls twice as fast as heat outside it. Above %d%% it quickly costs precision: reheat in short visits." % roundi(cfg.strain_limit * 100.0),
 		"Tools: keys 1 to 6 or click the rack; right-click swaps hammer and chisel. Light tools are precise but weak and burn on hot work; heavy tools move three cells at once.",
 		"Cutting below %d%% of the metal the shape needs is an F. Done below %d%% match is an F." % [
 			roundi(cfg.min_mass_share * 100.0), roundi(cfg.match_for_zero_precision * 100.0)],
@@ -189,32 +239,36 @@ func current() -> Dictionary:
 	return slots[current_slot]
 
 
-## Puts the piece in the fire, or takes it out.
-func toggle_forge() -> void:
+## Starts holding Space: the tongs carry the piece into the fire (cfg.tongs_seconds).
+func hold_forge() -> void:
 	if not accepting_input():
 		return
-	if in_forge:
-		take_out()
-	else:
-		put_in_forge()
+	forge_held = true
 
 
-func put_in_forge() -> void:
-	if not accepting_input() or in_forge:
+## Lets go of Space: the tongs carry the piece back out, the same animation reversed.
+func release_forge() -> void:
+	if not running:
 		return
-	in_forge = true
-	fire_seconds = 0.0
-	reheats += 1
-	play_sound(&"forge_reheat")
+	forge_held = false
+	_forge_by_mouse = false
+	if in_forge:
+		in_forge = false
+		play_sound(&"forge_take_out")
+
+
+## The same as hold_forge and release_forge (kept for scripted players).
+func put_in_forge() -> void:
+	hold_forge()
 
 
 func take_out() -> void:
-	if not accepting_input() or not in_forge:
-		return
-	in_forge = false
-	ring_phase = 0.0
-	ring_fresh = true
-	play_sound(&"forge_take_out")
+	release_forge()
+
+
+## True when the piece lies on the anvil (not in the fire and not in the tongs).
+func piece_on_anvil() -> bool:
+	return tongs <= 0.0
 
 
 ## Strikes with the current tool at the ring's current landing point. Returns a dictionary
@@ -222,8 +276,8 @@ func take_out() -> void:
 func strike() -> Dictionary:
 	if not accepting_input():
 		return {}
-	if in_forge:
-		_say("Take the piece out of the fire first (Space or click the forge).")
+	if not piece_on_anvil():
+		_say("Let go of Space: the piece is still in the tongs.")
 		return {}
 	var slot := current()
 	if not slot.available or slot.burnt:
@@ -244,10 +298,11 @@ func strike() -> Dictionary:
 	var force := mat.force_per_action if mat != null else 1.0
 	if context.material != null and context.material.resistant_stock and mat != null:
 		force *= mat.force_on_resistant_stock
-	var power := (imp.power if imp != null else 1.0) * force * heat
+	var timing := timing_power_share(err)
+	var power := (imp.power if imp != null else 1.0) * force * heat * timing
 	var wide := mat != null and mat.area >= cfg.wide_area_from
 	var info := {"design": slot.design, "weight": slot.weight, "cell": cell, "dir": dir,
-		"on_time": on_time, "timing_error": err, "landing": land, "heat": heat, "moved": 0.0, "cut": 0.0}
+		"on_time": on_time, "timing_error": err, "timing_share": timing, "landing": land, "heat": heat, "moved": 0.0, "cut": 0.0}
 
 	blows += 1
 	if on_time:
@@ -304,6 +359,8 @@ func finish() -> void:
 	add_note("Blows on time: %d of %d" % [blows_on_time, blows])
 	if wp.cut_needed > 0.01:
 		add_note("Metal cut that the shape needed: %d%%" % roundi(100.0 * wp.cut_needed / wp.target_mass))
+	if strain_damage > 0.005:
+		add_note("Precision lost to strain in the fire: %d%%" % roundi(strain_damage * 100.0))
 	if m < cfg.match_for_zero_precision:
 		play_sound(&"forge_fail")
 		fail(&"unfinished", "The piece was nowhere near the shape.")
@@ -319,6 +376,7 @@ func precision_now() -> float:
 	var span := maxf(0.0001, cfg.match_for_full_precision - cfg.match_for_zero_precision)
 	var p := clampf((wp.match_ratio() - cfg.match_for_zero_precision) / span, 0.0, 1.0)
 	p -= cfg.cut_needed_penalty * wp.cut_needed / maxf(0.0001, wp.target_mass)
+	p -= strain_damage
 	return clampf(p, 0.0, 1.0)
 
 
@@ -354,40 +412,90 @@ func timing_window() -> float:
 	return _window
 
 
-## How far (in cells) the current tool lands a blow at the worst timing.
-func max_offset_cells() -> float:
+## Share of a full blow a click `err` seconds from the ring's closing moves (1 when on time).
+func timing_power_share(err: float = -1.0) -> float:
+	if err < 0.0:
+		err = timing_error_now()
+	var share := clampf((err - _window * 0.5) / maxf(0.001, cfg.mistimed_full_offset_seconds), 0.0, 1.0)
+	return lerpf(1.0, cfg.mistimed_power_share, share)
+
+
+## How far (in cells) the current tool sways at the widest point of its figure 8. Zero for a
+## grade S tool (unless a light tool is scorched); cfg.sway_cells_worst for grade C.
+func sway_cells() -> float:
+	if current_slot < 0:
+		return 0.0
 	var slot := current()
 	var imp: CraftImplement = slot.implement
-	var off := imp.by_precision(cfg.mistimed_offset_best, cfg.mistimed_offset_worst) if imp != null else cfg.mistimed_offset_best
+	var off := cfg.sway_cells_worst * (imp.sway if imp != null and not imp.missing else 0.0)
 	var mat: CraftMaterialDef = slot.material
 	if mat != null:
 		off *= sqrt(maxf(0.05, mat.fine_control))
 		if not mat.safe_on_hot_work and mat.ignite_seconds > 0.0:
-			off *= 1.0 + cfg.scorch_offset_growth * clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
+			off += cfg.sway_cells_worst * cfg.scorch_offset_growth * clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
 	return off
 
 
-## Where a blow would land if struck now: the aim plus the visible offset of a mistimed blow.
-## The ring is drawn centred here, so the player always sees it.
+## Where the sway has carried the landing point from the aim right now (cells).
+func sway_offset_now() -> Vector2:
+	var amp := sway_cells()
+	if amp <= 0.0:
+		return Vector2.ZERO
+	return figure_eight_at(_sway_u) * amp
+
+
+## Where a blow would land if struck now: the aim plus the sway. The ring is drawn centred here,
+## so the player always sees it.
 func landing_point_now() -> Vector2:
-	var err := timing_error_now()
-	var share := clampf((err - _window * 0.5) / maxf(0.001, cfg.mistimed_full_offset_seconds), 0.0, 1.0)
-	if share <= 0.0:
-		return aim
-	var angle := _offset_angle0 + cfg.offset_turn_per_second * elapsed()
-	return aim + Vector2.from_angle(angle) * max_offset_cells() * share
+	return aim + sway_offset_now()
 
 
-## Which way a hammer blow landing at `point` pushes: toward the side of the cell that was hit,
-## or ZERO (spread) near the centre.
+# A figure 8 one cell wide each side of the centre (half as tall), sampled so that equal steps
+# of distance are equal steps along the curve: the landing point travels it at a steady speed.
+static var _eight_points := PackedVector2Array()
+static var _eight_lengths := PackedFloat32Array()
+
+
+static func _build_eight() -> void:
+	if not _eight_points.is_empty():
+		return
+	var n := 256
+	var total := 0.0
+	for k in n + 1:
+		var t := TAU * k / n
+		var p := Vector2(sin(t), 0.5 * sin(2.0 * t))
+		if k > 0:
+			total += p.distance_to(_eight_points[k - 1])
+		_eight_points.append(p)
+		_eight_lengths.append(total)
+
+
+## Length of the unit figure 8 (in units of its half-width).
+static func figure_eight_length() -> float:
+	_build_eight()
+	return _eight_lengths[_eight_lengths.size() - 1]
+
+
+## The point `u` along the unit figure 8 (wraps round).
+static func figure_eight_at(u: float) -> Vector2:
+	_build_eight()
+	var d := fposmod(u, figure_eight_length())
+	var i := clampi(_eight_lengths.bsearch(d), 1, _eight_lengths.size() - 1)
+	var a := _eight_lengths[i - 1]
+	var b := _eight_lengths[i]
+	return _eight_points[i - 1].lerp(_eight_points[i], (d - a) / maxf(0.000001, b - a))
+
+
+## Which way a hammer blow landing at `point` pushes: away from the side of the cell that was
+## hit (the metal travels away from the hammer), or ZERO (spread) near the centre.
 func push_direction(point: Vector2) -> Vector2i:
 	var cell := Vector2(floorf(point.x), floorf(point.y))
 	var d := point - cell - Vector2(0.5, 0.5)
 	if maxf(absf(d.x), absf(d.y)) < cfg.spread_zone_cells:
 		return Vector2i.ZERO
 	if absf(d.x) >= absf(d.y):
-		return Vector2i(1 if d.x > 0.0 else -1, 0)
-	return Vector2i(0, 1 if d.y > 0.0 else -1)
+		return Vector2i(-1 if d.x > 0.0 else 1, 0)
+	return Vector2i(0, -1 if d.y > 0.0 else 1)
 
 
 ## Share of a full blow that lands at the current heat (1 in the working band).
@@ -491,11 +599,16 @@ func _gui_input(event: InputEvent) -> void:
 		var g := screen_to_grid(event.position)
 		if _on_anvil(event.position):
 			aim_at(g)
+	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if _forge_by_mouse:
+			release_forge()
+			accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		var pos: Vector2 = event.position
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if _layout.has("forge") and (_layout.forge as Rect2).has_point(pos):
-				toggle_forge()
+				hold_forge()
+				_forge_by_mouse = forge_held
 			elif _rack_slot_at(pos) >= 0:
 				select_slot(_rack_slot_at(pos))
 			elif _on_anvil(pos):
@@ -514,16 +627,27 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_space_release(event):
+		if forge_held and not _forge_by_mouse:
+			release_forge()
+			get_viewport().set_input_as_handled()
+		return
 	if not accepting_input():
 		return
 	if CraftMinigame.is_space_press(event):
-		toggle_forge()
+		hold_forge()
+		_forge_by_mouse = false
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode - KEY_1
 		if k >= 0 and k < slots.size():
 			select_slot(k)
 			get_viewport().set_input_as_handled()
+
+
+static func _is_space_release(event: InputEvent) -> bool:
+	return event is InputEventKey and not event.pressed \
+			and (event.physical_keycode == KEY_SPACE or event.keycode == KEY_SPACE)
 
 
 func _say(text: String) -> void:
@@ -564,6 +688,7 @@ func _relayout() -> void:
 		"forge": Rect2(Vector2(20, top + 40.0), Vector2(left - 30.0, 220.0)),
 		"rack": Rect2(Vector2(s.x - right + 10.0, top), Vector2(right - 20.0, 300.0)),
 		"gauge": Rect2(Vector2(20, top + 320.0), Vector2(left - 30.0, 26.0)),
+		"strain": Rect2(Vector2(20, top + 392.0), Vector2(left - 30.0, 16.0)),
 	}
 	if _done_button != null:
 		_done_button.position = Vector2(s.x - right + 10.0 + (right - 20.0 - 200.0) * 0.5, s.y - 70.0)
@@ -645,7 +770,8 @@ func _draw() -> void:
 	draw_rect(anvil.grow(-4.0), Color(0.27, 0.27, 0.30))
 
 	# Metal and outline.
-	var piece_col := _heat_colour(temperature if not in_forge else 20.0)
+	var piece_col := _heat_colour(temperature)
+	var on_anvil := piece_on_anvil()
 	for y in wp.rows:
 		for x in wp.columns:
 			var c := Vector2i(x, y)
@@ -654,7 +780,7 @@ func _draw() -> void:
 			var tgt := wp.is_target(c)
 			if tgt:
 				draw_rect(r.grow(-1.0), Color(0.36, 0.33, 0.30, 0.55))
-			if amount > 0.001 and not in_forge:
+			if amount > 0.001 and on_anvil:
 				var fill := clampf(amount / wp.flat, 0.0, 1.0)
 				var col := piece_col
 				var inner := r.grow(-cell * 0.5 * (1.0 - sqrt(fill)) - 1.0)
@@ -676,11 +802,14 @@ func _draw() -> void:
 	_draw_outline(origin, cell)
 
 	# Aim ring, landing point and push preview.
-	if not in_forge and running and wp.in_grid(Vector2i(floori(aim.x), floori(aim.y))):
+	if on_anvil and running and wp.in_grid(Vector2i(floori(aim.x), floori(aim.y))):
 		_draw_ring(origin, cell)
 
 	# Forge.
 	_draw_forge(font)
+	# Tongs carrying the piece between the anvil and the fire.
+	if not on_anvil:
+		_draw_tongs(origin, cell)
 	# Tool rack.
 	_draw_rack(font)
 	# Stamina.
@@ -732,6 +861,15 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 	var on_time := timing_error_now() <= _window * 0.5
 	var ring_col := Color(1.0, 0.85, 0.3) if on_time else Color(0.85, 0.88, 1.0, 0.85)
 	var radius := cell * (0.18 + 1.1 * share)
+	# The figure 8 the landing point travels, faint, so its next move is never a surprise.
+	var amp := sway_cells()
+	if amp > 0.005:
+		_build_eight()
+		var path := PackedVector2Array()
+		for k in range(0, _eight_points.size(), 4):
+			path.append(aim_px + _eight_points[k] * amp * cell)
+		path.append(aim_px + _eight_points[0] * amp * cell)
+		draw_polyline(path, Color(0.85, 0.88, 1.0, 0.22), 1.5, true)
 	# The window: the ring is "on time" while inside this faint circle.
 	draw_arc(aim_px, cell * (0.18 + 1.1 * (_window * 0.5 / close)), 0, TAU, 32, Color(1.0, 0.85, 0.3, 0.35), 1.5)
 	draw_arc(land_px, radius, 0, TAU, 40, ring_col, 3.0 if on_time else 2.0)
@@ -776,15 +914,24 @@ func _draw_forge(font: Font) -> void:
 	var fire := Color(0.9, 0.35, 0.08).lerp(Color(1.0, 0.7, 0.2), flicker * (1.0 if in_forge else 0.35))
 	draw_rect(mouth, Color(0.08, 0.05, 0.04))
 	draw_rect(Rect2(mouth.position + Vector2(0, mouth.size.y * 0.55), Vector2(mouth.size.x, mouth.size.y * 0.45)), fire)
+	var bar := Rect2(r.position + Vector2(14, r.size.y - 30), Vector2(r.size.x - 28, 10))
 	if in_forge:
-		draw_rect(Rect2(mouth.get_center() - Vector2(40, 10), Vector2(80, 20)), _heat_colour(temperature))
 		var share := clampf(fire_seconds / cfg.burn_seconds_in_forge, 0.0, 1.0)
-		var bar := Rect2(r.position + Vector2(14, r.size.y - 30), Vector2(r.size.x - 28, 10))
 		draw_rect(bar, Color(0.15, 0.1, 0.1))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Color(1.0, 0.3 + 0.5 * (1.0 - share), 0.1))
 		draw_string(font, bar.position + Vector2(0, -4), "In the fire: burns at %d s" % roundi(cfg.burn_seconds_in_forge), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.8, 0.6))
-	draw_string(font, r.position + Vector2(14, 26), "Forge (Space)", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.75))
-	draw_string(font, r.position + Vector2(14, r.size.y + 18), "Click to %s" % ("take out" if in_forge else "reheat"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.75, 0.7))
+	elif tongs > 0.0:
+		draw_rect(bar, Color(0.15, 0.12, 0.1))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * tongs, bar.size.y)), Color(0.75, 0.7, 0.6))
+		draw_string(font, bar.position + Vector2(0, -4), "Tongs: %s" % ("into the fire" if forge_held else "back to the anvil"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.9, 0.85, 0.75))
+	draw_string(font, r.position + Vector2(14, 26), "Forge", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.75))
+	# Key cap: lights up while Space is held.
+	var cap := Rect2(r.position + Vector2(r.size.x - 74, 10), Vector2(60, 22))
+	draw_rect(cap, Color(1.0, 0.75, 0.3) if forge_held else Color(0.3, 0.27, 0.25))
+	draw_rect(cap, Color(0.9, 0.85, 0.75), false, 1.5)
+	draw_string(font, cap.position + Vector2(0, 16), "Space", HORIZONTAL_ALIGNMENT_CENTER, cap.size.x, 13, Color(0.12, 0.08, 0.05) if forge_held else Color(0.9, 0.85, 0.75))
+	var hint := "Let go to take it out" if forge_held else "Hold Space to reheat"
+	draw_string(font, r.position + Vector2(14, r.size.y + 18), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.8, 0.5) if forge_held else Color(0.8, 0.75, 0.7))
 
 	# Temperature gauge with the working band.
 	var g: Rect2 = _layout.gauge
@@ -800,6 +947,42 @@ func _draw_forge(font: Font) -> void:
 	draw_string(font, g.position + Vector2(0, -6), "Heat %d (work %d to %d)" % [roundi(temperature), roundi(_band_min), roundi(_band_max)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, _heat_colour(temperature).lightened(0.3))
 	if not in_forge and temperature < _band_min:
 		draw_string(font, g.position + Vector2(0, g.size.y + 16), "Cooling: blows move %d%%" % roundi(heat_share() * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.6, 0.4))
+
+	# Strain bar: rises in the fire, damages the piece above the limit.
+	var sb: Rect2 = _layout.strain
+	var over := strain > cfg.strain_limit
+	var strain_col := Color(0.85, 0.75, 0.3).lerp(Color(1.0, 0.25, 0.2), clampf(strain / maxf(0.01, cfg.strain_limit), 0.0, 1.0)) if not over else Color(1.0, 0.2, 0.15, 0.75 + 0.25 * sin(_vis_time * 14.0))
+	draw_string(font, sb.position + Vector2(0, -6), "Strain %d%% (harms above %d%%)" % [roundi(strain * 100.0), roundi(cfg.strain_limit * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, strain_col.lightened(0.2))
+	draw_rect(sb, Color(0.12, 0.12, 0.14))
+	draw_rect(Rect2(sb.position, Vector2(sb.size.x * strain, sb.size.y)), strain_col)
+	var lx := sb.position.x + sb.size.x * cfg.strain_limit
+	draw_rect(Rect2(Vector2(lx, sb.position.y), Vector2(sb.end.x - lx, sb.size.y)), Color(0.8, 0.15, 0.1, 0.25))
+	draw_line(Vector2(lx, sb.position.y - 4), Vector2(lx, sb.end.y + 4), Color(1.0, 0.4, 0.3), 2.0)
+	if strain_damage > 0.0:
+		draw_string(font, sb.position + Vector2(0, sb.size.y + 16), "Strain damage: -%d%% precision" % roundi(strain_damage * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35))
+
+
+## The tongs carrying the piece from the anvil (tongs = 0) into the fire (tongs = 1).
+func _draw_tongs(origin: Vector2, cell: float) -> void:
+	var r: Rect2 = _layout.forge
+	var mouth := Rect2(r.position + Vector2(14, 40), Vector2(r.size.x - 28, r.size.y - 80))
+	var anvil_c := origin + Vector2(wp.columns, wp.rows) * cell * 0.5
+	var fire_c := mouth.get_center() + Vector2(0, mouth.size.y * 0.1)
+	var t := ease(tongs, -2.0)
+	# Lift in an arc so the piece clears the anvil edge on its way.
+	var p := anvil_c.lerp(fire_c, t) + Vector2(0, -60.0 * sin(PI * t))
+	var piece := Rect2(p - Vector2(42, 12), Vector2(84, 24))
+	draw_rect(piece.grow(2.0), _heat_colour(temperature).darkened(0.5))
+	draw_rect(piece, _heat_colour(temperature))
+	var grip := piece.position + Vector2(piece.size.x, piece.size.y * 0.5)
+	var pivot := grip + Vector2(46, 8)
+	var handle := pivot + Vector2(110, 40)
+	var iron := Color(0.32, 0.32, 0.36)
+	draw_line(grip + Vector2(-10, -8), pivot, iron, 5.0)
+	draw_line(grip + Vector2(-10, 8), pivot, iron, 5.0)
+	draw_line(pivot, handle + Vector2(0, -10), iron, 6.0)
+	draw_line(pivot, handle + Vector2(0, 10), iron, 6.0)
+	draw_circle(pivot, 5.0, Color(0.5, 0.5, 0.55))
 
 
 func _draw_rack(font: Font) -> void:
@@ -848,7 +1031,9 @@ func _draw_rack(font: Font) -> void:
 		lines.append("%s (%s)" % [imp.display_name, imp.grade_label])
 		lines.append("Moves %.2f per blow, ring %.2f s" % [cfg.metal_moved_per_blow * imp.power * ((cur.material as CraftMaterialDef).force_per_action if cur.material != null else 1.0), ring_close_seconds()])
 		lines.append("On-time window %.2f s (anvil)" % _window)
-		lines.append("Mistimed blows land up to %.2f off" % max_offset_cells())
+		var sway := sway_cells()
+		lines.append("Sway %.2f cells, steady figure 8" % sway if sway > 0.005 else "No sway (steady hand)")
+		lines.append("Mistimed blows move %d%%" % roundi(cfg.mistimed_power_share * 100.0))
 	var y := r.position.y + 26.0 + 2.0 * 112.0 + 6.0
 	for line in lines:
 		draw_string(font, Vector2(r.position.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 12, Color(0.75, 0.75, 0.8))

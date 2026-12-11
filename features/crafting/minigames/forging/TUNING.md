@@ -6,16 +6,24 @@ text. Grade never changes the best possible score: a worse hammer, chisel, anvil
 makes clean play harder.
 
 **How a blow works.** The piece is a 14 × 8 grid of metal. A finished cell holds 1.0. Metal above
-that is "excess" and shows as a raised lump with its amount (+1.2). A hammer pushes a cell's
-excess into the neighbour on the side you hit; hit the middle of a cell and it spreads four
-ways. Flat cells don't move, so a well-worked piece settles at exactly 1.0 everywhere. The chisel
+that is "excess" and shows as a raised lump with its amount (+1.2). A hammer drives a cell's
+excess away from the hammer: hit the top of a lump and the metal goes down, hit its left side
+and it goes right. Hit the middle of a cell and it spreads four ways. Flat cells don't move, so a well-worked piece settles at exactly 1.0 everywhere. The chisel
 trims a thick cell's excess off the top; on a flat cell it cuts into the metal itself. The billet
 holds a little spare metal, which is trimmed away at the end.
 
-**The ring.** A ring closes on the cursor before each blow. Click as it closes (inside the faint
-inner circle) and the blow lands exactly where you aimed. Click early or late and it lands off
-to one side. The ring's centre is always drawn exactly where the blow would land at that
-moment, so the sway is never hidden.
+**The ring and the sway.** A ring closes on the cursor before each blow. Click as it closes
+(inside the faint inner circle) for a full blow; click early or late and the blow moves less
+metal. Where the blow lands depends only on the sway: worse tools carry the landing point round
+a slow, steady figure 8 (drawn faintly around the cursor) and grade S tools don't sway at all.
+The sway always moves at the same speed; a worse tool only traces a bigger 8. The ring's centre
+is always drawn exactly where the blow would land at that moment, so you can steer against it.
+
+**Reheating and strain.** Hold Space (or hold the mouse on the forge) and the tongs carry the
+piece into the fire over one second; let go and they carry it back out over one second. No blows
+while it is in the tongs. While the piece is in the fire a strain bar rises. Above 75 % strain
+the piece loses precision quickly. Out of the fire, strain falls twice as fast as the heat does,
+so short, regular visits to the fire are safe and long ones are not.
 
 ### Shapes
 
@@ -60,29 +68,45 @@ mistimed blows closer (fine control).
 |---|---|---|
 | `ring_close_seconds_light` / `_standard` / `_heavy` | 0.38 / 0.45 / 0.60 | How long the ring takes to close. Heavier tools swing slower. |
 | `timing_window_best` / `_worst` | 0.20 / 0.14 s | How long around the closing counts as on time, with a High (S) anvil down to a Low (C) one. |
-| `mistimed_offset_best` / `_worst` | 0.40 / 0.60 cells | How far a badly timed blow lands from the aim with a grade S tool, up to grade C. |
-| `mistimed_full_offset_seconds` | 0.15 | How far outside the window a click has to be to land the full distance off. |
-| `offset_turn_per_second` | 2.3 | How fast the direction of the drift turns. |
+| `mistimed_power_share` | 0.5 | Share of a full blow that a badly mistimed click still moves. |
+| `mistimed_full_offset_seconds` | 0.15 | How far outside the window a click has to be to drop all the way to that share. Closer misses lose less. |
+
+### Sway
+
+| Setting | Now | What it does |
+|---|---|---|
+| `sway_cells_worst` | 0.6 cells | How far a grade C tool sways either side of the aim (the 8 is half as tall). Grade B sways about two thirds of that, A one third, S not at all. Lighter tools sway a little less (fine control). |
+| `sway_speed_cells_per_second` | 0.5 | How fast the landing point travels along the 8. The same for every tool. |
 
 ### Heat
 
 | Setting | Now | What it does |
 |---|---|---|
 | `start_temperature` | 0 | Where the piece starts. 0 means the top of the material's working band (1150 for Boughsteel). |
-| `cool_seconds_high` / `_low` | 10 / 8 | Seconds from the top of the working band to the bottom at a High or Low forge. |
+| `cool_seconds_high` / `_low` | 15 / 12 | Seconds from the top of the working band to the bottom at a High or Low forge (was 10 / 8: heat now falls 50 % slower). |
 | `reheat_seconds_high` / `_low` | 2 / 2.5 | Seconds a reheat takes at a High or Low forge. |
+| `tongs_seconds` | 1.0 | Seconds the tongs take to carry the piece into the fire while Space is held, and back out after it is let go. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it (an F). |
 | `cold_share_at_half` | 0.5 | Below the working band blows move less: this share at the material's "half" temperature (800), nothing at 700. |
 
 The working band and burn temperature come from Boughsteel in `materials.tres`
 (`forge_band_min` 900, `forge_band_max` 1150, `forge_half_below` 800, `forge_burn_above` 1250).
 
+### Strain
+
+| Setting | Now | What it does |
+|---|---|---|
+| `strain_full_seconds` | 3.2 | Seconds in the fire that take strain from empty to full. A normal reheat through the working band (2 s High, 2.5 s Low) stays under the limit if strain had time to fall first. |
+| `strain_limit` | 0.75 | Strain above this (75 %) damages the piece. |
+| `strain_damage_per_second` | 0.25 | Precision lost per second above the limit (a quarter of the step's precision every second). |
+| `strain_fall_vs_heat` | 2.0 | How much faster strain falls than heat out of the fire: the bar empties in half the time the piece takes to cool through its working band. |
+
 ### Light tools on hot work
 
 | Setting | Now | What it does |
 |---|---|---|
 | `hot_contact_seconds_per_blow` | 0.25 | Seconds of contact each blow counts for a tool that isn't safe on hot work (Trufula). Its `ignite_seconds` (1.0) of contact sets it on fire, so the fourth hot blow burns it. |
-| `scorch_offset_growth` | 1.0 | How much wider a scorched tool lands mistimed blows, up to twice as wide just before it ignites. |
+| `scorch_offset_growth` | 1.0 | Sway a scorched light tool gains by the time it ignites, as a share of `sway_cells_worst` (1.0: as much again as a grade C tool). |
 | `practice_offers_all_weights` | true | On the bench and in practice, all six tools are on the rack at the kit's grade. In a real craft only the tools Rascal owns are. |
 
 ### Scripted players (for tuning only)
@@ -94,20 +118,22 @@ The working band and burn temperature come from Boughsteel in `materials.tres`
 | `typical_timing_error_seconds` | 0.11 | How far from the ring's closing they click. |
 | `typical_think_seconds` | 0.5 | Thought before each blow; the blow falls on the next closing after it. |
 | `typical_give_up_par_multiple` | 2.5 | After this many par times they press Done if the piece would pass. |
+| `typical_sway_tracking` | 0.7 | Share of the sway the typical player steers against. |
 | `typical_reheat_late_degrees` | 40 | How far below the working band they let the piece cool before reheating. |
 
 ### Where the numbers land now (pickaxe head)
 
 - Perfect player: 100 with the S kit on High stations (about 17 s, 34 blows) and 100 with the C
   kit on Low stations (about 26 s, 48 blows). Every other forge shape also scores 100 with the C kit.
-- Typical player, average of six runs: about 90 (a high A, often S) with the S kit on High
-  stations and about 69 (a B) with the C kit on Low stations. Grade A and B kits fall in between.
+- Typical player, average of six runs: about 98 (S) with the S kit on High stations (no sway)
+  and about 67 (a B) with the C kit on Low stations. Grade A and B kits fall in between.
 
 ### Common requests
 
 - **"Forging is too slow."** Raise `metal_moved_per_blow`, or draw shapes closer to the billet.
 - **"Grade C tools don't feel worse enough."** Lower `timing_window_worst` or raise
-  `mistimed_offset_worst`. To make a C hammer need more blows, lower `metal_moved_per_blow`, but
+  `sway_cells_worst`. To make a C hammer need more blows, lower `metal_moved_per_blow`, but
   check the perfect player still finishes inside par (the tests do).
 - **"The piece cools too fast."** Raise `cool_seconds_high` / `_low`.
+- **"Strain punishes too hard."** Raise `strain_full_seconds` or lower `strain_damage_per_second`.
 - **"New tool shape."** Add a drawing to `shapes` and name it in the recipe's forge step.
