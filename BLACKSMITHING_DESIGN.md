@@ -1,11 +1,13 @@
 # Blacksmithing: materials, routes, tools and the first pickaxe
-Proposed game-specific design, 2026-12-11. Awaiting Stalker's approval. Design only: nothing here is
-implemented, and nothing here changes shared tabletop canon. Read CREATIVE_STUDIO_GUIDE.md,
+Game-specific design, 2026-12-11. Stalker's decisions of that day are recorded in section 3 and
+tagged [Approved]; the details and every number around them are untested starting points to be
+tuned by playtesting. Design only: nothing here is implemented, and nothing here changes shared
+tabletop canon. Read CREATIVE_STUDIO_GUIDE.md,
 GAME_VISION.md and MINING_DESIGN.md first.
 
 How to read the tags: **[Approved]** is a decision Stalker has already made (the metalworking
-handoff and the answers of 2026-12-11). **[Proposed]** is this document's suggestion and needs a
-yes. **[Canon]** is a fact from mystaria-codex, with its source. Every number is a prototype
+handoff and the answers of 2026-12-11). **[Proposed]** is this document's suggestion, open to
+change. **[Canon]** is a fact from mystaria-codex, with its source. Every number is a prototype
 starting point that lives in a plain-language config file (section 16), never in code.
 
 ## 1. The first playable loop in short
@@ -87,7 +89,11 @@ Canon conflicts and gaps (also in section 18):
 - **An item's grade is its lowest step grade.**
 - The light, standard and heavy tools are the Trufula, Boughsteel and Adamantite ones, and Trufula
   tools burn on hot work.
-- **Transmutation bypasses tools and stations entirely.**
+- **Tool and station grade never lowers the best possible score.** Worse tools make the minigame
+  harder to play without mistakes; the amounts are tuned by playtesting (section 4.3).
+- Everything in this slice is Quality 1; higher Quality comes later.
+- **Transmutation bypasses tools and stations entirely.** It still cannot beat a lower-grade
+  input.
 - Item value by grade: C 50%, B 100%, A 150%, S 200%. The shop pays half of that. No price drop
   for repeated sales for now.
 - **Tool quality affects both precision and power.** This overrides the handoff's "precision, not
@@ -120,8 +126,9 @@ Canon conflicts and gaps (also in section 18):
 ### 4.2 Scoring a step [Approved principle, proposed numbers]
 Each manual step is scored 0 to 100: half **speed**, half **precision**.
 
-- Speed score = par time ÷ actual time, capped at 1. Par is the time close-to-optimal play takes
-  with S-grade tools of the right kind.
+- Speed score = par time ÷ actual time, capped at 1. Par is one fixed time per recipe step. It
+  does not change with the tools used, and it is set so that clean, brisk play can meet it even
+  with grade C tools.
 - Precision score = how close the result is to the target (temperature held in the band, metal
   in the mould, shape matched), 0 to 1.
 - Score = 100 × (speed weight × speed score + precision weight × precision score).
@@ -135,28 +142,37 @@ Each manual step is scored 0 to 100: half **speed**, half **precision**.
 | `grade_c_from` | 35 | Score needed for C (red). Below this is F. |
 | `timeout_par_multiple` | 3 | Taking longer than this many par times ends the step as an F. |
 
-### 4.3 How tools and stations limit the score [Proposed]
+### 4.3 How tools and stations change the difficulty [Approved principle, numbers for playtesting]
+Tool and station grade **never lowers the best possible score**. A flawless player can earn an S
+with grade C tools. What a lower grade does is make the minigame harder to play without mistakes
+[Approved 2026-12-11].
+
 Every action in a minigame is done with one implement: a tool (hammer, shovel) or a station part
-(bellows, anvil). The implement's grade scales that action in two ways, which is the approved
+(bellows, anvil). The implement's grade changes that action in two ways, which is the approved
 "quality affects precision and power":
 
-- **Power**: how much one action achieves. A weaker tool needs more blows, so it is slower.
-- **Precision**: how true the action is. A cruder tool adds wobble the player cannot remove.
+- **Power**: how much one action achieves. A weaker tool needs more actions to do the same job in
+  the same par time, so there is less room for a wasted or misplaced one.
+- **Precision**: how forgiving the action is. A cruder tool has smaller sweet spots and more
+  sway to steer against. The sway is always visible and can always be countered by the player;
+  it is never hidden random error.
 
-| Implement grade | Power | Precision | Best score with perfect play | Best grade |
-|---|---|---|---|---|
-| S | 1.00 | 1.00 | 100 | S, with about 90% execution |
-| A | 0.90 | 0.90 | 90 | S, only with perfect play |
-| B | 0.80 | 0.80 | 80 | A |
-| C | 0.70 | 0.70 | 70 | B |
+| Implement grade | Power (work per action) | Precision (size of sweet spots) | Sway to counter |
+|---|---|---|---|
+| S | 1.00 | 1.00 | none |
+| A | 0.90 | 0.90 | slight |
+| B | 0.80 | 0.80 | moderate |
+| C | 0.70 | 0.70 | strong |
 
-Stations use the same idea with two tiers for now: **Low** (0.70, like C) and **High** (1.00, like
-S). A middle tier is one more row of data.
+Stations use the same idea with two tiers for now: **Low** (like C) and **High** (like S). A
+middle tier is one more row of data.
 
-This gives a ladder [Proposed, open question 1]. With the starting grade C kit the best result is B. B tools can
-make A tools; A tools can, with flawless play, make S tools; S tools make S comfortably. Each
-minigame is tuned against two checks: a scripted perfect player scores about 100 with all-S tools
-on High stations, and about 70 with the C kit on Low stations.
+Each minigame is tuned against two scripted players. A **perfect** player must score about 100
+with any tools, C kit on Low stations included: that proves grade is never a cap. A **typical**
+player, with human-like timing and aim error, must score clearly lower with the C kit than with
+the S kit: that proves grade matters. Starting target for the typical player: a B with the C kit
+and a high A with the S kit. The table above and these targets are first guesses and are
+expected to move once Stalker has played the minigames.
 
 **Suitability.** Material and design decide what a tool can physically do (section 5): a light
 tool cannot move much metal, a heavy one cannot make fine corrections, and some tools cannot touch
@@ -187,9 +203,9 @@ storable results are kept.
   with their grade colour. An F chip goes dark with a cross and the row stops there.
 - The letter is always shown with the colour, so nobody depends on telling gold from yellow.
 - Each pending chip shows a small pip for the best grade currently possible there, with the reason
-  on hover ("Best possible: B. Grade C hammer.").
-- Every step ends with a **quality review** card: speed bar, precision bar, score, grade, what
-  limited it, any XP earned, any new record, and the costs paid. Then Continue, or Stop here at a
+  on hover ("Best possible: A. Grade A billets."). Only inputs can limit a step; tools never do.
+- Every step ends with a **quality review** card: speed bar, precision bar, score, grade, any
+  input that limited it, the tools used and their grades, any XP earned, any new record, and the costs paid. Then Continue, or Stop here at a
   safe stopping point.
 - A **Guide** button on the bar opens the recipe card at any time and pauses the minigame: inputs,
   steps, temperature bands by colour and number, and which tool suits which job.
@@ -211,8 +227,8 @@ storable results are kept.
   for resistant materials and bulk work. The "light, standard and heavy" hammers and chisels of
   the forging minigame are therefore the Trufula, Boughsteel and Adamantite ones [Proposed
   reading].
-- **Grade** scales power and precision (section 4.3) and, for the pickaxe, mining power and
-  durability.
+- **Grade** sets how hard the tool is to work well with (section 4.3) and, for the pickaxe,
+  mining power and durability.
 
 ### 5.2 Material character [Proposed numbers, anchored to canon weight factors]
 
@@ -242,7 +258,7 @@ section 3), and the slice only sells and makes Boughsteel.
 | Design | Used in | Priced as (canon) | Value | In the first playable? |
 |---|---|---|---|---|
 | Pickaxe | Mining | Light weapon (light pick, Weight 3) | 80 | **Yes, the goal** |
-| Hammer | Crushing, forging | Light weapon | 80 | Yes: grade C in the kit; craftable, to show the tool ladder |
+| Hammer | Crushing, forging | Light weapon | 80 | Yes: grade C in the kit; craftable, to feel a better tool |
 | Chisel | Crushing, forging | Light weapon | 80 | Grade C in the kit; craftable |
 | Tongs | Casting, forging, quenching | Light weapon | 80 | Grade C in the kit; craftable |
 | Shovel | Smelting (ash, fuel) | Light weapon | 80 | Grade C in the kit; craftable |
@@ -281,7 +297,7 @@ costs double work per strike, for hard rock and Adamantite-bearing rock.
   anvil, with no new systems.
 - For the slice the four stations stand beside Rascal's home. A workshop panel lets each be
   switched between **Low** and **High** quality freely, and a test toggle swaps the tool kit
-  between grade C and grade S. That is how S gets tested before the tool ladder is climbed for real.
+  between grade C and grade S. That is how both ends of the difficulty get playtested.
 
 | Station | Parts | What tier changes |
 |---|---|---|
@@ -422,8 +438,10 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 |---|---|---|
 | `par_seconds` | 30 | Par time for a two-billet Boughsteel charge. |
 | `band_half_width` / `ideal_half_width` | 75 / 30 | Degrees either side of the centre that count as in band, and as ideal. |
-| `heat_per_pump` | 40 | At power 1.00. |
-| `pump_wobble` | 0 to 12 | Random extra or missing degrees per pump as precision falls from 1.00 to 0.70. |
+| `par_seconds` is fixed | | Par does not change with tools: weaker bellows mean more pumps inside the same par. |
+| `heat_per_pump` | 40 | At power 1.00; scaled by the bellows' power (28 at grade C). |
+| `ideal_width_scales_with_precision` | yes | The ideal zone shrinks with furnace and bellows precision (30 either side at High, 21 at Low). |
+| `draught_sway` | 0 to 12 degrees | A slow, visible swing in furnace temperature that the player pumps against, growing as precision falls from 1.00 to 0.70. |
 | `coal_burn_seconds` | 12 | How long one lump lasts at band temperature. |
 | `ash_per_coal` / `airflow_loss_per_ash` / `ash_max` | 1 / 8% / 5 | Ash build-up and how much it weakens pumps. |
 | `burn_seconds_to_fail` | 4 | Total seconds above the band before the charge is ruined. |
@@ -447,9 +465,9 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `par_seconds` | 12 | Par for two moulds. |
 | `freeze_seconds` | 30 | Time from the first tilt until the metal is too cold to pour. |
 | `ideal_flow_min` / `ideal_flow_max` | 0.4 / 0.7 | The flow range (0 to 1) that neither chills nor splashes. |
-| `fill_tolerance` | 5% | How far from the line still counts as perfect, at precision 1.00. |
+| `fill_tolerance` | 5% | How far from the line still counts as perfect, at precision 1.00 (3.5% at 0.70). |
 | `min_fill` | 80% | Below this a billet is not usable. |
-| `stream_wobble` | 0 to 10 px | Aim drift as precision falls from 1.00 to 0.70. |
+| `stream_sway` | 0 to 10 px | A visible side-to-side sway of the stream that the player steers against, growing as precision falls from 1.00 to 0.70. |
 
 ### 9.3 Forging (forge and anvil)
 - **Goal:** turn the billet into the target shape, shown as an outline over the workpiece.
@@ -458,8 +476,10 @@ section 7, placeholder shapes for art, and a short strong sound for every action
   chisel). Click to strike. The piece cools while worked and moves less when cold; click the
   forge to reheat, which takes a moment. A match percentage is always visible. Press Done when
   satisfied.
-- **Speed:** time to Done against par. Par assumes the best tools the recipe expects: for the
-  pickaxe, an S standard hammer and chisel alone.
+- **Speed:** time to Done against par. Par is fixed for the recipe and reachable with the standard
+  hammer and chisel alone, at any grade.
+- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes lands the blow
+  exactly where aimed; clicking early or late shifts it. Lower-grade tools have a tighter ring.
 - **Precision:** final shape match, minus metal cut away that the target needed.
 - **F:** too much metal removed to make the shape, the piece burned in the forge, or timeout.
 - **Implements:** hammer and chisel (metal moved per blow, landing scatter), anvil (how true
@@ -472,7 +492,9 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `par_seconds` | 30 | Par for the pickaxe head. |
 | `grid_size` | 14 × 8 | Workpiece resolution. |
 | `match_for_full_precision` / `match_for_zero_precision` | 97% / 70% | Shape match that scores precision 1 and 0. |
-| `blow_scatter_cells` | 0 to 0.6 | Random landing offset as precision falls from 1.00 to 0.70. |
+| `metal_moved_per_blow` | 1.0 | At power 1.00; scaled by the tool's power, so a grade C hammer needs about 4 blows for every 3. |
+| `timing_ring_window` | 0.20 down to 0.14 s | How long the ring counts as "on time" as precision falls from 1.00 to 0.70. |
+| `mistimed_blow_offset_cells` | up to 0.6 | How far a badly timed blow lands from where it was aimed. A well-timed blow never misses. |
 | `cool_seconds` | 10 | Time from full heat to the bottom of the working band. |
 | `reheat_seconds` | 2 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
@@ -507,7 +529,7 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `target_band` | 70 to 85 hardness, centre 78 | The hardness to aim for (0 to 100). |
 | `acceptable_band` | 60 to 92 | Lifting out outside this is an F. |
 | `stress_to_crack` | 100 | Stress at which the head cracks. |
-| `tilt_wobble_degrees` | 0 to 8 | Random tilt as precision falls from 1.00 to 0.70. |
+| `tilt_sway_degrees` | 0 to 8 | A visible tilt of the head in the tongs that the player levels with the mouse, growing as precision falls from 1.00 to 0.70. |
 | `stir_needed_per_second` | 2 strokes | Stirring at least this often keeps cooling even. |
 | `oil_flask_quenches` | 5 | Quenches one flask of oil lasts; the tank starts full. Records store the oil used. |
 
@@ -522,7 +544,7 @@ finished item.
   inputs, the tools and station used with their grades, and the costs paid: mana, stamina, work
   units, consumables (such as extra coal) and minigame time.
 - A record can be **repeated** instantly. It needs inputs at least as good as the recorded ones
-  and equipment at least as good. It produces the recorded grade and charges the recorded costs.
+  and tools and stations at least as good as the ones it was set with. It produces the recorded grade and charges the recorded costs.
   Recorded time credits the stamina that would have regenerated over it, so a repeat costs the
   same net mana as the original run.
 - If every step of a chain has a usable record, the whole item can be repeated in one click, any
@@ -564,8 +586,8 @@ Slice tier, "Boughsteel basics", levels 1 to 10:
 | Assemble anything | 0 |
 | **Tier total** | **500** (450 opens the next tier; 45 per level) |
 
-With the starting grade C kit the best possible is all B: 300 XP, level 7. Finishing the tier needs better
-tools first, which is the intended pull up the tool ladder.
+All of it can be earned with the starting kit by a good enough player. Better tools do not unlock
+XP; they make the high grades that pay it easier to reach, which is the reason to forge them.
 
 ## 12. Transmutation [Approved, unlocked later]
 
@@ -677,7 +699,7 @@ Recipes, tools and stations are one data file each under `data/recipes/`, `data/
 
 Design requirements are sections 4 to 15. What follows is a suggested split; technical choices
 inside each thread are the implementer's, but approved behaviour is not to be changed silently.
-No thread starts until Stalker approves this document.
+Stalker's answers of 2026-12-11 settle every open design question, so building can start.
 
 **Thread 1, crafting core (first; publishes the contract the others build on).**
 Recipes, steps, runs and the three resolvers (manual, repeat, transmute switched off). Grades,
@@ -697,10 +719,14 @@ changes behaviour without code.
 
 **Threads 2, 3, 4 and 5, one minigame each (parallel, after the contract exists).**
 Smelting (9.1), casting (9.2), forging (9.3), quenching (9.4). Each lives in its own folder with its own config,
-placeholder art and audio cues, and includes a scripted perfect player.
-*Done when:* the perfect player scores about 100 with all-S implements on High stations and about
-70 with the grade C kit on Low stations; a deliberately bad player gets an F by each listed route;
-the speed slider at 50% produces the same score as at 100%; a human can reach S with the S kit.
+placeholder art and audio cues, and includes two scripted players: a perfect one and a typical
+one with human-like timing and aim error (the error sizes are settings).
+*Done when:* the perfect player scores about 100 with the S kit on High stations **and** with the
+grade C kit on Low stations, so grade is never a cap; the typical player scores clearly lower
+with the C kit than with the S kit (starting target: B against a high A); every sway a tool adds
+is visible on screen; a deliberately bad player gets an F by each listed route; the speed slider
+at 50% produces the same score as at 100%; a human can reach S with the S kit. Each minigame ships
+with its difficulty numbers exposed, because they will be retuned after Stalker plays.
 
 **Thread 6, shop and silver (parallel, needs only graded items from thread 1).**
 Wallet, stall, buy and sell screen, prices by class and grade, stock and restocking.
@@ -720,22 +746,22 @@ quench, assemble, equip, mine faster; sell a spare tool; repeat a recorded step.
 Quality 2 and above, transmutation abilities, carpentry, tool wear for crafting tools, repair at
 the anvil, a day clock, saving.
 
-## 18. Open questions for Stalker
+## 18. Answers and what is left to playtesting
 
-Answered on 2026-12-11 and recorded above: cave Trufula is root seams; an item's grade is its
-lowest step; quenching is added; Junk is removed, with Quality 1 to 5 and grades C to S (B
-average); light, standard and heavy tools are Trufula, Boughsteel and Adamantite; transmutation
-bypasses tools and stations; grade values 50 / 100 / 150 / 200%, sold at half, with no price drop.
+Every design question was answered on 2026-12-11 and is recorded in section 3: cave Trufula is
+root seams; an item's grade is its lowest step; quenching is added; Junk is removed, with Quality
+1 to 5 and grades C to S (B average), and everything in the slice at Quality 1; light, standard
+and heavy tools are Trufula, Boughsteel and Adamantite; tool grade adds difficulty and never caps
+the score; transmutation bypasses tools and stations but not a lower-grade input; grade values
+50 / 100 / 150 / 200%, sold at half, with no price drop.
 
-Still open:
+Left to playtesting, not to more design:
 
-1. **The starting grade C kit tops out at B**, so the first crafted tools are at best B and S
-   needs better tools first. Keep that ladder (recommended), or should the starting kit allow S?
-2. **Quality comes from materials.** This document reads "all crafted tools should be Quality 1"
-   as: everything crafted in the slice is Quality 1, and a higher Quality later comes from better
-   materials (and canon Magical Tempering), never from the crafting grade. Is that right?
-3. **Transmutation and inputs.** It bypasses tools and stations, but per the handoff it still
-   cannot beat a lower-grade input (a B billet still makes at best a B head). Keep that limit?
+1. How much harder each tool grade should feel (the table in 4.3 and the sway and window settings
+   in section 9).
+2. Grade thresholds and par times, so S is reachable with perfect tools and close to optimal play.
+3. Working stamina size and action costs, so normal play costs little or no mana.
+4. Pickaxe mining power by grade, XP values and shop prices.
 
 ## 19. Sources
 
