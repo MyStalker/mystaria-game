@@ -33,3 +33,6 @@ Open before implementation: two accessory identities, carrying capacity and exac
 - Physical hauling scales at double baseline with STR and END, half baseline with DEX and INT; author suggests 10 lb per point baseline. Working interpretation: capacity in lb = 20*(STR+END)+5*(DEX+INT), subject to confirmation of baseline/racial effective stats. SKL contributes nothing under this interpretation. Keep separate from equipped Weight/Handling.
 - Ordinary inventory retrieval costs one combat action; Shimmer retrieval is always free. Tailoring can produce bandoliers for quick access. Proposed free bandolier retrieval, slot counts and eligible contents remain tuning/design suggestions; retrieval does not waive item use action costs.
 - Use existing silver values as basis for most item weights. Exact silver-to-pound conversion unresolved; proposed use of base grade-B value and density/exception overrides avoids grade-dependent mass. Earlier numerical item weights are provisional and superseded where the new basis is adopted.
+
+## Superseding author clarification
+DEX and INT each contribute 10 lb per point, not 5. STR and END remain 20 lb each. Capacity = 20*(STR+END)+10*(DEX+INT), before bag bonuses. Earlier half-rate interpretation superseded. Effective versus base attribute treatment remains open.
