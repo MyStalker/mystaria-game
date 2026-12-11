@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="SmeltingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/smelting/smelting_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+start_temperature = 1000.0
+heat_per_pump = 40.0
+pump_stroke_seconds = 0.35
+heat_arrival_seconds_best = 0.35
+heat_arrival_seconds_worst = 2.2
+ideal_half_width = 30.0
+draught_sway_max = 12.0
+draught_period_seconds = 7.0
+display_min_temperature = 800.0
+ambient_temperature = 300.0
+start_fuel_lumps = 2.0
+fuel_bed_max_lumps = 3.0
+coal_burn_seconds = 12.0
+min_burn_share = 0.25
+full_fire_lumps = 1.0
+fuel_low_warning_lumps = 0.6
+coal_chill = 15.0
+ash_per_coal = 1.0
+airflow_loss_per_ash = 0.08
+ash_max = 5.0
+start_ash = 0.5
+ash_per_scoop = 1.0
+scoop_seconds = 0.5
+ash_door_chill = 10.0
+shovel_spill_max = 0.5
+shovel_swing_period_seconds = 1.4
+melt_seconds_per_billet = 11.0
+melt_rate_at_band_edge = 0.2
+credit_falloff_degrees = 10.0
+overheat_penalty = 2.0
+burn_seconds_to_fail = 4.0
+bot_reaction_seconds = 0.3
+bot_reading_error = 14.0
+bot_reading_interval = 0.5
+bot_shovel_aim_error = 0.6
+bot_chore_delay = 1.0
+bot_chore_seconds = 0.8
