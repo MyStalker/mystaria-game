@@ -20,3 +20,6 @@ Mel's shop is the building's exterior identity and ground-floor commerce hub, wi
 
 ## Author revision: Mossback steak expiration
 Steak has a 24-hour lifespan; ordinary-inventory steak fades into nothing the next morning. Shimmer items are suspended in time, so steak kept there survives. First loss triggers Rascal's upset reaction and confrontation with Mel; no refund. Do not reveal the scripted discovery in pre-discovery sleep-expiration warnings (proposed UI treatment). Exact 24-hour clock versus day-transition implementation and remaining lifetime tracking to resolve; retain existing separate animal-part rule pending reconciliation with Shimmer time suspension.
+
+## Home/recovery UI approval
+Author approved revised attic/shop wireframes: grounded workshop, explicit staircase to shop, illuminated clickable hotspots, modular furniture, bed sleep/save/training/refunds and recovery/rent/day/expiration previews. Do not spoil Mossback steak expiration in pre-discovery warnings; after discovery show it normally. Shimmer pauses lifetime rather than resetting; physical storage does not preserve timed goods. Auto-consumption settings may reserve a minimum implement water amount. Exact clock granularity, remaining storage upgrade utility, water conversion and weight remain open.
