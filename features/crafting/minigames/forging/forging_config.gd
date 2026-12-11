@@ -20,6 +20,17 @@ extends Resource
 ## How thick a finished cell is. Metal above this in a cell is "excess" that a hammer can push on.
 @export var flat_thickness: float = 1.0
 
+@export_group("Cast pieces")
+## How full the thin edges of a cast piece start (share of flat), from the worst casting to the
+## best. The rest of the metal sits in the thick body, waiting to be pushed out.
+@export var cast_fill_thin_worst: float = 0.4
+@export var cast_fill_thin_best: float = 0.9
+## The same for shape cells right next to the body.
+@export var cast_fill_near_worst: float = 0.7
+@export var cast_fill_near_best: float = 1.0
+## How evenly a casting of no known grade (bench, practice) filled out, 0 to 1.
+@export_range(0.0, 1.0) var cast_evenness_unknown: float = 0.5
+
 @export_group("Scoring")
 ## Shape match that scores full precision (0.97 = 97 %).
 @export_range(0.0, 1.0) var match_for_full_precision: float = 0.97

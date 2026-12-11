@@ -301,6 +301,50 @@ func test_blows_drive_metal_away_from_the_hammer() -> void:
 	game.queue_free()
 
 
+func _cast_ctx(kit: int, tier: StringName, cast_grade: int) -> CraftMinigameContext:
+	var ctx := _ctx(&"boughsteel_pickaxe", kit, tier)
+	ctx.inputs = [{"item_id": &"boughsteel_pick_head_casting", "qty": 1, "grade": cast_grade}]
+	return ctx
+
+
+func test_a_cast_pick_head_starts_in_the_shape() -> void:
+	var game := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.B))
+	check(game.starts_from_casting(), "a pick head casting input starts the forge from the casting")
+	var wp := game.wp
+	var outside := 0.0
+	var short := 0
+	for i in wp.metal.size():
+		if wp.target[i] == 1:
+			check(wp.metal[i] > 0.0, "every cell of the shape already holds metal (%s)" % wp.cell_of(i))
+			if wp.metal[i] < wp.flat - 0.01:
+				short += 1
+		else:
+			outside += wp.metal[i]
+	check_near(outside, 0.0, 0.0001, "nothing outside the mould's shape")
+	check(short > 0, "the thin edges start short, so there is forging to do (%d cells)" % short)
+	check_near(wp.total_mass(), wp.target_mass * (1.0 + CONFIG.billet_spare_share), 0.001, "the same metal as a billet")
+	var billet := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	check(billet.starts_from_casting() == billet.context.step.inputs.keys().any(func(k: StringName) -> bool: return String(k).ends_with("_casting")), "a billet recipe still starts from the billet")
+	check(wp.match_ratio() > billet.wp.match_ratio(), "a casting starts much closer to the shape than a billet")
+	billet.queue_free()
+	var good := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.S))
+	var poor := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.C))
+	check(good.wp.match_ratio() > poor.wp.match_ratio(), "a better casting starts more even (%.2f against %.2f)" % [good.wp.match_ratio(), poor.wp.match_ratio()])
+	game.queue_free()
+	good.queue_free()
+	poor.queue_free()
+
+
+func test_perfect_player_reaches_s_from_a_casting_with_the_worst_kit() -> void:
+	for cast_grade in [CraftGrade.C, CraftGrade.S]:
+		var ctx := _cast_ctx(CraftGrade.C, &"low", cast_grade)
+		var game := _open(ctx)
+		var result := CraftBench.play(game, ForgingBots.perfect())
+		var verdict := CraftBench.judge(ctx.rules, result)
+		check(verdict.score >= 97.0, "a grade %s casting, C kit on Low stations: %.1f" % [CraftGrade.letter(cast_grade), verdict.score])
+		game.queue_free()
+
+
 func test_chisel_trims_excess_before_cutting_into_metal() -> void:
 	var wp := ForgingWorkpiece.from_rows(PackedStringArray(["B#"]), 0.3)
 	check_near(wp.at(Vector2i(0, 0)), 2.6, 0.001, "the billet holds the shape plus 30% spare")

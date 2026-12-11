@@ -95,7 +95,12 @@ func _start() -> void:
 	shape_name = context.step.params.get("shape", cfg.fallback_shape) if context.step != null else cfg.fallback_shape
 	if not cfg.shapes.has(shape_name):
 		shape_name = cfg.fallback_shape
-	wp = ForgingWorkpiece.from_rows(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness)
+	if starts_from_casting():
+		wp = ForgingWorkpiece.from_casting(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness,
+				casting_evenness(), Vector2(cfg.cast_fill_thin_worst, cfg.cast_fill_thin_best),
+				Vector2(cfg.cast_fill_near_worst, cfg.cast_fill_near_best))
+	else:
+		wp = ForgingWorkpiece.from_rows(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness)
 
 	var mat := context.material
 	if mat != null:
@@ -188,6 +193,31 @@ func _guide_lines() -> Array[String]:
 			roundi(cfg.min_mass_share * 100.0), roundi(cfg.match_for_zero_precision * 100.0)],
 	]
 	return lines
+
+
+## True when this step works a piece cast in the shape's own mould (a "..._casting" input, or the
+## step's "start" setting is "casting") rather than a billet.
+func starts_from_casting() -> bool:
+	if context.step != null:
+		if String(context.step.params.get("start", "")) == "casting":
+			return true
+		for id in context.step.inputs:
+			if String(id).ends_with("_casting"):
+				return true
+	for input in context.inputs:
+		if String(input.get("item_id", "")).ends_with("_casting"):
+			return true
+	return false
+
+
+## How evenly the casting filled out, from its grade (C 0.25 ... S 1.0; unknown: the config).
+func casting_evenness() -> float:
+	for input in context.inputs:
+		if String(input.get("item_id", "")).ends_with("_casting"):
+			var g: int = input.get("grade", CraftGrade.NONE)
+			if g >= CraftGrade.C:
+				return clampf(float(g) / float(CraftGrade.S), 0.0, 1.0)
+	return cfg.cast_evenness_unknown
 
 
 # --- Player actions (public so scripted players can call them) ---------------------------------
