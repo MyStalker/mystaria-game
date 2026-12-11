@@ -153,3 +153,16 @@ so the two scales are not merged yet (open decision, see below).
   still-current arithmetic (subtractive armor, fixed AP, attribute bonuses) is ported with parity tests.
 - Survival mana (100 work-energy units) vs Codex MP (19 at level 1) scale.
 - No save system, so save/reload of combat state cannot be tested.
+
+## Revision after Stalker's playtest (2026-12-11)
+
+- Sword: blade about twice as long (44 px) and swing interval halved (0.45 s to 0.225 s).
+- In combat the overworld tool keys (tool_1 to tool_3) are consumed and the overworld tool panels are hidden;
+  both return when combat ends.
+- Disengage (replaces interpretation #4's opposed roll): leaving a hostile controlled square shows a success
+  chance. The roll is d20 + Agility + 2 per Dash level against 10 + the controller's Attack, using the same
+  natural 1/20 handling as attacks. Base 55% for the test runt, 65% with Dash, 75% with Double Dash; the
+  first square of a Dash or Double Dash is still free. Still provisional: the d20 movement-control rule is
+  not in the Codex.
+- Surface ore art has transparent backgrounds, drawn over the terrain it breaks into, and the mining crack
+  overlay is masked to the rock so no dark square appears while it is mined.
