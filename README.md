@@ -1,7 +1,7 @@
 # Mystaria — game repository
 
-Design documents (`CREATIVE_STUDIO_GUIDE.md`, `GAME_VISION.md`, `MINING_DESIGN.md`) live at the
-repository root. The Godot project for **Assignment 001: Playable Mining Prototype** lives here too.
+Design documents (`CREATIVE_STUDIO_GUIDE.md`, `GAME_VISION.md`, `MINING_DESIGN.md`, and the proposed
+`BLACKSMITHING_DESIGN.md`) live at the repository root. The Godot project for **Assignment 001: Playable Mining Prototype** lives here too.
 
 ## Running the prototype on Windows
 
@@ -35,6 +35,12 @@ The first import takes a few seconds while Godot builds its cache in `.godot/` (
 | E (at the signpost beside the start) | Walk to the surface mining area (a new one each visit) |
 | E (at the signpost on the surface) | Walk back home to the start area |
 | F11 | Go to a new surface mining area from anywhere (debug) |
+| E (at the workshop beside the start) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
+
+To try crafting without the world, run `res://features/crafting/workshop/test_workshop.tscn` (open
+it in the editor and press F6). To play one crafting minigame on its own, run
+`res://features/crafting/bench/minigame_bench.tscn` (add `-- --operation=smelt --kit=c --tier=low`
+from the command line).
 
 To reopen a specific cave, run with `-- --seed=12345` (the seed is printed and shown in the F1
 panel). To open the surface mining area directly, run with `-- --surface` (add `--seed=12345` for
@@ -52,4 +58,6 @@ Add `-- --filter=movement` to run a single test file. Exit code 0 means everythi
 
 - `docs/ARCHITECTURE.md` — code layout, extension points and who owns which files.
 - `docs/SURFACE_TUNING.md` — every surface mining setting, in plain words.
+- `docs/CRAFTING_TUNING.md` — every crafting setting, in plain words.
+- `features/crafting/MINIGAME_INTERFACE.md` — how a crafting minigame plugs in.
 - `docs/DEVLOG.md` — development log: what is implemented, tested, configurable and open.

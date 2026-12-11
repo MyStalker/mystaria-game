@@ -46,6 +46,15 @@ var last_error: String = ""
 ## Reviews of the steps resolved in this run, in order.
 var reviews: Array[CraftStepReview] = []
 
+## Which of several grades of the same input to use. False (the default, INVENTORY_DESIGN.md):
+## the lowest grade that will do, so better stock is kept for when it matters. True: the best
+## held, for the best possible result. Repeats always use the lowest grade their record allows.
+var use_best_inputs: bool = false:
+	set(v):
+		if v != use_best_inputs:
+			use_best_inputs = v
+			_refresh_held()
+
 var _open: Dictionary = {}
 
 
@@ -54,6 +63,21 @@ func _init(p_session: CraftSession, p_recipe: CraftRecipe) -> void:
 	recipe = p_recipe
 	_plan(recipe, 0)
 	index = _next_pending(0)
+
+
+## True if the current step could use more than one grade of some input, so the choice between
+## the lowest that will do and the best held matters.
+func has_input_choice() -> bool:
+	var e := current()
+	if state != State.READY or e == null:
+		return false
+	for item_id: StringName in e.step.inputs:
+		if not CraftItems.is_graded(item_id):
+			continue
+		var need: int = e.step.inputs[item_id]
+		if session.store.preview_take(item_id, need, true).lowest_grade != session.store.preview_take(item_id, need, false).lowest_grade:
+			return true
+	return false
 
 
 # --- Reading the run --------------------------------------------------------------------------
@@ -101,6 +125,16 @@ func missing_materials() -> Array[String]:
 	return out
 
 
+## What the current step still lacks of its own inputs, as plain lines. Empty when it has them.
+func current_step_missing() -> Array[String]:
+	var e := current()
+	if state != State.READY or e == null:
+		return []
+	var out: Array[String] = []
+	out.assign(_prepare(e, use_best_inputs, CraftGrade.NONE).missing)
+	return out
+
+
 ## The best grade step `i` can still end with, and why: {"grade", "reason"}. Only inputs limit
 ## a step; tools and stations never do.
 func best_possible(i: int) -> Dictionary:
@@ -122,7 +156,7 @@ func best_possible(i: int) -> Dictionary:
 			if not CraftItems.is_graded(item_id):
 				continue
 			var g := CraftGrade.NONE
-			var plan := session.store.preview_take(item_id, e.step.inputs[item_id])
+			var plan := session.store.preview_take(item_id, e.step.inputs[item_id], use_best_inputs)
 			if plan.ok:
 				g = plan.lowest_grade
 			elif made.has(item_id):
@@ -152,7 +186,7 @@ func manual_option() -> Dictionary:
 	CraftImplements.for_step(session.rules, session.workshop, session.inventory, e.step, missing)
 	if not missing.is_empty():
 		return {"ok": false, "reason": " ".join(missing)}
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	if not prep.missing.is_empty():
 		return {"ok": false, "reason": "Missing: %s." % ", ".join(prep.missing)}
 	if not session.vitals.can_work(session.work_units(e.step)):
@@ -168,7 +202,7 @@ func begin_manual() -> CraftMinigameContext:
 		last_error = option.reason
 		return null
 	var e := current()
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	var units := session.work_units(e.step)
 	_consume(prep)
 	session.vitals.try_spend_work(units)
@@ -406,7 +440,7 @@ func transmute_option() -> Dictionary:
 		return out
 	out.visible = true
 	out.mana = session.work_units(e.step) * session.rules.transmutation.transmute_mana_per_work_unit
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	if not prep.missing.is_empty():
 		out.reason = "Missing: %s." % ", ".join(prep.missing)
 	elif out.mana > session.vitals.mana() + 0.0001:
@@ -424,7 +458,7 @@ func transmute() -> CraftStepReview:
 		last_error = option.reason if option.visible else "Rascal has not learned this transmutation."
 		return null
 	var e := current()
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	_consume(prep)
 	session.vitals.spend_mana(option.mana)
 	step_started.emit(e, HOW_TRANSMUTE)
@@ -453,7 +487,7 @@ func automatic_option() -> Dictionary:
 		return _no("No automatic step is waiting.")
 	if e.step.station != &"" and (session.workshop == null or session.workshop.station(e.step.station) == null):
 		return _no("Needs a %s." % String(e.step.station).replace("_", " "))
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	if not prep.missing.is_empty():
 		return _no("Missing: %s." % ", ".join(prep.missing))
 	if not session.vitals.can_work(session.work_units(e.step)):
@@ -468,7 +502,7 @@ func run_automatic() -> CraftStepReview:
 		last_error = option.reason
 		return null
 	var e := current()
-	var prep := _prepare(e, true, CraftGrade.NONE)
+	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	var units := session.work_units(e.step)
 	_consume(prep)
 	session.vitals.try_spend_work(units)
@@ -508,7 +542,7 @@ func _plan(p_recipe: CraftRecipe, depth: int) -> void:
 			continue
 		var need: int = steps[k].inputs.get(prev.output_item, 0)
 		if need > 0:
-			var plan := session.store.preview_take(prev.output_item, need)
+			var plan := session.store.preview_take(prev.output_item, need, use_best_inputs)
 			if plan.ok:
 				start = k
 				held_grade = plan.lowest_grade
@@ -521,19 +555,34 @@ func _plan(p_recipe: CraftRecipe, depth: int) -> void:
 			if sub == null or sub == p_recipe or depth >= MAX_PLAN_DEPTH:
 				continue
 			var need: int = steps[k].inputs[item_id]
-			var plan := session.store.preview_take(item_id, need)
+			var plan := session.store.preview_take(item_id, need, use_best_inputs)
 			if plan.ok:
 				for s in sub.steps:
-					entries.append(CraftChainEntry.new(sub, s, CraftChainEntry.Status.HELD, plan.lowest_grade))
+					var held := CraftChainEntry.new(sub, s, CraftChainEntry.Status.HELD, plan.lowest_grade)
+					held.held_item = item_id
+					held.held_qty = need
+					entries.append(held)
 			else:
 				var short := need - session.store.count(item_id)
 				for n in ceili(float(short) / maxi(sub.output_quantity(), 1)):
 					_plan(sub, depth + 1)
 	for k in steps.size():
 		if k < start:
-			entries.append(CraftChainEntry.new(p_recipe, steps[k], CraftChainEntry.Status.HELD, held_grade))
+			var held := CraftChainEntry.new(p_recipe, steps[k], CraftChainEntry.Status.HELD, held_grade)
+			held.held_item = steps[start - 1].output_item
+			held.held_qty = steps[start].inputs.get(held.held_item, 0)
+			entries.append(held)
 		else:
 			entries.append(CraftChainEntry.new(p_recipe, steps[k]))
+
+
+## Brings the grades shown on already-made chips in line with the input choice.
+func _refresh_held() -> void:
+	for e in entries:
+		if e.status == CraftChainEntry.Status.HELD and e.held_item != &"" and e.held_qty > 0:
+			var plan := session.store.preview_take(e.held_item, e.held_qty, use_best_inputs)
+			if plan.ok:
+				e.grade = plan.lowest_grade
 
 
 func _next_pending(from: int) -> int:

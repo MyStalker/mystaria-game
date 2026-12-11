@@ -519,22 +519,22 @@ func test_levels_need_near_perfect_work_to_open_the_next_tier() -> void:
 	var s := _session()
 	var info := s.progress.level_info(s.rules, s.catalog)
 	check_eq(info.level, 1, "Rascal starts at level 1")
-	check_near(info.xp_per_level, 45.0, 0.001, "500 x 0.9 / 10 = 45 XP per level")
+	check_near(info.xp_per_level, 22.5, 0.001, "500 x 0.9 / 20 = 22.5 XP per level")
 	check_near(info.next_tier_at, 450.0, 0.001, "450 XP opens the next tier")
 	# Straight A's on everything: 80% of 500 = 400 XP.
 	for recipe in s.catalog.recipe_list():
 		for step in recipe.steps:
 			s.progress.award_manual(s.rules, s.catalog, recipe, step, CraftGrade.A)
 	check_eq(s.progress.total_xp(&"blacksmithing"), 400, "straight A's earn 400 of 500")
-	check_eq(s.progress.level(s.rules, s.catalog), 9, "400 / 45 = 8 levels gained: level 9, not enough for the next tier")
+	check_eq(s.progress.level(s.rules, s.catalog), 18, "400 / 22.5 = 17 levels gained: level 18, not enough for the next tier")
 	# Raise half the XP's worth of steps to S.
 	for recipe in s.catalog.recipe_list():
 		for step in recipe.steps:
 			s.progress.award_manual(s.rules, s.catalog, recipe, step, CraftGrade.S)
 	check_eq(s.progress.total_xp(&"blacksmithing"), 500, "all S earns the full 500")
-	check_eq(s.progress.level(s.rules, s.catalog), 11, "which reaches level 11, the level that opens the next tier")
+	check_eq(s.progress.level(s.rules, s.catalog), 21, "which reaches level 21, the level that opens the next tier")
 	s.rules.records_xp.tier_order = [&"boughsteel_basics", &"next_tier"] as Array[StringName]
-	check(s.progress.tier_unlocked(s.rules, s.catalog, &"blacksmithing", &"next_tier"), "the next tier is open at level 11")
+	check(s.progress.tier_unlocked(s.rules, s.catalog, &"blacksmithing", &"next_tier"), "the next tier is open at level 21")
 	check_eq(s.rules.records_xp.max_level, 300, "professions go to level 300")
 
 
@@ -546,7 +546,7 @@ func test_progress_survives_saving_and_loading() -> void:
 	s.progress.learn_transmutation(&"forge")
 	var loaded := CraftProgress.from_dict(s.progress.to_dict())
 	check_eq(loaded.total_xp(&"blacksmithing"), s.progress.total_xp(&"blacksmithing"), "XP survives")
-	check_eq(loaded.silver, 37, "silver survives")
+	check_near(loaded.silver, 37.0, 0.001, "silver survives")
 	check(loaded.knows_transmutation(&"forge"), "learned transmutations survive")
 	check_eq(loaded.best_manual_grade(&"boughsteel_pickaxe", &"forge"), s.progress.best_manual_grade(&"boughsteel_pickaxe", &"forge"), "best grades survive")
 	var before := s.progress.records_for(&"boughsteel_pickaxe", &"forge")[0]
@@ -685,3 +685,31 @@ func test_equipping_a_crafted_pickaxe_replaces_the_belt_pickaxe() -> void:
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_pickaxe"), 0, "it left the inventory")
 	check_eq(belt.tools.size(), 2, "the prospector is still on the belt")
 	check(not CraftTools.equip_pickaxe(s.rules, s.inventory, belt, CraftGrade.S), "a pickaxe Rascal does not hold cannot be equipped")
+
+
+func test_lowest_suitable_grade_is_used_unless_best_is_chosen() -> void:
+	var s := _session()
+	CraftItems.add(s.inventory, &"boughsteel_billet", 2, CraftGrade.S)
+	CraftItems.add(s.inventory, &"boughsteel_billet", 2, CraftGrade.B)
+	var run := s.start_run(&"boughsteel_tongs")
+	check(run.has_input_choice(), "S and B billets are both held: there is a choice")
+	check_eq(run.best_possible(run.index).grade, CraftGrade.B, "by default the lowest grade that will do is used")
+	run.use_best_inputs = true
+	check_eq(run.best_possible(run.index).grade, CraftGrade.S, "choosing the best materials lifts the limit")
+	_play(run, 1.0, 1.0)
+	check_eq(CraftItems.count(s.inventory, &"boughsteel_tongs", CraftGrade.S), 1, "S tongs from the S billets")
+	check_eq(CraftItems.count(s.inventory, &"boughsteel_billet", CraftGrade.B), 2, "the B billets are untouched")
+	var plain := s.start_run(&"boughsteel_tongs")
+	check(not plain.has_input_choice(), "with only B billets left there is no choice")
+	_play(plain, 1.0, 1.0)
+	check_eq(CraftItems.count(s.inventory, &"boughsteel_billet"), 0, "the B billets were used")
+
+
+func test_silver_keeps_two_decimals() -> void:
+	var p := CraftProgress.new()
+	check_near(p.silver, 0.0, 0.0001, "a new game starts with no silver (the shop grants the starting amount)")
+	p.silver = 2.5
+	p.silver += 0.004
+	check_near(p.silver, 2.5, 0.0001, "silver is kept to two decimal places")
+	p.silver = 12.345
+	check_near(p.silver, 12.35, 0.0001, "and rounded to the nearest hundredth")

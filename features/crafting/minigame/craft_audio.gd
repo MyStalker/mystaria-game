@@ -5,6 +5,10 @@ class_name CraftAudio
 ##     CraftAudio.register_cues("res://features/crafting/minigames/smelting/cues/")
 ##     CraftAudio.play(&"bellows_pump")
 
+## Headless runs (automated tests, scripted players) stay silent so no sound is still playing
+## when the test runner quits. Tests that check sounds set this to true.
+static var play_in_headless: bool = false
+
 static var _registered_dirs: Dictionary = {}
 
 
@@ -25,6 +29,8 @@ static func register_cues(dir: String) -> void:
 
 ## Plays a cue if it exists; silently does nothing otherwise.
 static func play(cue_id: StringName) -> void:
+	if not play_in_headless and DisplayServer.get_name() == "headless":
+		return
 	var cue: SoundCue = Audio.cues.get(cue_id)
 	if cue != null and not cue.streams.is_empty():
 		Audio.play(cue_id)

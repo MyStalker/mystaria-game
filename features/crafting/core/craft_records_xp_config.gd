@@ -21,8 +21,9 @@ extends Resource
 @export_group("Levels")
 ## Share of a tier's total XP needed to reach the level that opens the next tier.
 @export_range(0.0, 1.0) var tier_unlock_share: float = 0.90
-## Levels a tier spans.
-@export var levels_per_tier: int = 10
+## Levels a tier spans. 20: the slice's content is worth about 20 profession levels
+## (PROGRESSION_RECOVERY_DESIGN.md), replacing the earlier 10 in BLACKSMITHING_DESIGN.md.
+@export var levels_per_tier: int = 20
 ## Professions stop here.
 @export var max_level: int = 300
 ## Tiers in order, by id. A recipe names its tier; a tier's total XP is the sum of its recipes'

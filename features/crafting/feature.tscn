@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/crafting/crafting_feature.gd" id="1_craft"]
+
+[node name="Crafting" type="Node"]
+script = ExtResource("1_craft")
