@@ -1,68 +1,331 @@
 class_name Hud
 extends CanvasLayer
-## Minimal HUD host. Features add their own widgets with add_panel(); the integration pass will
-## arrange them properly. Also hosts the F1 debug info panel.
+## The in-game HUD. It owns the layout; features and the HUD's own widgets fill its regions:
+##
+##   top left      add_vitals()        health, mana with the sprint overlay, food, water
+##                 add_panel()         anything else a feature wants in the left column
+##   top centre    add_alert()         structural warnings
+##   top right     add_corner_panel()  minimap, then the seed label and the F1 info text
+##   bottom left   add_footer()        sound button
+##   bottom centre show_hint()         short messages ("Inventory full", "Tools repaired")
+##                 add_prompt()        "E: ..." prompts
+##                 add_readout()       the selected tool's result line (prospector readings)
+##                 HudToolBar          carried tools, the selected one, pickaxe durability
+##                 set_control_hint()  one line of controls for what is selected
+##   bottom right  HudPackPanel        resource quantities, Shimmer slots, counters (mining XP)
+##   centre        HudInventoryWindow  the pack, Shimmer and tools in full (Tab or I)
+##
+## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
+## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
+## doesn't also swing the pickaxe.
 
+const MARGIN := 12
+const PANEL_COLOR := Color(0.08, 0.07, 0.1, 0.78)
+const TEXT_DIM := Color(0.78, 0.76, 0.72)
+const HINT_COLOR := Color(1.0, 0.82, 0.55)
+## Order of the controls line. Keys not listed come just before the HUD's own entry.
+const CONTROL_ORDER: Array[StringName] = [&"mining", &"prospector", &"structure"]
+
+var context: WorldContext:
+	set(v):
+		context = v
+		_bind_context()
+
+var tool_bar: HudToolBar
+var pack_panel: HudPackPanel
+var inventory_window: HudInventoryWindow
+
+var _vitals: VBoxContainer
 var _panels: VBoxContainer
-## Top-right column: corner widgets (minimap) stacked above the F1 debug label.
 var _corner: VBoxContainer
+var _alerts: VBoxContainer
+var _footer: VBoxContainer
+var _bottom: VBoxContainer
+var _prompts: VBoxContainer
+var _readouts: VBoxContainer
+var _hint: Label
+var _hint_time := 0.0
+var _controls: Label
+var _control_hints: Dictionary = {}
 var _debug_label: Label
-var context: WorldContext
+var _seed_label: Label
 
 
 func _ready() -> void:
 	layer = 10
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-	_panels = VBoxContainer.new()
-	_panels.add_theme_constant_override("separation", 6)
-	_panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(_panels)
+	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
+	_vitals = _column(left)
+	_panels = _column(left)
+	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN)
+	_corner.name = "Corner"
+	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
+	_alerts.name = "Alerts"
+	_footer = _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END)
+	_bottom = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
+	_bottom.name = "Bottom"
 
-	_corner = VBoxContainer.new()
-	_corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_corner.position += Vector2(-12, 12)
-	_corner.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_corner.add_theme_constant_override("separation", 6)
-	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_corner)
+	_hint = make_label("", 15, HINT_COLOR)
+	_hint.name = "Hint"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.visible = false
+	_bottom.add_child(_hint)
+	_prompts = _column(_bottom)
+	_prompts.name = "Prompts"
+	_readouts = _column(_bottom)
+	_readouts.name = "Readouts"
+	tool_bar = HudToolBar.new()
+	tool_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_bottom.add_child(tool_bar)
+	_controls = make_label("", 12, TEXT_DIM)
+	_controls.name = "Controls"
+	_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bottom.add_child(_controls)
+	set_control_hint(&"hud", "Tab: pack    F10: test and debug settings")
 
-	_debug_label = Label.new()
+	var right := _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)
+	pack_panel = HudPackPanel.new()
+	right.add_child(pack_panel)
+
+	inventory_window = HudInventoryWindow.new()
+	inventory_window.visible = false
+	var centre := _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_CENTER)
+	centre.add_child(inventory_window)
+
+	_seed_label = make_label("", 13)
+	_seed_label.name = "SeedLabel"
+	_seed_label.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_seed_label.visible = DebugFlags.is_on(&"seed")
+	_corner.add_child(_seed_label)
+	_debug_label = make_label("", 13)
+	_debug_label.name = "DebugInfo"
 	_debug_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_debug_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_debug_label.add_theme_constant_override("outline_size", 4)
 	_debug_label.visible = DebugFlags.is_on(&"info_panel")
 	_corner.add_child(_debug_label)
 	DebugFlags.changed.connect(_on_debug_flag)
+	_bind_context()
 
 
-## Adds a widget to the HUD's panel column. Returns it for chaining.
+# --- Regions ----------------------------------------------------------------------------------
+
+## Adds a widget to the left column, under the vitals. Returns it for chaining.
 func add_panel(control: Control) -> Control:
 	_panels.add_child(control)
 	return control
 
 
-## Adds a widget to the top-right corner (e.g. the minimap), above the debug label.
+## Adds the survival bars at the very top left.
+func add_vitals(control: Control) -> Control:
+	_vitals.add_child(control)
+	return control
+
+
+## Adds a widget to the top-right corner (the minimap), above the seed and debug text.
 func add_corner_panel(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_corner.add_child(control)
+	_corner.move_child(_seed_label, -1)
 	_corner.move_child(_debug_label, -1)
 	return control
+
+
+## Adds a warning widget at the top centre (structural warnings).
+func add_alert(control: Control) -> Control:
+	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_alerts.add_child(control)
+	return control
+
+
+## Adds an "E: ..." prompt above the tool bar. The feature shows and hides it.
+func add_prompt(control: Control) -> Control:
+	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if control is Label:
+		style_label(control, 15)
+	_prompts.add_child(control)
+	return control
+
+
+## Adds a result line for the selected tool, directly above the tool bar (prospector readings).
+func add_readout(control: Control) -> Control:
+	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_readouts.add_child(control)
+	return control
+
+
+## Adds a small widget at the bottom left (the sound button).
+func add_footer(control: Control) -> Control:
+	_footer.add_child(control)
+	return control
+
+
+# --- Messages ---------------------------------------------------------------------------------
+
+## Shows a short message above the tool bar for a few seconds (repeats refresh the timer).
+func show_hint(text: String, seconds: float = 2.0) -> void:
+	_hint.text = text
+	_hint.visible = not text.is_empty()
+	_hint_time = seconds
+
+
+## The message showing now, or "" when there is none.
+func hint_text() -> String:
+	return _hint.text if _hint.visible else ""
+
+
+## Sets (or with "" removes) one entry of the controls line under the tool bar.
+func set_control_hint(key: StringName, text: String) -> void:
+	if _control_hints.get(key, "") == text:
+		return
+	if text.is_empty():
+		_control_hints.erase(key)
+	else:
+		_control_hints[key] = text
+	# Left mouse first, then right mouse, anything else, and the HUD's own keys last.
+	var keys := _control_hints.keys()
+	keys.sort_custom(func(a: StringName, b: StringName) -> bool: return _control_rank(a) < _control_rank(b))
+	var parts := PackedStringArray()
+	for k: StringName in keys:
+		parts.append(_control_hints[k])
+	_controls.text = "    ".join(parts)
+
+
+static func _control_rank(key: StringName) -> int:
+	if key == &"hud":
+		return 1000
+	var i := CONTROL_ORDER.find(key)
+	return i if i >= 0 else 500
+
+
+func controls_text() -> String:
+	return _controls.text
+
+
+## Shows a named number in the pack panel (for example the mining XP counter).
+func set_counter(key: StringName, label: String, value: int) -> void:
+	pack_panel.set_counter(key, label, value)
+
+
+## True while the mouse is over a real control (button, slider, open window). Mouse-driven
+## features skip their action then, so clicking the HUD never digs or places a support.
+func pointer_over_ui() -> bool:
+	return is_pointer_over_ui(get_viewport())
+
+
+static func is_pointer_over_ui(viewport: Viewport) -> bool:
+	return viewport != null and viewport.gui_get_hovered_control() != null
+
+
+# --- Shared look ------------------------------------------------------------------------------
+
+static func panel_style(color: Color = PANEL_COLOR, margin: int = 8) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(margin)
+	return style
+
+
+## Gives a button a clear outline on the HUD's dark panels and keeps it out of keyboard focus
+## (so Space, Enter and typing never press it).
+static func style_button(b: BaseButton, font_size: int = 13) -> void:
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", font_size)
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(3)
+		box.set_border_width_all(1)
+		box.set_content_margin_all(5)
+		box.content_margin_left = 9
+		box.content_margin_right = 9
+		match state:
+			"normal":
+				box.bg_color = Color(0.2, 0.19, 0.24)
+				box.border_color = Color(0.48, 0.46, 0.55)
+			"hover":
+				box.bg_color = Color(0.28, 0.26, 0.33)
+				box.border_color = Color(0.8, 0.76, 0.6)
+			"pressed":
+				box.bg_color = Color(0.36, 0.31, 0.2)
+				box.border_color = Color(1.0, 0.86, 0.45)
+			"disabled":
+				box.bg_color = Color(0.11, 0.11, 0.14, 0.7)
+				box.border_color = Color(0.3, 0.3, 0.36)
+		b.add_theme_stylebox_override(state, box)
+
+
+static func make_label(text: String, font_size: int = 13, color: Color = Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = text
+	style_label(l, font_size, color)
+	return l
+
+
+static func style_label(l: Label, font_size: int = 13, color: Color = Color.WHITE) -> void:
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+# --- Internals --------------------------------------------------------------------------------
+
+## A full-screen, mouse-transparent margin holding one column pinned to a corner or edge.
+func _region(h_flag: int, v_flag: int) -> VBoxContainer:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, MARGIN)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = h_flag
+	box.size_flags_vertical = v_flag
+	box.add_theme_constant_override("separation", 6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(box)
+	return box
+
+
+func _column(parent: Control) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(box)
+	return box
+
+
+func _bind_context() -> void:
+	if context == null or tool_bar == null:
+		return
+	tool_bar.tools = context.tools
+	pack_panel.bind(context.inventory)
+	inventory_window.bind(context.inventory, context.tools)
 
 
 func _on_debug_flag(flag: StringName, enabled: bool) -> void:
 	if flag == &"info_panel":
 		_debug_label.visible = enabled
+	elif flag == &"seed":
+		_seed_label.visible = enabled
 
 
-func _process(_delta: float) -> void:
-	if not _debug_label.visible or context == null or context.rascal == null:
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"toggle_inventory"):
+		inventory_window.visible = not inventory_window.visible
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _hint_time > 0.0:
+		_hint_time -= delta
+		if _hint_time <= 0.0:
+			_hint.visible = false
+	if context == null or context.rascal == null:
+		return
+	if _seed_label.visible:
+		_seed_label.text = "Seed %s (%s)" % [str(context.terrain.metadata.get("seed", "-")), context.kind]
+	if not _debug_label.visible:
 		return
 	var r := context.rascal
 	var lines := PackedStringArray()
@@ -75,5 +338,5 @@ func _process(_delta: float) -> void:
 	var tool := context.tools.selected()
 	lines.append("Tool %s  durability %d/%d" % [tool.def.id, tool.durability, tool.def.max_durability] if tool else "Tool -")
 	lines.append("Zoom %.2f" % context.camera.current_zoom_level())
-	lines.append("F1 info  F2 grid  F3 sight  F4 stability  F5 ore  F6 danger")
+	lines.append("F1 info  F2 grid  F3 sight  F4 stability  F5 ore  F10 panel")
 	_debug_label.text = "\n".join(lines)

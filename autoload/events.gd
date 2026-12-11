@@ -20,6 +20,14 @@ signal expedition_exit_requested
 ## that owns maps (scenes/main.gd) opens a fresh surface area. Emitter: features/surface/.
 signal surface_area_requested
 
+## The player asked to start an underground expedition (the hub's cave entrance). scenes/main.gd
+## generates a new cave. Emitter: features/hub/.
+signal underground_expedition_requested
+## The player asked for the old hand-made practice room (hub door). Emitter: features/hub/.
+signal practice_room_requested
+## Open or close the test and debug panel (hub notice board; F10 does the same).
+signal debug_panel_requested
+
 # --- Rascal movement ---------------------------------------------------------------- (rascal)
 ## Emitted every physics frame Rascal actually moves. `distance` in pixels.
 signal player_moved(distance: float, sprinting: bool)

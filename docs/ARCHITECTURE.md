@@ -23,31 +23,35 @@ default_bus_layout.tres   audio buses: Master, SFX, Ambience
 autoload/
   defs.gd                 Defs: registry of TerrainDef / ItemDef / ToolDef resources
   events.gd               Events: global signal bus (the cross-feature contract)
-  debug_flags.gd          DebugFlags: overlay toggles, all OFF by default (F1–F6)
+  debug_flags.gd          DebugFlags: overlay toggles, all OFF by default (F1–F6, F10 panel)
   audio.gd                Audio: stub, owned by the audio thread
 core/
   grid/grid.gd            Grid: TILE_SIZE (32 px), cell<->world conversions, neighbour lists
   grid/terrain_map.gd     TerrainMap: terrain + damage per cell, cell_changed/damage_changed
   data/*.gd               TerrainDef, ItemDef, ToolDef (Resource classes), ToolInstance
-  inventory/              Inventory (slots, stacks, capacity), ToolBelt (carried tools, 1–3)
+  inventory/              Inventory (slots, stacks, capacity, Shimmer), InventoryConfig, ToolBelt
 data/
   terrain/*.tres          floor, soft_earth, stone, hard_rock, copper_ore_rock, rubble, bedrock
   items/*.tres            copper_ore, wooden_support, basic_pickaxe, prospector
-  config/*.tres           tunables (rascal_movement.tres)
+  config/*.tres           tunables (movement, survival, inventory, hub, caves, structure, ...)
 actors/rascal/            Rascal body, placeholder visual, MovementConfig, FollowCamera
 world/
   world.tscn / world.gd   World: builds a map, spawns Rascal, loads features, emits world_ready
   world_context.gd        WorldContext: what features receive in setup()
   terrain_view.gd         TileMapLayer mirroring TerrainMap (art + collision)
-  hud.gd                  CanvasLayer; features call hud.add_panel(control)
+  hud.gd                  Hud: owns the screen layout; features add widgets to its regions
+  hud/                    HudToolBar, HudPackPanel, HudInventoryWindow (the HUD's own widgets)
   aim_indicator.gd        hovered-cell outline; features may set .color each frame
   grid_overlay.gd         F2 debug grid
-  sandbox_map.gd          hand-made movement test room (milestone 1)
+  sandbox_map.gd          hand-made practice room (every rock type), door back to the hub
   obstacle.gd             placeholder environmental obstacle (physics layer 2)
 features/                 one folder per gameplay feature (see below)
-scenes/main.tscn          entry point (currently opens the sandbox; becomes the test hub)
-tests/                    headless test runner + unit/test_*.gd
-docs/                     this file, DEVLOG.md
+scenes/main.tscn          entry point and owner of maps: opens the test hub; F9/F11/F12, --seed etc.
+scenes/debug_panel.gd     DebugPanel (F10): travel, refills, overlays, live balance values
+export_presets.cfg        Windows Desktop export (one exe with the game embedded)
+tests/                    headless test runner + unit/test_*.gd; test_acceptance.gd plays section 16;
+                          acceptance_visual.tscn (needs a display) checks pixels
+docs/                     this file, DEVLOG.md, TUNING.md and the per-area tuning guides
 ```
 
 ## Key contracts
@@ -89,6 +93,37 @@ are ordinary mineral terrain, so mining and the surface prospector work on them 
 `expedition_exit_requested`. Map kind `&"surface"`: visibility, expedition door and (expected)
 structure features stay off there.
 
+### Maps and the test hub (`scenes/main.gd`, `features/hub/`)
+`scenes/main.gd` owns maps; each one replaces the last and the pack, tools, stats and mining XP
+carry over. It opens the **hub** (`HubMap`, kind `&"hub"`) at start and on
+`Events.expedition_exit_requested` (exit door, ladder, signpost home, hub door, F12). Requests:
+`Events.underground_expedition_requested` (cave entrance), `surface_area_requested` (signpost),
+`practice_room_requested` (practice door, kind `&"sandbox"`), `debug_panel_requested` (test board).
+`HubFeature` places a `HubStation` per map `stations` entry and runs E on them; it also puts the
+ladder at a cave's `entrance_cell` and the door in the practice room. `HubActions` holds the
+restore / repair / supports / ore-bin actions shared by stations and the debug panel. The bed and
+the surface signpost stay the survival and surface features' own (map metadata `home_cell`,
+`surface_trail_cell`).
+
+### HUD (`world/hud.gd`)
+The Hud owns the layout; features never position widgets themselves. Regions:
+`add_vitals()` top left (survival bars) · `add_panel()` left column under them · `add_alert()` top
+centre (structural warnings) · `add_corner_panel()` top right (minimap) · `add_prompt()` "E: ..."
+prompts and `add_readout()` tool results (prospector), both above the tool bar · `add_footer()`
+bottom left (sound). Messages: `show_hint(text, seconds)` (one shared line above the tool bar),
+`set_control_hint(key, text)` (the controls line; "" removes), `set_counter(key, label, value)`
+(counters in the pack panel, e.g. mining XP). The HUD's own widgets: `HudToolBar` (tools, selection,
+durability), `HudPackPanel` (quantities, Shimmer, counters), `HudInventoryWindow` (Tab/I).
+`hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
+action then, so clicking the HUD never digs or places a support. Passive widgets set
+`MOUSE_FILTER_IGNORE` so they never block the world.
+
+### Debug panel (`scenes/debug_panel.gd`)
+Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept
+in step with the F keys. Balance tab: `SpinBox`es bound to config resource properties; edits apply
+at once (the resources are shared) and `reset_balance()` restores start values. To expose a new
+value, add a row to `_balance_sections()`.
+
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
 
@@ -110,7 +145,7 @@ structure features stay off there.
 - checks `context.kind` (`&"sandbox"`, `&"underground"`, `&"surface"`, `&"hub"`) and frees itself
   if it doesn't apply;
 - adds world-space visuals under `context.overlay_root` (or its own node with a `z_index`),
-  HUD widgets via `context.hud.add_panel()`;
+  HUD widgets through the Hud's regions (see *HUD* above);
 - reads input itself (`primary_action`, `secondary_action`, `interact`, ...) and only acts when its
   tool is selected (`context.tools.selected_of_type(...)`).
 
@@ -119,7 +154,8 @@ structure features stay off there.
 `interact` E · `tool_1..3` 1–3 · `zoom_in/out` wheel, +/- · `debug_info_panel` F1 · `debug_grid` F2 ·
 `debug_line_of_sight` F3 · `debug_stability` F4 · `debug_hidden_ore` F5 · `debug_danger_range` F6 ·
 `debug_restore_all` F7 · `debug_repair_tool` F8 · `debug_new_expedition` F9 · `debug_panel` F10 ·
-`debug_surface_area` F11 (added by the surface thread).
+`debug_surface_area` F11 (added by the surface thread) · `debug_return_hub` F12 ·
+`toggle_inventory` Tab / I (wave 4).
 
 ## File ownership for parallel work
 

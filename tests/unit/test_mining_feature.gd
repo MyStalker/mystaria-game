@@ -42,7 +42,7 @@ func test_feature_loads_and_skips_hub() -> void:
 	var m := _mining()
 	check(m != null, "mining feature loaded")
 	check(m.crack_overlay.get_parent() == world.terrain_view, "cracks drawn on the terrain view")
-	check(m.panel.get_parent() != null, "HUD panel added")
+	check(world.hud.pack_panel.counter_text().contains("Mining XP"), "mining XP counter on the HUD")
 	await _cleanup()
 	_make_world(ROOM, &"hub")
 	await physics_frames(1)
@@ -169,7 +169,7 @@ func test_exhausted_pickaxe_and_debug_repair() -> void:
 	await physics_frames(60)
 	check_eq(pick.durability, 0, "worn out")
 	check_eq(world.context.terrain.get_damage(WALL), 1.0, "stops mining when worn out")
-	check(m.panel.hint_text().contains("worn out"), "hint shown (%s)" % m.panel.hint_text())
+	check(world.hud.hint_text().contains("worn out"), "hint shown (%s)" % world.hud.hint_text())
 	check(world.context.tools.tools.has(pick), "worn-out pickaxe is kept")
 	var ev := InputEventAction.new()
 	ev.action = &"debug_repair_tool"
@@ -216,7 +216,7 @@ func test_full_inventory_drops_ore_on_floor() -> void:
 	check(not world.context.terrain.is_solid(Vector2i(4, 1)), "ore rock broken")
 	check_eq(inv.count(ore), 0, "no room in the inventory")
 	check_eq(m.ground_items.total(ore), 1, "ore lies on the floor")
-	check(m.panel.hint_text().contains("dropped"), "hint says it was dropped")
+	check(world.hud.hint_text().contains("dropped"), "hint says it was dropped")
 	# Walking over it with a full inventory leaves it there.
 	var r := world.rascal
 	r.move_intent_override = Vector2.RIGHT
