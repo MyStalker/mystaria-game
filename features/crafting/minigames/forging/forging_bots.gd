@@ -82,7 +82,8 @@ static func _touches_target(wp: ForgingWorkpiece, c: Vector2i) -> bool:
 	return false
 
 
-## Flawless play with the standard tools: perfect timing, perfect aim against the sway, reheats
+## Flawless play with the standard tools: lets go in the sweet spot's centre, aims perfectly
+## against the sway, reheats
 ## just in time and never lets the strain pass its limit.
 static func perfect() -> Callable:
 	return func(g: ForgingMinigame, dt: float) -> void:
@@ -102,24 +103,27 @@ static func perfect() -> Callable:
 			return
 		g.select_tool(action.design, &"standard")
 		# Reheat if the metal would leave the working band before this blow falls.
-		if g.temperature - g.cooling_per_second() * (g.time_to_close() + dt) < g.band().x:
+		var wind_up := g.seconds_to_sweet() if g.hammer.charging else g.hammer.sweet_centre * g.charge_seconds()
+		if g.temperature - g.cooling_per_second() * (wind_up + dt) < g.band().x:
 			g.put_in_forge()
 			return
 		# Metal moves away from the hammer: hit the side opposite the way it should go, and steer
 		# exactly against the visible sway.
 		g.aim_at_cell(action.cell, -action.dir, 0.3 if action.design == &"hammer" else 0.0)
 		g.aim_at(g.aim - g.sway_offset_now())
-		if g.time_to_close() <= dt:
-			g.strike()
+		if not g.hammer.charging:
+			g.begin_charge()
+		elif g.hammer.charge >= g.hammer.sweet_centre - 0.5 * dt / g.hammer.fill_seconds:
+			g.release_charge()
 
 
-## A human-like player: aims with some error, steers against only part of the sway, clicks a
-## little early or late, thinks before each blow and reheats a bit late. Same plan as the perfect player, so all the difference comes
+## A human-like player: aims with some error, steers against the sway a reaction time late, lets go of
+## the charge a little early or late, thinks before each blow and reheats a bit late. Same plan as the perfect player, so all the difference comes
 ## from how forgiving the tools are.
 static func typical(seed_value: int = 1) -> Callable:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var state := {"action": {}, "aim": Vector2.ZERO, "think": -1.0, "countdown": -1.0}
+	var state := {"action": {}, "aim": Vector2.ZERO, "think": -1.0, "target": -1.0}
 	return func(g: ForgingMinigame, dt: float) -> void:
 		if not g.accepting_input():
 			return
@@ -144,24 +148,27 @@ static func typical(seed_value: int = 1) -> Callable:
 			state.aim = Vector2(action.cell) + Vector2(0.5, 0.5) - Vector2(action.dir) * lean \
 					+ Vector2(rng.randfn(0.0, cfg.typical_aim_error_cells), rng.randfn(0.0, cfg.typical_aim_error_cells))
 			state.think = maxf(0.05, rng.randfn(cfg.typical_think_seconds, cfg.typical_think_seconds * 0.3))
-			state.countdown = -1.0
+			state.target = -1.0
 		g.select_tool(state.action.design, &"standard")
-		g.aim_at(state.aim - g.sway_offset_now() * cfg.typical_sway_tracking)
+		g.aim_at(state.aim - g.sway_offset_ago(cfg.typical_sway_lag_seconds))
 		if state.think > 0.0:
 			state.think -= dt
 			if state.think <= 0.0:
-				# Wait for the next closing, then click with a human timing error.
-				state.countdown = maxf(0.0, g.time_to_close() + rng.randfn(0.0, cfg.typical_timing_error_seconds))
+				# Start the swing, meaning to let go near the sweet spot's centre.
+				state.target = clampf(g.hammer.sweet_centre + rng.randfn(0.0, cfg.typical_charge_error), 0.05, 1.0)
+				g.begin_charge()
 			return
-		state.countdown -= dt
-		if state.countdown <= 0.0:
-			g.strike()
+		if not g.hammer.charging:
+			g.begin_charge()
+			return
+		if g.hammer.charge >= state.target - 0.0001:
+			g.release_charge()
 			state.action = {}
 
 
 ## Chisels the middle of the billet until too much metal is gone: F by cutting too much.
 static func over_cutter() -> Callable:
-	return func(g: ForgingMinigame, dt: float) -> void:
+	return func(g: ForgingMinigame, _dt: float) -> void:
 		if not g.accepting_input():
 			return
 		g.select_tool(&"chisel", &"standard")
@@ -169,8 +176,7 @@ static func over_cutter() -> Callable:
 			if g.wp.billet[i] == 1 and g.wp.metal[i] > 0.0:
 				g.aim_at_cell(g.wp.cell_of(i))
 				break
-		if g.time_to_close() <= dt:
-			g.strike()
+		g.strike()
 
 
 ## Puts the piece in the fire and walks away: F by burning.

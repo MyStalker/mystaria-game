@@ -6,6 +6,46 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Forging: hold-to-charge hammer, wider sway, faster reheat
+
+Branch `claude/forging-charge-1797014929`, on top of the combined build (`claude/project-thread-z0n5m0`).
+Only forging changed (plus one shared class), following Stalker's second playtest.
+
+### What changed
+- **Hold to charge.** The timing ring is gone. Hold the left mouse button and a charge bar under
+  the cursor fills (0.6 s for a standard hammer, 0.5 light, 0.8 heavy). Let go in the green sweet
+  spot (centre 75 %, half-width 0.10 with a High anvil down to 0.06 with a Low one) for a full
+  blow; earlier carries less power. Past the sweet spot the hammer rattles: the landing point
+  jumps to a new random spot every 0.03 s, up to 0.6 cells at a full bar. Power is not lost by
+  overcharging, only aim.
+- **Shared `CraftHammerCharge`** (`features/crafting/minigame/craft_hammer_charge.gd`) holds the
+  charge, sweet spot and rattle on the minigame clock, with its own tests. The assembly thread is
+  using the same class.
+- **Wider figure 8:** C 1.2 cells (twice the old C), B 0.6 (the old C), A 0.3, S none. Set per
+  grade in `forging.tres` (`sway_cells_c` / `_b` / `_a`).
+- **Heat rises twice as fast:** reheat through the band takes 1 s High / 1.25 s Low (was 2 / 2.5).
+- **Forge starts from the cast pick head.** When the step's input is a casting (casting PR 27's
+  `boughsteel_pick_head_casting`), the workpiece starts in the target shape: thick body heavy,
+  edges short, more even for a better casting grade, same total metal as a billet. Even the best
+  casting starts at about 67 % match, so Done on a raw casting is still an F. Billet recipes are
+  unchanged. Checked with PR 27 merged locally: the full suite passes with both.
+- Scripted players: the perfect player lets go at the sweet spot's centre; the typical one lets go
+  with a 0.07 error and steers against the sway 0.3 s late (a reaction lag instead of a share of
+  the sway, since the sway now moves at one speed whatever its size).
+
+### Verified (Linux, Godot 4.7.2)
+- Full suite: 479 passed, 0 failed. New tests: the charge class (5), overcharge rattle in
+  forging, sweet-spot release lands on target with grade C, early release is weaker, grade S holds
+  still up to the spot, sway sizes per grade, reheat 1 s / 1.25 s, mouse press charges and release
+  strikes.
+- Perfect player still scores S on every shape with the C kit. Typical player: about 90 with the
+  S kit, 67 with the C kit.
+
+### Untested
+- Feel with a real mouse. Sweet spot size, charge time and rattle size are first guesses.
+
+---
+
 ## 2026-12-11: Combined build (blacksmithing + combat Milestones 1 to 3)
 
 Branch `claude/project-thread-z0n5m0`: main (combat M1) + the blacksmithing integration branch
