@@ -62,3 +62,10 @@ signal player_damaged(amount: float, source: StringName)
 signal work_energy_exhausted
 ## Rascal slept and recovered. `location` is &"home" (later: &"camp", &"inn"...).
 signal player_rested(location: StringName)
+
+# --- Tactical combat ----------------------------------------------------------------- (combat)
+## Tactical mode began on the current map. `opening` is Encounter.Opening as an int
+## (0 party ambush, 1 normal, 2 enemy ambush).
+signal combat_started(opening: int)
+## Tactical mode ended. `outcome` is Encounter.Outcome as an int.
+signal combat_ended(outcome: int)

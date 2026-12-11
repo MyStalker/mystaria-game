@@ -31,5 +31,12 @@ extends Resource
 ## Bosses are always excluded from Flow Mode.
 @export var boss: bool = false
 ## PROVISIONAL presentation/perception values (not combat balance).
+## Vision once aware (joins, hostile vision for End Combat).
 @export var perception_tiles: float = 7.0
+## While unaware: Rascal must stay within this range and in sight for `notice_seconds` to be noticed,
+## so a quick approach can still land an ambush.
+@export var notice_tiles: float = 3.0
+@export var notice_seconds: float = 1.0
+## Overworld approach speed once aware (tiles per second).
+@export var overworld_speed_tiles: float = 3.0
 @export var color: Color = Color(0.6, 0.5, 0.4)

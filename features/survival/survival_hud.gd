@@ -15,6 +15,14 @@ const STATS := [
 
 var feature: SurvivalFeature
 var _bars := {}
+var _rows := {}
+## Tactical combat layout: bigger health and mana, food/water/sprint hidden (TACTICAL_COMBAT_DESIGN).
+var combat_layout := false
+const COMBAT_BAR_WIDTH := 260.0
+const COMBAT_BAR_HEIGHT := 18.0
+const SHIMMER_COLOR := Color("b48cff")
+var _health_fill: StyleBoxFlat
+var _health_label: Label
 var _values := {}
 var _status: Label
 var _debug_row: HFlowContainer
@@ -57,6 +65,10 @@ func _init() -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
 		col.add_child(row)
+		_rows[s[0]] = row
+		if s[0] == &"health":
+			_health_fill = fill
+			_health_label = label
 		_bars[s[0]] = bar
 		_values[s[0]] = value
 		if s[0] == &"mana":
@@ -87,6 +99,17 @@ func _init() -> void:
 		b.pressed.connect(_on_empty.bind(pair[1]))
 		_debug_row.add_child(b)
 	col.add_child(_debug_row)
+
+
+## Switches between the exploration and tactical combat layouts.
+func set_combat_layout(on: bool) -> void:
+	combat_layout = on
+	for s in STATS:
+		var bar: ProgressBar = _bars[s[0]]
+		var big: bool = on and s[0] in [&"health", &"mana"]
+		bar.custom_minimum_size = Vector2(COMBAT_BAR_WIDTH if big else BAR_WIDTH, COMBAT_BAR_HEIGHT if big else s[3])
+		_rows[s[0]].visible = not on or s[0] in [&"health", &"mana"]
+	sprint_bar.visible = not on
 
 
 func _make_sprint_overlay() -> ProgressBar:
@@ -126,6 +149,16 @@ func _process(_delta: float) -> void:
 		bar.max_value = st.get_max(s[0])
 		bar.value = st.get_value(s[0])
 		_values[s[0]].text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
+	# Shimmer: once the reserve is active the health bar shows Shimmer HP (purple).
+	var shimmer_active := st.shimmer_state == 2
+	_health_fill.bg_color = SHIMMER_COLOR if shimmer_active else STATS[0][2]
+	_health_label.text = "Shimmer" if shimmer_active else "Health"
+	if shimmer_active:
+		_bars[&"health"].max_value = st.max_shimmer()
+		_bars[&"health"].value = st.shimmer
+		_values[&"health"].text = "%d/%d" % [ceili(st.shimmer), roundi(st.max_shimmer())]
+	elif combat_layout:
+		_values[&"health"].text += " +%d" % ceili(st.shimmer) if st.shimmer_state == 1 else " (broken)"
 	sprint_bar.max_value = st.max_sprint_reserve()
 	sprint_bar.value = st.sprint_reserve
 

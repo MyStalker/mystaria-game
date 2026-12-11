@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_cfg")
-max_health = 100.0
+max_health = 151.0
 max_mana = 100.0
 max_food = 100.0
 max_water = 100.0

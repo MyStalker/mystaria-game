@@ -121,6 +121,16 @@ func resolve_opening(attacker: Combatant, target: Combatant) -> Dictionary:
 	return r
 
 
+## Applies budget already spent in the overworld moments ago (no free reset of attack or movement
+## by ending and restarting combat). Used on `c`'s first turn.
+func carry_commitment(c: Combatant, actions: int, offensive: bool, move_used: int) -> void:
+	var pc: Dictionary = _pending_commitment.get(c.id, { "actions": 0, "offensive": false })
+	pc.actions = mini(config.actions_per_turn, pc.actions + actions)
+	pc.offensive = pc.offensive or offensive
+	pc.move_used = move_used
+	_pending_commitment[c.id] = pc
+
+
 ## Starts combat. `p_opening`: PARTY_AMBUSH gives the party an ambush turn before initiative,
 ## ENEMY_AMBUSH gives the hostiles one; NORMAL rolls initiative straight away.
 func start(p_opening: Opening = Opening.NORMAL) -> void:
@@ -242,7 +252,11 @@ func _begin_turn(c: Combatant) -> void:
 		_pending_commitment.erase(c.id)
 		c.actions_left -= pc.actions
 		c.offensive_used = pc.offensive
-		_line("%s's opening attack already used this turn's attack (%d action)." % [c.display_name, pc.actions])
+		c.move_used = pc.get("move_used", 0)
+		if pc.offensive:
+			_line("%s already attacked this turn (%d action spent)." % [c.display_name, pc.actions])
+		elif pc.actions > 0 or c.move_used > 0:
+			_line("%s carries over spent actions/movement from moments ago." % c.display_name)
 	turn_started.emit(c)
 	budget_changed.emit(c)
 

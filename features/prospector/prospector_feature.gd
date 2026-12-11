@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if context == null or not event.is_action_pressed(&"primary_action"):
+	if context == null or not event.is_action_pressed(&"primary_action") or not context.rascal.input_enabled:
 		return
 	if selected_prospector() == null:
 		return
