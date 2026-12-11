@@ -12,12 +12,15 @@ and it goes right. Hit the middle of a cell and it spreads four ways. Flat cells
 trims a thick cell's excess off the top; on a flat cell it cuts into the metal itself. The billet
 holds a little spare metal, which is trimmed away at the end.
 
-**The ring and the sway.** A ring closes on the cursor before each blow. Click as it closes
-(inside the faint inner circle) for a full blow; click early or late and the blow moves less
-metal. Where the blow lands depends only on the sway: worse tools carry the landing point round
-a slow, steady figure 8 (drawn faintly around the cursor) and grade S tools don't sway at all.
-The sway always moves at the same speed; a worse tool only traces a bigger 8. The ring's centre
-is always drawn exactly where the blow would land at that moment, so you can steer against it.
+**Charging and the sway.** Hold the left mouse button and the charge bar under the cursor
+fills. Let go inside the green sweet spot for a full blow. Let go early and the blow carries
+only part of its power. Hold past the sweet spot and the hammer starts to rattle: the landing
+point jumps about at random, fast, and further the longer you hold. Separately, worse tools
+carry the landing point round a slow, steady figure 8 (drawn faintly around the cursor); grade S
+tools don't sway at all. The sway always moves at the same speed; a worse tool only traces a
+bigger 8. The landing marker is always drawn exactly where the blow would land at that moment,
+so you can steer against it. The charge logic lives in `CraftHammerCharge`
+(`features/crafting/minigame/craft_hammer_charge.gd`), shared with assembly.
 
 **Reheating and strain.** Hold Space (or hold the mouse on the forge) and the tongs carry the
 piece into the fire over one second; let go and they carry it back out over one second. No blows
@@ -59,23 +62,24 @@ Speed is par ÷ time taken, as for every step. Par is 30 s, set on the recipe's 
 | `wide_area_from` | 1.4 | Tools whose material area is at least this (Adamantite) hit three cells side by side. |
 
 Material character comes from `materials.tres`: Trufula (light) moves 0.6 per blow, Boughsteel
-(standard) 1.0 and Adamantite (heavy) 1.8 and hits three cells. Lighter tools also land
-mistimed blows closer (fine control).
+(standard) 1.0 and Adamantite (heavy) 1.8 and hits three cells. Lighter tools also sway a
+little less (fine control).
 
-### Timing ring
+### Charge
 
 | Setting | Now | What it does |
 |---|---|---|
-| `ring_close_seconds_light` / `_standard` / `_heavy` | 0.38 / 0.45 / 0.60 | How long the ring takes to close. Heavier tools swing slower. |
-| `timing_window_best` / `_worst` | 0.20 / 0.14 s | How long around the closing counts as on time, with a High (S) anvil down to a Low (C) one. |
-| `mistimed_power_share` | 0.5 | Share of a full blow that a badly mistimed click still moves. |
-| `mistimed_full_offset_seconds` | 0.15 | How far outside the window a click has to be to drop all the way to that share. Closer misses lose less. |
+| `charge_seconds_light` / `_standard` / `_heavy` | 0.5 / 0.6 / 0.8 | Seconds of holding from an empty to a full charge. Heavier tools wind up slower. |
+| `sweet_centre` | 0.75 | Centre of the sweet spot on the charge bar. Below its low edge a blow carries charge ÷ low edge of its power. |
+| `sweet_half_width_best` / `_worst` | 0.10 / 0.06 | Half the sweet spot's width with a High (S) anvil down to a Low (C) one: 65–85 % down to 69–81 %. |
+| `overcharge_shake_cells` | 0.6 | How far the hammer rattles at a full overcharge. It starts at the spot's top edge and grows to this at a full bar. |
+| `overcharge_shake_interval` | 0.03 s | Time between rattle jumps (a fast, random shake). |
 
 ### Sway
 
 | Setting | Now | What it does |
 |---|---|---|
-| `sway_cells_worst` | 0.6 cells | How far a grade C tool sways either side of the aim (the 8 is half as tall). Grade B sways about two thirds of that, A one third, S not at all. Lighter tools sway a little less (fine control). |
+| `sway_cells_c` / `_b` / `_a` | 1.2 / 0.6 / 0.3 cells | How far a tool of that grade sways either side of the aim (the 8 is half as tall). Grade S does not sway. Lighter tools sway a little less (fine control). |
 | `sway_speed_cells_per_second` | 0.5 | How fast the landing point travels along the 8. The same for every tool. |
 
 ### Heat
@@ -84,7 +88,7 @@ mistimed blows closer (fine control).
 |---|---|---|
 | `start_temperature` | 0 | Where the piece starts. 0 means the top of the material's working band (1150 for Boughsteel). |
 | `cool_seconds_high` / `_low` | 15 / 12 | Seconds from the top of the working band to the bottom at a High or Low forge (was 10 / 8: heat now falls 50 % slower). |
-| `reheat_seconds_high` / `_low` | 2 / 2.5 | Seconds a reheat takes at a High or Low forge. |
+| `reheat_seconds_high` / `_low` | 1 / 1.25 | Seconds a reheat takes through the working band at a High or Low forge (was 2 / 2.5: heat now rises twice as fast). |
 | `tongs_seconds` | 1.0 | Seconds the tongs take to carry the piece into the fire while Space is held, and back out after it is let go. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it (an F). |
 | `cold_share_at_half` | 0.5 | Below the working band blows move less: this share at the material's "half" temperature (800), nothing at 700. |
@@ -106,7 +110,7 @@ The working band and burn temperature come from Boughsteel in `materials.tres`
 | Setting | Now | What it does |
 |---|---|---|
 | `hot_contact_seconds_per_blow` | 0.25 | Seconds of contact each blow counts for a tool that isn't safe on hot work (Trufula). Its `ignite_seconds` (1.0) of contact sets it on fire, so the fourth hot blow burns it. |
-| `scorch_offset_growth` | 1.0 | Sway a scorched light tool gains by the time it ignites, as a share of `sway_cells_worst` (1.0: as much again as a grade C tool). |
+| `scorch_sway_cells` | 0.6 | Sway (cells) a scorched light tool has gained by the time it ignites. |
 | `practice_offers_all_weights` | true | On the bench and in practice, all six tools are on the rack at the kit's grade. In a real craft only the tools Rascal owns are. |
 
 ### Scripted players (for tuning only)
@@ -115,24 +119,24 @@ The working band and burn temperature come from Boughsteel in `materials.tres`
 |---|---|---|
 | `typical_aim_error_cells` | 0.08 | The typical player's hand wobble when clicking. |
 | `typical_aim_lean_cells` | 0.33 | How far from a cell's centre they aim to push it. |
-| `typical_timing_error_seconds` | 0.11 | How far from the ring's closing they click. |
+| `typical_charge_error` | 0.07 | How far from the sweet spot's centre they let go (share of the bar, one standard deviation). |
 | `typical_think_seconds` | 0.5 | Thought before each blow; the blow falls on the next closing after it. |
 | `typical_give_up_par_multiple` | 2.5 | After this many par times they press Done if the piece would pass. |
-| `typical_sway_tracking` | 0.7 | Share of the sway the typical player steers against. |
+| `typical_sway_lag_seconds` | 0.3 | How late the typical player reacts to the sway when steering against it. |
 | `typical_reheat_late_degrees` | 40 | How far below the working band they let the piece cool before reheating. |
 
 ### Where the numbers land now (pickaxe head)
 
 - Perfect player: 100 with the S kit on High stations (about 17 s, 34 blows) and 100 with the C
   kit on Low stations (about 26 s, 48 blows). Every other forge shape also scores 100 with the C kit.
-- Typical player, average of six runs: about 98 (S) with the S kit on High stations (no sway)
+- Typical player, average of six runs: about 90 (S) with the S kit on High stations (no sway)
   and about 67 (a B) with the C kit on Low stations. Grade A and B kits fall in between.
 
 ### Common requests
 
 - **"Forging is too slow."** Raise `metal_moved_per_blow`, or draw shapes closer to the billet.
-- **"Grade C tools don't feel worse enough."** Lower `timing_window_worst` or raise
-  `sway_cells_worst`. To make a C hammer need more blows, lower `metal_moved_per_blow`, but
+- **"Grade C tools don't feel worse enough."** Lower `sweet_half_width_worst` or raise
+  `sway_cells_c`. To make a C hammer need more blows, lower `metal_moved_per_blow`, but
   check the perfect player still finishes inside par (the tests do).
 - **"The piece cools too fast."** Raise `cool_seconds_high` / `_low`.
 - **"Strain punishes too hard."** Raise `strain_full_seconds` or lower `strain_damage_per_second`.
