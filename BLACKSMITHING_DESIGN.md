@@ -19,9 +19,10 @@ starting point that lives in a plain-language config file (section 16), never in
 3. At the workshop he picks "Boughsteel pickaxe". A step bar across the top shows
    **Smelt, Cast, Forge, Quench, Assemble**. Each finished step turns gold (S), green (A),
    yellow (B) or red (C). An F stops the craft.
-4. Four minigames: **smelting** (bellows, fuel, ash, temperature), **casting** (pour speed and
+4. Five minigames: **smelting** (bellows, fuel, ash, temperature), **casting** (pour speed and
    aim), **forging** (hammer and chisel a billet into the pick head), **quenching** (cooling
-   medium, immersion and timing). Assembly is automatic.
+   medium, immersion and timing) and **assembly** (drive the handle home with a charged hammer),
+   the easiest of them.
 5. The finished pickaxe is Quality 1 and carries the grade of its lowest step. B or better beats
    the starting pickaxe, and better grades break rock in clearly fewer strikes.
 6. He equips it and goes back underground, or sells spare tools at the shop for silver and buys
@@ -304,7 +305,7 @@ costs double work per strike, for hard rock and Adamantite-bearing rock.
 | Furnace | bellows | How fast heat leaks away, how evenly a pump heats, the highest reachable temperature |
 | Casting bench | crucible, moulds | Stream wobble, how forgiving the fill line is |
 | Forge | anvil, quench tank | How long the piece stays workable, how true each blow lands, how even the quench bath is |
-| Workbench | none | Nothing yet; assembly is automatic |
+| Workbench | none | How much lean a clean assembly blow takes out |
 
 | Setting | Low | High |
 |---|---|---|
@@ -409,7 +410,7 @@ the base for Springsteel and Hearthiron through alloying.
 
 ## 9. The route to the first pickaxe [Approved route, proposed details]
 
-**Smelt → Cast → Forge → Quench → Assemble: four minigames and one automatic step.**
+**Smelt → Cast → Forge → Quench → Assemble: five minigames.**
 
 Why these: smelting and forging are the heart of the fantasy and cannot be skipped. Casting is
 short, plays differently from both, and produces the **billet**, the unit that recipes count, the
@@ -560,9 +561,23 @@ Reworked after the December 2026 playtest. Every number is in
   the band, a splash when liquid spills, a sharp ping for a crack.
 
 ### 9.5 Assembly (workbench)
-Automatic. Head plus handle becomes the tool, with a brief fit-and-wedge animation and a solid
-"thunk". The tool takes the head's grade. It appears on the step bar so the row ends on the
-finished item.
+A played step, and the easiest of the chain. Hold the mouse button to charge the hammer, let go to
+drive the handle home: in the sweet spot for a full, square blow that also straightens the handle,
+early for a lighter tap to finish exactly home, too late and the hammer rattles, so the blow lands
+off centre, cocks the handle and splits the wood. The step ends once the head is home. Precision
+is lost for overdriving, lean and split; a handle split through is an F that keeps the head and
+loses only the handle. The tool still takes no better grade than its head.
+
+Two fits, chosen per recipe step (`fit`):
+- **Haft:** the head has an eye; the handle runs through it and its swell is driven into the
+  tapered eye until it locks. Pickaxes and hammers.
+- **Tang:** the blade ends in a tapered spike; a handle with a ferrule is driven down onto it until
+  the ferrule meets the shoulder. Wood splits more easily. Shovels, and later chisels and knives.
+
+- **Implements:** hammer (sweet spot width, how fast the charge rises, drive per blow), workbench
+  (how much lean a clean blow takes out).
+- **Numbers:** `data/config/crafting/assembly.tres`, explained in
+  `features/crafting/minigames/assembly/TUNING.md`.
 
 ## 10. Records and repetition [Approved, details proposed]
 

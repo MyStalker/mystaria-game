@@ -734,6 +734,11 @@ func _close(e: CraftChainEntry, review: CraftStepReview) -> void:
 		if e.step.scrap_item != &"" and scrap_qty > 0:
 			store.add(e.step.scrap_item, scrap_qty)
 			review.scrap = {"item_id": e.step.scrap_item, "qty": scrap_qty}
+		for given: Dictionary in review.inputs:
+			if e.step.f_returns_inputs.has(given.item_id):
+				var back_grade: int = given.grade if CraftItems.is_graded(given.item_id) else CraftGrade.NONE
+				store.add(given.item_id, given.qty, back_grade)
+				review.returned.append({"item_id": given.item_id, "qty": given.qty, "grade": back_grade})
 	review.safe_stop = not carry_active
 	review.finished_item = review.passed() and entries.find(e) == entries.size() - 1
 	var info := session.progress.level_info(session.rules, session.catalog, e.recipe.profession)

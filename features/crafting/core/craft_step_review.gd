@@ -32,6 +32,8 @@ var inputs: Array[Dictionary] = []
 var outputs: Array[Dictionary] = []
 ## Scrap recovered after an F: {item_id, qty} or empty.
 var scrap: Dictionary = {}
+## Inputs an F handed back unharmed: [{item_id, qty, grade}] (CraftStepDef.f_returns_inputs).
+var returned: Array[Dictionary] = []
 ## Units of the result that did not fit in Rascal's pack and were left on the workshop rack.
 var stored_on_rack: int = 0
 ## Costs paid.

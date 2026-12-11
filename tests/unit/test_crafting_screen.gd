@@ -65,10 +65,9 @@ func test_step_bar_colours_and_letters() -> void:
 	await _play_step(screen, 0.4, 0.4)  # C
 	check_eq(screen._step_bar.chip_states()[3].colour.to_html(false), "d64541", "C fills red")
 	screen._enter_step()
-	check(screen._assembling, "assembly plays its short animation")
-	await get_tree().create_timer(1.2).timeout
-	await get_tree().process_frame
-	check_eq(screen._step_bar.chip_states()[4].letter, "C", "assembly takes the head's grade")
+	check(not screen._assembling, "assembly is played, not automatic")
+	await _play_step(screen, 1.0, 1.0)  # a perfect fit, but the head is C
+	check_eq(screen._step_bar.chip_states()[4].letter, "C", "assembly is capped by the head's grade")
 	check_eq(CraftItems.count(screen.session.inventory, &"boughsteel_pickaxe", CraftGrade.C), 1, "a grade C pickaxe was made")
 	_cleanup(screen)
 

@@ -195,7 +195,8 @@ func test_item_grade_is_its_lowest_step_grade() -> void:
 	check_eq(quench.grade, CraftGrade.B, "but a step cannot beat its worst input")
 	check(quench.limited_by_inputs, "the review says the inputs limited it")
 	check_eq(quench.cap_reason, "Grade B boughsteel pick head (unhardened).", "and names the input")
-	run.run_automatic()
+	var assemble := _play(run, 1.0, 1.0)  # assembly is played too; the head still caps it
+	check_eq(assemble.grade, CraftGrade.B, "a perfect assembly of a B head is a B")
 	check_eq(run.result_grade, CraftGrade.B, "the pickaxe carries its lowest step grade")
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_pickaxe", CraftGrade.B), 1, "a B pickaxe is in the inventory")
 

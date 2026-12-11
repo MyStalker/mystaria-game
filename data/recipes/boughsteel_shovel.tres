@@ -32,7 +32,7 @@ id = &"assemble"
 display_name = "Assemble"
 operation = &"assemble"
 station = &"workbench"
-tools = Array[StringName]([])
+tools = Array[StringName]([&"hammer"])
 inputs = Dictionary[StringName, int]({
 &"boughsteel_shovel_blade": 1,
 &"wooden_handle": 1
@@ -40,13 +40,16 @@ inputs = Dictionary[StringName, int]({
 input_substitutes = Dictionary[StringName, StringName]({})
 output_item = &"boughsteel_shovel"
 output_quantity = 1
-automatic = true
-par_seconds = 1.0
+automatic = false
+par_seconds = 12.0
 work_units = -1.0
 xp_value = 0
 metal_units = 3
-scrap_item = &"boughsteel_scrap"
-params = {}
+scrap_item = &""
+f_returns_inputs = Array[StringName]([&"boughsteel_shovel_blade"])
+params = {
+"fit": &"tang"
+}
 
 [resource]
 script = ExtResource("1_recipe")
