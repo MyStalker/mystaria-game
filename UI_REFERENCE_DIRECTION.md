@@ -15,3 +15,6 @@ Derive item source/use relationships from recipe, gathering, merchant and loot d
 
 ## Status
 Reference direction approved; HUD/menu/dialogue milestone remains open (7/10). No implementation or shared canon changes.
+
+## Author approval: item inspection
+The author approves the proposed item relationship and filtering approach, with a specific revision: favor recognizable symbols over text, expose item source/use and tag information directly on mouseover rather than requiring a submenu. Labels and accessible inspection remain available. Keep the searchable encyclopedia as a separate reference, not a prerequisite for inspecting an item. Exact symbols and layout remain open.
