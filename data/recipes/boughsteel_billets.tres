@@ -47,6 +47,7 @@ xp_value = 40
 metal_units = 6
 scrap_item = &"boughsteel_scrap"
 params = {
+"mould": "billet",
 "moulds": 2
 }
 

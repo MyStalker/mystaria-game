@@ -448,26 +448,34 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `extra_coal_is_consumed` | yes | Lumps added during play come out of the inventory and are stored in the record. |
 
 ### 9.2 Casting (casting bench)
-- **Goal:** fill each mould to its line before the metal freezes.
-- **Play:** move the mouse to aim the stream; hold the button to tilt, harder for a faster pour.
-  Too fast splashes and overfills; too slow lets the metal chill. Two billet moulds per charge.
-- **Speed:** time to fill both moulds against par.
-- **Precision:** metal landed in the moulds against metal poured, and how close each fill is to
-  its line. Weights here are 0.4 speed, 0.6 precision.
+Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong perspective.
+- **Goal:** fill every cell of the craft's mould before the metal freezes, without spilling.
+- **View:** each craft has its own **mould**, seen from above (billets, a pickaxe head, ...). The
+  mould is a grid of cells: thick, deep parts (dark) and thin, shallow edges and tips (light).
+- **Play:** move the mouse to aim the crucible's spout. **W pours faster, S pours slower**; the
+  flow stays where you leave it. A thick part takes a fast pour; a thin edge splashes metal out
+  unless the stream over it is slow. Metal spreads into the rest of the mould by itself, deepest
+  parts first, so the quick way is to pour fast into the body, then slowly into the thin parts
+  the metal cannot reach in time, and ease off near the top so the pile under the stream does
+  not spill over. Two billet moulds per charge for Boughsteel billets.
+- **Speed:** time to fill every mould against par.
+- **Precision:** how much of the poured metal stayed in the moulds (splashes, spills over the top
+  and misses all count against it) and how full every cell is. Weights 0.4 speed, 0.6 precision.
 - **F:** any mould under `min_fill` when the metal freezes or runs out.
-- **Implements:** crucible (stream wobble), tongs (steadiness, tilt response), moulds (how
-  forgiving the line is).
+- **Implements:** crucible (stream drifts in a figure of eight), tongs (how fast the spout
+  follows the mouse; how fast W and S change the flow), moulds (how forgiving the fill band is).
 - **Sound:** a thick glugging pour that changes pitch with flow, splash hiss, a clear "tink" when
-  a mould reaches the line.
+  a mould reaches its band.
 
 | Setting | Start value | What it does |
 |---|---|---|
-| `par_seconds` | 12 | Par for two moulds. |
-| `freeze_seconds` | 30 | Time from the first tilt until the metal is too cold to pour. |
-| `ideal_flow_min` / `ideal_flow_max` | 0.4 / 0.7 | The flow range (0 to 1) that neither chills nor splashes. |
-| `fill_tolerance` | 5% | How far from the line still counts as perfect, at precision 1.00 (3.5% at 0.70). |
-| `min_fill` | 80% | Below this a billet is not usable. |
-| `stream_sway` | 0 to 10 px | A visible side-to-side sway of the stream that the player steers against, growing as precision falls from 1.00 to 0.70. |
+| `par_seconds` | 12 | Par for two billet moulds. |
+| `freeze_seconds` | 30 | Time from the first pour until the metal is too cold to pour. |
+| `safe_flow_per_depth` | 0.3 | Fastest flow a cell takes without splashing: thin 0.3, medium 0.6, thick 0.9. |
+| `fill_tolerance` | 5% (3% Low moulds) | How far from full still counts as perfect. |
+| `min_fill` | 80% | Below this a casting is not usable. |
+| `stream_sway_max` | 0 to 28 px | A visible figure-of-eight drift of the stream that the player steers against. |
+| Mould shapes | `data/config/crafting/moulds/` | One text-drawn shape per craft, named by the recipe's cast step. |
 
 ### 9.3 Forging (forge and anvil)
 - **Goal:** turn the billet into the target shape, shown as an outline over the workpiece.

@@ -18,7 +18,7 @@ func _play(kit: int, tier: StringName, bot: Variant, extra: Dictionary = {}) -> 
 	var game := CraftBench.open(DEF.scene, ctx, self) as CastingMinigame
 	var result := CraftBench.play(game, bot.play)
 	var out := {"result": result, "verdict": CraftBench.judge(ctx.rules, result), "game": game,
-		"landed": game.landed / maxf(game.poured, 0.0001), "fills": [game.mould_fill(0), game.mould_fill(1)]}
+		"landed": game.landed / maxf(game.poured, 0.0001), "fills": [game.mould_fill(0), game.mould_fill(1)], "overflowed": game.overflowed}
 	game.queue_free()
 	return out
 
@@ -108,11 +108,11 @@ func test_doing_nothing_times_out() -> void:
 	await _silence()
 
 
-func test_pouring_too_fast_splashes_and_costs_precision() -> void:
+func test_pouring_fast_over_thin_cells_splashes_and_costs_precision() -> void:
 	var clean := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
 	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new())
 	check(not splashy.result.failed, "a splashy pour can still finish")
-	check(splashy.landed < 0.85, "full flow splashes metal out of the moulds (landed %.2f)" % splashy.landed)
+	check(splashy.landed < 0.85, "a fast pour over the thin rim splashes metal out (kept %.2f)" % splashy.landed)
 	check(splashy.result.precision_score < clean.result.precision_score - 0.05, "splashing costs precision")
 	var noted := false
 	for n in splashy.result.notes:
@@ -121,12 +121,77 @@ func test_pouring_too_fast_splashes_and_costs_precision() -> void:
 	await _silence()
 
 
+func test_thick_cells_take_a_faster_pour_than_thin_ones() -> void:
+	var cfg := DEF.config as CastingConfig
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var m := game.moulds[0]
+	var thick := -1
+	var thin := -1
+	for c in m.cells:
+		if m.depth[c] >= 3.0 and thick < 0:
+			thick = c
+		if m.depth[c] <= 2.0 and thin < 0:
+			thin = c
+	var thick_pos := m.cell_centre(thick, cfg.cell_px)
+	var thin_pos := m.cell_centre(thin, cfg.cell_px)
+	check(game.safe_flow_at(thick_pos) > game.safe_flow_at(thin_pos), "a thick cell takes a faster pour (%.2f against %.2f)" % [game.safe_flow_at(thick_pos), game.safe_flow_at(thin_pos)])
+	check_near(game.safe_flow_at(Vector2(5, 5)), 0.0, 0.0001, "the mould face takes no metal")
+	game.queue_free()
+	await _silence()
+
+
+func test_pouring_fast_to_the_top_spills_over() -> void:
+	# Full flow on the sprue until the crucible would be empty: the pile under the stream spills.
+	var out := _play(CraftGrade.S, &"high", {"play": func(g: CastingMinigame, _dt: float) -> void:
+		g.aim(g.sprue_pos(0))
+		g.set_flow_goal(g.safe_flow_at(g.sprue_pos(0)))})
+	check(out.overflowed > 0.0, "pouring fast on past full spills metal over the top")
+	await _silence()
+
+
+func test_metal_spreads_into_the_thin_cells() -> void:
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var m := game.moulds[0]
+	# Pour exactly one mould's worth into the sprue, slowly, then let it settle.
+	for i in 600:
+		m.metal[m.sprue] += m.capacity / 600.0
+		game._spread(m, 1.0 / 60.0)
+	for i in 120:
+		game._spread(m, 1.0 / 60.0)
+	for c in m.cells:
+		check(m.metal[c] > m.depth[c] * 0.9, "cell %d filled by spreading (%.2f of %.0f)" % [c, m.metal[c], m.depth[c]])
+	check(game.mould_fill(0) > 0.95, "the whole mould fills from one pour point (%.2f)" % game.mould_fill(0))
+	game.queue_free()
+	await _silence()
+
+
+func test_every_craft_names_its_own_mould() -> void:
+	var billet := CastingMould.load_id("billet")
+	var pick := CastingMould.load_id("pickaxe_head")
+	check(billet != null and pick != null, "billet and pickaxe head moulds load")
+	for shape in [billet, pick]:
+		for row in shape.rows:
+			check_eq(row.length(), shape.width(), "%s rows are all the same width" % shape.display_name)
+	var ctx := _context(CraftGrade.S, &"high")
+	check_eq(String(ctx.step.params.get("mould", "")), "billet", "the billet recipe's cast step names the billet mould")
+	ctx.step = ctx.step.duplicate()
+	ctx.step.params = {"mould": "pickaxe_head", "moulds": 1}
+	var game := CraftBench.open(DEF.scene, ctx, self) as CastingMinigame
+	check_eq(game.mould_count(), 1, "one pickaxe head mould")
+	check_eq(game.moulds[0].cols, pick.width(), "built from the pickaxe head shape")
+	var result := CraftBench.play(game, CastingBots.Perfect.new().play)
+	check(not result.failed, "a perfect player can cast a pickaxe head")
+	print("        pickaxe head, perfect player: precision %.3f in %.1f s" % [result.precision_score, result.seconds])
+	game.queue_free()
+	await _silence()
+
+
 func test_speed_slider_does_not_change_the_score() -> void:
 	# A deliberately off-centre but repeatable player, so the score is not simply 100.
 	var scores := []
 	for speed in [1.0, 0.5]:
 		var bot := CastingBots.Perfect.new()
-		bot.aim_offset = 17.0
+		bot.fixed_flow = 0.95  # a touch over the body's safe flow: it splashes a little
 		var out := _play(CraftGrade.C, &"low", bot, {"speed": speed})
 		scores.append(out.verdict.score)
 	check(scores[0] < 99.0, "the test player is imperfect (%.1f)" % scores[0])
@@ -143,13 +208,14 @@ func test_grade_changes_difficulty_and_every_sway_is_visible() -> void:
 	check_near(low.tolerance, cfg.fill_tolerance_worst, 0.0001, "the worst moulds have the narrowest perfect band")
 	check_near(high.tolerance, cfg.fill_tolerance_best, 0.0001, "the best moulds have the widest perfect band")
 	check_near(low.aim_follow, cfg.aim_follow_worst, 0.001, "the worst tongs lag the most")
-	check_near(high.tilt_follow, cfg.tilt_follow_best, 0.001, "the best tongs tip quickest")
+	check_near(high.flow_ramp, cfg.flow_ramp_best, 0.001, "the best tongs change the flow quickest")
+	check_near(low.flow_ramp, cfg.flow_ramp_worst, 0.001, "the worst tongs change the flow slowest")
 	# The sway is part of where the stream is drawn and lands: no hidden error.
 	var seen := 0.0
 	for i in 60:
 		low.advance(1.0 / 30.0)
-		check_near(low.stream_x() - low.crucible_x, low.sway_at(low.elapsed()), 0.0001, "the stream lands where it is drawn")
-		seen = maxf(seen, absf(low.sway_at(low.elapsed())))
+		check((low.stream_pos() - low.crucible_pos - low.sway_at(low.elapsed())).length() < 0.0001, "the stream lands where it is drawn")
+		seen = maxf(seen, low.sway_at(low.elapsed()).length())
 	check(seen > cfg.stream_sway_max * 0.5, "the sway really moves the stream (%.1f px)" % seen)
 	low.queue_free()
 	high.queue_free()
@@ -185,9 +251,13 @@ func test_casting_leans_to_precision() -> void:
 
 
 func test_changing_the_config_changes_play_without_code() -> void:
-	var quick := _play(CraftGrade.S, &"high", CastingBots.Perfect.new(), {"config": _tweaked({"pour_rate": 0.72})})
-	var normal := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
-	check(quick.result.seconds < normal.result.seconds - 2.0, "a faster pour_rate fills sooner (%.1f s against %.1f s)" % [quick.result.seconds, normal.result.seconds])
+	var steady_pour := func() -> CastingBots.Perfect:
+		var b := CastingBots.Perfect.new()
+		b.fixed_flow = 0.8
+		return b
+	var quick := _play(CraftGrade.S, &"high", steady_pour.call(), {"config": _tweaked({"pour_rate": 64.0})})
+	var normal := _play(CraftGrade.S, &"high", steady_pour.call())
+	check(quick.result.seconds < normal.result.seconds - 1.0, "a faster pour_rate fills sooner (%.1f s against %.1f s)" % [quick.result.seconds, normal.result.seconds])
 	var cold := _play(CraftGrade.S, &"high", CastingBots.Perfect.new(), {"config": _tweaked({"freeze_seconds": 3.0})})
 	check_eq(cold.result.fail_reason, &"froze", "a short freeze_seconds freezes even a perfect pour")
 	var steady := CraftBench.open(DEF.scene, _context(CraftGrade.C, &"low", {"config": _tweaked({"stream_sway_max": 0.0})}), self) as CastingMinigame
@@ -196,36 +266,39 @@ func test_changing_the_config_changes_play_without_code() -> void:
 	await _silence()
 
 
-func test_mouse_aims_and_drag_tips_the_crucible() -> void:
+func test_mouse_aims_and_w_s_change_the_flow() -> void:
 	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
 	game.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	game.size = CastingMinigame.BENCH_SIZE
 	var move := InputEventMouseMotion.new()
-	move.position = Vector2(game.mould_x(0), 200)
+	move.position = game.sprue_pos(0)
 	game._gui_input(move)
-	check_near(game.aim_x, game.mould_x(0), 0.01, "moving the mouse aims the tongs")
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.pressed = true
-	press.position = move.position
-	game._gui_input(press)
-	var drag := InputEventMouseMotion.new()
-	drag.position = move.position + Vector2(0, game.cfg.tilt_drag_px * 0.5)
-	game._gui_input(drag)
-	check_near(game.tilt_target, 0.5, 0.01, "dragging down half the drag distance asks for half tilt")
-	var up := InputEventMouseButton.new()
-	up.button_index = MOUSE_BUTTON_LEFT
-	up.pressed = false
-	game._gui_input(up)
-	check_near(game.tilt_target, 0.0, 0.001, "letting go rights the crucible")
+	check((game.aim_pos - game.sprue_pos(0)).length() < 0.01, "moving the mouse aims the spout")
+	var w := InputEventKey.new()
+	w.physical_keycode = KEY_W
+	w.pressed = true
+	game._unhandled_input(w)
+	game.advance(0.25)
+	check_near(game.flow_level, game.flow_ramp * 0.25, 0.02, "holding W raises the flow at the tongs' speed")
+	w.pressed = false
+	game._unhandled_input(w)
+	var held := game.flow_level
+	game.advance(0.5)
+	check_near(game.flow_level, held, 0.0001, "letting go of W keeps the flow where it is")
+	var s := InputEventKey.new()
+	s.physical_keycode = KEY_S
+	s.pressed = true
+	game._unhandled_input(s)
+	game.advance(1.0)
+	check_near(game.flow_level, 0.0, 0.0001, "holding S slows the pour to a stop")
 	game.queue_free()
 	await _silence()
 
 
 func test_pause_freezes_the_pour() -> void:
 	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
-	game.aim(game.mould_x(0))
-	game.set_tilt(0.8)
+	game.aim(game.sprue_pos(0))
+	game.set_flow_goal(0.8)
 	game.advance(1.0)
 	var fill := game.mould_fill(0)
 	var heat := game.heat
