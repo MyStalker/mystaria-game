@@ -44,6 +44,9 @@ var config: CombatConfig
 var dice: CombatDice
 var grid: TacticalGrid
 var progression: Progression
+## Layered battlefield (liquids, ice, steam/smoke, hazards). Optional: null = bare terrain.
+## Set with set_environment() so the grid sees difficult water and ice too.
+var environment: TacticalEnvironment
 var combatants: Array[Combatant] = []
 var order: Array[Combatant] = []
 var turn_index := -1
@@ -66,6 +69,14 @@ func _init(p_terrain: TerrainMap, p_config: CombatConfig, p_dice: CombatDice) ->
 	grid = TacticalGrid.new(p_terrain)
 	grid.difficult_terrain = config.difficult_terrain
 	grid.occupants = combatants
+
+
+## Attaches the shared environment: deep water and ice become difficult terrain, steam and smoke
+## penalise attacks along their sightline (and -10 blocks direct vision), and environment time
+## advances one round at the start of every round after the first.
+func set_environment(env: TacticalEnvironment) -> void:
+	environment = env
+	grid.environment = env
 
 
 func add(c: Combatant) -> void:
@@ -180,6 +191,8 @@ func _sorted(list: Array) -> Array[Combatant]:
 func _new_round() -> void:
 	ambush_round = false
 	round_number += 1
+	if environment != null and round_number > 1:
+		environment.advance_round()
 	order = _sorted(combatants.filter(func(c: Combatant) -> bool: return c.state != Combatant.State.DEAD and c.state != Combatant.State.KNOCKED_OUT))
 	turn_index = -1
 	round_started.emit(round_number)
@@ -461,12 +474,14 @@ func can_attack(attacker: Combatant, target: Combatant, kind: StringName) -> Dic
 		return { "ok": false, "reason": "Out of reach" }
 	if not _attack_line_clear(attacker, target):
 		return { "ok": false, "reason": "No clear line" }
+	if environment != null and concealment_between(attacker, target) >= environment.config.vision_block_threshold:
+		return { "ok": false, "reason": "Can't see through the steam and smoke" }
 	return ok
 
 
 ## Hit chance and numbers for targeting previews. Spends nothing.
 func attack_preview(attacker: Combatant, target: Combatant, kind: StringName) -> Dictionary:
-	var bonus := _attack_bonus(attacker, kind)
+	var bonus := _attack_bonus(attacker, kind) - concealment_between(attacker, target)
 	var def := _defense(target, attacker)
 	return { "chance": CombatRules.hit_chance(bonus, def.target), "bonus": bonus, "target": def.target }
 
@@ -489,6 +504,17 @@ func _attack_bonus(attacker: Combatant, kind: StringName) -> int:
 	if attacker.state == Combatant.State.INCAPACITATED:
 		b += config.incapacitated_attack_penalty
 	return b
+
+
+## Steam/smoke Attack penalty between two combatants (points, >= 0): the clearest footprint pair.
+func concealment_between(a: Combatant, t: Combatant) -> int:
+	if environment == null:
+		return 0
+	var best := 1 << 20
+	for ac in a.cells():
+		for tc in t.cells():
+			best = mini(best, environment.concealment(ac, tc))
+	return best
 
 
 ## {target, pressure, parry_bonus, parry_owner}
@@ -526,7 +552,8 @@ func _attack_line_clear(a: Combatant, t: Combatant) -> bool:
 ##  confirm_natural, critical, raw, armor, ap, damage, absorbed, emergency_break, killed,
 ##  incapacitated}
 func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName) -> Dictionary:
-	var bonus := _attack_bonus(attacker, kind)
+	var veil := concealment_between(attacker, target)
+	var bonus := _attack_bonus(attacker, kind) - veil
 	var def := _defense(target, attacker)
 	if def.parry:
 		_line("%s's %s triggers." % [target.display_name, _pretty(target.prepared.kind)])
@@ -539,9 +566,12 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName) -
 		"hit": hit, "threat": natural == 20, "confirm_natural": 0, "critical": false,
 		"raw": attacker.raw_hit, "armor": target.armor, "ap": attacker.ap, "damage": 0,
 		"emergency_break": false, "killed": false, "incapacitated": false, "opening": false,
+		"concealment": veil,
 	}
 	var text := "%s %s → %s: d20 %d %s = %d vs %d" % [attacker.display_name, _pretty(kind), target.display_name,
 		natural, _signed(bonus), natural + bonus, def.target]
+	if veil > 0:
+		text += " (steam/smoke −%d)" % veil
 	if def.pressure > 0:
 		text += " (Pressure %d)" % def.pressure
 	if def.parry_bonus > 0:
