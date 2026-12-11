@@ -422,15 +422,26 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 
 ### 9.1 Smelting (furnace)
 - **Goal:** melt the charge by keeping the furnace in the temperature band.
-- **Play:** Space pumps the bellows; each pump adds heat. Heat leaks away constantly. Fuel burns
-  down, faster when hotter; click the coal pile to add a lump. Ash builds up and chokes the
-  airflow so pumps do less; click the ash door to shovel it out. A melt bar fills only while the
-  temperature is inside the band, fastest at the centre.
+- **Play:** Space pumps the bellows; each pump adds heat. Heat leaks away constantly. The fire
+  bed under the crucible is a small physics box. Hold left click on the coal pile to scoop a
+  handful of coal pieces onto the shovel (a piece is not a whole lump of coal; the pack is drawn
+  on a lump at a time), then one left click over the bed drops the lot; the pieces fall, tumble
+  and settle, and cannot be picked up again. Each piece heats the area around it: coal piled on
+  one side heats the crucible unevenly and cracks it. Coal burns down, faster when hotter, and
+  drops ash particles that sift to the bottom of the bed; ash and powder choke the airflow so
+  pumps do less, and left there they fill the box. Hold right click to brush: the bristle head
+  sweeps the way the mouse last moved, shoves light coal, and destroys any ash or powder it
+  touches. Big lumps (and too much coal at once) stop it. Shift + left click smacks the coal
+  with the shovel, breaking lumps into smaller pieces and powder: a way to dig down to the ash,
+  at the cost of fuel. One billet is easy; a bulk melt needs a steady routine of brushing. A melt
+  bar fills only while the temperature is inside the band, fastest at the centre.
 - **Speed:** time to fill the melt bar against par.
-- **Precision:** share of the time spent near the ideal centre, minus time spent overheated.
-- **F:** the burn meter fills from overheating, or the fire dies with no coal left, or timeout.
+- **Precision:** share of the time spent near the ideal centre, minus time spent overheated and
+  time with the fire lopsided.
+- **F:** the burn meter fills from overheating, the crucible cracks from a lopsided fire, the fire
+  dies with no coal left, or timeout.
 - **Implements:** bellows (heat per pump, evenness), furnace tier (heat loss, maximum
-  temperature), shovel (ash cleared per scoop, spill).
+  temperature), shovel (coal per shovelful, how far its blade swings from the mouse).
 - **Sound:** bellows whoosh, fire roar that rises with heat, coal clatter, ash scrape, a bubbling
   cue when the melt completes.
 
