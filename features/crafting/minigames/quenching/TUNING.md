@@ -15,8 +15,15 @@ tank and the water bucket along their rail (the water bucket starts off screen, 
 build up speed and the liquid sloshes, and can spill over the rim. Press Enter or click Done.
 
 Precision is the average block score (1 on the centre line, falling to 0 outside 60–92) minus the
-stress penalty. More than a quarter of the blocks too soft, or more than a quarter brittle, is
-an F. Speed is par ÷ time, as usual.
+stress penalty. Speed is par ÷ time, as usual.
+
+**Forgiving by design (December 2026 playtest).** A part already in the green is slow to change
+(its hardening eases to a quarter of normal at the centre line), a part being quenched hardens its
+touching neighbours a little (far less if they are already green), so a careful dip evens out.
+**Shift** holds the head dead still: no moving, no turning, no swinging. With at least 60 % of the
+blocks green the head is never an F for soft or brittle parts and its precision is at least 0.3
+(a B at par time); every part green but off centre is an A or better, and every part on the
+centre line is an S. Below that, more than a quarter of the blocks too soft (or brittle) is an F.
 
 **What tool and station grade do (never the score).**
 - Tongs: how firmly they grip (grade C grips at `grip_share_worst_tongs`, so an off-centre grab
@@ -41,12 +48,15 @@ an F. Speed is par ÷ time, as usual.
 | `target_min` / `target_centre` / `target_max` | 70 / 78 / 85 | The green band and its centre line. |
 | `acceptable_min` / `acceptable_max` | 60 / 92 | Outside these a block scores 0 (too soft / brittle). |
 | `centre_tolerance` | 1.5 | Within this many points of the centre counts as dead on. |
-| `score_at_target_edge` / `score_at_acceptable_edge` | 0.6 / 0.2 | Block score at the edge of the green band / the acceptable range. |
-| `bad_block_share` | 0.25 | Share of blocks too soft (or brittle) that makes the step an F. |
+| `score_at_target_edge` / `score_at_acceptable_edge` | 0.7 / 0.35 | Block score at the edge of the green band / the acceptable range. |
+| `green_hardening_share` | 0.25 | A block's own hardening eases across the green band to this share at the centre line and above. |
+| `neighbour_hardening_share` / `neighbour_share_when_green` | 0.3 / 0.1 | Share of a quenching block's hardening its out-of-liquid neighbours take along, and the extra factor for a neighbour already green. |
+| `mostly_green_share` / `mostly_green_precision_floor` | 0.6 / 0.3 | With this share of blocks green: never an F for soft or brittle parts, and precision at least the floor. |
+| `bad_block_share` | 0.25 | Otherwise, share of blocks too soft (or brittle) that makes the step an F. |
 | `stress_to_crack` | 100 | Stress at which the head cracks (an F). |
 | `stress_free` | 10 | Stress that costs nothing. A clean oil quench builds about 7. |
 | `stress_penalty_at_crack` | 1.0 | Precision lost as stress climbs from 10 to 100. |
-| `shock_stress_per_second_water` / `_oil` | 10 / 1 | Stress per second with the whole head under, scaled by the share that is under. |
+| `shock_stress_per_second_water` / `_oil` | 20 / 1 | Stress per second with the whole head under, scaled by the share that is under. |
 | `boil_stress_per_second` / `boil_stress_free` | 12 / 0.65 | Stress per second from boiling above 65 %, rising steeply to the full rate at 100 %. |
 | `stress_rate_water` / `_oil` | 2.5 / 1.0 | Multipliers of the boiling stress. |
 | `gradient_free_degrees` / `gradient_stress_per_second` | 500 / 1 | Stress from touching blocks more than 500° apart. |
@@ -71,6 +81,6 @@ an F. Speed is par ÷ time, as usual.
 
 Stamina: `quench_per_second` (0.5) from stamina.tres while the head is held.
 
-**Where it lands now (20 seeded typical players, oil).** S kit / High: average 90. A / High: 85.
-B / Low: 76. C / Low: 66. The perfect player scores about 98.6 with every kit (all 27 blocks in
-the green, about 17 s); perfect play in water scores about 74.
+**Where it lands now (seeded typical players, oil).** S kit / High: about 94. A / High: 94.
+B / Low: 93. C / Low: about 89 to 95 (the odd careless run still fails). The perfect player scores
+about 96 with every kit; perfect play in water about 86, a typical player in water about 82.
