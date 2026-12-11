@@ -348,7 +348,7 @@ Crafting is also **work** in the survival sense, so it uses food and water throu
 Principle [Proposed]: a recipe's steps are fixed and all shown on the bar. Raw ore is clean enough
 for Quality 1 work. Higher Qualities and harder materials do not get optional extra steps; their
 recipes simply *have* more steps (crushing, washing, roasting, alloying, heat treatment), which is
-where the other eight approved minigames come in.
+where the other seven approved minigames come in.
 
 ### 8.1 Boughsteel (carbon steel)
 - **Slice route:** iron ore + coal → **Smelt** → **Cast** → Boughsteel billets → **Forge** →
@@ -742,7 +742,7 @@ quench, assemble, equip, mine faster; sell a spare tool; repeat a recorded step.
 
 **Depends on, from outside:** the cave ore change (items `iron_ore`, `coal`).
 
-**Explicitly not in this round:** the other eight minigames, Trufula and Adamantite recipes,
+**Explicitly not in this round:** the other seven minigames, Trufula and Adamantite recipes,
 Quality 2 and above, transmutation abilities, carpentry, tool wear for crafting tools, repair at
 the anvil, a day clock, saving.
 
