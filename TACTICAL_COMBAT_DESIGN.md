@@ -237,3 +237,9 @@ A comprehensive tutorial collection remains available through options. Present i
 
 Working manual categories include combat, Heroes and Shimmer, Wakecraft, professions, survival, and controls.
 
+
+## Author HUD wireframe revisions
+- Remove the separate visible sprint bar; show the independent sprint reserve as a translucent overlay on the ordinary mana bar in exploration. This is presentation only, not removal of the underlying sprint reserve. Hide the overlay during tactical combat, preserving the previously approved combat resource visibility.
+- Space in tactical mode returns the camera view to Rascal; it does not end the turn. End Turn remains a distinct control.
+- Mark two-action commands clearly on their buttons. Selecting a two-action command makes both available action symbols sparkle; selecting a one-action command makes one sparkle. This previews the cost before commitment, without spending actions or overriding eligibility. Exact icon treatment and animation/accessibility behavior remain design details.
+- Default tactical movement uses direct ground clicks, with path/allowance preview; no separate Move command required. Preserve split ordinary movement, action costs, grid legality, difficult terrain, hostile movement control, and WASD overworld controls. Ability targeting must take precedence over default ground movement while an ability is selected. Right-click/Escape to cancel targeting is a proposed binding, not yet approved.
