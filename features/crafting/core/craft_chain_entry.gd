@@ -18,6 +18,9 @@ var grade: int = CraftGrade.NONE
 ## How it was resolved: &"manual", &"repeat", &"transmute", &"automatic" (empty until done).
 var how: StringName = &""
 var review: CraftStepReview
+## For HELD chips: the item Rascal holds that stands for this step, and how many the run uses.
+var held_item: StringName = &""
+var held_qty: int = 0
 
 
 func _init(p_recipe: CraftRecipe, p_step: CraftStepDef, p_status: Status = Status.PENDING, p_grade: int = CraftGrade.NONE) -> void:

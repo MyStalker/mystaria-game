@@ -8,16 +8,13 @@ extends Node
 ## (docs/SHOP_TUNING.md).
 ##
 ## Lasting state:
-## - Silver is on the shared crafting progress, CraftingFeature.progress(). Until the crafting
-##   feature is in the build the shop keeps its own stand-in progress object, so it works either
-##   way.
+## - Silver is on the shared crafting progress, CraftingFeature.progress().
 ## - Stock left and "starting silver paid" are in ShopFeature.state(), which outlives every map
 ##   and refills the stock when Rascal comes home from a productive expedition.
 
 const DEFAULT_CONFIG := preload("res://data/config/crafting/shop.tres")
 
 static var _state: ShopState
-static var _fallback_progress: CraftProgress
 
 @export var config: ShopConfig = DEFAULT_CONFIG
 
@@ -44,36 +41,15 @@ static func state(p_config: ShopConfig = null) -> ShopState:
 
 ## The shared crafting progress that holds Rascal's silver.
 static func progress() -> CraftProgress:
-	var p := _crafting_progress()
-	if p != null:
-		return p
-	if _fallback_progress == null:
-		_fallback_progress = CraftProgress.new()
-	return _fallback_progress
+	return CraftingFeature.progress()
 
 
-## Forgets stock and the stand-in silver (new game, tests).
+## Forgets stock and whether the starting silver was paid (new game, tests). Silver itself is
+## on the crafting progress: reset it with CraftingFeature.reset_persistent().
 static func reset_persistent() -> void:
 	if _state != null:
 		_state.disconnect_events()
 	_state = null
-	_fallback_progress = null
-
-
-## CraftingFeature.progress() if the crafting feature is in the build. Looked up by name so the
-## shop does not depend on it being there.
-static func _crafting_progress() -> CraftProgress:
-	for c in ProjectSettings.get_global_class_list():
-		if c["class"] != &"CraftingFeature":
-			continue
-		var script: Script = load(c["path"])
-		if script == null:
-			return null
-		for m in script.get_script_method_list():
-			if m["name"] == "progress":
-				return script.call(&"progress") as CraftProgress
-		return null
-	return null
 
 
 func setup(p_context: WorldContext) -> void:
@@ -89,8 +65,8 @@ func setup(p_context: WorldContext) -> void:
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt.visible = false
 	context.hud.add_panel(_prompt)
-	# Placed after the other features' props (the bed now, the surface signpost one frame
-	# later) so the stall can keep clear of both.
+	# Placed after the other features' props (the bed now, the surface signpost and the
+	# workshop stations a moment later) so the stall can keep clear of them all.
 	_place_stall_later.call_deferred()
 
 
@@ -121,16 +97,20 @@ func _place_stall() -> void:
 
 
 ## An open cell 3 to 6 tiles from the spawn, as close to 4 as possible, well clear of the home
-## bed and the surface signpost so their E prompts never overlap. In a cramped start area it
-## settles for just clear of them. Null if there is no room at all.
+## bed, the surface signpost and the workshop stations so their E prompts never overlap. In a
+## cramped start area it looks further out, then settles for just clear of them. Null if there
+## is no room at all.
 func find_stall_cell() -> Variant:
-	var cell: Variant = _search_cell((config.use_range_tiles + 2.0) * Grid.TILE_SIZE)
-	if cell == null:
-		cell = _search_cell((config.use_range_tiles * 2.0 + 0.25) * Grid.TILE_SIZE)
-	return cell
+	var wide := (config.use_range_tiles + 2.0) * Grid.TILE_SIZE
+	var tight := (config.use_range_tiles * 2.0 + 0.25) * Grid.TILE_SIZE
+	for attempt in [[wide, 6.0], [wide, 10.0], [tight, 10.0]]:
+		var cell: Variant = _search_cell(attempt[0], attempt[1])
+		if cell != null:
+			return cell
+	return null
 
 
-func _search_cell(keep_clear: float) -> Variant:
+func _search_cell(keep_clear: float, max_tiles: float) -> Variant:
 	var map := context.terrain
 	var spawn: Vector2i = map.metadata.get("spawn_cell", map.size / 2)
 	var blocked := {}
@@ -138,7 +118,7 @@ func _search_cell(keep_clear: float) -> Variant:
 		blocked[c] = true
 	var avoid: Array[Vector2] = []
 	for n in _props().get_children():
-		if n is HomeBed or n is TrailSign:
+		if n is HomeBed or n is TrailSign or n is CraftStationProp:
 			avoid.append((n as Node2D).global_position)
 	var best: Variant = null
 	var best_err := INF
@@ -154,13 +134,13 @@ func _search_cell(keep_clear: float) -> Variant:
 			if p.distance_to(Grid.cell_to_world(c)) <= keep_clear:
 				clear = false
 				break
-		if d >= 3.0 and d <= 6.0 and clear and absf(d - 4.0) < best_err:
+		if d >= 3.0 and d <= max_tiles and clear and absf(d - 4.0) < best_err:
 			best_err = absf(d - 4.0)
 			best = c
 		for off in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
 			var n: Vector2i = c + off
 			if seen.has(n) or not map.in_bounds(n) or map.is_solid(n) or blocked.has(n) \
-					or Vector2(n - spawn).length() > 6.0:
+					or Vector2(n - spawn).length() > max_tiles:
 				continue
 			seen[n] = true
 			queue.append(n)

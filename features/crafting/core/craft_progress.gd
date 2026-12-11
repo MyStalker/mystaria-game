@@ -18,13 +18,14 @@ var records: Dictionary = {}
 var transmute_records: Dictionary = {}
 ## Operations whose transmutation ability Rascal has learned: operation -> true.
 var transmutations: Dictionary = {}
-## Rascal's silver. The shop thread owns the rules; it lives here so there is one object to save.
-## Two decimal places (COMMERCE_DESIGN.md): every value is snapped to 0.01.
+## Rascal's silver, to two decimal places (COMMERCE_DESIGN.md). The shop thread owns the rules
+## and grants the starting amount; a new game starts at 0 here. It lives here so there is one
+## object to save.
 var silver: float = 0.0:
 	set(v):
-		v = snappedf(v, 0.01)
-		if v != silver:
-			silver = v
+		var snapped := snappedf(v, 0.01)
+		if snapped != silver:
+			silver = snapped
 			silver_changed.emit(silver)
 			changed.emit()
 

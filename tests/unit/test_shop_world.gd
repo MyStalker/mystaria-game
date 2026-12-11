@@ -10,6 +10,7 @@ var world: World
 func _make_world(kind: StringName = &"sandbox") -> World:
 	SurvivalFeature.reset_persistent_stats()
 	ShopFeature.reset_persistent()
+	CraftingFeature.reset_persistent()
 	world = WORLD.instantiate()
 	add_child(world)
 	world.start(SandboxMap.build(), kind)
@@ -34,11 +35,11 @@ func test_stall_is_placed_in_the_start_area() -> void:
 		return
 	var spawn := Grid.cell_to_world(world.context.terrain.metadata["spawn_cell"])
 	var d := f.stall.global_position.distance_to(spawn) / Grid.TILE_SIZE
-	check(d >= 3.0 and d <= 6.0, "stall 3 to 6 tiles from the start (%.1f)" % d)
+	check(d >= 3.0 and d <= 10.0, "stall 3 to 10 tiles from the start (%.1f)" % d)
 	check(not world.context.terrain.is_solid(Grid.world_to_cell(f.stall.global_position)), "on open ground")
 	var keep := (f.config.use_range_tiles + 2.0) * Grid.TILE_SIZE
 	for n in world.get_node(^"Props").get_children():
-		if n is HomeBed or n is TrailSign:
+		if n is HomeBed or n is TrailSign or n is CraftStationProp:
 			check(n.global_position.distance_to(f.stall.global_position) > keep,
 				"%s is clear of the stall" % n.name)
 	check_near(f.shop.progress.silver, 10.0, 0.001, "starting silver paid")

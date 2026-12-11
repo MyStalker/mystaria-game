@@ -9,6 +9,7 @@ func _ready() -> void:
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
 	ShopFeature.reset_persistent()
+	CraftingFeature.reset_persistent()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	for i in 6:

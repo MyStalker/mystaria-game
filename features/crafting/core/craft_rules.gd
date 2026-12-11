@@ -30,6 +30,12 @@ static func load_default(copy: bool = false) -> CraftRules:
 	return r
 
 
+## Map kinds where the workshop stands beside Rascal's home (a map can also set metadata
+## "workshop_cell"). Kept with the station tiers in stations.tres.
+func stations_in_world_kinds() -> Array[StringName]:
+	return stations.in_world_kinds
+
+
 static func _load(file: String, fallback: Resource, copy: bool) -> Resource:
 	var path := CONFIG_DIR + file
 	if not ResourceLoader.exists(path):

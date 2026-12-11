@@ -256,9 +256,10 @@ func test_config_changes_behaviour_without_code() -> void:
 
 func test_progress_lookup_and_state_survive() -> void:
 	ShopFeature.reset_persistent()
+	CraftingFeature.reset_persistent()
 	var p := ShopFeature.progress()
 	check(p != null, "there is always a progress object")
-	check(ShopFeature.progress() == p, "the same one every time")
+	check(p == CraftingFeature.progress(), "it is the crafting progress")
 	check(ShopFeature.state() == ShopFeature.state(), "one shop state per game")
 	ShopFeature.state().take_stock(&"iron_ore", CraftGrade.NONE, 3)
 	var restored := ShopState.from_dict(CONFIG, ShopFeature.state().to_dict())

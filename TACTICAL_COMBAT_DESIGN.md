@@ -1,0 +1,239 @@
+# Tactical combat design
+Approved game-specific decisions, December 10, 2026. Current additive d20 Codex rules only. Numerical calibration and implementation verification remain pending.
+
+## Approved tactical combat design
+
+### Combat foundations
+
+- Seamless transition between free WASD overworld movement and mouse-driven, grid-based tactical combat on the same map.
+- Five-foot tiles.
+- Two actions per turn, with a maximum of one offensive attack.
+- Preserve Quick and Full Attacks, current additive damage, critical confirmation, armor penetration, Agility, Pressure and defensive mechanics.
+- Ordinary movement can be split around actions.
+- Preserve Dash, Double Dash and hostile movement control.
+- Initiative uses Agility.
+- No artificial combat arena boundaries.
+- Uninvolved distant enemies freeze during combat.
+- Enemies can join encounters through actual perception.
+- Reuse Combat Lab combat and AI logic where technically practical.
+
+### Ambush and escape
+
+- Sword swings are the default overworld combat initiation method.
+- Ranged weapons and spells can initiate combat from a distance.
+- An ambush requires the corresponding weapon or spell and original target for the opening tactical attack.
+- The UI clearly explains this requirement.
+- Opening attacks consume the first turn's offensive commitment. A successful strike on an unaware enemy grants the ambush turn; an aware target uses ordinary initiative.
+- Missed overworld attacks do not automatically initiate tactical combat.
+- Rascal must finish the missed attack animation.
+- Escaping requires leaving all hostile vision and manually ending combat; enemies briefly stun for approximately 0.5 seconds on disengagement. Preserve HP, statuses, captives and escorts across disengagement; preserve initiative and combat state in saves.
+- Reaching the expedition exit guarantees escape.
+- Incapacitating every enemy enables an End Combat button rather than automatically ending tactical mode.
+
+### Defensive actions
+
+Select a defensive action, then choose its trigger by selecting a character:
+
+- Friendly character: defend when that character is attacked.
+- Enemy character: defend when that enemy attacks.
+
+Actual equipment, resource and defensive eligibility requirements remain applicable.
+
+### Shimmer Guard
+
+- Preserve canonical Shimmer Guard and emergency Shimmerbreak mechanics.
+- Both enemies and players can possess Shimmer Guard.
+- When Rascal's reserve activates, his eyes glow, the screen gains a light purple effect, sounds become muffled and echo, and his health bar transitions to Shimmer HP.
+- Enemy activation uses local effects.
+- Shimmerbreak receives distinctive shattering effects and a contextual tutorial.
+
+### Combat feedback and interface
+
+- Fast, punchy damage animations.
+- Floating damage numbers.
+- Health bars smoothly transition to their new values.
+- Enemies visibly move across the battlefield at a fast but readable speed.
+- Configurable combat animation speed.
+- Pathfinder: Wrath of the Righteous-inspired dice and combat log at the bottom of the screen.
+- Attack success percentages appear above affected enemies during targeting, including area attacks.
+- Baldur's Gate 3-inspired customizable action bars with flexible tabs.
+- World of Warcraft Bartender-inspired bar placement and keybinding configuration.
+- Every available action is accessible through the action-bar system.
+- Separate offensive attack indicator and ordinary action indicators.
+- Initiative portraits at the top are selectable.
+- Action bars retain their positions between exploration and combat.
+- During combat, food, water and sprint indicators disappear while health and mana become larger.
+
+### Flow Mode
+
+- Dedicated fixed-position UI button that can be hidden.
+- Tapping its hotkey toggles Flow Mode.
+- Holding its hotkey opens configuration.
+- Clicking its UI button opens configuration.
+- Configurable risk tolerance, resource preservation and consumable permissions.
+- Uses actual combat resolution, costs and rewards.
+- Interrupts when circumstances exceed acceptable risk.
+- Boss enemies are always exempt.
+- Former boss creatures introduced later as ordinary enemies can become eligible.
+- An upgraded sword makes runts trivial, while moderate enemies still cause some damage.
+- Flow Mode tutorial appears after completion of the first runt bounty.
+
+## Wakecraft
+
+Wakecraft is the vertical slice's representative magical discipline.
+
+- Ordinary melee attacks can be empowered with personal mana.
+- Wakecraft attacks originate from Rascal or eligible water tiles.
+- Rascal possesses a Wakecraft implement with a water reservoir measured in water tiles.
+- The UI displays stored water.
+- Walking through deep water refills the implement.
+- A dedicated ability can refill it from environmental water.
+- Every river tile supplies up to three water units and refreshes each turn.
+- Water used in an attack deposits at its impact location.
+- Missed attacks travel beyond their target and deposit their medium at a randomized valid impact location, usually near a wall.
+- Puddles cannot stack; excess water spreads into available squares.
+- Rivers absorb deposited puddles.
+- Puddles do not affect movement.
+- Deep water is difficult terrain.
+
+### Ability requirements
+
+Include:
+
+- Direct water attack.
+- Water area attack.
+- Water manipulation.
+- Implement refill.
+- Ice Guard.
+- Freezing Pierce.
+- Freeze status attack.
+- Mana-empowered melee.
+- A spell converting all ice within 30 feet into water.
+- A spell converting water or ice into steam.
+
+Reconcile exact abilities, names, mana costs and numerical profiles with current Codex Wakecraft rules.
+
+### Environmental simulation
+
+- Ice attacks deposit ice.
+- Ice is difficult terrain.
+- Ice terrain is separate from the Freeze status.
+- Water or ice can be converted into steam, with eligible quantity scaling through mana investment and ordinary Wakecraft medium allowances.
+- One puddle produces nine steam tiles, initially arranged in a 3×3 square.
+- Excess steam spreads radially in a circular pattern, not a line.
+- Steam lasts one minute.
+- Steam imposes −1 Attack per tile along a sightline.
+- Smoke imposes −2 Attack per tile.
+- Combined environmental concealment blocks direct vision at −10.
+- Compatible environmental effects coexist, including draped squares and water.
+- Fire interacting with water generates steam.
+- Use independent tile layers for structures, surface materials, liquids, ice, atmospheric effects and active hazards.
+- Mining, combat, environmental magic and structural collapse share the same underlying terrain simulation.
+
+## Introductory bounty questline
+
+Rascal is hired to recapture escaped female slaves.
+
+Four sequential quests:
+
+1. Capture three escaped Kobold runts.
+2. Capture three escaped Kobold miners.
+3. Capture three escaped Kobold hunters.
+4. Capture three Kharak leaders who organized the escape.
+
+Twelve total targets.
+
+### Capture
+
+- At zero ordinary HP, resolve canonical Shimmer Guard first where applicable; incapacitated enemies are stunned on their first turn, suffer −4 to hit and deal half damage and status buildup. Direct damage can kill an incapacitated target; damage over time cannot. Incapacitated enemies can be captured through a contextual interaction using restraints.
+- Rascal begins with one rope.
+- The capture tutorial triggers immediately when the first enemy becomes eligible for capture.
+- Captured enemies are persistent entities rather than stackable inventory items.
+- Exact restraint pricing, prisoner transport capacity and delivery logistics remain to be designed. Deliver to Dame Vespera only; see COMMERCE_DESIGN.md.
+- Flow Mode prioritizes living capture when resolving bounty encounters.
+
+### Enemy behavior
+
+- Runts are weak introductory opponents.
+- Miners are strong close-range opponents.
+- Hunters are quick ranged opponents.
+- Hunters lead moving targets with their overworld arrows.
+- Missed arrows can strike another creature.
+- Enemies spend mana sprinting and generally stop sprinting at half mana.
+- Preserve Rascal's separate sprint reserve and previously approved sprint rules.
+
+## Kharak bosses
+
+There are exactly three unique Kharak leaders using shared artwork, statistics, abilities and AI, with different dialogue.
+
+All three are bosses and exempt from Flow Mode.
+
+### Movement and destruction
+
+- Occupies a 2×2 footprint.
+- Can pursue Rascal through destructible terrain.
+- Ordinary stone costs two movement units and is destroyed when traversed.
+- Ore and the hardest stone cost three movement units.
+- Supports and other destructible terrain can be damaged during combat.
+- Structural destruction can trigger cave-ins.
+- Players can exploit prepared supports and unstable terrain to bury and incapacitate the Kharak.
+
+### Overworld charge
+
+- Leads the target's anticipated movement.
+- Charges rapidly.
+- Cannot steer after commitment.
+- Breaks walls upon collision.
+- Hitting another creature deals approximately 25% of its health in damage and stuns it for six seconds.
+- Friendly fire is possible.
+
+### Tactical charge
+
+- Clearly telegraphed danger zone.
+- Telegraphing costs no action.
+- The danger zone remains after the Kharak's turn ends.
+- Charge direction is locked and cannot change.
+- On her next turn, she spends both actions executing the charge.
+- Terrain and creature collisions resolve against the actual battlefield.
+
+### Encounter environments
+
+Each leader spawns in a generated arena satisfying her environmental requirements:
+
+- Tunnel Kharak: winding destructible passages, appearing like an ordinary mine rather than an obvious arena.
+- River Kharak: underground river and Wakecraft opportunities.
+- Collapse Kharak: unstable stone and structural supports.
+
+Only three unique leaders may exist. Preserve their identities between expeditions; captured bosses must not respawn. Exact persistence implementation remains a technical detail.
+
+Each has distinct introductory dialogue. All dialogues include approximately two branching choices that alter subsequent dialogue modestly without requiring substantial branching quest content.
+
+## Inventory and recovery
+
+- Carrying capacity: 20 lbs per STR and END point, 10 lbs per DEX and INT point.
+- Physical inventory weight remains separate from canonical equipped Weight.
+- Two hands, ten distinct accessories and one armor ensemble.
+- Shimmer starts with three weightless slots.
+- Ordinary inventory retrieval costs one combat action.
+- Shimmer and eligible bandolier retrieval are free.
+- Item use retains its own action cost.
+- Tailoring produces bandoliers in the full game; manufacturing deferred for the slice.
+- Unprocessed animal parts perish within 24 hours, simplified to expiration on sleep during the slice.
+- Defeat permits checkpoint or manual save reload.
+- Hero XP comes from combat and quests, not ordinary professional work.
+- Flow Mode awards the same legitimate rewards as manual combat.
+
+## Tutorials and manuals
+
+Initial tutorial preference:
+
+- I've never played a game like this before.
+- I've played tactical RPG's before.
+- No tutorial.
+
+Contextual tutorials appear when relevant mechanics are encountered.
+
+A comprehensive tutorial collection remains available through options. Present it as several illustrated manuals with distinct writing voices and visual styles, using shared underlying UI technology.
+
+Working manual categories include combat, Heroes and Shimmer, Wakecraft, professions, survival, and controls.
+
