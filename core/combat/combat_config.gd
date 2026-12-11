@@ -11,6 +11,9 @@ extends Resource
 @export_group("Opening")
 ## PROVISIONAL: the overworld swing resolves as this commitment (Quick = 1 action, -2).
 @export var opening_attack_full: bool = false
+## Stalker, 2026-12-11: an overworld attack that physically connects (sword swing reaching an
+## enemy, an arrow touching a creature) always hits. The d20 still decides a natural 20 critical.
+@export var overworld_attacks_always_hit: bool = true
 
 @export_group("Movement")
 ## PROVISIONAL: terrain ids that are difficult (entering costs 2 tiles). Deep water/ice arrive later.

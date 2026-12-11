@@ -312,3 +312,15 @@ func _bought_cost(shop: Shop, r: CraftRecipe, recipes: Array[CraftRecipe], depth
 
 func _on_event(a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null) -> void:
 	_events.append([a, b, c, d])
+
+
+func test_mel_sells_rope_for_captures() -> void:
+	# Stalker, 2026-12-11: Mel's shop sells rope (restraints for the bounty captures).
+	var shop := _shop(10.0)
+	check(shop.offers().any(func(o: Dictionary) -> bool: return o.item_id == &"rope"), "rope on the stall")
+	check_near(shop.sale_price(&"rope"), 2.0, 0.001, "rope costs 2 silver (provisional)")
+	check_eq(shop.purchase_price(&"rope"), Shop.NOT_TRADED, "the stall does not buy rope back")
+	check_eq(shop.state.stock_of(&"rope"), -1, "rope never runs out")
+	check(shop.buy(&"rope", 3).ok, "bought three ropes")
+	check_near(shop.progress.silver, 4.0, 0.001, "6 silver paid")
+	check_eq(shop.inventory.count(Defs.item(&"rope")), 3, "the same rope item that Capture uses")

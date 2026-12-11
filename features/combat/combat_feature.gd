@@ -334,7 +334,7 @@ func _resolve_swing() -> void:
 	var me := enc.player()
 	var t := target.combatant
 	enc.add(t)
-	var r := enc.resolve_opening(me, t)
+	var r := enc.resolve_opening(me, t, config.overworld_attacks_always_hit)
 	if not r.hit:
 		# A miss does not start tactical combat; the target notices Rascal.
 		target.alert_time = 1.2
@@ -547,7 +547,7 @@ func _arrow_hits_rascal(arrow: CombatArrow) -> bool:
 		return false
 	var enc := _new_encounter()
 	enc.add(hunter.combatant)
-	var r := enc.resolve_opening(hunter.combatant, enc.player())
+	var r := enc.resolve_opening(hunter.combatant, enc.player(), config.overworld_attacks_always_hit)
 	if not r.hit:
 		overlay.float_text(context.rascal.global_position, "Miss", Color(0.85, 0.85, 0.85))
 		return false
@@ -565,7 +565,7 @@ func _arrow_hits_enemy(arrow: CombatArrow, victim: EnemyActor) -> bool:
 	var enc := Encounter.new(context.terrain, config, CombatDice.new(dice_seed + 1000 + encounter_count))
 	enc.progression = hero.progression
 	enc.log_line.connect(_on_log)
-	var r := enc.resolve_free_attack(arrow.shooter.combatant, victim.combatant)
+	var r := enc.resolve_free_attack(arrow.shooter.combatant, victim.combatant, Encounter.QUICK_ATTACK, config.overworld_attacks_always_hit)
 	victim.combatant.aware = true
 	if not r.hit:
 		overlay.float_text(victim.global_position, "Miss", Color(0.85, 0.85, 0.85))

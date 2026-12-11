@@ -123,13 +123,15 @@ func player() -> Combatant:
 ## Resolves an overworld opening attack exactly once, before tactical combat exists. The original
 ## weapon and target are used; the attack spends the opener's first-turn offensive commitment.
 ## Returns the attack result (result.hit decides whether combat starts at all).
-func resolve_opening(attacker: Combatant, target: Combatant) -> Dictionary:
+## `force_hit`: the overworld strike physically connected, so it always hits (Stalker, 2026-12-11);
+## the d20 is still rolled for a natural 20 critical threat.
+func resolve_opening(attacker: Combatant, target: Combatant, force_hit: bool = false) -> Dictionary:
 	if _openings_resolved.has(attacker.id):
 		return {}
 	_openings_resolved[attacker.id] = true
 	var kind := FULL_ATTACK if config.opening_attack_full else QUICK_ATTACK
 	var target_was_aware := target.aware
-	var r := _resolve_attack(attacker, target, kind)
+	var r := _resolve_attack(attacker, target, kind, false, true, force_hit)
 	r.opening = true
 	r.target_was_aware = target_was_aware
 	_pending_commitment[attacker.id] = { "actions": ACTION_COSTS[kind], "offensive": true }
@@ -556,7 +558,7 @@ func _attack_line_clear(a: Combatant, t: Combatant) -> bool:
 ## {ok, attacker, target, kind, natural, bonus, defense, pressure, parry_bonus, hit, threat,
 ##  confirm_natural, critical, raw, armor, ap, damage, absorbed, emergency_break, killed,
 ##  incapacitated}
-func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, stray: bool = false, allow_stray: bool = true) -> Dictionary:
+func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, stray: bool = false, allow_stray: bool = true, force_hit: bool = false) -> Dictionary:
 	var veil := concealment_between(attacker, target)
 	var bonus := _attack_bonus(attacker, kind) - veil
 	var def := _defense(target, attacker)
@@ -564,7 +566,7 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, s
 		_line("%s's %s triggers." % [target.display_name, _pretty(target.prepared.kind)])
 		target.prepared = {}
 	var natural := dice.d20()
-	var hit := CombatRules.attack_hits(natural, bonus, def.target)
+	var hit := force_hit or CombatRules.attack_hits(natural, bonus, def.target)
 	var r := {
 		"ok": true, "attacker": attacker, "target": target, "kind": kind, "natural": natural,
 		"bonus": bonus, "defense": def.target, "pressure": def.pressure, "parry_bonus": def.parry_bonus,
@@ -584,6 +586,8 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, s
 		text += " (Parry +%d)" % def.parry_bonus
 	if natural == 1:
 		text += ", natural 1"
+	if force_hit:
+		text += " (overworld strike: always hits)"
 	if not hit:
 		_line(text + ": miss.")
 		attacked.emit(r)
@@ -723,8 +727,8 @@ func _stray_arrow(attacker: Combatant, target: Combatant, kind: StringName) -> D
 
 ## A free-standing attack outside the turn structure (overworld arrows): no budget is spent and
 ## no stray roll happens (the overworld arrow is a real projectile). Returns the attack result.
-func resolve_free_attack(attacker: Combatant, target: Combatant, kind: StringName = QUICK_ATTACK) -> Dictionary:
-	return _resolve_attack(attacker, target, kind, false, false)
+func resolve_free_attack(attacker: Combatant, target: Combatant, kind: StringName = QUICK_ATTACK, force_hit: bool = false) -> Dictionary:
+	return _resolve_attack(attacker, target, kind, false, false, force_hit)
 
 
 # --- Capture (Milestone 2) ------------------------------------------------------------------
