@@ -78,6 +78,17 @@ has dig-cost search, walkable region and ore clusters. `scenes/main.gd` `start_e
 `features/expedition/` places the exit door; using it emits `expedition_exit_requested`, and
 `scenes/main.gd` returns to the start area.
 
+### Surface mining area (`features/surface/`)
+`SurfaceGenerator.generate(seed, config = null) -> TerrainMap` builds an open meadow (`grass`)
+with unminable `rock_outcrop` clumps, trees and visible mineral nodes (`coal_node`,
+`copper_node`, `ruby_node` terrain). Tunables in `data/config/surface_mining.tres`
+(`SurfaceConfig` with `SurfaceNodeRule` entries), explained in `docs/SURFACE_TUNING.md`. Nodes
+are ordinary mineral terrain, so mining and the surface prospector work on them unchanged.
+`scenes/main.gd` `start_surface(seed)` (F11, the start-area signpost via
+`Events.surface_area_requested`, or `-- --surface`) opens it; its signpost home emits
+`expedition_exit_requested`. Map kind `&"surface"`: visibility, expedition door and (expected)
+structure features stay off there.
+
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
 
@@ -107,7 +118,8 @@ has dig-cost search, walkable region and ore clusters. `scenes/main.gd` `start_e
 `move_up/down/left/right` WASD · `sprint` Shift · `primary_action` LMB · `secondary_action` RMB ·
 `interact` E · `tool_1..3` 1–3 · `zoom_in/out` wheel, +/- · `debug_info_panel` F1 · `debug_grid` F2 ·
 `debug_line_of_sight` F3 · `debug_stability` F4 · `debug_hidden_ore` F5 · `debug_danger_range` F6 ·
-`debug_restore_all` F7 · `debug_repair_tool` F8 · `debug_new_expedition` F9 · `debug_panel` F10.
+`debug_restore_all` F7 · `debug_repair_tool` F8 · `debug_new_expedition` F9 · `debug_panel` F10 ·
+`debug_surface_area` F11 (added by the surface thread).
 
 ## File ownership for parallel work
 
