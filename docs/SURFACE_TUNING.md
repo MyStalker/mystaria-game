@@ -7,7 +7,7 @@ code. Ask in plain words ("more iron on the surface", "adamantite a bit closer",
 the change is usually one or two numbers here.
 
 The surface area is an open meadow with trees, rock outcrops and small **mineral nodes**: rocks
-with ore in them (and knots of Trufula root), lying in the open where you can see them. There are no tunnels, no supports
+with ore in them (and small Trufula sprigs), standing in the open where you can see them. There are no tunnels, no supports
 and no cave-ins. A node tile gives one ore when it breaks, exactly like an ore tile underground.
 
 ## How to get there
@@ -69,10 +69,10 @@ poorer, lower them.
 ## Node hardness, drops and XP
 
 These are on each node's terrain file in `data/terrain/`: `coal_node` (hardness 5),
-`trufula_root_node` (6), `iron_node` (6), `adamantite_node` (8). By default they match the
+`trufula_root_node` (12), `iron_node` (6), `adamantite_node` (8). By default they match the
 underground terrain (`coal_ore_rock`, `trufula_root_rock`, `iron_ore_rock`,
 `adamantite_ore_rock`), so a node takes the same number of strikes as the same material
-underground: 5, 6, 6 and 8 with the basic pickaxe. They drop the same items too (`coal`,
+underground: 5, 12, 6 and 8 with the basic pickaxe. Trufula is twice as hard as iron. They drop the same items too (`coal`,
 `trufula_root`, `iron_ore`, `adamantite_ore`). If you want them to differ (for example "surface
 iron takes 3 strikes"), change only the node file. To keep them matched, change both files.
 
@@ -80,8 +80,9 @@ iron takes 3 strikes"), change only the node file. To keep them matched, change 
 
 The nodes are four small PNGs in `features/surface/art/`, drawn by
 `features/surface/tools/make_placeholder_art.py`: grey boulders with coloured flecks for coal
-(near-black), iron (rust red) and Adamantite (violet), and a knot of pale green root for Trufula,
-which is a wood and not a metal. Replace them with illustrated 32 × 32 tiles at
+(near-black), iron (rust red) and Adamantite (violet), and a few small pale green sprigs for
+Trufula, which is a wood and not a metal. The sprigs come up from the roots of the massive tree,
+and mining one digs out Trufula root. Replace them with illustrated 32 × 32 tiles at
 any time; nothing else needs to change. Trees and signposts are drawn in code
 (`surface_tree.gd`, `trail_sign.gd`) until real art exists.
 

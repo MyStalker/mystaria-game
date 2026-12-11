@@ -126,7 +126,7 @@ func test_cone_reports_ore_types() -> void:
 	map.set_terrain(Vector2i(10, 11), &"trufula_root_rock")
 	map.set_terrain(Vector2i(2, 2), &"iron_ore_rock")  # outside the cone
 	var r := ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0)
-	check_eq(r.found, [&"coal_ore_rock", &"trufula_root_rock", &"adamantite_ore_rock"] as Array[StringName], "coal, Trufula root and adamantite found, iron not")
+	check_eq(r.found, [&"coal_ore_rock", &"adamantite_ore_rock", &"trufula_root_rock"] as Array[StringName], "coal, adamantite and Trufula root found (softest first), iron not")
 	r = ProspectorScan.scan_cone(map, origin, Vector2.UP, 12.0, 30.0)
 	check_eq(r.found, [&"iron_ore_rock"] as Array[StringName], "iron found to the north")
 	check(ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0).found.is_empty(), "nothing to the west")

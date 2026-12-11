@@ -77,13 +77,16 @@ prospector badge. The item ids match `BLACKSMITHING_DESIGN.md`.
 | Terrain file | Shows as | Strikes (basic pickaxe) | XP | Drops (item file) | Placeholder colour | Prospector badge |
 |---|---|---|---|---|---|---|
 | `coal_ore_rock` | Coal seam | 5 | 4 | Coal (`coal`) | near-black | C |
-| `trufula_root_rock` | Trufula root seam | 6 | 10 | Trufula root (`trufula_root`) | pale green | T |
+| `trufula_root_rock` | Trufula root seam | 12 | 10 | Trufula root (`trufula_root`) | pale green | T |
 | `iron_ore_rock` | Iron-bearing rock | 6 | 10 | Iron ore (`iron_ore`) | rust red | I |
 | `adamantite_ore_rock` | Adamantite-bearing rock | 8 | 30 | Adamantite ore (`adamantite_ore`) | violet | A |
 
-**Trufula root is a wood, not a metal.** It is mined like ore, but it is drawn as pale green
-roots running through the rock instead of ore flecks, and it is washed and carved cold, never
-smelted. Its tile is a small picture, `data/terrain/art/trufula_root_rock.png`, drawn by
+**Trufula root is a wood, not a metal.** The seams are the roots of a massive Trufula tree,
+which is why they run through the rock down here. It is mined like ore, but it is **twice as
+hard as iron** (12 strikes against 6; to change that, change `hardness` in
+`trufula_root_rock.tres`, and in `trufula_root_node.tres` to keep the surface matched). It is
+drawn as pale green roots running through the rock instead of ore flecks, and it is washed and
+carved cold, never smelted. Its tile is a small picture, `data/terrain/art/trufula_root_rock.png`, drawn by
 `data/terrain/art/make_placeholder_art.py`; replace the PNG with an illustrated 32 × 32 tile at
 any time. The other three get their look from their colours.
 
