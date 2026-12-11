@@ -9,15 +9,15 @@ Assignment 001 section 12. Loaded automatically as `features/surface/feature.tsc
 | `surface_config.gd` (`SurfaceConfig`), `surface_node_rule.gd` (`SurfaceNodeRule`) | The tunables (one rule per ore) |
 | `surface_feature.gd` (`SurfaceFeature`) | On the surface: trees, signpost home, arrival hint. In the start area: signpost to the surface |
 | `surface_tree.gd`, `trail_sign.gd` | Placeholder tree obstacle and signpost |
-| `art/*.png`, `tools/make_placeholder_art.py` | Placeholder node boulder tiles and the script that draws them |
+| `art/*.png`, `tools/make_placeholder_art.py` | Placeholder node tiles (ore boulders and the Trufula root knot) and the script that draws them |
 
 ## Contracts
 
-- **Nodes are terrain.** `coal_node`, `copper_node`, `ruby_node` in `data/terrain/` are solid,
-  excavatable, `mineral = true`, `broken_into = &"grass"`. Because of that, the shared mining
-  feature (directional strikes, cracks, particles, sounds, durability, work costs, inventory,
-  ground drops) and the prospector's surface mode (arrow to the nearest node, no distance, ore
-  symbol) work on them with no surface-specific code. Nothing in `features/mining/` or
+- **Nodes are terrain.** `coal_node`, `trufula_root_node`, `iron_node` and `adamantite_node` in
+  `data/terrain/` are solid, excavatable, `mineral = true`, `broken_into = &"grass"`. Because of
+  that, the shared mining feature (directional strikes, cracks, particles, sounds, durability,
+  work costs, inventory, ground drops) and the prospector's surface mode (arrow to the nearest
+  node, no distance, ore symbol) work on them with no surface-specific code. Nothing in `features/mining/` or
   `features/prospector/` was changed.
 - **No tunnels.** Everything else solid on the surface (`rock_outcrop`, also the area's edge) is
   not excavatable. No structure / cave-in code should run on `kind == &"surface"`.

@@ -6,6 +6,95 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Mined materials become coal, Trufula root, iron and Adamantite
+
+Branch `claude/project-thread-n5rsam`. Stalker's decision of 2026-12-11: keep coal, put Trufula
+where copper was, add iron as rare as Trufula, and put Adamantite where ruby was, with new colours
+and prospector symbols. On a decision card Stalker chose "Root seams, worked cold" for Trufula:
+the Codex makes Trufula a cultivated wood that cannot go near fire, so in the caves it is
+**Trufula root**, woody seams in the rock. The Codex was read and not changed.
+
+### Changes
+- **Four materials, underground and on the surface.** Copper and ruby are gone.
+
+  | Material | Item id | Cave terrain | Surface node | Strikes | XP | Colour | Badge |
+  |---|---|---|---|---|---|---|---|
+  | Coal (unchanged) | `coal` | `coal_ore_rock` | `coal_node` | 5 | 4 | near-black | C |
+  | Trufula root | `trufula_root` | `trufula_root_rock` | `trufula_root_node` | 12 | 20 | pale green | T |
+  | Iron ore | `iron_ore` | `iron_ore_rock` | `iron_node` | 6 | 10 | rust red | I |
+  | Adamantite ore | `adamantite_ore` | `adamantite_ore_rock` | `adamantite_node` | 8 | 30 | violet | A |
+
+- **Item ids match the blacksmithing design** (`BLACKSMITHING_DESIGN.md`, PR 9): `iron_ore` and
+  `coal` are what its first pickaxe needs, and cave Trufula is `trufula_root`.
+- **Caves** (`data/config/cave_generation.tres`): Trufula root takes copper's rule unchanged
+  except that it runs in longer seams (`elongation` 2.5 instead of 1.5). Iron is a new rule with
+  the same numbers as Trufula root. Adamantite takes ruby's rule unchanged: rare, 1 to 3 tiles,
+  last quarter of the path, within 10 tiles of it. Coal is still first, so the guaranteed veins
+  by the entrance are coal. Nothing in `core/generation/` needed a code change.
+- **Surface** (`data/config/surface_mining.tres`): the same swap. Iron nodes use the same numbers
+  as Trufula root nodes; Adamantite sits where ruby did (1 or 2 single-tile nodes, 22+ tiles out).
+- **Trufula root is drawn as wood, not as ore.** Underground it is a rock tile with pale green
+  roots running through it (`data/terrain/art/trufula_root_rock.png`, set as the terrain's
+  `texture`); the roots leave each tile at the middle of every edge so a seam joins up. On the
+  surface it is a few small sprigs coming up from a root ("Trufula sprig"); mining one digs out
+  Trufula root. It is still mined like ore.
+- **Trufula root is twice as hard as iron**: 12 strikes against 6 with the basic pickaxe,
+  underground and on the surface (Stalker, 2026-12-11, after the first version of this change
+  had it at 6). It gives twice the XP too: 20 against iron's 10 ("for now", Stalker,
+  2026-12-11).
+- **Why it is underground**: the seams are the roots of a massive Trufula tree in the plot
+  (Stalker, 2026-12-11). Small sprigs on the surface come from the same roots.
+- **Prospector symbols** come from the item data, so each material now has its own badge: its
+  colour and its initial. The prospector lists softest first, so a scan that finds all four
+  shows C, I, A, T. No change to `features/prospector/`.
+- **Start area**: its two ore patches are now iron.
+- Guides updated: `docs/CAVE_TUNING.md`, `docs/SURFACE_TUNING.md`, `docs/ARCHITECTURE.md`.
+
+### More to mine than before
+Iron is an addition, not a replacement, so totals go up. A default 5-screen cave now averages
+about 170 tiles to mine (103 coal, 31 Trufula root, 31 iron, 5 Adamantite; 20 seeds), up from
+about 137. A surface visit averages about 28 (14 coal, 6 Trufula root, 6 iron, 1 or 2 Adamantite;
+300 seeds), up from about 21. The first pickaxe in the blacksmithing design needs 6 iron ore and
+3 coal, so one cave supplies several.
+
+### Test results (Linux, Godot 4.7.2 headless)
+`godot --headless --path . res://tests/test_runner.tscn` → **164 passed, 0 failed** (161 before;
+3 new), run again after the hardness and sprig changes. New and changed checks: the eight mineral terrains drop exactly the four items; copper and
+ruby no longer exist; four different colours and badge letters; the Trufula seam has its root
+tile; Trufula root takes 12 strikes and gives 20 XP, iron 6 and 10, in the caves and on the
+surface; the cave and surface configs list the four
+materials in order with iron's rule equal to Trufula root's; over 60 cave seeds iron and Trufula
+root have the same number of veins and tiles within a tenth (5.0 veins per cave each, mean size
+6.2 and 6.1), every cave has both, Adamantite is 1 to 3 tiles and never earlier than 0.75 of the
+path; the prospector names coal, Adamantite and Trufula root in a cone (softest first) and leaves
+out iron outside it; all four mine with the ore impact and drop one item.
+The main scene ran 120 frames headless with no errors in the start area, in a cave
+(`-- --seed=12345`) and on the surface (`-- --surface --seed=5`). Screenshots of the four cave
+tiles, the four badges over Rascal and the four surface nodes were checked by eye under Xvfb.
+**Not verified:** Windows, and how the colours read on Stalker's screen.
+
+### Decisions and placeholders
+- **Colours are placeholders.** The Codex gives no colour for Trufula, iron ore or Adamantite.
+  Pale green for Trufula root follows the blacksmithing design; rust red and violet were picked
+  to be easy to tell apart from each other, from coal and from grey rock.
+- **Trufula root still uses the ore impact sound and particles** when struck. A woody sound would
+  suit it better; that belongs to the audio feature and was left alone.
+- **Hardness and XP**: iron takes copper's 6 strikes and 10 XP, Adamantite takes ruby's 8 strikes
+  and 30 XP. Trufula root takes 12 strikes for 20 XP, twice iron on both.
+- **A full Trufula vein is slow work**: 12 strikes a tile is 3 food and 6 water per tile at the
+  current work cost, and 12 of the basic pickaxe's 200 durability.
+- **Not touched** (Wave 4 HUD and integration work is running in parallel): `world/hud.gd`,
+  `scenes/`, `autoload/`, `project.godot`, feature code. Three comments in `features/mining/`
+  that said "Copper ore" now say "Iron ore".
+
+### Open questions for creative direction
+1. ~~Should Trufula root be as hard to mine as iron, or softer?~~ Answered: twice as hard.
+2. ~~Is Trufula root wanted on the surface?~~ Answered: yes, as small sprigs.
+3. The colours: pale green, rust red and violet. Any you would rather have?
+4. ~~Should Trufula root give more XP than iron?~~ Answered: twice as much for now (20).
+
+---
+
 ## 2026-12-11: Wave 3, supports and cave-ins (section 11)
 
 Branch `claude/project-thread-gqrb2w`. Folder `features/structure/`, config

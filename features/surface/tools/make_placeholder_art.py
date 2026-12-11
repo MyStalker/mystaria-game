@@ -1,8 +1,10 @@
 """Draws the placeholder surface mineral node tiles (32x32 PNG) in ../art/.
 
-Each tile is a grass background (matching data/terrain/grass.tres) with a rounded boulder and
-coloured ore flecks, so surface nodes read as individual rocks lying on a meadow rather than as
-cave walls. Replace the PNGs with illustrated tiles at any time; nothing else needs to change.
+Each ore tile is a grass background (matching data/terrain/grass.tres) with a rounded boulder
+and coloured ore flecks, so surface nodes read as individual rocks lying on a meadow rather than
+as cave walls. Trufula is a wood, not a metal, so its node is a few small pale green sprigs
+coming up from a root instead of a boulder. Replace the PNGs with illustrated tiles at any time;
+nothing else needs to change.
 
 Run from anywhere:  python3 features/surface/tools/make_placeholder_art.py
 Needs Pillow.
@@ -20,9 +22,11 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
 # name: (rock colour, ore fleck colour, fleck count, fleck size)
 NODES = {
     "coal_node": ((104, 100, 98), (30, 28, 31), 9, 3),
-    "copper_node": ((122, 110, 98), (217, 128, 64), 8, 3),
-    "ruby_node": ((120, 108, 114), (230, 31, 56), 5, 3),
+    "iron_node": ((124, 106, 98), (179, 77, 56), 8, 3),
+    "adamantite_node": ((100, 98, 114), (115, 89, 204), 5, 3),
 }
+# Fleck colours are the ore items' placeholder colours (data/items/*.tres).
+TRUFULA_ROOT = (173, 214, 133)  # trufula_root.tres placeholder_color (0.68, 0.84, 0.52)
 
 
 def darken(c, f):
@@ -68,9 +72,40 @@ def boulder(name, rock, fleck, flecks, fsize):
     return img
 
 
+def sprigs(name, root):
+    """Trufula on the surface: a few small sprigs sprouting from a patch of turned earth. They
+    come up from the roots of the great tree; mining the tile digs the root out."""
+    rng = random.Random(name)
+    img = grass(rng)
+    d = ImageDraw.Draw(img)
+    edge = darken(GRASS, 0.6) + (255,)
+    # Turned earth at the base, with a hump of root showing through it.
+    d.ellipse((4, 21, 28, 31), fill=darken(GRASS, 0.45) + (255,))
+    d.ellipse((9, 23, 23, 30), fill=root + (255,), outline=edge)
+    d.line((12, 25, 19, 25), fill=lighten(root, 0.4) + (255,), width=1)
+    # Three sprigs: (base x, base y, height, lean).
+    for bx, by, height, lean in ((16, 25, 21, 0), (10, 26, 13, -4), (22, 26, 16, 4)):
+        tip = (bx + lean, by - height)
+        d.line((bx, by, tip[0], tip[1]), fill=edge, width=4)
+        d.line((bx, by, tip[0], tip[1]), fill=root + (255,), width=2)
+        # Pairs of small leaves up the stem, and a bud at the tip.
+        for k in range(1, 4):
+            t = k / 4
+            x = bx + lean * t
+            y = by - height * t
+            reach = 5 - k
+            for side in (-1, 1):
+                lx = x + side * reach
+                d.ellipse((min(x, lx) - 1, y - 4, max(x, lx) + 1, y), fill=lighten(root, 0.2) + (255,), outline=edge)
+        d.ellipse((tip[0] - 3, tip[1] - 3, tip[0] + 2, tip[1] + 2), fill=lighten(root, 0.45) + (255,), outline=edge)
+    return img
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, spec in NODES.items():
+    tiles = {name: boulder(name, *spec) for name, spec in NODES.items()}
+    tiles["trufula_root_node"] = sprigs("trufula_root_node", TRUFULA_ROOT)
+    for name, img in tiles.items():
         path = os.path.join(OUT, name + ".png")
-        boulder(name, *spec).save(path)
+        img.save(path)
         print("wrote", os.path.normpath(path))
