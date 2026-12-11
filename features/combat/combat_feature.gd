@@ -37,6 +37,8 @@ var context: WorldContext
 var hero: HeroSheet
 var survival: Node
 var structure: Node
+## EnvironmentFeature (liquids, ice, steam/smoke, reservoir); optional.
+var environment: Node
 var enemies: Array[EnemyActor] = []
 var encounter: Encounter
 var in_combat := false
@@ -103,6 +105,7 @@ func _exit_tree() -> void:
 func _on_world_ready(_ctx: WorldContext) -> void:
 	survival = get_tree().get_first_node_in_group(&"player_stats")
 	structure = get_tree().get_first_node_in_group(&"structure")
+	environment = get_tree().get_first_node_in_group(&"environment")
 	if OS.get_cmdline_user_args().has(TEST_FLAG) and context.kind == &"underground" and not _scenario_spawned:
 		_scenario_spawned = true
 		spawn_test_scenario()
@@ -359,6 +362,8 @@ func _new_encounter() -> Encounter:
 	enc.dice.script(dice_script)
 	dice_script = []
 	enc.progression = hero.progression
+	if environment != null:
+		enc.set_environment(environment.env)  # the opening attack already sees steam and smoke
 	enc.log_line.connect(_on_log)
 	var pool: ResourcePool = PlayerStatsPool.new(survival.stats) if survival != null else ResourcePool.new(hero.max_hp(), hero.codex_mp, true)
 	var me := Combatant.from_hero(hero, pool, config.base_move_tiles)
@@ -381,6 +386,8 @@ func _on_log(t: String) -> void:
 func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -> void:
 	encounter = enc
 	in_combat = true
+	if environment != null:
+		environment.turn_based = true
 	_swing_t = 0.0
 	_recovery_t = 0.0
 	context.rascal.movement_locked = false
@@ -456,6 +463,8 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 	if structure != null:
 		structure.turn_based = false
 		structure.collapse_handler = Callable()
+	if environment != null:
+		environment.turn_based = false
 	hud.visible = false
 	overlay.active = false
 	overlay.reachable = {}
@@ -495,7 +504,10 @@ func can_end_combat() -> bool:
 
 
 func _sees(h: Combatant, p: Combatant) -> bool:
-	return LineOfSight.sees(context.terrain, h.cell, p.cell, h.vision_tiles)
+	if not LineOfSight.sees(context.terrain, h.cell, p.cell, h.vision_tiles):
+		return false
+	# Approved: combined steam/smoke concealment of -10 or worse blocks direct vision.
+	return environment == null or not environment.env.blocks_vision(h.cell, p.cell)
 
 
 func _carry_active() -> bool:
@@ -739,6 +751,8 @@ func _on_moved(c: Combatant, path: Array[Vector2i]) -> void:
 	var speed := config.move_anim_tiles_per_second / maxf(config.animation_speed_scale, 0.05)
 	if c.is_player:
 		_busy = maxf(_busy, _move_rascal_visual(path, speed))
+		if environment != null:
+			environment.refill_along_path(path)
 	else:
 		var a := actor_for(c)
 		if a:

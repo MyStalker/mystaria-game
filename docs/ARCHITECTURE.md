@@ -157,3 +157,22 @@ pool. Numbers live in `data/combat/`. Details and the provisional rules: `docs/C
 Hooks other features expose for combat: `SurvivalFeature.set_combat_mode(bool)`,
 `StructureFeature.turn_based` / `collapse_handler`, `Rascal.input_enabled`,
 `Events.combat_started/combat_ended`.
+
+## Battlefield environment (Assignment 002, Milestone 3, non-spell part)
+
+`core/environment/` is pure simulation. `TacticalEnvironment` keeps independent layers over the
+shared `TerrainMap`: STRUCTURE (the map itself, never duplicated), SURFACE, LIQUID (puddles, deep
+water, rivers, in puddle units: one full water tile = 3), ICE, ATMOSPHERE (steam, smoke with seconds
+left) and HAZARD (kinds such as `&"collapse"`). A tile turning solid clears its layers and displaces
+its water. `WaterReservoir` is the implement's potable reservoir. `features/environment/` owns the
+map's environment, Rascal's persistent reservoir, the placeholder view and the HUD line, advances
+time in real seconds outside combat, and mirrors the structure feature's pending cave-ins into the
+HAZARD layer. Tunables: `data/config/environment.tres` (`docs/ENVIRONMENT_TUNING.md`).
+
+Combat hooks: `Encounter.set_environment(env)` (grid difficult terrain from deep water/rivers/ice,
+steam/smoke Attack penalty and -10 vision block on attacks, one environment round per combat round
+after the first), `EnvironmentFeature.turn_based`, `EnvironmentFeature.refill_along_path(path)`.
+For AI and spells: `env.is_hazard(cell, &"collapse")`, `env.is_difficult(cell)`,
+`env.concealment(from, to)`, `env.blocks_vision(from, to)`, and the medium plug-ins
+`deposit_water`, `overshoot_cell`, `take_water`, `add_ice`, `freeze_puddle`, `melt_ice_within`,
+`vaporize`, `make_steam`, `add_smoke`. `env.clone()` gives an independent copy for Flow Mode.
