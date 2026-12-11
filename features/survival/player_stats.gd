@@ -25,6 +25,11 @@ var mana: float
 var food: float
 var water: float
 var sprint_reserve: float
+## Hero Shimmer reserve (Codex 22 Nov 22): equal to max ordinary HP. Tactical combat damage
+## (core/combat/PlayerStatsPool) spends it after health; qualifying sleep restores it fully.
+## `shimmer_state` uses ResourcePool.Shimmer (0 none, 1 dormant, 2 active, 3 broken).
+var shimmer: float
+var shimmer_state: int = 1
 
 var _exhaustion_announced := false
 
@@ -36,6 +41,11 @@ func _init(p_config: SurvivalConfig) -> void:
 	food = config.max_food
 	water = config.max_water
 	sprint_reserve = max_sprint_reserve()
+	shimmer = max_shimmer()
+
+
+func max_shimmer() -> float:
+	return config.max_health
 
 
 func max_sprint_reserve() -> float:
@@ -141,6 +151,8 @@ func home_rest() -> void:
 	mana = config.max_mana
 	health = maxf(health, config.max_health * config.home_min_health_fraction)
 	sprint_reserve = max_sprint_reserve()
+	shimmer = max_shimmer()
+	shimmer_state = 1
 	_exhaustion_announced = false
 	changed.emit()
 
@@ -159,6 +171,8 @@ func debug_restore(stat: StringName) -> void:
 			food = config.max_food
 			water = config.max_water
 			sprint_reserve = max_sprint_reserve()
+			shimmer = max_shimmer()
+			shimmer_state = 1
 		_:
 			push_warning("PlayerStats.debug_restore: unknown stat %s" % stat)
 			return

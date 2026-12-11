@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CombatEquipmentDef" format=3]
+
+[ext_resource type="Script" path="res://core/combat/combat_equipment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"medium_armor_b"
+display_name = "Medium armor (B)"
+kind = 1
+base_rating = 20
+grade = &"B"
+rating_override = -1
+form = &"slashing"
+ap = 0
+reach_tiles = 1
