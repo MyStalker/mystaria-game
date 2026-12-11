@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The test and debug panel (F10, or the hub's test board). One place for everything a tester
 ## needs that is not part of normal play:
 ##   Actions   travel (hub, new cave, cave by seed, surface, practice room), restore, repair,
-##             supports, set any stat to empty or full, fill or empty the pack, wear out the pickaxe
+##             supports, set any stat to empty or full, fill or empty the pack, wear out the pickaxe,
+##             +1,000,000 silver
 ##   Overlays  every debug overlay as a checkbox (all off by default; the F keys toggle the same)
 ##   Balance   the important tuning numbers as editable boxes
 ##
@@ -21,6 +22,8 @@ const OVERLAYS := [
 	[&"seed", "Generation seed, top right"],
 	[&"danger_range", "Stat test buttons under the bars (F6)"],
 ]
+## Silver the "+1,000,000 silver" button grants.
+const DEBUG_SILVER := 1000000.0
 const STATS := [[&"health", "Health"], [&"mana", "Mana"], [&"food", "Food"], [&"water", "Water"], [&"sprint", "Sprint reserve"]]
 
 ## Values the game started with, so Reset can put them back: [object, property] -> value.
@@ -134,6 +137,7 @@ func _build_actions() -> Control:
 	col.add_child(_row([
 		_button("Wear out the pickaxe", wear_out_pickaxe),
 		_button("Hurt Rascal (10)", func() -> void: _survival().apply_damage(10.0, &"debug")),
+		_button("+1,000,000 silver", give_silver),
 	]))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -166,6 +170,14 @@ func wear_out_pickaxe() -> void:
 			t.durability = 0
 			Events.tool_exhausted.emit(t.def.id)
 	_say("Pickaxe worn out")
+
+
+## Adds DEBUG_SILVER to Rascal's silver (on the shared crafting progress, so it is kept
+## between maps and the shop sees it at once).
+func give_silver() -> void:
+	var progress := ShopFeature.progress()
+	progress.silver += DEBUG_SILVER
+	_say("+1,000,000 silver. Rascal has %s" % Shop.format_silver(progress.silver))
 
 
 ## Fills every free pack slot with wooden supports, so the next ore falls on the floor.

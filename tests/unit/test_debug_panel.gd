@@ -138,6 +138,10 @@ func test_rascal_and_pack_actions() -> void:
 	check_eq(ctx.inventory.free_slots(), 0, "pack full")
 	_button("Empty the pack").pressed.emit()
 	check_eq(ctx.inventory.used_slots(), 0, "pack empty")
+	var silver := ShopFeature.progress().silver
+	_button("+1,000,000 silver").pressed.emit()
+	check_near(ShopFeature.progress().silver, silver + 1000000.0, 0.001, "a million silver added")
+	ShopFeature.progress().silver = silver
 	await _cleanup()
 
 
