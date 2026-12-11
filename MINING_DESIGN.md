@@ -20,3 +20,6 @@ One procedural underground mine, one surface gathering map, three hardness level
 
 ## Latest author revision: multi-tile pickaxes
 Mining power remains distinct from simultaneous excavation coverage. High-grade pickaxes should hit multiple squares in a swing: author examples A hits three squares ahead, S hits six at once. Proposed C one/B two, directional targeting, per-tile hardness/damage/yield/XP, structural recalculation, sublinear work/durability costs and stopping at unbreakable terrain require tuning/approval. Higher-quality ore deposits occur deeper, providing a direct alternative to gathering large quantities of low-quality ore for mana tempering. Exact quality distributions and eligibility pending.
+
+## Superseding author clarification: pickaxe coverage
+Grade A strikes two tiles: the initial targeted square and the square immediately beyond it along the mining direction. Grade S strikes four: those two plus the squares immediately left and right of the initial square, relative to the mining direction. Higher grades also mine faster; exact swing speeds pending. Prior A three/S six examples superseded. C and B single-tile coverage is the working interpretation, not separately specified by the author. Preserve mining power and durability progression. See MINING_DESIGN.md for excavation rules; exact targeting at diagonals and cost tuning remain open.
