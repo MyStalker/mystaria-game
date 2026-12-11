@@ -40,6 +40,24 @@ so short, regular visits to the fire are safe and long ones are not.
 Keep each billet at about 2 cells' worth of metal per `B` (shape cells × 1.08 ÷ billet cells
 between 1.7 and 2.2). Thicker billets need more blows per lump with a grade C hammer.
 
+### Cast pieces
+
+When the forge step's input is a casting (an item whose id ends in `_casting`, such as the pick
+head cast in the pickaxe head mould, or a step setting `start = "casting"`), the piece starts in
+the shape instead of as a billet: the thick body holds the extra metal, the cells next to it are
+partly full and the thin edges run short. A better casting grade starts more even. The total
+metal is the same as a billet's, so the job is to drive the body's excess out to the edges and
+trim the spare.
+
+| Setting | Now | What it does |
+|---|---|---|
+| `cast_fill_thin_worst` / `_best` | 0.2 / 0.5 | How full the thin edges start, from a grade C casting to a grade S one. |
+| `cast_fill_near_worst` / `_best` | 0.5 / 0.75 | The same for shape cells next to the body. |
+| `cast_evenness_unknown` | 0.5 | How even a casting of no known grade starts (bench and practice). |
+
+Keep even the best casting below `match_for_zero_precision` (it starts at about 67 % now), or
+Done on a raw casting would pass with a free speed score.
+
 ### Scoring
 
 | Setting | Now | What it does |

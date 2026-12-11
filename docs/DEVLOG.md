@@ -24,6 +24,11 @@ Only forging changed (plus one shared class), following Stalker's second playtes
 - **Wider figure 8:** C 1.2 cells (twice the old C), B 0.6 (the old C), A 0.3, S none. Set per
   grade in `forging.tres` (`sway_cells_c` / `_b` / `_a`).
 - **Heat rises twice as fast:** reheat through the band takes 1 s High / 1.25 s Low (was 2 / 2.5).
+- **Forge starts from the cast pick head.** When the step's input is a casting (casting PR 27's
+  `boughsteel_pick_head_casting`), the workpiece starts in the target shape: thick body heavy,
+  edges short, more even for a better casting grade, same total metal as a billet. Even the best
+  casting starts at about 67 % match, so Done on a raw casting is still an F. Billet recipes are
+  unchanged. Checked with PR 27 merged locally: the full suite passes with both.
 - Scripted players: the perfect player lets go at the sweet spot's centre; the typical one lets go
   with a 0.07 error and steers against the sway 0.3 s late (a reaction lag instead of a share of
   the sway, since the sway now moves at one speed whatever its size).

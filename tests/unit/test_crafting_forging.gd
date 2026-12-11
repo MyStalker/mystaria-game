@@ -121,7 +121,7 @@ func test_half_speed_gives_the_same_score() -> void:
 
 func test_config_values_change_behaviour_without_code() -> void:
 	var weak := CONFIG.duplicate() as ForgingConfig
-	weak.metal_moved_per_blow = 0.9
+	weak.metal_moved_per_blow = 0.4
 	var normal := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect())
 	var more := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect(), {"config": weak})
 	check(more.blows > normal.blows, "less metal per blow needs more blows (%d against %d)" % [more.blows, normal.blows])

@@ -4,7 +4,7 @@ extends Node
 ## Writes <out>_sway.png (grade C tools mid-piece: the marker on its figure 8), <out>_charge.png
 ## (charge bar in the sweet spot), <out>_overcharge.png (held to full: the hammer rattles),
 ## <out>_tongs.png
-## (Space held, the tongs halfway to the fire) and <out>_strain.png (strain past its limit).
+## (Space held, the tongs halfway to the fire) and <out>_strain.png (strain past its limit) and <out>_cast-start.png (a cast pick head on the anvil).
 
 const DEF := preload("res://features/crafting/minigames/forging/minigame.tres")
 
@@ -46,6 +46,17 @@ func _ready() -> void:
 	_run(game, 0.5 + 0.85 * game.cfg.strain_full_seconds)
 	await _frames(3)
 	_shot(out + "_strain.png")
+	game.queue_free()
+
+	# A pick head cast in its own mould: the forge starts from the cast shape.
+	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"forge", {"kit_grade": CraftGrade.C, "station_tier": &"low", "seed": 7})
+	ctx.inputs = [{"item_id": &"boughsteel_pick_head_casting", "qty": 1, "grade": CraftGrade.B}]
+	var cast := CraftBench.open(DEF.scene, ctx, self) as ForgingMinigame
+	cast.size = Vector2(1280, 720)
+	cast.aim_at_cell(Vector2i(6, 3), Vector2i.UP, 0.3)
+	_run(cast, 0.3)
+	await _frames(3)
+	_shot(out + "_cast-start.png")
 	get_tree().quit()
 
 
