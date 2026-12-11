@@ -130,6 +130,14 @@ in step with the F keys. Balance tab: `SpinBox`es bound to config resource prope
 at once (the resources are shared) and `reset_balance()` restores start values. To expose a new
 value, add a row to `_balance_sections()`.
 
+### Crafting (`features/crafting/`)
+Rules are plain classes in `features/crafting/core/` (`CraftRun` drives a run; `CraftSession`
+bundles rules, content, inventory, workshop, progress, mana and the minigame clock). Minigames
+plug in through `features/crafting/minigame/` as described in
+`features/crafting/MINIGAME_INTERFACE.md`. Grades ride on the ordinary `Inventory` through
+`CraftItems`. `CraftingFeature.progress()` and `CraftingFeature.workshop()` are the shared,
+world-outliving state. Numbers: `data/config/crafting/` (`docs/CRAFTING_TUNING.md`).
+
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
 
@@ -177,6 +185,8 @@ only (a new signal, a new field, a new `.tres`); call them out in the PR descrip
 | Audio | `autoload/audio.gd`, `audio/`, `default_bus_layout.tres` | none expected |
 | Supports & cave-ins (wave 3) | `features/structure/` | `data/items/wooden_support.tres` |
 | Surface mining (wave 3) | `features/surface/`, surface map generator | |
+| Crafting core (blacksmithing thread 1) | `features/crafting/` (core, minigame contract, screens, test workshop), `data/config/crafting/`, `data/recipes/`, `data/stations/` | `data/items/*` crafting items; `events.gd` Crafting section |
+| Crafting minigames (threads 2 to 5) | `features/crafting/minigames/<name>/`, `data/config/crafting/<name>.tres`, `tests/unit/test_crafting_<name>.gd` | none: see `features/crafting/MINIGAME_INTERFACE.md` |
 | Integration (wave 4) | `scenes/` hub, HUD layout, `export_presets.cfg`, docs | everything, carefully |
 
 Work-cost hooks between threads: the excavation thread should ask survival whether work is

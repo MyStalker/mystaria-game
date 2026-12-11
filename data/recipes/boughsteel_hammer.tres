@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_forge"]
+script = ExtResource("2_step")
+id = &"forge"
+display_name = "Forge"
+operation = &"forge"
+station = &"forge"
+tools = Array[StringName]([&"hammer", &"chisel"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_billet": 2
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_hammer_head"
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 60
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {
+"shape": &"hammer_head"
+}
+
+[sub_resource type="Resource" id="Step_quench"]
+script = ExtResource("2_step")
+id = &"quench"
+display_name = "Quench"
+operation = &"quench"
+station = &"forge"
+tools = Array[StringName]([&"tongs"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_hammer_head": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_hammer_head_hardened"
+output_quantity = 1
+automatic = false
+par_seconds = 8.0
+work_units = -1.0
+xp_value = 30
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {}
+
+[sub_resource type="Resource" id="Step_assemble"]
+script = ExtResource("2_step")
+id = &"assemble"
+display_name = "Assemble"
+operation = &"assemble"
+station = &"workbench"
+tools = Array[StringName]([])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_hammer_head_hardened": 1,
+&"wooden_handle": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_hammer"
+output_quantity = 1
+automatic = true
+par_seconds = 1.0
+work_units = -1.0
+xp_value = 0
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"boughsteel_hammer"
+display_name = "Boughsteel hammer"
+profession = &"blacksmithing"
+tier = &"boughsteel_basics"
+material = &"boughsteel"
+sort_order = 30
+listed = true
+description = "2 billets and a wooden handle."
+steps = Array[ExtResource("2_step")]([SubResource("Step_forge"), SubResource("Step_quench"), SubResource("Step_assemble")])

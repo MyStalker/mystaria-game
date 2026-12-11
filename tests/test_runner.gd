@@ -24,6 +24,11 @@ func _ready() -> void:
 	var failed := 0
 	for file: String in files:
 		var script: GDScript = load(UNIT_DIR + file)
+		if script == null or not script.can_instantiate():
+			# A test file that does not compile must not count as passing.
+			failed += 1
+			print("  FAIL  %s :: the script did not compile" % file)
+			continue
 		for method in script.get_script_method_list():
 			var name: String = method.name
 			if not name.begins_with("test_") or (not only.is_empty() and not name.contains(only)):

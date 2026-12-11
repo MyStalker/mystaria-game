@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CraftStationDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_station_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"forge"
+display_name = "Forge"
+part_slots = Array[StringName]([&"anvil", &"quench_tank"])
+part_names = Dictionary[StringName, String]({
+&"anvil": "Anvil",
+&"quench_tank": "Quench tank"
+})
+placeholder_color = Color(0.38, 0.36, 0.42, 1)
+description = "Heats, shapes and hardens metal on the anvil and in the quench tank."

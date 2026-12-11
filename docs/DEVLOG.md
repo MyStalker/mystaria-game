@@ -217,6 +217,106 @@ ladder at cave entrances on. Every other value is unchanged and listed in `docs/
    a menu?
 3. Mining XP is only a counter for now. Should it be kept between play sessions (saving)?
 
+## 2026-12-11: Crafting core, step bar and test workshop (BLACKSMITHING_DESIGN.md, thread 1)
+
+Branch `claude/project-thread-xgknzg`. Folder `features/crafting/`, configs
+`data/config/crafting/`, content `data/recipes/`, `data/stations/`, new `data/items/` files,
+plain-language guide `docs/CRAFTING_TUNING.md`, minigame contract
+`features/crafting/MINIGAME_INTERFACE.md`.
+
+### Implemented
+- **Minigame plug-in interface.** `CraftMinigame` base class, `CraftMinigameContext` (step,
+  inputs, material, implements with power, precision and visible sway, own config, shared clock,
+  working stamina), `CraftMinigameResult` (speed and precision scores, seconds, stamina, mana,
+  consumables, failure and why). A minigame registers itself with a `minigame.tres` in its own
+  folder; nothing shared is edited. `CraftBench` runs one headlessly for scripted players, and
+  `features/crafting/bench/minigame_bench.tscn` plays one by hand.
+- **Stand-in minigame.** Two sliders (speed, precision), a stamina slider and a Fail button, used
+  for every step until the real minigames register.
+- **Recipes as steps.** Six recipes (billets, pickaxe, hammer, chisel, shovel, tongs) as data. A
+  run shows the whole chain from what Rascal holds: billets he already has show as done in their
+  colour and the run starts after them; missing billets add their own smelt and cast steps.
+- **Grades.** Score = 50% speed + 50% precision; S 90, A 75, B 55, C 35, else F. A step cannot
+  beat its worst graded input, so an item carries its lowest step grade. F stops the run; the
+  step's inputs are lost and half the metal comes back as scrap, which replaces ore in a charge.
+  Molten metal cannot be stored: smelting and casting run back to back.
+- **Graded items, Quality 1.** Grades ride on the existing inventory: each grade of an item is
+  its own stack (two B billets stack, a B and an S do not) through `CraftItems`, with no change
+  to `Inventory`.
+- **Stations** (furnace with bellows, casting bench with crucible and moulds, forge with anvil and
+  quench tank, workbench) as data with Low and High tiers and part slots. Tools are Rascal's best
+  of each design on the workshop rack or in his pack.
+- **Tool grade never caps the score.** Grades only change the power and precision a minigame
+  is handed. Tested: perfect play is an S with the C kit on Low stations.
+- **Working stamina** (30% of max mana, refills 1 per minigame second, then real mana) and work
+  units through survival's `try_spend_work` (a pickaxe is 14 units of food and water).
+- **Minigame clock and speed slider** (100 / 85 / 70 / 50%): everything in a minigame runs on it,
+  so a slowed run scores the same. The Guide pauses it.
+- **Records and repetition.** Every pass stores a record with grade, input grade, equipment and
+  costs. Repeat one step or the whole item in one click; it needs equal or better inputs and
+  equipment, reproduces the grade and costs (with recorded time crediting stamina), pays no XP.
+  Three kept per step: best grade and cheapest per grade, pinned ones never dropped.
+- **XP and levels.** XP only for a new or improved manual grade (40 / 60 / 80 / 100% of the
+  step's value). 500 XP in the slice tier over 20 levels (22.5 per level); 450 XP reaches level
+  21, which opens the next tier. Level cap 300.
+- **Transmutation** ("Just fucking transmute it"), hidden until learned: perfect speed and
+  accuracy, no tools or station, step work units × 3 mana, no XP, its own repeatable record, and
+  it cannot beat a lower-grade input.
+- **Screens.** Step bar across the top (gold S, green A, yellow B, red C, dark F with a cross,
+  grey pending, bright outline on the current step, a pip with the best grade still possible and
+  the reason on hover). Quality review after every step (speed and precision bars, score, grade,
+  what limited it, tools used, XP, new record, costs; Continue or Stop here). Guide card (steps,
+  temperature bands by colour and number, which tool suits which job, speed setting). Mana bar
+  with the stamina strip. Practice mode for any step (nothing used or recorded).
+- **Test workshop.** The four stations stand beside Rascal's home in the start area; E opens the
+  workshop. Its test panel switches each station Low or High, swaps the tool kit between grades
+  C, B, A and S, sets minigame speed, unlocks transmutation, forces the stand-in, gives
+  materials and refills mana. A crafted pickaxe can be equipped from the carried list. Also
+  runnable alone: `features/crafting/workshop/test_workshop.tscn`.
+- **Crafted pickaxe as a tool.** `CraftTools.make_tool_instance` turns a graded pickaxe into a
+  normal `ToolInstance` (C 1.00 / 200, B 1.35 / 280, A 1.70 / 340, S 2.00 / 400), so mining
+  feels a better pickaxe with no change to mining.
+- **Placeholder sound.** Eleven original synthesised cues (open, step start, one per grade, new
+  record, assembly, transmute, stand-in), generated by
+  `features/crafting/audio/tools/generate_crafting_audio.py`. Silent in headless runs.
+- **Progress** (records, XP, learned transmutations, silver at 0) and the workshop outlive a
+  world, and `CraftProgress` saves to and loads from a dictionary, ready for saving.
+
+### Tested
+- Headless: 58 crafting tests in `tests/unit/test_crafting_*.gd` (contract, rules, screens and
+  world placement, every crafting script compiles) plus the whole existing suite: 219
+  passed, 0 failed.
+- Screenshots under Xvfb (`tests/capture_crafting.tscn`): the workshop beside home, the workshop
+  screen, the step bar mid-run with a review, the stand-in, the Guide, the choice card with a
+  record and transmutation.
+- Not tested by a human yet. Nothing has been played on Windows.
+
+### Shared files touched (small and additive)
+- `autoload/events.gd`: a Crafting section with five signals.
+- `tests/test_runner.gd`: a test file that does not compile now counts as a failure. Before, its
+  tests were silently reported as passing.
+- `data/items/`: fifteen new item files (billets, scrap, heads, tools, handle, oil).
+
+### Deviations and decisions
+- **`iron_ore` fallback.** The cave ore thread adds `iron_ore`. Until it lands, crafting uses a
+  stand-in definition in `features/crafting/data/fallback_items/`; once the real item exists the
+  real one wins automatically. The fallback can then be deleted.
+- **The basic pickaxe is not renamed yet** (thread 7's job). Crafted pickaxes are separate
+  `boughsteel_pickaxe` items; equipping one replaces the belt's pickaxe.
+- **The speed slider is on the Guide card and the test panel.** There is no options menu yet.
+- **No new input actions.** Space is read directly by minigames; E opens the workshop.
+- **Design documents that landed on main during this work** (COMMERCE, INVENTORY,
+  PROGRESSION_RECOVERY) are followed where they touch the core: silver is a two-decimal number;
+  a step uses the lowest grade of an input that will do, with a tick box for the best; a tier
+  spans 20 levels instead of 10, since the slice's content should be worth about 20 profession
+  levels. Multi-tile pickaxe coverage (A two tiles, S four) belongs to mining and is not built
+  here.
+- **Assembly with no graded inputs** takes grade B (`CraftRun.UNGRADED_AUTOMATIC_GRADE`). Never
+  happens in the slice.
+
+### Open questions
+- None blocking. The numbers in `docs/CRAFTING_TUNING.md` all wait for playtesting.
+
 ---
 
 ## 2026-12-11: Wave 3, supports and cave-ins (section 11)

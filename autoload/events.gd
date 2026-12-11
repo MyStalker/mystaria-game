@@ -56,6 +56,20 @@ signal item_collected(item_id: StringName, quantity: int, position: Vector2)
 ## Surface readings report 2 when a deposit is found (no distance is conveyed there).
 signal prospect_reading(positive: bool, direction: Vector2, strength: int)
 
+# --- Crafting ---------------------------------------------------------------------- (crafting)
+## `grade` is a CraftGrade int (0 F, 1 C, 2 B, 3 A, 4 S; -1 none). `how` is how the step was
+## resolved: &"manual", &"repeat", &"transmute" or &"automatic".
+## A step began.
+signal craft_step_started(recipe_id: StringName, step_id: StringName, operation: StringName, how: StringName)
+## A step ended with a grade (F = failed; the run stops).
+signal craft_step_finished(recipe_id: StringName, step_id: StringName, operation: StringName, grade: int, how: StringName)
+## A run ended. `outcome` is &"completed" (item made at `grade`), &"failed" or &"stopped".
+signal craft_run_finished(recipe_id: StringName, item_id: StringName, grade: int, outcome: StringName)
+## A new record was stored for a step.
+signal craft_record_set(recipe_id: StringName, step_id: StringName, grade: int, how: StringName)
+## Profession XP was earned (only by setting or improving a manual grade).
+signal craft_xp_gained(profession: StringName, amount: int, total: int)
+
 # --- Structure ---------------------------------------------------------------- (supports/cave-ins)
 signal support_placed(cell: Vector2i)
 signal support_removed(cell: Vector2i)

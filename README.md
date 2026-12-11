@@ -60,6 +60,12 @@ anywhere.
 | Tab or I | Open or close the pack, with the three Shimmer slots |
 | Mouse wheel, `+` / `-` | Zoom |
 | F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values |
+| E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
+
+To try crafting without the world, run `res://features/crafting/workshop/test_workshop.tscn` (open
+it in the editor and press F6). To play one crafting minigame on its own, run
+`res://features/crafting/bench/minigame_bench.tscn` (add `-- --operation=smelt --kit=c --tier=low`
+from the command line).
 
 Debug keys (all overlays start switched off; F10 has a switch for each):
 
@@ -126,4 +132,6 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/acceptance_vis
   settings, in plain words.
 - `docs/CAVE_TUNING.md`, `docs/STRUCTURE_TUNING.md`, `docs/SURFACE_TUNING.md` — caves, supports and
   cave-ins, and the surface area, in plain words.
+- `docs/CRAFTING_TUNING.md` — every crafting setting, in plain words.
+- `features/crafting/MINIGAME_INTERFACE.md` — how a crafting minigame plugs in.
 - `docs/DEVLOG.md` — development log: what is implemented, tested, configurable and open.
