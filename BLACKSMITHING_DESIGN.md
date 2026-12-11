@@ -10,16 +10,18 @@ starting point that lives in a plain-language config file (section 16), never in
 
 ## 1. The first playable loop in short
 
-1. Rascal starts with a **Junk Boughsteel pickaxe** (today's basic pickaxe, renamed) and a small
-   workshop beside his home: furnace, casting bench, forge and anvil, workbench.
+1. Rascal starts with a **grade C Boughsteel pickaxe** (today's basic pickaxe, renamed) and a
+   small workshop beside his home: furnace, casting bench, forge with anvil and quench tank,
+   workbench.
 2. He mines **iron ore** and **coal** in a cave expedition and carries them home.
 3. At the workshop he picks "Boughsteel pickaxe". A step bar across the top shows
-   **Smelt, Cast, Forge, Assemble**. Each finished step turns gold (S), green (A), yellow (B) or
-   red (C). An F stops the craft.
-4. Three minigames: **smelting** (bellows, fuel, ash, temperature), **casting** (pour speed and
-   aim), **forging** (hammer and chisel a billet into the pick head). Assembly is automatic.
-5. The finished pickaxe carries a grade. Any grade beats the Junk pickaxe; better grades break
-   rock in clearly fewer strikes.
+   **Smelt, Cast, Forge, Quench, Assemble**. Each finished step turns gold (S), green (A),
+   yellow (B) or red (C). An F stops the craft.
+4. Four minigames: **smelting** (bellows, fuel, ash, temperature), **casting** (pour speed and
+   aim), **forging** (hammer and chisel a billet into the pick head), **quenching** (cooling
+   medium, immersion and timing). Assembly is automatic.
+5. The finished pickaxe is Quality 1 and carries the grade of its lowest step. B or better beats
+   the starting pickaxe, and better grades break rock in clearly fewer strikes.
 6. He equips it and goes back underground, or sells spare tools at the shop for silver and buys
    handles, ore or coal.
 7. Every passed step leaves a record, so the same step can be repeated instantly later at that
@@ -29,7 +31,7 @@ starting point that lives in a plain-language config file (section 16), never in
 
 | Material | What the Codex says | Source |
 |---|---|---|
-| **Boughsteel** | Ordinary high-grade carbon steel, predominantly iron with carbon. The reliable, enchantment-friendly Centaur standard with no extraordinary property. Typical Quality I to III. It is the reference material: weapon factor ×1.00, Weight ×1. Junk gear is always Boughsteel at Quality I. | `07` "Author-established industrial material origins" (Nov 24); `07` section VI; `09` Junk rulings |
+| **Boughsteel** | Ordinary high-grade carbon steel, predominantly iron with carbon. The reliable, enchantment-friendly Centaur standard with no extraordinary property. Typical Quality I to III. It is the reference material: weapon factor ×1.00, Weight ×1. (Tabletop Junk gear is Boughsteel at Quality I; the game drops Junk, see below.) | `07` "Author-established industrial material origins" (Nov 24); `07` section VI; `09` Junk rulings |
 | **Trufula** | **A wood, not a metal.** Slowly cultivated, fed almost only green-mana-rich Beanstock juice. Extremely light and physically virtually indestructible. Extremely flammable: ×4 Fire weakness, and an established Trufula blaze cannot be put out with ordinary water. Typical Quality III to V. Weapon factor ×0.95, support Strength ×0.5 to 0.6, working Weight factor 0.5 to 0.55. Abundant in the Canopy Kingdoms (regional price ×0.65). | `07` Nov 24 origins; `07` section VI; `07` "Trufula elemental vulnerability" (Nov 8); `09` weapon material factors (Nov 11 calibration); `39` regional markets |
 | **Adamantite** | A naturally sourced, distinct metal. Virtually indestructible, exceptionally dense and heavy; above a dagger only very strong wielders handle full Adamantite arms. Typical Quality III to V. Weapon factor ×1.15 / 1.20 / 1.25 (Light / Medium / Heavy), Strength and Weight ×2.5. Refining Adamantite ore is Anvilcant metallurgy; Orbcraft alone cannot do it. Ores are scarce in the Canopy (×1.40). | `07` Nov 24 origins; `07` section VI; `09` material factors; `40` "Orbcraft Fabrication can use prepared exotic materials"; `39` regional markets |
 | **Iron** | No entry of its own. It is the base of Boughsteel (with carbon), Springsteel (with aluminium and a little silver) and Hearthiron (with tungsten). | `07` Nov 24 origins |
@@ -39,19 +41,23 @@ Other canon this design leans on:
 - **Smithing is ordinary Anvilcant.** At its common level Anvilcant is plain smithing, needs no
   personal mana, and is one of the most commonly studied foreign Crafts (`07`, Nov 24 "Ordinary
   Anvilcant"). So Rascal's blacksmithing profession is common Anvilcant in the world's terms.
-- **Quality I to V is a separate thing from this design's grades.** Quality I is ordinary competent
-  manufacture; higher Quality needs Magical Tempering, which sacrifices far more of the same
-  material (`07`, Nov 27). The slice makes **Quality I only**. S/A/B/C is workmanship *within* a
-  Quality. Junk stays what canon says: Boughsteel, Quality I, inferior condition, half price.
+- **Quality 1 to 5 is a separate thing from this design's grades.** Canon Quality I is ordinary
+  competent manufacture; higher Quality needs Magical Tempering, which sacrifices far more of the
+  same material (`07`, Nov 27). In the game, Quality is the item's overall tier and comes from its
+  materials; C/B/A/S is the crafting grade *within* a Quality, with B as average [Approved
+  2026-12-11]. **The slice crafts Quality 1 only.**
+- **Junk is removed from the game** [Approved 2026-12-11]. The Codex keeps Junk for tabletop
+  play; in the game the lowest gear is Quality 1 at grade C. This is a game-specific difference,
+  not a Codex change.
 - **A dedicated forge is required** for weapon-scale work (`07`, Nov 12 forge clock). The workshop
   satisfies this. The canon work-hours (8 / 16 / 24 for Light / Medium / Heavy) are tabletop
   pacing; the game replaces them with minigames, as the Studio Guide allows.
 - **Two refining traditions** exist: Hearthiron forges and alchemy forges (`39`, Nov 24). The
   slice furnace is a plain coal furnace; the later chemical purification minigame is the natural
   home for the alchemy forge.
-- **Prices.** Finished Quality I gear is 80 / 100 / 200 Gems for Light / Medium / Heavy, Junk is
-  half (`37` sections 3 and 4). The unapproved manufacturing draft puts a Quality I light pick at
-  66 silver and a Junk one at 31 (`41`), inside the 80 to 120% band canon prefers. Canon treats
+- **Prices.** Finished Quality I gear is 80 / 100 / 200 Gems for Light / Medium / Heavy (`37`
+  section 3). The unapproved manufacturing draft puts a Quality I light pick at 66 silver (`41`),
+  inside the 80 to 120% band canon prefers. Canon treats
   silver and Gems as equal in appraisal only, never exchangeable; this design uses silver alone,
   so nothing is exchanged.
 
@@ -72,8 +78,18 @@ Canon conflicts and gaps (also in section 18):
   ruby's place), with colours and prospector symbols swapped. Another thread makes that change.
 - Cave Trufula is **Trufula root**: woody seams in the rock, washed and carved cold, never
   smelted, and it burns if heated. The Codex is unchanged (decision card, 2026-12-11).
-- The first craftable pickaxe is Boughsteel. The starting pickaxe is a low-quality Boughsteel one.
-- Use the shortest sensible minigame route to that pickaxe (section 9).
+- The first craftable pickaxe is Boughsteel. The starting pickaxe is a low-quality Boughsteel one
+  (grade C, Quality 1).
+- Use the shortest sensible minigame route to that pickaxe, **plus quenching** so more can be
+  tested: smelt, cast, forge, quench (section 9).
+- **Junk is removed.** Items have a Quality from 1 to 5 set by their materials, and a crafting
+  grade of C, B, A or S, where B is average. All tools crafted in the slice are Quality 1.
+- **An item's grade is its lowest step grade.**
+- The light, standard and heavy tools are the Trufula, Boughsteel and Adamantite ones, and Trufula
+  tools burn on hot work.
+- **Transmutation bypasses tools and stations entirely.**
+- Item value by grade: C 50%, B 100%, A 150%, S 200%. The shop pays half of that. No price drop
+  for repeated sales for now.
 - **Tool quality affects both precision and power.** This overrides the handoff's "precision, not
   power".
 - Workshop stations come pre-built for the slice, are designed to be flexible, and offer a
@@ -130,29 +146,28 @@ Every action in a minigame is done with one implement: a tool (hammer, shovel) o
 | Implement grade | Power | Precision | Best score with perfect play | Best grade |
 |---|---|---|---|---|
 | S | 1.00 | 1.00 | 100 | S, with about 90% execution |
-| A | 0.95 | 0.95 | 95 | S, only with about 95% execution |
-| B | 0.85 | 0.85 | 85 | A |
-| C | 0.75 | 0.75 | 75 | A, only with perfect play |
-| Junk | 0.70 | 0.70 | 70 | B |
+| A | 0.90 | 0.90 | 90 | S, only with perfect play |
+| B | 0.80 | 0.80 | 80 | A |
+| C | 0.70 | 0.70 | 70 | B |
 
-Stations use the same idea with two tiers for now: **Crude** (0.70, like Junk) and **Fine** (1.00,
-like S). A middle tier is one more row of data.
+Stations use the same idea with two tiers for now: **Low** (0.70, like C) and **High** (1.00, like
+S). A middle tier is one more row of data.
 
-This gives a ladder. With the starting Junk kit the best result is B. B tools can make A tools; A
-tools can, with near-flawless play, make S tools; S tools make S comfortably. Each minigame is
-tuned against two checks: a scripted perfect player scores about 100 with all-S tools on Fine
-stations, and about 70 with the Junk kit on Crude stations.
+This gives a ladder [Proposed, open question 1]. With the starting grade C kit the best result is B. B tools can
+make A tools; A tools can, with flawless play, make S tools; S tools make S comfortably. Each
+minigame is tuned against two checks: a scripted perfect player scores about 100 with all-S tools
+on High stations, and about 70 with the C kit on Low stations.
 
 **Suitability.** Material and design decide what a tool can physically do (section 5): a light
 tool cannot move much metal, a heavy one cannot make fine corrections, and some tools cannot touch
 some workpieces at all. Suitability changes how the minigame plays; it is not a separate penalty.
 
-### 4.4 Carrying quality forward [Approved principle, proposed rule]
-- Every crafted item carries a grade.
+### 4.4 Carrying quality forward [Approved]
+- Every crafted item carries a Quality (1 in the slice) and a grade.
 - A step's result can never be better than the worst input it consumed. Raw ore, coal and bought
   parts have no grade and never limit anything.
-- So the finished item's grade is its **weakest step**. An S pickaxe needs S smelting, S casting
-  and S forging.
+- So the finished item's grade is its **lowest step grade** [Approved 2026-12-11]. An S pickaxe
+  needs S smelting, S casting, S forging and S quenching.
 - Because intermediates are ordinary inventory items, a poor billet is not a dead end: make
   another and use the better one.
 
@@ -172,7 +187,7 @@ storable results are kept.
   with their grade colour. An F chip goes dark with a cross and the row stops there.
 - The letter is always shown with the colour, so nobody depends on telling gold from yellow.
 - Each pending chip shows a small pip for the best grade currently possible there, with the reason
-  on hover ("Best possible: B. Junk hammer.").
+  on hover ("Best possible: B. Grade C hammer.").
 - Every step ends with a **quality review** card: speed bar, precision bar, score, grade, what
   limited it, any XP earned, any new record, and the costs paid. Then Continue, or Stop here at a
   safe stopping point.
@@ -227,13 +242,13 @@ section 3), and the slice only sells and makes Boughsteel.
 | Design | Used in | Priced as (canon) | Value | In the first playable? |
 |---|---|---|---|---|
 | Pickaxe | Mining | Light weapon (light pick, Weight 3) | 80 | **Yes, the goal** |
-| Hammer | Crushing, forging | Light weapon | 80 | Yes: Junk in the kit; craftable, to show the tool ladder |
-| Chisel | Crushing, forging | Light weapon | 80 | Junk in the kit; craftable later |
-| Tongs | Casting, forging, quenching | Light weapon | 80 | Junk in the kit; craftable later |
-| Shovel | Smelting (ash, fuel) | Light weapon | 80 | Junk in the kit; craftable later |
+| Hammer | Crushing, forging | Light weapon | 80 | Yes: grade C in the kit; craftable, to show the tool ladder |
+| Chisel | Crushing, forging | Light weapon | 80 | Grade C in the kit; craftable |
+| Tongs | Casting, forging, quenching | Light weapon | 80 | Grade C in the kit; craftable |
+| Shovel | Smelting (ash, fuel) | Light weapon | 80 | Grade C in the kit; craftable |
 | Anvil | Forging (a station part) | Heavy rate | 200 | Comes with the forge; craftable later |
 
-Starting kit [Proposed]: Junk Boughsteel pickaxe, hammer, chisel, tongs and shovel. Trufula and
+Starting kit: grade C, Quality 1 Boughsteel pickaxe, hammer, chisel, tongs and shovel. Trufula and
 Adamantite tools are designed for but not required by the first playable.
 
 Not made by blacksmithing and bought for now [Approved]: wooden handles (carpentry), crucibles and
@@ -243,14 +258,13 @@ moulds (ceramics), bellows leather and grips (leatherwork).
 
 | Boughsteel pickaxe | Mining power | Durability | Strikes: soft earth / stone / coal rock / ore rock / hard rock |
 |---|---|---|---|
-| Junk (start) | 1.00 | 200 | 2 / 4 / 5 / 6 / 8 (exactly today's basic pickaxe) |
-| C | 1.15 | 240 | 2 / 4 / 5 / 6 / 7 |
+| C (start) | 1.00 | 200 | 2 / 4 / 5 / 6 / 8 (exactly today's basic pickaxe) |
 | B | 1.35 | 280 | 2 / 3 / 4 / 5 / 6 |
 | A | 1.70 | 340 | 2 / 3 / 3 / 4 / 5 |
 | S | 2.00 | 400 | 1 / 2 / 3 / 3 / 4 |
 
-Strikes are hardness ÷ mining power, rounded up, as now. Mining feels the same as today with the
-Junk pickaxe, and S breaks soft earth in one hit, which fits the approved "mastery leads toward
+All slice pickaxes are Quality 1; Quality 2 to 5 would multiply these later. Strikes are hardness
+÷ mining power, rounded up, as now. Mining feels the same as today with the grade C pickaxe, and S breaks soft earth in one hit, which fits the approved "mastery leads toward
 one-hit extraction".
 
 Other materials, for later [Proposed]: a Trufula pickaxe swings faster for less work per strike
@@ -260,23 +274,23 @@ costs double work per strike, for hard rock and Adamantite-bearing rock.
 ## 6. Stations [Approved: pre-built, flexible, low and high quality]
 
 - A station is data: a kind (furnace, casting bench, forge, workbench...), a tier, and named
-  **part slots**. The furnace has a bellows slot, the forge an anvil slot, the casting bench a
+  **part slots**. The furnace has a bellows slot, the forge an anvil and a quench tank slot, the casting bench a
   crucible slot and a mould slot. Parts are items with grades, exactly like tools.
 - A station's behaviour comes from its tier and parts, never from code that knows which station
   it is. So carpentry can later build and upgrade stations, and blacksmithing can forge a better
   anvil, with no new systems.
 - For the slice the four stations stand beside Rascal's home. A workshop panel lets each be
-  switched between **Crude** and **Fine** freely, and a test toggle swaps the tool kit between
-  Junk and S. That is how S gets tested before the tool ladder is climbed for real.
+  switched between **Low** and **High** quality freely, and a test toggle swaps the tool kit
+  between grade C and grade S. That is how S gets tested before the tool ladder is climbed for real.
 
 | Station | Parts | What tier changes |
 |---|---|---|
 | Furnace | bellows | How fast heat leaks away, how evenly a pump heats, the highest reachable temperature |
 | Casting bench | crucible, moulds | Stream wobble, how forgiving the fill line is |
-| Forge and anvil | anvil | How long the piece stays workable, how true each blow lands |
+| Forge | anvil, quench tank | How long the piece stays workable, how true each blow lands, how even the quench bath is |
 | Workbench | none | Nothing yet; assembly is automatic |
 
-| Setting | Crude | Fine |
+| Setting | Low | High |
 |---|---|---|
 | `station_power` / `station_precision` | 0.70 / 0.70 | 1.00 / 1.00 |
 | `furnace_max_temperature` | 1,500 | 1,900 |
@@ -299,6 +313,7 @@ second thin overlay on the mana bar while crafting.
 | `stamina_ash_scoop` / `stamina_add_fuel` | 1.5 / 0.5 | Per scoop, per lump of coal. |
 | `stamina_pour_per_second` | 0.5 | While tilting the crucible. |
 | `stamina_blow_light` / `standard` / `heavy` | 0.75 / 1.5 / 3.0 | Per hammer or chisel blow, by weight class. |
+| `stamina_quench_per_second` | 0.5 | While the piece is held in the bath. |
 
 Tuning target: with standard tools at par pace a whole pickaxe costs little or no mana. Rushing,
 or swinging heavy tools, dips into mana. Working slowly costs no mana but loses speed score. That
@@ -310,18 +325,19 @@ Crafting is also **work** in the survival sense, so it uses food and water throu
 
 | Setting | Start value | What it does |
 |---|---|---|
-| `work_units_smelt` / `cast` / `forge` / `assemble` | 4 / 2 / 6 / 1 | Work units charged when the step starts. One unit is one basic pickaxe strike: 0.25 food and 0.5 water. A pickaxe is 13 units. |
+| `work_units_smelt` / `cast` / `forge` / `quench` / `assemble` | 4 / 2 / 6 / 1 / 1 | Work units charged when the step starts. One unit is one starting-pickaxe strike: 0.25 food and 0.5 water. A pickaxe is 14 units. |
 
 ## 8. Production routes and material characteristics
 
 Principle [Proposed]: a recipe's steps are fixed and all shown on the bar. Raw ore is clean enough
-for Quality I work. Higher Qualities and harder materials do not get optional extra steps; their
+for Quality 1 work. Higher Qualities and harder materials do not get optional extra steps; their
 recipes simply *have* more steps (crushing, washing, roasting, alloying, heat treatment), which is
 where the other eight approved minigames come in.
 
 ### 8.1 Boughsteel (carbon steel)
 - **Slice route:** iron ore + coal → **Smelt** → **Cast** → Boughsteel billets → **Forge** →
-  tool head → **Assemble** with a bought handle. The coal is both the fuel and the carbon.
+  tool head → **Quench** → **Assemble** with a bought handle. The coal is both the fuel and the
+  carbon. Pickaxe, hammer and chisel are quenched; shovel and tongs skip it.
 - **Full route, for later Qualities:** Crush → Wash → Roast → Smelt → Cast iron billets → Alloy
   (iron billets with a weighed carbon charge) → Forge → Quench → Anneal → Assemble.
 - **Character:** forgiving. Wide temperature bands, ordinary tools work it, no hazards. It is the
@@ -341,6 +357,7 @@ where the other eight approved minigames come in.
 | Smelting band / ideal centre | 1,250 to 1,400 / 1,325 |
 | Pouring window | 1,400 down to 1,250, then it starts to freeze |
 | Forging band | 900 to 1,150; below 800 blows do half; above 1,250 it burns |
+| Quenching | Go in at 800 or hotter; oil is the right medium for Boughsteel tools |
 
 ### 8.2 Trufula (a wood) [Approved reading, proposed details]
 Canon makes Trufula a cultivated wood that cannot go near fire. To honour both that and the
@@ -362,7 +379,7 @@ the Codex. The route and numbers below are still proposals.
 - **Shortest route:** Adamantite ore → **Crush** (needs heavy tools; this is the "resistant
   material, bulk work" job) → **Smelt** → **Cast** → **Forge** → Assemble.
 - **Full route:** Crush → Wash → Roast → Smelt → Cast → Forge → Quench → Anneal → Assemble.
-- **Character:** demanding. Smelting band 1,700 to 1,800, which a Crude furnace (maximum 1,500)
+- **Character:** demanding. Smelting band 1,700 to 1,800, which a Low furnace (maximum 1,500)
   cannot reach. Narrow bands. Stock is resistant: Boughsteel tools work it at half force, so the
   first Adamantite tools are slow to make and each one makes the next easier.
 - **Canon notes:** refining Adamantite ore belongs to Anvilcant, which this design treats as
@@ -374,17 +391,17 @@ the Codex. The route and numbers below are still proposals.
 Iron is an input, not a tool material. In the slice it only becomes Boughsteel. Later it is also
 the base for Springsteel and Hearthiron through alloying.
 
-## 9. The shortest route to the first pickaxe [Proposed]
+## 9. The route to the first pickaxe [Approved route, proposed details]
 
-**Smelt → Cast → Forge → Assemble: three minigames and one automatic step.**
+**Smelt → Cast → Forge → Quench → Assemble: four minigames and one automatic step.**
 
-Why these three: smelting and forging are the heart of the fantasy and cannot be skipped. Casting
-is short, plays differently from both, and produces the **billet**, the unit that recipes count,
-the shop trades and alloying will later combine. A two-minigame version (forge straight from a
-bloom) is possible but loses the billet. The first additions afterwards would be quenching, then
-crushing.
+Why these: smelting and forging are the heart of the fantasy and cannot be skipped. Casting is
+short, plays differently from both, and produces the **billet**, the unit that recipes count, the
+shop trades and alloying will later combine. Quenching was added on 2026-12-11 so more minigames
+get tested in the first playable; it is also the real final step of a hardened tool. The next
+addition afterwards would be crushing.
 
-All three share: mouse and Space only, the Guide button, the speed slider, stamina costs from
+All four share: mouse and Space only, the Guide button, the speed slider, stamina costs from
 section 7, placeholder shapes for art, and a short strong sound for every action.
 
 ### 9.1 Smelting (furnace)
@@ -457,11 +474,44 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `match_for_full_precision` / `match_for_zero_precision` | 97% / 70% | Shape match that scores precision 1 and 0. |
 | `blow_scatter_cells` | 0 to 0.6 | Random landing offset as precision falls from 1.00 to 0.70. |
 | `cool_seconds` | 10 | Time from full heat to the bottom of the working band. |
-| `reheat_seconds` | 2 | Time a reheat takes at a Fine forge. |
+| `reheat_seconds` | 2 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
 
-### 9.4 Assembly (workbench)
+### 9.4 Quenching (forge, quench tank)
+- **Goal:** harden the forged head evenly, without cracking it, by cooling it in the right medium
+  for the right time.
+- **Play:** the glowing head waits in the tongs. Click a medium: the water bucket, the oil tank or
+  open air. Hold the mouse to lower the head in; the deeper and straighter it sits, the more evenly
+  it cools. Move the mouse in small strokes to stir: stirring breaks up the steam jacket, while
+  holding still lets one side cool slower. A **hardness gauge** climbs while the head is in. A
+  **stress gauge** climbs when cooling is uneven (tilted, half in, not stirred) and climbs faster
+  in a harsher medium. Release to lift the head out once hardness sits in the target band.
+- **Media:** water hardens fast and builds stress fast; oil is slower and gentle, the Guide's
+  choice for Boughsteel tools; air is too slow to reach the band for Boughsteel at all. The wrong
+  choice is allowed and simply plays worse.
+- **Speed:** time from the start of the step to lift-out against par.
+- **Precision:** how close final hardness is to the band's centre, minus the stress built up.
+- **F:** the stress gauge fills (the head cracks with a sharp ping), hardness is outside the
+  acceptable range at lift-out, or timeout.
+- **Implements:** tongs (how steady the piece is held, tilt wobble), quench tank (how even and
+  stable the bath is).
+- **Sound:** a violent hiss on entry that settles into bubbling as the head cools, a soft chime
+  when hardness enters the band, a sharp ping for a crack.
+
+| Setting | Start value | What it does |
+|---|---|---|
+| `par_seconds` | 8 | Par for the pickaxe head, including choosing the medium. |
+| `hardening_rate_water` / `oil` / `air` | 3.0 / 1.0 / 0.1 | How fast each medium raises hardness. |
+| `stress_rate_water` / `oil` / `air` | 2.5 / 1.0 / 0.2 | How fast uneven cooling builds stress in each medium. |
+| `target_band` | 70 to 85 hardness, centre 78 | The hardness to aim for (0 to 100). |
+| `acceptable_band` | 60 to 92 | Lifting out outside this is an F. |
+| `stress_to_crack` | 100 | Stress at which the head cracks. |
+| `tilt_wobble_degrees` | 0 to 8 | Random tilt as precision falls from 1.00 to 0.70. |
+| `stir_needed_per_second` | 2 strokes | Stirring at least this often keeps cooling even. |
+| `oil_flask_quenches` | 5 | Quenches one flask of oil lasts; the tank starts full. Records store the oil used. |
+
+### 9.5 Assembly (workbench)
 Automatic. Head plus handle becomes the tool, with a brief fit-and-wedge animation and a solid
 "thunk". The tool takes the head's grade. It appears on the step bar so the row ends on the
 finished item.
@@ -509,19 +559,22 @@ Slice tier, "Boughsteel basics", levels 1 to 10:
 | Cast Boughsteel billets | 40 |
 | Forge pickaxe head | 70 |
 | Forge hammer head / chisel / shovel blade / tongs | 60 each |
+| Quench pickaxe head | 40 |
+| Quench hammer head / chisel | 30 each |
 | Assemble anything | 0 |
-| **Tier total** | **400** (360 opens the next tier; 36 per level) |
+| **Tier total** | **500** (450 opens the next tier; 45 per level) |
 
-With the Junk kit the best possible is all B: 240 XP, level 7. Finishing the tier needs better
+With the starting grade C kit the best possible is all B: 300 XP, level 7. Finishing the tier needs better
 tools first, which is the intended pull up the tool ladder.
 
 ## 12. Transmutation [Approved, unlocked later]
 
 - Each step can show a "Just fucking transmute it" button once Rascal has learned the matching
   transmutation ability. It is hidden until then and is not in the first playable.
-- It replaces the player's speed and accuracy with perfect ones for that one step. It does not
-  fix earlier steps, lift input limits, or (proposed, the literal reading) lift the limits of the
-  tools and station, which are still required. With Junk tools a transmuted step is a B.
+- It replaces the player's speed and accuracy with perfect ones for that one step and **bypasses
+  tools and stations entirely** [Approved 2026-12-11]: none are needed and their grades do not
+  count. It still does not fix earlier steps or lift the limit set by its inputs (handoff rule),
+  so a transmuted step is S unless a lower-grade input caps it.
 - It costs real mana, pays no blacksmithing XP, and stores its own repeatable record that keeps
   the mana cost. Manual records and XP are untouched by it.
 - The framework treats a step as finished by one of three interchangeable resolvers: play it,
@@ -540,19 +593,17 @@ tools first, which is the intended pull up the tool ladder.
 - The shop is a stall in the start area. Pressing E opens a simple two-column buy and sell
   screen, in the approved "clickable illustration" style, with no extra menus.
 - **Value** of a finished tool = the canon Quality I rate for its class × a grade factor.
-- The shop buys anything Rascal made or mined, and sells common materials, bought parts and Junk
-  tools only, matching the canon stock of a small settlement (Junk and Quality I).
-- **Flooding** [Proposed, from the approved "simple diminishing returns"]: each sale of the same
-  item lowers the next offer, and offers recover as Rascal goes on expeditions, not by waiting.
+- The shop buys anything Rascal made or mined, and sells common materials, bought parts and
+  grade C Quality 1 tools only, matching the canon stock of a small settlement.
+- **No price drop for repeated sales for now** [Approved 2026-12-11]. The approved "simple
+  diminishing returns" can come back later as a setting if selling proves too lucrative.
 
 | Setting | Start value | What it does |
 |---|---|---|
 | `starting_silver` | 10 | Rascal starts with almost nothing. |
 | `value_light_tool` / `value_heavy_tool` / `value_anvil` | 80 / 100 / 200 | Canon Quality I rates (`37` section 3). All slice hand tools use 80. |
-| `grade_value_junk` / `c` / `b` / `a` / `s` | 0.5 / 0.75 / 1.0 / 1.25 / 1.5 | Value multiplier by grade. Junk at half is canon. |
-| `shop_buys_at` | 0.5 | Share of value the shop pays. An S pickaxe sells for 60, a B for 40. |
-| `flood_drop_per_sale` / `flood_floor` | 10% / 30% | Each sale of the same item lowers its price by this much of full price, never below the floor. |
-| `flood_recovery_per_expedition` | 50% | How much of the drop comes back each time Rascal returns from an expedition. |
+| `grade_value_c` / `b` / `a` / `s` | 0.5 / 1.0 / 1.5 / 2.0 | Value multiplier by grade [Approved]. B is the canon Quality I price. |
+| `shop_buys_at` | 0.5 | Share of value the shop pays [Approved]. Pickaxe: C 20, B 40, A 60, S 80. |
 | `shop_restock_per_expedition` | full | Limited stock refills on return from an expedition. |
 
 | Item | Shop sells for | Shop buys for | Stock |
@@ -564,11 +615,14 @@ tools first, which is the intended pull up the tool ladder.
 | Boughsteel billet (B) | not sold | 5 | |
 | Wooden handle | 4 | not bought | unlimited |
 | Crucible / billet mould | 10 / 6 | not bought | unlimited (the stations start with one each) |
-| Junk Boughsteel pickaxe or hand tool | 40 | 20 | 1 each |
+| Quenching oil (flask) | 3 | not bought | unlimited |
+| Grade C Boughsteel pickaxe or hand tool | 40 | 20 | 1 each |
 
-Sanity check: bought materials for a pickaxe cost 22 silver and a B pickaxe sells for 40, so
-crafting adds value as it should (canon prices are mostly labour). The stock limit and the
-flooding rule stop that from becoming an endless money loop; mining remains the real supply.
+Sanity check: bought materials for a pickaxe cost about 23 silver (with a fifth of an oil flask).
+A C pickaxe sells for 20, a loss; a B for 40 and an S for 80, so skilled crafting adds value as it
+should (canon prices are mostly labour). With no price drop, the shop's small ore and coal stock,
+refilled once per expedition, is what stops an endless buy, craft and sell loop: it covers about
+one pickaxe per trip. Mining remains the real supply.
 
 ## 14. Speed slider [Approved]
 
@@ -611,9 +665,9 @@ Blacksmithing is one more feature folder, not a separate toy:
 | `stamina.tres` | Working stamina pool, regeneration, action costs, work units per step |
 | `materials.tres` | The material character table (force, area, control, stamina, heat safety) |
 | `stations.tres` | Tiers and what they change |
-| `smelting.tres`, `casting.tres`, `forging.tres` | One per minigame |
+| `smelting.tres`, `casting.tres`, `forging.tres`, `quenching.tres` | One per minigame |
 | `records_xp.tres` | Records kept, XP shares, tier unlock share, levels per tier |
-| `shop.tres` | Prices, stock, buy share, grade value factors, flooding |
+| `shop.tres` | Prices, stock, buy share, grade value factors |
 | `transmutation.tres` | Mana cost (unused until unlocked) |
 
 Recipes, tools and stations are one data file each under `data/recipes/`, `data/items/` and
@@ -630,7 +684,7 @@ Recipes, steps, runs and the three resolvers (manual, repeat, transmute switched
 score, carry-forward, F and scrap. Graded inventory stacks and tool instances with material and
 grade. Stations with tiers and part slots. Working stamina. The minigame clock and speed slider.
 Step bar, quality review and Guide card. Records and repetition. XP and levels. A test workshop
-with the four stations, the Crude/Fine switch and the Junk/S kit toggle. A **stand-in minigame**
+with the four stations, the Low/High switch and the grade C/S kit toggle. A **stand-in minigame**
 (two sliders that set speed and precision) so every rule can be tested before real minigames
 exist.
 *Minigame contract (suggested):* a minigame scene receives the step's inputs, implements with
@@ -641,46 +695,47 @@ It never computes grades, XP or records.
 records, repeats and XP match this document in automated tests; changing any config value
 changes behaviour without code.
 
-**Threads 2, 3 and 4, one minigame each (parallel, after the contract exists).**
-Smelting (9.1), casting (9.2), forging (9.3). Each lives in its own folder with its own config,
+**Threads 2, 3, 4 and 5, one minigame each (parallel, after the contract exists).**
+Smelting (9.1), casting (9.2), forging (9.3), quenching (9.4). Each lives in its own folder with its own config,
 placeholder art and audio cues, and includes a scripted perfect player.
-*Done when:* the perfect player scores about 100 with all-S implements on Fine stations and about
-70 with the Junk kit on Crude stations; a deliberately bad player gets an F by each listed route;
+*Done when:* the perfect player scores about 100 with all-S implements on High stations and about
+70 with the grade C kit on Low stations; a deliberately bad player gets an F by each listed route;
 the speed slider at 50% produces the same score as at 100%; a human can reach S with the S kit.
 
-**Thread 5, shop and silver (parallel, needs only graded items from thread 1).**
-Wallet, stall, buy and sell screen, prices by class and grade, stock, flooding and recovery.
-*Done when:* the table in section 13 is reproduced in tests and selling the same item repeatedly
-shows the falling offer.
+**Thread 6, shop and silver (parallel, needs only graded items from thread 1).**
+Wallet, stall, buy and sell screen, prices by class and grade, stock and restocking.
+*Done when:* the tables in section 13 are reproduced in tests, including the grade values and the
+half-value sale price.
 
-**Thread 6, the loop (last).**
-Place the workshop and stall in the start area. Rename the basic pickaxe to the Junk Boughsteel
-pickaxe. Make mining read the equipped pickaxe's grade. Swap the stand-in for the three real
+**Thread 7, the loop (last).**
+Place the workshop and stall in the start area. Rename the basic pickaxe to the grade C Boughsteel
+pickaxe. Make mining read the equipped pickaxe's grade. Swap the stand-in for the four real
 minigames. One automated test and one manual pass of: mine iron and coal, smelt, cast, forge,
-assemble, equip, mine faster; sell a spare tool; repeat a recorded step. Write
+quench, assemble, equip, mine faster; sell a spare tool; repeat a recorded step. Write
 `docs/CRAFTING_TUNING.md`, update the README controls and the DEVLOG, and build the download.
 
 **Depends on, from outside:** the cave ore change (items `iron_ore`, `coal`).
 
 **Explicitly not in this round:** the other eight minigames, Trufula and Adamantite recipes,
-Quality II and above, transmutation abilities, carpentry, tool wear for crafting tools, repair at
+Quality 2 and above, transmutation abilities, carpentry, tool wear for crafting tools, repair at
 the anvil, a day clock, saving.
 
 ## 18. Open questions for Stalker
 
-1. *Answered 2026-12-11:* cave Trufula is root seams, worked cold and never smelted.
-2. **Weakest step decides the item's grade** (recommended, simple to read), or an average of the
-   steps?
-3. **Three minigames for the first pickaxe**: smelt, cast, forge (recommended). Or two, dropping
-   casting; or four, adding quenching?
-4. **The Junk kit tops out at B**, so the first crafted pickaxe is at best B and S needs better
-   tools first. Is that ladder what you want, or should the starting kit already allow S?
-5. **Light, standard and heavy tools are the Trufula, Boughsteel and Adamantite ones**, and
-   Trufula tools burn on hot work. Agreed?
-6. **Transmutation is still limited by tools and stations** (the literal reading of "perfect
-   speed and accuracy"). Or should it ignore equipment and be limited only by inputs?
-7. **Shop numbers:** the shop pays half of value, and prices fall 10% per repeated sale until the
-   next expedition. Good starting points?
+Answered on 2026-12-11 and recorded above: cave Trufula is root seams; an item's grade is its
+lowest step; quenching is added; Junk is removed, with Quality 1 to 5 and grades C to S (B
+average); light, standard and heavy tools are Trufula, Boughsteel and Adamantite; transmutation
+bypasses tools and stations; grade values 50 / 100 / 150 / 200%, sold at half, with no price drop.
+
+Still open:
+
+1. **The starting grade C kit tops out at B**, so the first crafted tools are at best B and S
+   needs better tools first. Keep that ladder (recommended), or should the starting kit allow S?
+2. **Quality comes from materials.** This document reads "all crafted tools should be Quality 1"
+   as: everything crafted in the slice is Quality 1, and a higher Quality later comes from better
+   materials (and canon Magical Tempering), never from the crafting grade. Is that right?
+3. **Transmutation and inputs.** It bypasses tools and stations, but per the handoff it still
+   cannot beat a lower-grade input (a B billet still makes at best a B head). Keep that limit?
 
 ## 19. Sources
 
