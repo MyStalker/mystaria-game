@@ -771,3 +771,6 @@ mystaria-codex at `main`, 2026-12-11: `07_Centaurs_and_Smithcraft.md`,
 `41_Manufacturing_Price_Calibration_DRAFT.md` (unapproved draft, used only as a cross-check),
 `20_Nymbrin_Wetcraft_and_Hexen_Canon.md`, `public/players/materials.md`. The Codex was not
 modified.
+
+## Latest author revision: grade, quality and secret ingredients
+Crafting minigame performance determines C/B/A/S grade. Higher Quality recipes for each material family change their ingredient composition, including exotic ingredients (examples ruby powder or dragon horn), rather than only multiplying quantities. Secret ingredients are required only for the highest letter grade (S) where applicable; skillful performance remains necessary. Higher-quality ore can be found deeper, bypassing bulk lower-tier ore mana tempering. Preserve material-specific production logic, including cold-worked Trufula roots. Exact recipes, ingredient sources, Quality I exemption (proposed only), how secret ingredients affect intermediate step grade ceilings, and direct high-quality feedstock versus tempering costs remain open. The existing Quality I prototype is not automatically expanded to all Quality tiers. Pickaxes retain mining power and gain multi-tile excavation at high grades (author examples A three squares ahead, S six at once); see MINING_DESIGN.md. Earlier single-tile-only assumptions superseded.
