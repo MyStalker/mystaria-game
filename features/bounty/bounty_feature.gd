@@ -63,9 +63,9 @@ func setup(ctx: WorldContext) -> void:
 	prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	prompt.add_theme_constant_override("outline_size", 4)
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	context.hud.add_child(prompt)
+	context.hud.add_layer_child(prompt)
 	tutorial = _make_tutorial()
-	context.hud.add_child(tutorial)
+	context.hud.add_layer_child(tutorial)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 	Events.enemy_incapacitated.connect(_on_enemy_incapacitated)
 	Events.enemy_captured.connect(_on_enemy_captured)

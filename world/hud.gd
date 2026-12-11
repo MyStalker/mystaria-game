@@ -35,6 +35,11 @@ var tool_bar: HudToolBar
 var pack_panel: HudPackPanel
 var inventory_window: HudInventoryWindow
 
+## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
+var legacy_root: LegacyUiRoot
+## Root for widgets built for the 1920x1080 base with the shared UiTheme (the pack window).
+var native_root: Control
+
 var _vitals: VBoxContainer
 var _panels: VBoxContainer
 var _corner: VBoxContainer
@@ -53,6 +58,14 @@ var _seed_label: Label
 
 func _ready() -> void:
 	layer = 10
+	legacy_root = LegacyUiRoot.new()
+	add_child(legacy_root)
+	native_root = Control.new()
+	native_root.name = "NativeUi"
+	native_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	native_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiTheme.apply(native_root)
+	add_child(native_root)
 	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
 	_vitals = _column(left)
 	_panels = _column(left)
@@ -88,7 +101,11 @@ func _ready() -> void:
 
 	inventory_window = HudInventoryWindow.new()
 	inventory_window.visible = false
-	var centre := _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_CENTER)
+	var centre := CenterContainer.new()
+	centre.name = "Centre"
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	native_root.add_child(centre)
 	centre.add_child(inventory_window)
 
 	_seed_label = make_label("", 13)
@@ -107,6 +124,13 @@ func _ready() -> void:
 
 
 # --- Regions ----------------------------------------------------------------------------------
+
+## Adds a full-screen widget laid out for 1280x720 (combat HUD, bounty prompts). It goes in the
+## legacy root so it keeps its layout at the 1920x1080 base.
+func add_layer_child(control: Control) -> Control:
+	legacy_root.add_child(control)
+	return control
+
 
 ## Adds a widget to the left column, under the vitals. Returns it for chaining.
 func add_panel(control: Control) -> Control:
@@ -289,7 +313,7 @@ func _region(h_flag: int, v_flag: int) -> VBoxContainer:
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, MARGIN)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
+	legacy_root.add_child(margin)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = h_flag
 	box.size_flags_vertical = v_flag

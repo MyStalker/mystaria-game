@@ -11,12 +11,17 @@ extends Camera2D
 
 var target: Node2D
 var _zoom_index := 0
+## The zoom levels are as seen at the old 1280x720 base. The base is now 1920x1080, so the camera
+## zooms in by the ratio of the two and the world keeps its on-screen size and framing (same tiles
+## across the screen as before). 1.5 at 1080p.
+var view_scale := 1.0
 
 
 func _ready() -> void:
 	ignore_rotation = true
+	view_scale = float(ProjectSettings.get_setting("display/window/size/viewport_height", 720)) / 720.0
 	_zoom_index = clampi(start_zoom_index, 0, zoom_levels.size() - 1)
-	zoom = Vector2.ONE * zoom_levels[_zoom_index]
+	zoom = Vector2.ONE * current_zoom_level()
 	process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 
 
@@ -29,12 +34,13 @@ func snap_to_target() -> void:
 func _physics_process(delta: float) -> void:
 	if target != null:
 		global_position = global_position.lerp(target.global_position, clampf(delta * follow_speed, 0.0, 1.0))
-	var z := zoom_levels[_zoom_index]
+	var z := current_zoom_level()
 	zoom = zoom.lerp(Vector2(z, z), clampf(delta * zoom_speed, 0.0, 1.0))
 
 
+## The camera zoom the current level asks for (the level times view_scale).
 func current_zoom_level() -> float:
-	return zoom_levels[_zoom_index]
+	return zoom_levels[_zoom_index] * view_scale
 
 
 func step_zoom(steps: int) -> void:

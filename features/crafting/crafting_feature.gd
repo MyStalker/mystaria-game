@@ -194,7 +194,7 @@ func open_screen() -> void:
 		screen = CraftScreen.new()
 		screen.belt = context.tools
 		screen.close_requested.connect(close_screen)
-		layer.add_child(screen)
+		layer.add_child(LegacyUiRoot.wrap(screen))  # UI pilot: keeps the 1280x720 layout at the 1080p base
 	screen.visible = true
 	screen.open(session)
 	context.rascal.input_enabled = false

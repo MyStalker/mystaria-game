@@ -1,0 +1,366 @@
+class_name UiTheme
+extends RefCounted
+## Builds the shared Godot Theme for the dark watercolor UI from the pilot art in res://assets/ui.
+## One Theme, built once and cached. Put it on the root Control of a new-style screen and set that
+## root's texture_filter to LINEAR (UiTheme.apply() does both); the world keeps its pixel filtering.
+##
+## Type variations (set Control.theme_type_variation):
+##   Labels   HeadingLabel, SectionLabel, DenseLabel, InkLabel, InkDenseLabel
+##   Buttons  (default = primary), SecondaryButton, TabButton, IconButton
+##   Panels   MainFrame (dark watercolor wash; UiFrame adds the gold border), IvoryPanel
+##
+## Art notes (see docs/ui_pilot/INTEGRATION_REPORT.md):
+## - Button art has transparent glow padding around the painted body. That padding is drawn with
+##   expand margins, so the control's rect (and its hit region) is the painted body only.
+## - Padding and slice margins are measured from each family's "normal" state and shared by the
+##   other states, so every state uses the same geometry.
+
+const WGHT_SEMIBOLD := 600
+const WGHT_REGULAR := 400
+
+static var _theme: Theme
+static var _textures := {}
+
+
+## Gives `root` the shared theme and linear UI filtering.
+static func apply(root: Control) -> void:
+	root.theme = build()
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+static func build() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	var body := ui_font(WGHT_REGULAR)
+	t.default_font = body
+	t.default_font_size = UiTokens.FONT_BODY
+
+	_labels(t)
+	_buttons(t)
+	_panels(t)
+	_checks(t)
+	_misc(t)
+	_theme = t
+	return t
+
+
+# --- Fonts ---------------------------------------------------------------------------------------
+
+static func ui_font(weight: int = WGHT_REGULAR) -> Font:
+	return _font(UiTokens.FONT_UI, weight)
+
+
+static func heading_font(weight: int = WGHT_SEMIBOLD) -> Font:
+	return _font(UiTokens.FONT_HEADING, weight)
+
+
+static func _font(path: String, weight: int) -> Font:
+	var key := "%s@%d" % [path, weight]
+	if _textures.has(key):
+		return _textures[key]
+	var base: Font = load(path)
+	var fv := FontVariation.new()
+	fv.base_font = base
+	var tag := TextServerManager.get_primary_interface().name_to_tag("wght")
+	fv.variation_opentype = { tag: weight }
+	_textures[key] = fv
+	return fv
+
+
+# --- Textures ------------------------------------------------------------------------------------
+
+## A UI texture by its asset id ("ui_slot_inventory_empty"), from res://assets/ui/<family>/.
+## Returns null (and the caller draws a placeholder) when the file is missing.
+static func tex(asset_id: String) -> Texture2D:
+	if _textures.has(asset_id):
+		return _textures[asset_id]
+	var found: Texture2D = null
+	for family in ["slots", "frames", "buttons", "bars", "icons", "ornaments", "effects"]:
+		var path := "%s%s/%s.png" % [UiTokens.UI_DIR, family, asset_id]
+		if ResourceLoader.exists(path):
+			found = load(path)
+			break
+	_textures[asset_id] = found
+	return found
+
+
+## A copy of a UI texture resampled to `size` (for small controls whose art is larger than they
+## display, such as the checkbox and toggle). Lanczos keeps the painted edge soft.
+static func tex_sized(asset_id: String, size: Vector2i) -> Texture2D:
+	var key := "%s@%dx%d" % [asset_id, size.x, size.y]
+	if _textures.has(key):
+		return _textures[key]
+	var src := tex(asset_id)
+	var out: Texture2D = null
+	if src != null:
+		var img := src.get_image()
+		if img != null:
+			img = img.duplicate()
+			if img.is_compressed():
+				img.decompress()
+			img.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+			out = ImageTexture.create_from_image(img)
+	_textures[key] = out
+	return out
+
+
+## Icon art for an item, by convention res://assets/items/item_<id>.png (or _q1 for Quality I
+## tools). ItemDef.icon wins when set. Null when there is no art yet; slots draw a placeholder.
+static func item_icon(item: ItemDef) -> Texture2D:
+	if item == null:
+		return null
+	if item.icon != null:
+		return item.icon
+	return item_icon_by_id(String(item.id))
+
+
+static func item_icon_by_id(id: String) -> Texture2D:
+	var key := "item:" + id
+	if _textures.has(key):
+		return _textures[key]
+	var found: Texture2D = null
+	for suffix in ["", "_q1"]:
+		var path := "%sitem_%s%s.png" % [UiTokens.ITEM_DIR, id, suffix]
+		if ResourceLoader.exists(path):
+			found = load(path)
+			break
+	_textures[key] = found
+	return found
+
+
+## A nine-slice style box from a texture. `pad` is the transparent glow padding around the painted
+## body (left, top, right, bottom), drawn outside the control's rect. `cap` is how much of the body
+## stays unstretched at each edge.
+static func slice(asset_id: String, pad: Array, cap: Array, content: Array = []) -> StyleBox:
+	var texture := tex(asset_id)
+	if texture == null:
+		return placeholder_box()
+	var sb := StyleBoxTexture.new()
+	sb.texture = texture
+	sb.texture_margin_left = pad[0] + cap[0]
+	sb.texture_margin_top = pad[1] + cap[1]
+	sb.texture_margin_right = pad[2] + cap[2]
+	sb.texture_margin_bottom = pad[3] + cap[3]
+	sb.expand_margin_left = pad[0]
+	sb.expand_margin_top = pad[1]
+	sb.expand_margin_right = pad[2]
+	sb.expand_margin_bottom = pad[3]
+	var c: Array = content if not content.is_empty() else [cap[0], cap[1] * 0.5, cap[2], cap[3] * 0.5]
+	sb.content_margin_left = c[0]
+	sb.content_margin_top = c[1]
+	sb.content_margin_right = c[2]
+	sb.content_margin_bottom = c[3]
+	return sb
+
+
+## Flat stand-in used where an asset is missing, so a gap in the art never breaks a screen.
+static func placeholder_box(color: Color = UiTokens.TWILIGHT) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.border_color = UiTokens.GOLD.darkened(0.3)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(UiTokens.SPACE_M)
+	return sb
+
+
+# --- Theme sections ------------------------------------------------------------------------------
+
+static func _labels(t: Theme) -> void:
+	t.set_color("font_color", "Label", UiTokens.TEXT)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0))
+	t.set_font_size("font_size", "Label", UiTokens.FONT_BODY)
+
+	for v: Array in [
+			["HeadingLabel", heading_font(), UiTokens.FONT_TITLE, UiTokens.TEXT],
+			["SectionLabel", heading_font(), UiTokens.FONT_SECTION, UiTokens.GOLD],
+			["DenseLabel", ui_font(), UiTokens.FONT_DENSE, UiTokens.TEXT_DIM],
+			["InkLabel", ui_font(WGHT_SEMIBOLD), UiTokens.FONT_BODY, UiTokens.TEXT_ON_IVORY],
+			["InkDenseLabel", ui_font(), UiTokens.FONT_DENSE, UiTokens.TEXT_ON_IVORY_DIM]]:
+		t.set_type_variation(v[0], "Label")
+		t.set_font("font", v[0], v[1])
+		t.set_font_size("font_size", v[0], v[2])
+		t.set_color("font_color", v[0], v[3])
+
+
+static func _button_states(t: Theme, type: String, family: String, pad: Array, cap: Array,
+		toggle_selected: bool) -> void:
+	var sb := func(state: String) -> StyleBox: return slice("%s_%s" % [family, state], pad, cap)
+	t.set_stylebox("normal", type, sb.call("normal"))
+	t.set_stylebox("hover", type, sb.call("hover"))
+	t.set_stylebox("disabled", type, sb.call("disabled"))
+	t.set_stylebox("focus", type, sb.call("focused"))
+	# Momentary buttons show the pressed art; toggles (tabs, filters) show "selected" while on.
+	var pressed: StyleBox = sb.call("selected" if toggle_selected else "pressed")
+	t.set_stylebox("pressed", type, pressed)
+	t.set_stylebox("hover_pressed", type, sb.call("selected") if toggle_selected else pressed)
+
+
+static func _buttons(t: Theme) -> void:
+	var semibold := ui_font(WGHT_SEMIBOLD)
+	# Primary: dark navy body with a gold edge. Body measured at 7,13 .. 151,64 of 159x78.
+	_button_states(t, "Button", "ui_button_primary", [7, 13, 8, 14], [26, 12, 26, 12], false)
+	t.set_font("font", "Button", semibold)
+	t.set_font_size("font_size", "Button", UiTokens.FONT_BODY)
+	for c in ["font_color", "font_focus_color"]:
+		t.set_color(c, "Button", UiTokens.TEXT)
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_pressed_color", "Button", UiTokens.GOLD)
+	t.set_color("font_hover_pressed_color", "Button", UiTokens.GOLD)
+	t.set_color("font_disabled_color", "Button", UiTokens.TEXT_DISABLED)
+	t.set_constant("h_separation", "Button", UiTokens.SPACE_S)
+
+	# Secondary: ivory body, ink text. Body 7,11 .. 150,60 of 157x72.
+	t.set_type_variation("SecondaryButton", "Button")
+	_button_states(t, "SecondaryButton", "ui_button_secondary", [7, 11, 7, 12], [26, 12, 26, 12], false)
+	for c in ["font_color", "font_focus_color", "font_hover_color"]:
+		t.set_color(c, "SecondaryButton", UiTokens.INK)
+	t.set_color("font_pressed_color", "SecondaryButton", UiTokens.INK)
+	t.set_color("font_hover_pressed_color", "SecondaryButton", UiTokens.INK)
+	t.set_color("font_disabled_color", "SecondaryButton", Color(UiTokens.INK, 0.5))
+
+	# Tabs: fixed angled ends (and the star on the left end) never stretch. Body 7,9 .. 149,53.
+	t.set_type_variation("TabButton", "Button")
+	_button_states(t, "TabButton", "ui_tab", [7, 9, 7, 9], [38, 10, 28, 10], true)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var sb := t.get_stylebox(state, "TabButton")
+		# Text starts after the star painted on the left end.
+		sb.content_margin_left = 44
+		sb.content_margin_right = 28
+	t.set_font_size("font_size", "TabButton", UiTokens.FONT_DENSE + 2)
+
+	# Square icon buttons keep their aspect; the slot is sized square by the caller.
+	t.set_type_variation("IconButton", "Button")
+	_button_states(t, "IconButton", "ui_button_icon", [11, 12, 11, 12], [20, 20, 20, 20], true)
+
+
+static func _panels(t: Theme) -> void:
+	var main := StyleBoxTexture.new()
+	main.texture = tex("ui_frame_main_background")
+	if main.texture == null:
+		t.set_stylebox("panel", "MainFrame", placeholder_box(UiTokens.NIGHT))
+	else:
+		main.set_texture_margin_all(32)
+		main.set_content_margin_all(UiTokens.SPACE_XXL + UiTokens.SPACE_S)
+		t.set_stylebox("panel", "MainFrame", main)
+	t.set_type_variation("MainFrame", "PanelContainer")
+
+	var ivory := StyleBoxTexture.new()
+	ivory.texture = tex("ui_panel_ivory")
+	if ivory.texture == null:
+		t.set_stylebox("panel", "IvoryPanel", placeholder_box(UiTokens.IVORY))
+	else:
+		ivory.set_texture_margin_all(16)
+		ivory.set_content_margin_all(UiTokens.SPACE_L + UiTokens.SPACE_XS)
+		t.set_stylebox("panel", "IvoryPanel", ivory)
+	t.set_type_variation("IvoryPanel", "PanelContainer")
+	t.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())
+
+
+## The gold border drawn over a MainFrame (UiFrame draws it after the wash).
+static func main_border() -> StyleBox:
+	var texture := tex("ui_frame_main_border")
+	if texture == null:
+		var sb := placeholder_box(Color(0, 0, 0, 0))
+		sb.draw_center = false
+		return sb
+	var b := StyleBoxTexture.new()
+	b.texture = texture
+	b.set_texture_margin_all(32)
+	return b
+
+
+static func _checks(t: Theme) -> void:
+	# Painted art is about 40 px of body inside 54x52; shown at a 28 px body.
+	var box := Vector2i(38, 37)
+	for type in ["CheckBox"]:
+		t.set_icon("checked", type, tex_sized("ui_checkbox_checked", box))
+		t.set_icon("unchecked", type, tex_sized("ui_checkbox_unchecked", box))
+		t.set_icon("checked_disabled", type, tex_sized("ui_checkbox_disabled", box))
+		t.set_icon("unchecked_disabled", type, tex_sized("ui_checkbox_disabled", box))
+	# Toggle: track and thumb are one painted piece per state in the pilot (see the report).
+	var sw := Vector2i(72, 41)
+	t.set_icon("checked", "CheckButton", tex_sized("ui_toggle_on", sw))
+	t.set_icon("unchecked", "CheckButton", tex_sized("ui_toggle_off", sw))
+	t.set_icon("checked_disabled", "CheckButton", tex_sized("ui_toggle_on", sw))
+	t.set_icon("unchecked_disabled", "CheckButton", tex_sized("ui_toggle_off", sw))
+	for type in ["CheckBox", "CheckButton"]:
+		var empty := StyleBoxEmpty.new()
+		empty.set_content_margin_all(UiTokens.SPACE_XS)
+		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			t.set_stylebox(s, type, empty)
+		t.set_stylebox("focus", type, _focus_ring())
+		t.set_font("font", type, ui_font())
+		t.set_font_size("font_size", type, UiTokens.FONT_BODY)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			t.set_color(c, type, UiTokens.TEXT)
+		t.set_color("font_disabled_color", type, UiTokens.TEXT_DISABLED)
+		t.set_constant("h_separation", type, UiTokens.SPACE_S)
+
+
+## Static focus outline (no glow animation, so it also serves reduced-effects mode).
+static func _focus_ring() -> StyleBoxFlat:
+	var f := StyleBoxFlat.new()
+	f.draw_center = false
+	f.border_color = UiTokens.SHIMMER
+	f.set_border_width_all(2)
+	f.set_corner_radius_all(6)
+	f.set_expand_margin_all(2)
+	return f
+
+
+static func _misc(t: Theme) -> void:
+	# Tooltips: ivory card, ink text.
+	var tip := StyleBoxTexture.new()
+	tip.texture = tex("ui_panel_ivory")
+	if tip.texture != null:
+		tip.set_texture_margin_all(16)
+		tip.set_content_margin_all(UiTokens.SPACE_M + UiTokens.SPACE_XS)
+		t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", UiTokens.TEXT_ON_IVORY)
+	t.set_font_size("font_size", "TooltipLabel", UiTokens.FONT_DENSE + 2)
+
+	# Search box.
+	var edit := StyleBoxFlat.new()
+	edit.bg_color = Color(UiTokens.NIGHT, 0.85)
+	edit.border_color = Color(UiTokens.GOLD, 0.55)
+	edit.set_border_width_all(1)
+	edit.set_corner_radius_all(6)
+	edit.content_margin_left = UiTokens.SPACE_M
+	edit.content_margin_right = UiTokens.SPACE_M
+	edit.content_margin_top = UiTokens.SPACE_XS + 2
+	edit.content_margin_bottom = UiTokens.SPACE_XS + 2
+	t.set_stylebox("normal", "LineEdit", edit)
+	var edit_focus := edit.duplicate() as StyleBoxFlat
+	edit_focus.border_color = UiTokens.GOLD
+	t.set_stylebox("focus", "LineEdit", edit_focus)
+	t.set_color("font_color", "LineEdit", UiTokens.TEXT)
+	t.set_color("font_placeholder_color", "LineEdit", Color(UiTokens.TEXT_DIM, 0.7))
+	t.set_color("caret_color", "LineEdit", UiTokens.GOLD)
+	t.set_font_size("font_size", "LineEdit", UiTokens.FONT_DENSE + 2)
+
+	# Thin scroll bars in the night palette.
+	for type in ["VScrollBar", "HScrollBar"]:
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(UiTokens.NIGHT, 0.6)
+		track.set_corner_radius_all(4)
+		track.set_content_margin_all(3)
+		var grab := StyleBoxFlat.new()
+		grab.bg_color = Color(UiTokens.MIST, 0.55)
+		grab.set_corner_radius_all(4)
+		var grab_hi := grab.duplicate() as StyleBoxFlat
+		grab_hi.bg_color = UiTokens.GOLD
+		t.set_stylebox("scroll", type, track)
+		t.set_stylebox("grabber", type, grab)
+		t.set_stylebox("grabber_highlight", type, grab_hi)
+		t.set_stylebox("grabber_pressed", type, grab_hi)
+	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	t.set_stylebox("focus", "ScrollContainer", StyleBoxEmpty.new())
+
+	t.set_constant("separation", "VBoxContainer", UiTokens.SPACE_M)
+	t.set_constant("separation", "HBoxContainer", UiTokens.SPACE_M)
+	t.set_constant("h_separation", "GridContainer", UiTokens.SPACE_S)
+	t.set_constant("v_separation", "GridContainer", UiTokens.SPACE_S)
+	t.set_constant("h_separation", "HFlowContainer", UiTokens.SPACE_S)
+	t.set_constant("v_separation", "HFlowContainer", UiTokens.SPACE_S)

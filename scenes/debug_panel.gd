@@ -51,7 +51,7 @@ func _ready() -> void:
 	_root.offset_top = 12
 	_root.offset_bottom = -12
 	_root.visible = false
-	add_child(_root)
+	add_child(LegacyUiRoot.wrap(_root))
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -151,6 +151,10 @@ func _build_actions() -> Control:
 	col.add_child(_row([
 		_button("Fill the pack (to test a full pack)", fill_pack),
 		_button("Empty the pack", empty_pack),
+	]))
+	col.add_child(_heading("Interface"))
+	col.add_child(_row([
+		_button("UI pilot preview (all components and states)", func() -> void: UiPreview.open_over(get_tree())),
 	]))
 	return col
 

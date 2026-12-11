@@ -8,11 +8,18 @@ extends PanelContainer
 const BAR_WIDTH := 180.0
 const STATS := [
 	# stat, label, colour, bar height
-	[&"health", "Health", Color("c0443c"), 12.0],
-	[&"mana", "Mana", Color("4a78d8"), 12.0],
-	[&"food", "Food", Color("d39a3f"), 9.0],
-	[&"water", "Water", Color("3fb0c9"), 9.0],
+	[&"health", "Health", Color("c0443c"), 14.0],
+	[&"mana", "Mana", Color("4a78d8"), 14.0],
+	[&"food", "Food", Color("d39a3f"), 12.0],
+	[&"water", "Water", Color("3fb0c9"), 12.0],
 ]
+## Which painted fill each stat uses (assets/ui/bars).
+const BAR_KINDS := {
+	&"health": &"health",
+	&"mana": &"mana",
+	&"food": &"nourishment",
+	&"water": &"hydration",
+}
 
 var feature: SurvivalFeature
 var _bars := {}
@@ -20,7 +27,7 @@ var _rows := {}
 ## Tactical combat layout: bigger health and mana, food/water/sprint hidden (TACTICAL_COMBAT_DESIGN).
 var combat_layout := false
 const COMBAT_BAR_WIDTH := 260.0
-const COMBAT_BAR_HEIGHT := 18.0
+const COMBAT_BAR_HEIGHT := 20.0
 const SHIMMER_COLOR := Color("b48cff")
 var _health_fill: StyleBoxFlat
 var _health_label: Label
@@ -50,17 +57,14 @@ func _init() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := _label(s[1], 52.0)
 		row.add_child(label)
-		var bar := ProgressBar.new()
-		bar.show_percentage = false
+		# UI pilot: painted track / fill / frame bars (UiResourceBar is a ProgressBar).
+		var bar := UiResourceBar.new()
+		bar.kind = BAR_KINDS[s[0]]
 		bar.custom_minimum_size = Vector2(BAR_WIDTH, s[3])
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = s[2]
-		var back := StyleBoxFlat.new()
-		back.bg_color = Color(s[2].darkened(0.75), 0.9)
-		bar.add_theme_stylebox_override("fill", fill)
-		bar.add_theme_stylebox_override("background", back)
 		row.add_child(bar)
 		var value := _label("", 62.0)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -114,18 +118,18 @@ func set_combat_layout(on: bool) -> void:
 
 
 func _make_sprint_overlay() -> ProgressBar:
-	var b := ProgressBar.new()
+	# The translucent sprint strip laid over the bottom of the mana bar (never a separate bar).
+	var b := UiResourceBar.new()
 	b.name = "SprintReserve"
-	b.show_percentage = false
+	b.kind = &"sprint"
+	b.bare = true
+	b.custom_minimum_size = Vector2.ZERO
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	b.offset_top = -4.0
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.9, 0.97, 1.0, 0.6)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0, 0, 0, 0.2)
-	b.add_theme_stylebox_override("fill", fill)
-	b.add_theme_stylebox_override("background", back)
+	b.offset_top = -5.0
+	b.offset_bottom = -1.0
+	b.offset_left = 2.0
+	b.offset_right = -2.0
 	b.tooltip_text = "Sprint reserve"
 	return b
 
@@ -153,6 +157,7 @@ func _process(_delta: float) -> void:
 	# Shimmer: once the reserve is active the health bar shows Shimmer HP (purple).
 	var shimmer_active := st.shimmer_state == 2
 	_health_fill.bg_color = SHIMMER_COLOR if shimmer_active else STATS[0][2]
+	(_bars[&"health"] as UiResourceBar).kind = &"shimmer_guard" if shimmer_active else &"health"
 	_health_label.text = "Shimmer" if shimmer_active else "Health"
 	if shimmer_active:
 		_bars[&"health"].max_value = st.max_shimmer()

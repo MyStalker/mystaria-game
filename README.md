@@ -59,7 +59,7 @@ anywhere.
 | E | Use what you're standing at (stations, bed, door, ladder, signpost) |
 | Tab or I | Open or close the pack, with the three Shimmer slots |
 | Mouse wheel, `+` / `-` | Zoom |
-| F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values |
+| F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values. Actions > Interface opens the **UI pilot preview** (every new UI component and state) |
 | E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
 | E (beside an incapacitated enemy, out of combat) | Capture her with a rope (she then follows Rascal) |
 | E (at Dame Vespera's post in the hub) | Deliver captives, complete the bounty contract, take the next one |

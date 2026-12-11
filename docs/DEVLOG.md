@@ -6,6 +6,24 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: UI pilot integration (1920x1080, shared theme, pack window)
+
+Branch `claude/project-thread-xvl8ii`, on top of the combined build. Full write-up, asset findings
+and processing decisions: `docs/ui_pilot/INTEGRATION_REPORT.md`.
+
+- Base layout 1920x1080 (approved in UI_REFERENCE_DIRECTION.md); window opens at 1600x900. The camera
+  zooms by 1.5 so world framing is unchanged; tiles and simulation untouched.
+- Screens not yet reskinned keep their 1280x720 layout inside `LegacyUiRoot` (scaled to fit).
+- Shared `UiTheme` built from the pilot art; Alegreya + Source Sans 3 bundled with OFL notices.
+- Pack window (Tab) rebuilt in the new style; survival bars use the painted bars; UI pilot preview
+  in F10 > Actions > Interface.
+- Verified: unit tests (see PR); renders at 720p, 900p, 1080p, 16:10, ultrawide and 1440p on a
+  software renderer. Untested: performance on real hardware.
+- Deviation: none from approved design. The pack grid still shows the prototype's slot capacity
+  (the weight-limited inventory is not built yet); nothing in the art fixes a capacity.
+
+---
+
 ## 2026-12-11: Combined build (blacksmithing + combat Milestones 1 to 3)
 
 Branch `claude/project-thread-z0n5m0`: main (combat M1) + the blacksmithing integration branch
