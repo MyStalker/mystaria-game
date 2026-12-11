@@ -154,3 +154,13 @@ pickaxe strike) and skip the strike on false. Also: `can_work(units)`, `apply_da
 source)` (cave-ins), and `.stats` (the `PlayerStats`).
 
 Tests: put feature tests in `tests/unit/test_<feature>_*.gd` extending `TestCase`.
+
+### Shop (`features/shop/`)
+`Shop` holds the rules (prices, buy, sell) as plain logic; `ShopFeature` places Mel's stall in
+the start area (`config.stall_map_kinds`) and opens `ShopScreen` with E. Prices and stock are in
+`data/config/crafting/shop.tres` (`ShopConfig` with `ShopEntry` lines), explained in
+`docs/SHOP_TUNING.md`. Silver (two decimals) is `CraftProgress.silver`, reached through
+`ShopFeature.progress()` (which uses `CraftingFeature.progress()` when present). Stock and the
+starting-silver flag live in `ShopFeature.state()`, which survives map changes and restocks after
+a productive expedition (`Events.item_collected` between `expedition_started` and
+`expedition_ended`). Announces `Events.shop_bought` / `shop_sold`.
