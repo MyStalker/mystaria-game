@@ -12,6 +12,16 @@ const RECIPE_DIR := "res://data/recipes/"
 var _events: Array = []
 
 
+## A copy of the shop config with the small stock levels the stock tests were written for
+## (10 iron and coal, 1 tool of each grade). The real stall stocks 99 of everything.
+static func _small_stock_config() -> ShopConfig:
+	var c: ShopConfig = CONFIG.duplicate(true)
+	for e in c.entries:
+		if e != null and e.shop_sells:
+			e.stock = 10 if e.item_id in [&"iron_ore", &"coal"] else (1 if not e.sold_grades.is_empty() else -1)
+	return c
+
+
 func _shop(silver: float = 0.0, config: ShopConfig = CONFIG, capacity: int = 12) -> Shop:
 	var progress := CraftProgress.new()
 	progress.silver = silver
@@ -21,16 +31,16 @@ func _shop(silver: float = 0.0, config: ShopConfig = CONFIG, capacity: int = 12)
 func test_commerce_price_table() -> void:
 	var shop := _shop()
 	var NT := Shop.NOT_TRADED
-	# item, the stall sells for, the stall buys for, stock (-1 unlimited, 0 not sold)
+	# item, the stall sells for, the stall buys for, stock (99 of everything sold, 0 not sold)
 	var table := [
-		[&"iron_ore", 25.0, 1.0, 10],
-		[&"coal", 10.0, 1.0, 10],
+		[&"iron_ore", 25.0, 1.0, 99],
+		[&"coal", 10.0, 1.0, 99],
 		[&"trufula_root", NT, 2.0, 0],
 		[&"adamantite_ore", NT, 10.0, 0],
-		[&"wooden_handle", 4.0, NT, -1],
-		[&"crucible", 10.0, NT, -1],
-		[&"billet_mould", 6.0, NT, -1],
-		[&"quenching_oil", 3.0, NT, -1],
+		[&"wooden_handle", 4.0, NT, 99],
+		[&"crucible", 10.0, NT, 99],
+		[&"billet_mould", 6.0, NT, 99],
+		[&"quenching_oil", 3.0, NT, 99],
 	]
 	for row in table:
 		check_near(shop.sale_price(row[0]), row[1], 0.001, "%s: the stall sells for" % row[0])
@@ -46,7 +56,7 @@ func test_tools_are_sold_through_grade_a() -> void:
 	for id in TOOLS:
 		for g in sells:
 			check_near(shop.sale_price(id, g), sells[g], 0.001, "%s %s sells for" % [id, CraftGrade.letter(g)])
-			check_eq(shop.state.stock_of(id, g), 1, "%s %s: one in stock" % [id, CraftGrade.letter(g)])
+			check_eq(shop.state.stock_of(id, g), 99, "%s %s: 99 in stock" % [id, CraftGrade.letter(g)])
 		check_eq(shop.sale_price(id, CraftGrade.S), Shop.NOT_TRADED, "%s: S is not sold" % id)
 		check_eq(shop.state.stock_of(id, CraftGrade.S), 0, "%s: no S stock" % id)
 	var ids := shop.offers().filter(func(o: Dictionary) -> bool: return o.item_id == &"boughsteel_pickaxe")
@@ -119,7 +129,7 @@ func test_selling_a_stack_and_unbought_items() -> void:
 
 
 func test_buying_costs_silver_and_stock() -> void:
-	var shop := _shop(60.0)
+	var shop := _shop(60.0, _small_stock_config())
 	Events.shop_bought.connect(_on_event)
 	var r := shop.buy(&"coal", 4)
 	check(r.ok and is_equal_approx(r.silver, 40.0), "4 coal for 40 silver (tariff price)")
@@ -147,7 +157,7 @@ func test_buying_costs_silver_and_stock() -> void:
 
 
 func test_full_pack_refuses_and_changes_nothing() -> void:
-	var shop := _shop(100.0, CONFIG, 1)
+	var shop := _shop(100.0, _small_stock_config(), 1)
 	CraftItems.add(shop.inventory, &"coal", 48)
 	var r := shop.buy(&"coal", 5)
 	check(not r.ok and r.reason == "No room in your pack.", "five coal do not fit beside 48")
@@ -159,8 +169,8 @@ func test_full_pack_refuses_and_changes_nothing() -> void:
 
 func test_restock_only_after_a_productive_expedition() -> void:
 	ShopFeature.reset_persistent()
-	var state := ShopFeature.state()
-	var shop := Shop.new(CONFIG, state, CraftProgress.new(), Inventory.new())
+	var state := ShopFeature.state(_small_stock_config())
+	var shop := Shop.new(state.config, state, CraftProgress.new(), Inventory.new())
 	shop.progress.silver = 1000.0
 	check(shop.buy(&"iron_ore", 10).ok and shop.buy(&"coal", 10).ok, "bought out the ore and coal")
 	check(shop.buy(&"boughsteel_pickaxe", 1, CraftGrade.B).ok, "and the B pickaxe")
@@ -247,9 +257,9 @@ func test_config_changes_behaviour_without_code() -> void:
 	var state := ShopState.new(cfg)
 	state.take_stock(&"coal", CraftGrade.NONE, 10)
 	state.on_expedition_ended(&"underground")
-	check_eq(state.stock_of(&"coal"), 10, "with 0, every trip refills")
+	check_eq(state.stock_of(&"coal"), 99, "with 0, every trip refills")
 	cfg.restock_after_expedition = false
-	state.take_stock(&"coal", CraftGrade.NONE, 10)
+	state.take_stock(&"coal", CraftGrade.NONE, 99)
 	state.on_expedition_ended(&"underground")
 	check_eq(state.stock_of(&"coal"), 0, "restocking can be switched off")
 
@@ -263,7 +273,7 @@ func test_progress_lookup_and_state_survive() -> void:
 	check(ShopFeature.state() == ShopFeature.state(), "one shop state per game")
 	ShopFeature.state().take_stock(&"iron_ore", CraftGrade.NONE, 3)
 	var restored := ShopState.from_dict(CONFIG, ShopFeature.state().to_dict())
-	check_eq(restored.stock_of(&"iron_ore"), 7, "state round-trips")
+	check_eq(restored.stock_of(&"iron_ore"), 96, "state round-trips")
 	ShopFeature.reset_persistent()
 
 

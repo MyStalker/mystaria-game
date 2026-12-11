@@ -75,21 +75,21 @@ Each item is one entry under `entries` (in text: the `Entry_...` blocks).
 | `stock` | How many after each restock, for each grade stocked. -1 = never runs out. |
 | `shop_buys` | The stall buys it from you. |
 
-What is on the list now:
+What is on the list now (every item the stall sells starts at 99, by Stalker's request, for testing):
 
 | Item | Appraisal | The stall sells for | The stall buys for | Stock |
 |---|---|---|---|---|
-| Iron ore | 2 | 25 (tariff) | 1 | 10 |
-| Coal | 2 | 10 (tariff) | 1 | 10 |
+| Iron ore | 2 | 25 (tariff) | 1 | 99 |
+| Coal | 2 | 10 (tariff) | 1 | 99 |
 | Trufula root | 4 | not sold | 2 | |
 | Adamantite ore | 20 | not sold | 10 | |
 | Boughsteel billet | 10 at B | not sold | C 2.50, B 5, A 7.50, S 10 | |
 | Boughsteel scrap | 2 | not sold | 1 | |
-| Wooden handle | 4 | 4 | not bought (TBD) | never runs out |
-| Crucible | 10 | 10 | not bought (TBD) | never runs out |
-| Billet mould | 6 | 6 | not bought (TBD) | never runs out |
-| Quenching oil (flask) | 3 | 3 | not bought (TBD) | never runs out |
-| Boughsteel pickaxe, hammer, chisel, tongs, shovel | 80 at B (light tool) | C 40, B 80, A 120 | C 20, B 40, A 60, S 80 | 1 of each grade |
+| Wooden handle | 4 | 4 | not bought (TBD) | 99 |
+| Crucible | 10 | 10 | not bought (TBD) | 99 |
+| Billet mould | 6 | 6 | not bought (TBD) | 99 |
+| Quenching oil (flask) | 3 | 3 | not bought (TBD) | 99 |
+| Boughsteel pickaxe, hammer, chisel, tongs, shovel | 80 at B (light tool) | C 40, B 80, A 120 | C 20, B 40, A 60, S 80 | 99 of each grade |
 
 Trufula root and Adamantite ore appear in the stall as soon as the cave ore change adds those
 items; until then their entries are hidden. Scrap at 1 silver is a proposal: a unit of scrap is
@@ -113,7 +113,7 @@ test checks every recipe in `data/recipes/` automatically. With today's prices:
 
 A billet bought this way costs 90 (3 iron ore at 25 and 1.5 coal at 10). The chisel is the
 tightest case: an iron tariff below about 22 (with coal at 10) lets a bought-input S chisel turn
-a profit, and the test will say so. The limited ore stock, refilled only after a productive trip, is the second guard.
+a profit, and the test will say so. The limited ore stock, refilled only after a productive trip, is the second guard (weak while the stall stocks 99).
 
 ## Not in this round
 
