@@ -23,8 +23,9 @@ func _ready() -> void:
 	Events.expedition_exit_requested.connect(return_to_start, CONNECT_DEFERRED)
 	Events.surface_area_requested.connect(_on_surface_requested, CONNECT_DEFERRED)
 	var seed := _seed_from_args()
-	if OS.get_cmdline_user_args().has("--combat-test"):
-		# Repeatable tactical combat scenario (features/combat): fixed cave, fixed dice.
+	if OS.get_cmdline_user_args().has("--combat-test") or OS.get_cmdline_user_args().has("--bounty-test"):
+		# Repeatable tactical combat scenarios (features/combat): fixed cave, fixed dice.
+		# --combat-test: Milestone 1 test runt. --bounty-test: Milestone 2 runts, miner and hunter.
 		start_expedition(seed if seed >= 0 else 12345)
 	elif OS.get_cmdline_user_args().has("--surface"):
 		start_surface(seed if seed >= 0 else SurfaceGenerator.random_seed())
