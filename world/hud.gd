@@ -66,9 +66,13 @@ func _ready() -> void:
 	native_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiTheme.apply(native_root)
 	add_child(native_root)
-	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
+	# Top-left column is native 1080p (the vitals window); older panels added under it are
+	# wrapped in a LegacyBox so they keep their layout.
+	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, roundi(MARGIN * 1.5))
+	left.add_theme_constant_override("separation", 8)
 	_vitals = _column(left)
 	_panels = _column(left)
+	_panels.add_theme_constant_override("separation", 6)
 	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN)
 	_corner.name = "Corner"
 	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
@@ -125,6 +129,12 @@ func _ready() -> void:
 
 # --- Regions ----------------------------------------------------------------------------------
 
+## Adds a full-screen widget built for the 1920x1080 base (the tactical combat HUD).
+func add_native_child(control: Control) -> Control:
+	native_root.add_child(control)
+	return control
+
+
 ## Adds a full-screen widget laid out for 1280x720 (combat HUD, bounty prompts). It goes in the
 ## legacy root so it keeps its layout at the 1920x1080 base.
 func add_layer_child(control: Control) -> Control:
@@ -132,22 +142,24 @@ func add_layer_child(control: Control) -> Control:
 	return control
 
 
-## Adds a widget to the left column, under the vitals. Returns it for chaining.
+## Adds a widget to the left column, under the vitals. Returns it for chaining. The widget is laid
+## out for 1280x720 and shown scaled (LegacyBox).
 func add_panel(control: Control) -> Control:
-	_panels.add_child(control)
+	_panels.add_child(LegacyBox.wrap(control))
 	return control
 
 
-## Adds the survival bars at the very top left.
+## Adds the survival bars at the very top left (native 1080p widget).
 func add_vitals(control: Control) -> Control:
 	_vitals.add_child(control)
 	return control
 
 
 ## Hides (or shows again) the overworld tool UI as a group during tactical combat: the tool bar,
-## the tool readouts (prospector), the structural alerts and the controls line.
+## the tool readouts (prospector), the structural alerts, the controls line and the pack summary
+## (the combat hotbar lists the carried items, and the combat log takes the bottom-right corner).
 func set_tool_panels_hidden(hidden: bool) -> void:
-	for c: Control in [tool_bar, _readouts, _alerts, _controls]:
+	for c: Control in [tool_bar, _readouts, _alerts, _controls, pack_panel]:
 		if c != null:
 			c.visible = not hidden
 
@@ -307,13 +319,13 @@ static func style_label(l: Label, font_size: int = 13, color: Color = Color.WHIT
 # --- Internals --------------------------------------------------------------------------------
 
 ## A full-screen, mouse-transparent margin holding one column pinned to a corner or edge.
-func _region(h_flag: int, v_flag: int) -> VBoxContainer:
+func _region(h_flag: int, v_flag: int, parent: Control = null, margin_px: int = MARGIN) -> VBoxContainer:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, MARGIN)
+		margin.add_theme_constant_override("margin_" + side, margin_px)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	legacy_root.add_child(margin)
+	(parent if parent != null else legacy_root).add_child(margin)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = h_flag
 	box.size_flags_vertical = v_flag

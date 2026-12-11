@@ -7,7 +7,8 @@ extends RefCounted
 ## Type variations (set Control.theme_type_variation):
 ##   Labels   HeadingLabel, SectionLabel, DenseLabel, InkLabel, InkDenseLabel
 ##   Buttons  (default = primary), SecondaryButton, TabButton, IconButton
-##   Panels   MainFrame (dark watercolor wash; UiFrame adds the gold border), IvoryPanel
+##   Panels   MainFrame (dark watercolor wash; UiFrame adds the gold border), HudFrame (the same,
+##            compact, for HUD windows), IvoryPanel
 ##
 ## Art notes (see docs/ui_pilot/INTEGRATION_REPORT.md):
 ## - Button art has transparent glow padding around the painted body. That padding is drawn with
@@ -245,6 +246,16 @@ static func _panels(t: Theme) -> void:
 		main.set_content_margin_all(UiTokens.SPACE_XXL + UiTokens.SPACE_S)
 		t.set_stylebox("panel", "MainFrame", main)
 	t.set_type_variation("MainFrame", "PanelContainer")
+
+	# Compact HUD window: same wash, tighter content margins (vitals, hotbar, combat log).
+	var hud := main.duplicate() as StyleBox if main.texture != null else placeholder_box(UiTokens.NIGHT)
+	# Clear of the border's 32 px corners.
+	hud.content_margin_left = UiTokens.SPACE_XXL
+	hud.content_margin_right = UiTokens.SPACE_XXL
+	hud.content_margin_top = UiTokens.SPACE_XL
+	hud.content_margin_bottom = UiTokens.SPACE_XL
+	t.set_stylebox("panel", "HudFrame", hud)
+	t.set_type_variation("HudFrame", "PanelContainer")
 
 	var ivory := StyleBoxTexture.new()
 	ivory.texture = tex("ui_panel_ivory")

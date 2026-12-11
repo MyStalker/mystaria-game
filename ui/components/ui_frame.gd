@@ -7,8 +7,9 @@ extends PanelContainer
 var _border: StyleBox
 
 
-func _init() -> void:
-	theme_type_variation = &"MainFrame"
+## `compact` uses the HUD window margins (theme type HudFrame).
+func _init(compact: bool = false) -> void:
+	theme_type_variation = &"HudFrame" if compact else &"MainFrame"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_border = UiTheme.main_border()
 

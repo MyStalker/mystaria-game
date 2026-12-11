@@ -18,8 +18,11 @@ a software renderer; not yet checked on the author's hardware.**
 | Survival bars | `features/survival/survival_hud.gd` | Health / mana / food / water now use the painted bars; sprint is the translucent strip over mana; health switches to the Shimmer Guard fill while the guard is active. Layout unchanged. |
 | Component preview | `ui/preview/` | Every component in every state, on dark and on ivory, bars at 0 / 3 / 50 / 100 %, mana + sprint, Shimmer Guard switch, long labels, a UI-scale slider and window-size buttons (720p, 1080p, 1440p, ultrawide). Open from F10 > Actions > Interface, or run `res://ui/preview/ui_preview.tscn`. Item stacks and grades there are sample data. |
 
-Not reskinned yet (still in the legacy box, old look): the top-left HUD panels besides the bars, the
-tool bar, the pack summary panel, combat HUD, shop, workshop / crafting screens, F10 panel.
+| Vitals window | `features/survival/survival_hud.gd`, `world/hud.gd` | Second pass (author feedback): the bars sit in a watercolor HUD window at native 1080p; the bar frame is closed (see finding 3b). The top-left column is native; older panels under it keep their layout in a `LegacyBox`. |
+| Tactical HUD | `features/combat/combat_hud.gd` | Second pass: native 1080p. One hotbar window at the bottom centre holds the action pips, all actions, the carried items (pack, then Shimmer) and End Turn; the combat log is a window at the bottom right; the pack summary hides during combat. Items only do what the rules already allow (the rope selects Capture); the rest are dimmed with their tooltip. Missing art: `HOTBAR_ASSET_REQUEST.md`. |
+
+Not reskinned yet (old look): the tool bar, the pack summary panel, initiative portraits (placeholder
+cards), shop, workshop / crafting screens, F10 panel.
 
 ## Processing decisions
 
@@ -55,6 +58,9 @@ All 109 files present, RGBA, sizes match the manifest. Issues worth a fix in the
 3. **Bar fills differ in height**: health 12 px, mana 14, nourishment 20, hydration 21, working
    stamina 24, Shimmer Guard 25, inside a 20 px frame. Health and mana read thin; Shimmer Guard pokes
    past the frame.
+3b. **`ui_bar_frame_gold` has only its top rim** (the bottom edge was lost in extraction), so bars
+   looked cut off in the middle. The game now draws the top half of the art and a mirrored copy for
+   the bottom half; partial fills end with the art's rounded end instead of a hard cut.
 4. **The primary "selected" star sits over the label** (bottom centre of the body).
 5. **Toggle track and thumb are one painted piece per state**, so the thumb can't slide; the handoff
    asked for them separate.

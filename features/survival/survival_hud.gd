@@ -5,13 +5,13 @@ extends PanelContainer
 ## message after sleeping) and, while F6 is on, buttons that refill or empty each stat. Sits at the
 ## top left of the HUD; the sleep prompt is with the other "E:" prompts above the tool bar.
 
-const BAR_WIDTH := 180.0
+const BAR_WIDTH := 300.0
 const STATS := [
 	# stat, label, colour, bar height
-	[&"health", "Health", Color("c0443c"), 14.0],
-	[&"mana", "Mana", Color("4a78d8"), 14.0],
-	[&"food", "Food", Color("d39a3f"), 12.0],
-	[&"water", "Water", Color("3fb0c9"), 12.0],
+	[&"health", "Health", Color("c0443c"), 24.0],
+	[&"mana", "Mana", Color("4a78d8"), 24.0],
+	[&"food", "Food", Color("d39a3f"), 20.0],
+	[&"water", "Water", Color("3fb0c9"), 20.0],
 ]
 ## Which painted fill each stat uses (assets/ui/bars).
 const BAR_KINDS := {
@@ -26,8 +26,8 @@ var _bars := {}
 var _rows := {}
 ## Tactical combat layout: bigger health and mana, food/water/sprint hidden (TACTICAL_COMBAT_DESIGN).
 var combat_layout := false
-const COMBAT_BAR_WIDTH := 260.0
-const COMBAT_BAR_HEIGHT := 20.0
+const COMBAT_BAR_WIDTH := 400.0
+const COMBAT_BAR_HEIGHT := 30.0
 const SHIMMER_COLOR := Color("b48cff")
 var _health_fill: StyleBoxFlat
 var _health_label: Label
@@ -41,21 +41,18 @@ var sprint_bar: ProgressBar
 func _init() -> void:
 	name = "SurvivalHud"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.07, 0.1, 0.72)
-	bg.set_corner_radius_all(4)
-	bg.set_content_margin_all(8)
-	add_theme_stylebox_override("panel", bg)
+	# UI pilot: a HUD window (watercolor wash + gold border) at the 1920x1080 layout.
+	theme_type_variation = &"HudFrame"
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 
 	for s in STATS:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := _label(s[1], 52.0)
+		var label := _label(s[1], 80.0)
 		row.add_child(label)
 		# UI pilot: painted track / fill / frame bars (UiResourceBar is a ProgressBar).
 		var bar := UiResourceBar.new()
@@ -66,7 +63,7 @@ func _init() -> void:
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = s[2]
 		row.add_child(bar)
-		var value := _label("", 62.0)
+		var value := _label("", 120.0)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
 		col.add_child(row)
@@ -86,13 +83,14 @@ func _init() -> void:
 
 	_debug_row = HFlowContainer.new()
 	_debug_row.add_theme_constant_override("h_separation", 3)
-	_debug_row.custom_minimum_size.x = BAR_WIDTH + 114.0
+	_debug_row.custom_minimum_size.x = BAR_WIDTH + 212.0
 	for pair in [["HP", &"health"], ["MP", &"mana"], ["Sprint", &"sprint"], ["Food", &"food"],
 			["Water", &"water"], ["All (F7)", &"all"]]:
 		var b := Button.new()
 		b.text = "+" + pair[0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 11)
+		b.add_theme_font_size_override("font_size", 15)
+		b.theme_type_variation = &"SecondaryButton"
 		b.pressed.connect(_on_restore.bind(pair[1]))
 		_debug_row.add_child(b)
 	for pair in [["Food", &"food"], ["Water", &"water"], ["MP", &"mana"], ["Sprint", &"sprint"]]:
@@ -100,7 +98,8 @@ func _init() -> void:
 		b.text = "0 " + pair[0]
 		b.tooltip_text = "Debug: empty %s" % pair[0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 11)
+		b.add_theme_font_size_override("font_size", 15)
+		b.theme_type_variation = &"SecondaryButton"
 		b.pressed.connect(_on_empty.bind(pair[1]))
 		_debug_row.add_child(b)
 	col.add_child(_debug_row)
@@ -126,21 +125,26 @@ func _make_sprint_overlay() -> ProgressBar:
 	b.custom_minimum_size = Vector2.ZERO
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	b.offset_top = -5.0
-	b.offset_bottom = -1.0
+	b.offset_top = -8.0
+	b.offset_bottom = -2.0
 	b.offset_left = 2.0
 	b.offset_right = -2.0
 	b.tooltip_text = "Sprint reserve"
 	return b
 
 
+func _draw() -> void:
+	draw_style_box(UiTheme.main_border(), Rect2(Vector2.ZERO, size))
+
+
 func _label(text: String, min_width: float) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.custom_minimum_size.x = min_width
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE + 2)
+	l.add_theme_color_override("font_color", UiTokens.TEXT)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("outline_size", 2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 

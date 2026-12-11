@@ -59,10 +59,26 @@ func _draw() -> void:
 		var inset := r.grow_individual(-2, -2, -2, -2) if not bare else r
 		_layer(id, inset, f, FALLBACK_COLORS.get(kind, Color.WHITE))
 	if not bare:
-		_layer("ui_bar_frame_gold", r, 1.0, Color(0, 0, 0, 0))
+		_frame(r)
 
 
-## Draws the left `portion` of a bar layer into the left `portion` of `rect`.
+## The pilot's frame art only has its top rim (the bottom was lost in extraction), so the frame is
+## the top half of the art drawn twice: as is over the top half, mirrored over the bottom half.
+func _frame(r: Rect2) -> void:
+	var t := UiTheme.tex("ui_bar_frame_gold")
+	if t == null:
+		draw_rect(r, Color(UiTokens.GOLD, 0.8), false, 1.0)
+		return
+	var src := Rect2(ART_REGION.position.x, 5, ART_REGION.size.x, 12)
+	var half := Vector2(r.size.x, r.size.y * 0.5)
+	draw_texture_rect_region(t, Rect2(r.position, half), src)
+	draw_set_transform(Vector2(r.position.x, r.position.y + r.size.y), 0.0, Vector2(1, -1))
+	draw_texture_rect_region(t, Rect2(Vector2.ZERO, half), src)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Draws the left `portion` of a bar layer into the left `portion` of `rect`. A partial fill ends
+## with the art's own rounded right end, so it never looks cut off.
 func _layer(id: String, rect: Rect2, portion: float, fallback: Color) -> void:
 	var dest := Rect2(rect.position, Vector2(rect.size.x * portion, rect.size.y))
 	var t := UiTheme.tex(id)
@@ -70,5 +86,15 @@ func _layer(id: String, rect: Rect2, portion: float, fallback: Color) -> void:
 		if fallback.a > 0.0:
 			draw_rect(dest, fallback)
 		return
-	var src := Rect2(ART_REGION.position, Vector2(ART_REGION.size.x * portion, ART_REGION.size.y))
-	draw_texture_rect_region(t, dest, src)
+	if portion >= 1.0:
+		draw_texture_rect_region(t, dest, ART_REGION)
+		return
+	var cap_src := 8.0
+	var cap := minf(cap_src * rect.size.x / ART_REGION.size.x, dest.size.x)
+	var body_w := dest.size.x - cap
+	if body_w > 0.0:
+		var body_src := maxf(ART_REGION.size.x * portion - cap_src, 0.0)
+		draw_texture_rect_region(t, Rect2(dest.position, Vector2(body_w, dest.size.y)),
+				Rect2(ART_REGION.position, Vector2(body_src, ART_REGION.size.y)))
+	draw_texture_rect_region(t, Rect2(dest.position + Vector2(body_w, 0), Vector2(cap, dest.size.y)),
+			Rect2(ART_REGION.end.x - cap_src, ART_REGION.position.y, cap_src, ART_REGION.size.y))

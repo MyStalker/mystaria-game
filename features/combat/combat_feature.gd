@@ -102,7 +102,7 @@ func setup(ctx: WorldContext) -> void:
 	context.overlay_root.add_child(_swing_visual)
 	hud = CombatHud.new()
 	hud.feature = self
-	context.hud.add_layer_child(hud)
+	context.hud.add_native_child(hud)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 	Events.expedition_exit_requested.connect(_on_exit_requested)
 
