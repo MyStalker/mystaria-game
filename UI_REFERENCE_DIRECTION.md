@@ -68,3 +68,6 @@ Author approved supplementary source sheet (generation 43096dab-5d57-42b5-8f20-9
 
 ## B02 approval and author resource-display correction
 Author approved B02 resource bar source sheet (generation 2de30942-29f3-48c6-ac3a-9808cd3a3a81). Row 7 standalone green working stamina bar is no longer required for working stamina; row 9 translucent overlay on mana represents the consolidated display. Supersedes earlier separate working stamina gauge direction. Preserve actual resource costs and existing mana/sprint rules pending reconciliation of underlying work/sprint reserve semantics; do not create an additional visible bar. Alpha, extraction and dynamic fill validation pending. Next B03 Boughsteel pickaxe icon, 256x256 source target, natural steel head and wooden handle, no baked grade or labels. No code changes.
+
+## Superseding author clarification: working stamina retained
+Author retracts removal of crafting working stamina. B02 row 7 green working stamina bar is retained for crafting; row 9 translucent mana overlay remains the sprint reserve display. Preserve distinct contextual crafting stamina presentation and approved mechanics. Supersedes preceding B02 resource-display correction. All nine B02 source rows approved, pending technical processing. Next B03 Boughsteel pickaxe icon.
