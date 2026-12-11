@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/casting/casting_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/casting.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"cast"
+display_name = "Casting"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "Move the mouse to aim the crucible. Hold the left button and drag down to pour; further down pours faster. Keep the flow in the green band, fill each mould to its white line, and finish before the metal freezes. Space sets the crucible down."
