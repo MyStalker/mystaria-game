@@ -122,8 +122,8 @@ func test_half_speed_gives_the_same_score() -> void:
 func test_config_values_change_behaviour_without_code() -> void:
 	var weak := CONFIG.duplicate() as ForgingConfig
 	weak.metal_moved_per_blow = 0.9
-	var normal := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.perfect())
-	var more := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.perfect(), {"config": weak})
+	var normal := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect())
+	var more := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect(), {"config": weak})
 	check(more.blows > normal.blows, "less metal per blow needs more blows (%d against %d)" % [more.blows, normal.blows])
 	var slow := CONFIG.duplicate() as ForgingConfig
 	slow.burn_seconds_in_forge = 2.0
@@ -323,13 +323,15 @@ func test_a_cast_pick_head_starts_in_the_shape() -> void:
 	check_near(outside, 0.0, 0.0001, "nothing outside the mould's shape")
 	check(short > 0, "the thin edges start short, so there is forging to do (%d cells)" % short)
 	check_near(wp.total_mass(), wp.target_mass * (1.0 + CONFIG.billet_spare_share), 0.001, "the same metal as a billet")
-	var billet := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
-	check(billet.starts_from_casting() == billet.context.step.inputs.keys().any(func(k: StringName) -> bool: return String(k).ends_with("_casting")), "a billet recipe still starts from the billet")
-	check(wp.match_ratio() > billet.wp.match_ratio(), "a casting starts much closer to the shape than a billet")
-	billet.queue_free()
+	var billet := ForgingWorkpiece.from_rows(CONFIG.shape_rows(&"pickaxe_head"), CONFIG.billet_spare_share)
+	check(wp.match_ratio() > billet.match_ratio() + 0.15, "a casting starts much closer to the shape than a billet (%.2f against %.2f)" % [wp.match_ratio(), billet.match_ratio()])
 	var good := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.S))
 	var poor := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.C))
 	check(good.wp.match_ratio() > poor.wp.match_ratio(), "a better casting starts more even (%.2f against %.2f)" % [good.wp.match_ratio(), poor.wp.match_ratio()])
+	check(good.wp.match_ratio() < CONFIG.match_for_zero_precision, "even the best casting needs forging before Done can pass (%.2f)" % good.wp.match_ratio())
+	var hammer_game := _open(_ctx(&"boughsteel_hammer", CraftGrade.S, &"high"))
+	check(not hammer_game.starts_from_casting(), "recipes made from billets still start from the billet")
+	hammer_game.queue_free()
 	game.queue_free()
 	good.queue_free()
 	poor.queue_free()

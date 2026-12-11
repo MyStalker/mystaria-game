@@ -64,11 +64,11 @@ static func from_rows(shape_rows: PackedStringArray, spare_share: float, flat_th
 ## A piece cast in a mould of the target shape (casting's forge_shape moulds), instead of a
 ## billet. Every shape cell already holds metal, the way a pour settles: the thick body (the "B"
 ## cells) holds extra, shape cells next to it are nearly full and the thin edges further out run
-## short. `evenness` (0 to 1) is how well the casting filled out: 1 leaves the edges almost
-## flat, 0 leaves them badly short. The same total metal as a billet (shape plus the spare), so
+## short. `evenness` (0 to 1) is how well the casting filled out: a better casting leaves the
+## edges less short. Even the best casting starts below a passing match, so it must be forged. The same total metal as a billet (shape plus the spare), so
 ## forging still pushes the body's excess out to the edges and trims the spare.
 static func from_casting(shape_rows: PackedStringArray, spare_share: float, flat_thickness: float = 1.0,
-		evenness: float = 0.5, fill_thin: Vector2 = Vector2(0.4, 0.9), fill_near: Vector2 = Vector2(0.7, 1.0)) -> ForgingWorkpiece:
+		evenness: float = 0.5, fill_thin: Vector2 = Vector2(0.2, 0.5), fill_near: Vector2 = Vector2(0.5, 0.75)) -> ForgingWorkpiece:
 	var wp := from_rows(shape_rows, spare_share, flat_thickness)
 	var body: Array[int] = []
 	var total := wp.total_mass()
