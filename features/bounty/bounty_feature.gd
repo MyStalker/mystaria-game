@@ -89,7 +89,8 @@ func _on_world_ready(_ctx: WorldContext) -> void:
 			i += 1
 			var a: EnemyActor = combat.spawn_captive(k.combatant, context.rascal.global_position + Vector2(-ESCORT_SPACING * i, 0))
 			a.escorting = true
-	if context.kind == &"sandbox":
+	# The start area is the test hub now; the practice room keeps a post too for quick tests.
+	if context.kind == &"hub" or context.kind == &"sandbox":
 		_place_post()
 
 
