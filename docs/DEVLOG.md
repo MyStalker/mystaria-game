@@ -6,6 +6,71 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Assignment 002, Milestone 3 (environment, no spells)
+
+Scope per the assignment's milestone split: the layered terrain simulation, puddles, rivers, deep
+water, ice, steam and smoke, tactical time, and the implement reservoir. Wakecraft spells are not
+built (the current additive MP-to-Power conversion is still missing from the Codex), but every medium
+operation a spell needs exists as a plug-in. Breakable walls, burial and Kharak cave-ins stay in
+Milestone 4. Enemy AI code is untouched.
+
+### Implemented
+- `core/environment/TacticalEnvironment`: independent layers (structure via the shared map, surface,
+  liquid, ice, atmosphere, hazard). Water in puddle units (Codex Nov 18: one full tile = 3 puddles).
+  Puddles never stack or hinder walking; excess spreads to the nearest dry tiles in Euclidean
+  (circular) order through open ground; rivers absorb what reaches them and supply 3 units per tile,
+  refreshed every round; deep pools are finite; nowhere to spread = it pools (never deleted).
+- Deep water, rivers and ice are difficult on the tactical grid (cost 2), so enemy pathing respects
+  them without AI changes. Ice is its own layer, separate from the Freeze status.
+- Steam: one unit makes 9 tiles, first the 3x3 square, the rest radially; no stacking (refresh);
+  60 s = 10 rounds. Smoke the same way (lifetime provisional). Each tile on the sightline costs
+  -1 (steam) / -2 (smoke) Attack, shown in the hit preview and the roll log; -10 blocks direct
+  attacks and hostile vision (End Combat and joins).
+- Tactical time: one environment round per combat round after the first; real seconds outside
+  combat (6 s per round). The opening overworld attack already sees steam and smoke.
+- `WaterReservoir`: potable, refills from deep water and rivers walked through (overworld and
+  tactical moves), pour/transfer/drink debit real volume, dry weight and water mass tracked
+  separately. HUD line "Reservoir water n/3 (kg)". Persists across maps like the inventory.
+- Cave-ins: rubble clears steam/smoke/surface/hazard on its tile and displaces water and ice to the
+  nearest open tile. Pending cave-ins are mirrored into the HAZARD layer (`&"collapse"`) so AI and
+  spells can query them without reaching into the structure feature.
+- Spell plug-ins: `deposit_water`, `overshoot_cell` (missed medium attacks land on the last open tile
+  before a wall, seeded), `take_water`, `add_ice`, `freeze_puddle`, `melt_ice_within` (30 ft),
+  `vaporize`, `make_steam`, `add_smoke`. `clone()` for Flow Mode's temporary evaluation.
+- Repeatable scenario `-- --environment-test` (cave seed 12345): river, deep pool, puddles, ice,
+  steam, smoke and a test runt behind the steam. Placeholder drawing for every layer.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` -> **222 passed, 0 failed** (199 existing,
+23 new: `test_environment_layers.gd` 15, `test_environment_combat.gd` 8). Covered: Codex unit scale,
+no stacking and nearest-first spreading, 3x3 radial spread, river absorption and pools, sealed-pocket
+pooling, river refresh by round and by real time, difficult terrain, freeze and 30 ft melt with
+conservation, 3x3 steam lasting exactly 10 rounds, radial excess steam without stacking, sightline
+concealment sums and the -10 block, seeded overshoot, cave-in displacement, hazards and clone
+independence, reservoir refill/pour/transfer/weight; in combat: move costs on ice/deep/river vs
+puddles, steam penalty in preview and roll, -10 blocks attacks, ageing per round; in a real World:
+clock pause in combat, refill on a tactical move through a river, hostile vision blocked by smoke,
+pending cave-ins on the hazard layer and cleared after the collapse, and the scenario is identical on
+two runs. `-- --environment-test` ran 200 frames headless with no errors; screenshots under Xvfb
+(`tests/capture_environment.tscn`) checked by eye.
+
+### Provisional values (in `data/config/environment.tres`)
+Deep pool 3 units per tile, spread limit 12 tiles, smoke 60 s, observer tile not counted on the
+sightline, reservoir 3 units (one full tile), implement 1 kg dry, 1 kg per unit of water.
+
+### Open / not built
+- Wakecraft spells, MP costs and Power: blocked on the current additive MP-to-Power formula.
+- Hydration-unit to medium-unit conversion, transfer action costs, source priority: open in canon,
+  so drinking from the reservoir is not yet wired to survival water.
+- No carry-weight system exists, so reservoir weight is tracked but not applied.
+- Fire is not in the slice; fire + water -> steam and ash is left for when fire exists.
+- Steam does not condense back to water (open in canon); `vaporized` counts converted units.
+- Remembered (out-of-sight) tiles do not show water yet.
+- The cave generator makes no water; rivers and pools come from the scenario until Milestone 4's
+  River Kharak arena or a generation pass adds them.
+
+---
+
 ## 2026-12-11: Combat Milestone 1, playtest feedback (Stalker)
 
 ### Changed
