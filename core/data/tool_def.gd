@@ -3,7 +3,7 @@ extends ItemDef
 ## Data definition for a tool (pickaxe, prospector ...). Durability *values* are per-instance
 ## state held by ToolInstance; this resource only holds the static stats.
 
-enum ToolType { PICKAXE, PROSPECTOR }
+enum ToolType { PICKAXE, PROSPECTOR, WEAPON }
 
 @export var tool_type: ToolType = ToolType.PICKAXE
 ## Work applied to a terrain cell per successful strike.

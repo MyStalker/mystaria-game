@@ -73,7 +73,7 @@ func setup(ctx: WorldContext) -> void:
 	panel.name = "MiningPanel"
 	panel.tools = ctx.tools
 	panel.excavation = excavation
-	ctx.hud.add_panel(panel)
+	ctx.hud.add_tool_panel(panel)
 
 	ground_items.on_feedback = func(text: String, at: Vector2) -> void: effects.popup(text, at)
 	_aim_indicator = ctx.overlay_root.get_node_or_null(^"AimIndicator")

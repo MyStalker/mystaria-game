@@ -41,6 +41,11 @@ var _await_release := false
 var _support_item: ItemDef
 ## Time (seconds, engine clock) until which load-bearing supports break on the next click.
 var _danger_window_until := -1.0
+## Tactical combat hooks. While `turn_based` is true, warning timers stop counting real time; the
+## combat feature brings zones down on its turn schedule with system.collapse(zone). When
+## `collapse_handler` is valid it replaces the overworld handling of creatures under a falling roof.
+var turn_based := false
+var collapse_handler: Callable
 
 
 func setup(ctx: WorldContext) -> void:
@@ -79,7 +84,7 @@ func setup(ctx: WorldContext) -> void:
 	panel = StructurePanel.new()
 	panel.name = "StructurePanel"
 	panel.feature = self
-	ctx.hud.add_panel(panel)
+	ctx.hud.add_tool_panel(panel)
 
 
 func _exit_tree() -> void:
@@ -160,6 +165,9 @@ func act_on(cell: Vector2i) -> Action:
 
 func _physics_process(delta: float) -> void:
 	if system == null:
+		return
+	if turn_based:
+		system.refresh()
 		return
 	system.advance(delta)
 	_update_hold(delta)
@@ -253,6 +261,9 @@ func _in_reach(cell: Vector2i) -> bool:
 ## explored tile through open ground; with nowhere to go, the roof spares his tile. If he is only
 ## brushing the edge of it he is nudged back onto his own tile, unhurt.
 func _on_before_collapse(zone: CaveInSystem.Zone) -> void:
+	if collapse_handler.is_valid():
+		collapse_handler.call(zone)
+		return
 	var rascal := context.rascal
 	var here := Grid.world_to_cell(rascal.global_position)
 	if zone.has(here):

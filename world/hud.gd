@@ -7,6 +7,8 @@ var _panels: VBoxContainer
 ## Top-right column: corner widgets (minimap) stacked above the F1 debug label.
 var _corner: VBoxContainer
 var _debug_label: Label
+## Overworld tool widgets (pickaxe, prospector, supports): hidden as a group in tactical combat.
+var _tool_panels: VBoxContainer
 var context: WorldContext
 
 
@@ -22,6 +24,10 @@ func _ready() -> void:
 	_panels.add_theme_constant_override("separation", 6)
 	_panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(_panels)
+	_tool_panels = VBoxContainer.new()
+	_tool_panels.add_theme_constant_override("separation", 6)
+	_tool_panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panels.add_child(_tool_panels)
 
 	_corner = VBoxContainer.new()
 	_corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -46,6 +52,20 @@ func _ready() -> void:
 func add_panel(control: Control) -> Control:
 	_panels.add_child(control)
 	return control
+
+
+## Adds an overworld tool widget (hidden together during tactical combat).
+func add_tool_panel(control: Control) -> Control:
+	_tool_panels.add_child(control)
+	return control
+
+
+func set_tool_panels_hidden(hidden: bool) -> void:
+	_tool_panels.visible = not hidden
+
+
+func tool_panels_hidden() -> bool:
+	return not _tool_panels.visible
 
 
 ## Adds a widget to the top-right corner (e.g. the minimap), above the debug label.

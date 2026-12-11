@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://core/combat/enemy_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"kharak"
+display_name = "Kharak leader"
+level = 6
+role = &"Boss"
+max_hp = 250
+raw_hit = 68
+armor = 18
+ap = 14
+attack_bonus = 3
+agility = 1
+max_mp = 30
+move_tiles = 6
+xp = 40
+footprint = 2
+boss = true
+color = Color(0.6, 0.3, 0.3, 1)

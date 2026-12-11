@@ -6,6 +6,135 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Combat Milestone 1, playtest feedback (Stalker)
+
+### Changed
+- Sword blade about twice as long; swing twice as fast (interval 0.225 s).
+- An overworld sword swing roots Rascal for the swing plus a 0.25 s recovery window (no movement, no
+  re-swing); `Rascal.movement_locked`, `CombatFeature.SWING_RECOVERY_SECONDS`. Entering combat clears it.
+- Overworld tool keys are locked and the tool UI is hidden during combat, restored on exit.
+- Moving away from an enemy now shows a disengage success chance on the path. d20 + Agility + 2 per Dash
+  level vs 10 + controller Attack (55% base vs the test runt, 65% Dash, 75% Double Dash). First Dash
+  square still free. Provisional until the Codex has a d20 movement-control rule.
+- Surface ore art regenerated with transparent backgrounds; terrain view blends it over the broken-into
+  tile and the crack overlay is masked to the rock, so no dark square appears while mining.
+
+### Tested
+- Full suite: 199 passed, 0 failed, no script errors. `test_swing_roots_rascal_through_recovery`. New test `test_disengage_chance_preview_and_dash_bonus`;
+  world tests check tool panels hide and tool keys lock in combat and return afterward.
+- Visual check of a cracked surface boulder: no dark square.
+
+---
+
+## 2026-12-11: Assignment 002, Milestone 1, seamless tactical combat foundation
+
+Plan: `docs/COMBAT_M1_PLAN.md` (sources, interpretations, gaps). Milestone 1 only.
+
+### Implemented
+- **Pure combat core** (`core/combat/`, no nodes): `CombatRules` (current additive HP/d20 arithmetic
+  with Codex citations), `CombatDice` (seeded, scriptable), `Combatant`, `ResourcePool` /
+  `PlayerStatsPool`, `TacticalGrid` (shared TerrainMap, 8-way, no corner cutting, difficult terrain,
+  footprints), `Encounter` (initiative, turns, actions, attacks, defenses, Pressure, Shimmer,
+  incapacitation, XP, joins, hazards, ending), `CombatAI` (runt: close in, Full/Quick attack, Dash),
+  `LineOfSight`, `HeroSheet` (benchmark build, equipment grades), `Progression` (XP curve, once per
+  individual, contracts once).
+- **Data**: `data/combat/enemies/{runt,miner,hunter,kharak}.tres` (approved table),
+  `data/combat/equipment/` (starter WR12/AR4, Boughsteel sword and medium armor C/B/A/S),
+  `data/combat/combat_config.tres` (provisional values in one place), `data/items/sword.tres`.
+- **Feature** (`features/combat/`): sword in tool slot 3; overworld swing resolves the opening attack
+  once after the swing finishes; hit on an unaware target = party ambush turn, aware = ordinary
+  initiative with the attack already spent, miss = no combat and the target notices (then reacts
+  after a short alert). Unaware runts notice Rascal after 1 s within 3 tiles in sight; aware runts
+  walk over and start ordinary combat. Same-map switch to the 5-ft grid (no arena), Rascal input
+  locked (WASD, mining, supports, prospector, bed), ground-click movement with path/allowance
+  preview, ability targeting overrides movement, Space/End Turn, Esc/right click cancels.
+  Uninvolved enemies freeze; they join after any turn when they see a combatant. End Combat appears
+  when all foes are down or none sees Rascal; disengaged foes stunned 0.5 s; expedition exit always
+  escapes; restarting a fight within 6 s keeps the spent attack/movement (no free reset). Defeat
+  (HP and Shimmer gone) returns to the start with 10% HP.
+- **Tactical cave-ins**: real-time warnings stop counting in combat; a warned cave-in falls at the
+  end of Rascal's next complete turn; breaking a load-bearing support (Support action, danger symbol
+  first, no action spent on the refusal) collapses instantly. Creatures under it roll Reflex vs DC 12
+  (provisional), failure takes 70 minus armor, everyone is moved to the nearest safe tile.
+- **HUD** (native controls): initiative portraits (hover highlights + inspect line, click centres the
+  camera), turn banner, two action pips + separate offensive diamond with sparkle cost preview, every
+  action on the bar (two-action buttons marked ◆◆), hit % over targets, dice/modifier/damage log,
+  floating damage, smooth enemy HP bars, configurable animation speed, survival HUD combat layout
+  (big HP/MP, food/water/sprint hidden, Shimmer shown on the health bar when active).
+- **Shared touches** (additive): `PlayerStats` Shimmer fields (restored by sleep/debug restore);
+  survival `set_combat_mode`; `StructureFeature.turn_based` / `collapse_handler`; `ToolType.WEAPON`;
+  `Events.combat_started/ended`; input actions `end_turn` (Space), `combat_cancel` (Esc),
+  `debug_spawn_enemy` (F12); `input_enabled` checks on prospector LMB and bed E;
+  `survival.tres` max_health 100 → 151 (approved L1 benchmark; cave-in 70 is now the reference);
+  `scenes/main.gd` `--combat-test`.
+
+### Repeatable combat test scenario
+```
+godot --path . -- --combat-test            # cave seed 12345, combat dice seed 7
+```
+Two unaware test runts are placed by a deterministic search from the spawn: one 6 steps away, one
+18 steps away (freeze/join). Press 3 for the sword and left-click next to the runt to strike. F12
+spawns another runt at the mouse. Screenshots: `godot --path . res://tests/capture_combat.tscn --
+--out=/tmp/combat.png` (needs a display).
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` → **197 passed, 0 failed** (161 existing,
+all still passing, plus 36 new). New coverage:
+- Rules: approved enemy table; grade multipliers (24/32/40/48, 15/20/25/30, starter 12/4); benchmark
+  build L1-L5 (HP 151/155/159/163/171, raw 35/48/57/66/76); hits to exhaust L1 2/4/5/15 and L5
+  1/2/2/5; incoming L1 15/40/46/68 and L5 0/18/34/52; natural 1/20 and confirmation; mitigation,
+  fixed AP, post-armor crit doubling; Quick -2 hit chances; Shimmer emergency thresholds; XP curve,
+  9/9/9/3 route = 354 combat + 46 contract = 400, level 5, no duplicate awards; Combat Lab parity.
+- Encounter: two actions / one attack; Full vs Quick; preview spends nothing; confirmed and failed
+  crits; Quick confirmation keeps -2; blocked, occupied, out-of-range and difficult movement; split
+  movement; Dash; zone-of-control hold and Double Dash exemption; Parry trigger rules; Shimmer
+  overflow and emergency Break; incapacitation, kill, single XP; incapacitated -4 / half damage;
+  ambush opening exactly once with first-turn commitment; miss alerts without combat; join;
+  End Combat conditions; hazard avoidance; AI closes in and attacks.
+- In a real World: sword added; HP 151 shared; ambush entry, input lock, combat HUD layout, snap,
+  enemy damage lands on survival health; miss; aware runt starts ordinary combat; click movement;
+  freeze; join through perception; manual End Combat (not automatic); 0.5 s stun; no free reset;
+  exit escape; cave-in does not fall in real time, survives the enemy turn and falls at the end of
+  Rascal's next turn; load-bearing support refusal then instant collapse; scenario placement is
+  deterministic.
+- `--combat-test` launched headless for 200 frames without errors; screenshots under Xvfb checked
+  by eye (`previews/combat-m1-move.png`, `previews/combat-m1-target.png`).
+
+**Not verified:** Windows, real mouse/keyboard feel, audio mix of reused placeholder cues, combat
+save/reload (**blocker: no save system exists yet**).
+
+### Rules sources (Codex `main`, read 2026-12-11)
+`22_Combat_Endurance_and_Shimmer_Guard.md`: Nov 27 unified Accuracy/Agility/Poise; Nov 27 universal
+attack commitment; Nov 26 rebase compensation; Nov 26 collapse hazards; Nov 23 critical confirmation
+reuses primary values; Nov 22 Batch 1 foundation; Nov 22 movement/Double Dash; Nov 22 Shimmer Guard;
+Nov 16 reach and movement control. `public/players/combat.md`, `health.md`. Combat Lab parity:
+`combat_lab/hp_d20_rules.py`, `combat_lab/character_rules.py`.
+
+### Provisional values and interpretations (all in `combat_config.tres` or EnemyDef)
+Opening swing = Quick Attack; cave-in falls at the end of Rascal's next full turn; hazard DC 12 and
+70 minus armor; movement-control contest d20 + Agility vs d20 + Attack (ties hold); Half/Full Parry
++2/+4; Pressure = adjacent able hostiles beyond the first (cap 3); diagonal step = 1 tile; ordinary
+movement is a free allowance, Dash +1x, Double Dash +3x; runt notice 3 tiles / 1 s, vision 7 tiles,
+overworld speed 3 tiles/s; reset guard 6 s; placeholder sounds reuse pickaxe/impact cues.
+
+### Gaps reported, not guessed
+- Hostile movement control: Technique was retired Nov 27 and the movement contest was not migrated.
+- Parry: canon effect is "+1/+2 category harder" with no d20 conversion.
+- Natural collapse hazard DC: GM-set, no value. Burial status not implemented (later milestone).
+- Shimmer overflow edge at activation: carry-over used (canon: "needs adjudication").
+- Spell Power: complete additive MP-to-Power conversion is absent from the Codex, and Combat Lab
+  `spellcasting.py` still uses `int_squared_plus_implement_test`. Blocks numeric Wakecraft (M3).
+- Combat Lab `hp-d20-1` predates the HP rebase, confirmation crits and Quick -2: only current
+  arithmetic was ported.
+- Survival mana (100 work units) vs Codex MP (19 at L1): not merged; no M1 action spends MP.
+
+### Deviations
+- Enemies are unaware placeholder runts that stand still until they notice Rascal (overworld AI is
+  Milestone 2). Incapacitated runts keep acting after their stunned turn at -4 / half damage, per
+  the design doc; capture is Milestone 2.
+
+---
+
 ## 2026-12-11: Wave 3, supports and cave-ins (section 11)
 
 Branch `claude/project-thread-gqrb2w`. Folder `features/structure/`, config

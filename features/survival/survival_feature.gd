@@ -30,6 +30,9 @@ var hud_panel: SurvivalHud
 var rest_message := ""
 var rest_message_time := 0.0
 var _sprint_blocked := false
+## Set by tactical combat: pauses sprint-reserve regeneration (no free regeneration between turns)
+## and switches the HUD to the combat layout. Stats themselves are shared, never copied.
+var combat_mode := false
 
 
 static func reset_persistent_stats() -> void:
@@ -91,6 +94,13 @@ func rest_at_home() -> void:
 	Events.player_rested.emit(&"home")
 
 
+## Tactical combat on/off (see combat_mode).
+func set_combat_mode(on: bool) -> void:
+	combat_mode = on
+	if hud_panel != null:
+		hud_panel.set_combat_layout(on)
+
+
 func home_in_range() -> bool:
 	return home != null and rascal != null \
 		and rascal.global_position.distance_to(home.global_position) <= config.home_interact_range_tiles * Grid.TILE_SIZE
@@ -102,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	if rascal == null:
 		return
 	# Regeneration is free whenever Rascal isn't sprinting, standing still or moving.
-	if rascal.move_state != Rascal.MoveState.SPRINT:
+	if rascal.move_state != Rascal.MoveState.SPRINT and not combat_mode:
 		stats.regen_sprint(delta)
 	# Out of reserve (and mana): block sprint. Once blocked, Shift must be released before sprint
 	# resumes, so a trickle of regeneration doesn't make Rascal flicker between walk and sprint.
@@ -142,7 +152,7 @@ func _on_work_exhausted() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"interact") and home_in_range():
+	if event.is_action_pressed(&"interact") and home_in_range() and rascal.input_enabled:
 		rest_at_home()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"debug_restore_all"):

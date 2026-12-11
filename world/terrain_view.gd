@@ -82,6 +82,11 @@ static func _tile_image(def: TerrainDef, salt: int) -> Image:
 		img.convert(Image.FORMAT_RGBA8)
 		if img.get_size() != Vector2i(s, s):
 			img.resize(s, s)
+		# Art with a transparent background (surface boulders) sits on the ground it breaks into.
+		if img.detect_alpha() != Image.ALPHA_NONE and def.broken_into != def.id and Defs.terrain(def.broken_into) != null:
+			var under := _tile_image(Defs.terrain(def.broken_into), salt)
+			under.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+			return under
 		return img
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()

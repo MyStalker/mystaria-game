@@ -1,0 +1,47 @@
+class_name CombatConfig
+extends Resource
+## Tactical combat tunables. Values marked PROVISIONAL are implementation choices where the Codex is
+## silent or unconverted (see docs/COMBAT_M1_PLAN.md); change them here, not in code.
+
+@export_group("Turn")
+@export var actions_per_turn: int = 2
+## Ordinary movement allowance (tiles) when a combatant has no profile of its own (Rascal: 30 ft).
+@export var base_move_tiles: int = 6
+
+@export_group("Opening")
+## PROVISIONAL: the overworld swing resolves as this commitment (Quick = 1 action, -2).
+@export var opening_attack_full: bool = false
+
+@export_group("Movement")
+## PROVISIONAL: terrain ids that are difficult (entering costs 2 tiles). Deep water/ice arrive later.
+@export var difficult_terrain: Array[StringName] = []
+## PROVISIONAL: hostile movement control contest (Technique was retired Nov 27 and the movement
+## contest was not migrated). Off = leaving a hostile zone is free.
+@export var zone_of_control: bool = true
+
+@export_group("Defense")
+## PROVISIONAL: Half/Full Parry bonus to defense (canon is "+1/+2 category", unconverted).
+@export var half_parry_bonus: int = 2
+@export var full_parry_bonus: int = 4
+
+@export_group("Incapacitation")
+@export var incapacitated_attack_penalty: int = -4
+@export var incapacitated_damage_factor: float = 0.5
+
+@export_group("Cave-ins")
+## PROVISIONAL natural hazard DC for the Reflex avoidance check (Codex: GM-set, no value).
+@export var cave_in_hazard_dc: int = 12
+## Approved calibration reference.
+@export var cave_in_damage: int = 70
+
+@export_group("Perception and disengagement")
+## Hostile vision range (tiles) used for End Combat and joins when an enemy has no value.
+@export var default_vision_tiles: float = 7.0
+## Seconds disengaged enemies stay stunned in the overworld.
+@export var disengage_stun_seconds: float = 0.5
+
+@export_group("Presentation")
+## Tiles per second for tactical movement animation (fast but readable).
+@export var move_anim_tiles_per_second: float = 9.0
+## Multiplies every combat animation duration (0.5 = twice as fast).
+@export var animation_speed_scale: float = 1.0
