@@ -6,6 +6,40 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-11: Combined build (blacksmithing + combat Milestones 1 to 3)
+
+Branch `claude/project-thread-z0n5m0`: main (combat M1) + the blacksmithing integration branch
+`claude/project-thread-2egz3v` + PRs 19, 20, 21, 23, 24 (blacksmithing) and 22, 25 (combat). Not
+merged into main.
+
+### Integration decisions
+- HUD: the blacksmithing HUD layout wins. Combat's `set_tool_panels_hidden` now hides the tool bar,
+  tool readouts, structural alerts and the controls line (the old tool panels no longer exist).
+- Surface art: the new ore set (iron, adamantite, trufula sprigs) redrawn on transparent backgrounds,
+  as combat M1 asked; copper and ruby node art removed.
+- Debug panel: maximum health steps by 1 (it rounded M1's 151 to 150).
+- Start area: the test hub. Dame Vespera's post has a fixed hub cell beside the cave entrance
+  (`HubMap` letter V) and is still placed in the practice room. The combat feature now also runs in
+  the hub (no enemies spawn there) so captives follow Rascal home as before.
+- F12 was both "back to the hub" and "spawn a runt"; the runt spawner is now Shift+F12.
+- `--environment-test` caves get no natural expedition enemies, so the scenario stays repeatable.
+- Encounter: environment concealment (M3) and ranged attacks / stray arrows (M2) combined in
+  `_resolve_attack`; new rounds keep the environment tick and M2's `can_act()` order filter.
+- Tests: the survival, HUD and shop world tests now wait for parsed input to flush on process
+  frames (they double-fired or missed it under the heavier combined world).
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` -> **472 passed, 0 failed**. Screenshots
+under Xvfb (hub, crafting, combat, bounty, environment) ran with no script errors and were checked
+by eye. Windows build: `Mystaria-Windows-combined.zip` with Combat, Bounty and Environment Test
+launchers.
+
+### Known
+- In the hub the taller top-left HUD column (bounty panel, reservoir line) covers the pantry
+  station's label when the camera is at the spawn; walking left reveals it.
+
+---
+
 ## 2026-12-11: Assignment 002, Milestone 3 (environment, no spells)
 
 Scope per the assignment's milestone split: the layered terrain simulation, puddles, rivers, deep
