@@ -1,5 +1,6 @@
 extends Node
-## Two screenshots, a cave-in warning and a braced tunnel (<out>_support.png), in a generated cave (needs a display; on Linux
+## Three screenshots in a generated cave: a cave-in warning, a braced tunnel (<out>_support.png)
+## and the danger symbol (<out>_danger.png). Needs a display; on Linux
 ## use xvfb-run). Digs two tunnels off the first room: one braced by a support, one left to cave in.
 ##   godot --path . res://tests/capture_structure.tscn -- --out=/tmp/structure.png [--debug] [--seed=N]
 
@@ -70,5 +71,13 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.get_basename() + "_support.png")
+	# Third shot: the danger symbol when Rascal tries to take down the load-bearing support.
+	world.rascal.global_position = Grid.cell_to_world(a_start + a_dir * 4)
+	world.camera.snap_to_target()
+	feature.act_on(a_start + a_dir * 3)
+	for i in 12:
+		await get_tree().physics_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.get_basename() + "_danger.png")
 	print("Saved %s (seed %d, zones %d, supports %d)" % [out, seed, feature.system.zones.size(), feature.system.support_cells().size()])
 	Audio.silence_and_quit()

@@ -45,6 +45,12 @@ const FLAT_VOICES := 8
 const MAX_DISTANCE := 1200.0
 const AMBIENCE_FADE := 1.5
 const RUMBLE_FADE := 0.4
+## The cave-in rumble starts this quiet and swells to the cue's volume as the roof is about to fall
+## (Stalker, 2026-12-11: "a sound that gets louder and louder").
+const RUMBLE_QUIET_DB := -26.0
+## Seconds before a collapse over which the rumble swells (the default cave-in warning time).
+## Follows the time left, so a re-announced, partly braced cave-in keeps its loudness.
+const RUMBLE_RAMP_SECONDS := 3.0
 const SILENT_DB := -60.0
 ## Real time the mixer needs to release stopped sounds before the engine shuts down.
 const QUIT_SILENCE_SECONDS := 0.15
@@ -117,6 +123,24 @@ func _process(_delta: float) -> void:
 			_warnings.erase(key)
 	if _warnings.is_empty():
 		_stop_rumble()
+		return
+	if _rumble.playing and (_rumble_tween == null or not _rumble_tween.is_running()):
+		_rumble.volume_db = rumble_volume_db()
+
+
+## Volume the rumble should have now: quiet when the warning starts, the cue's full volume when the
+## nearest pending collapse is due.
+func rumble_volume_db() -> float:
+	var cue: SoundCue = cues.get(&"structure_rumble")
+	var full := cue.volume_db if cue != null else 0.0
+	var now := Time.get_ticks_msec()
+	var k := 0.0
+	for key in _warnings:
+		var left := float(_warnings[key] - 1000 - now) / 1000.0
+		k = maxf(k, clampf(1.0 - left / RUMBLE_RAMP_SECONDS, 0.0, 1.0))
+	# Ease in linear amplitude so the swell is heard all the way, not just at the end.
+	var amp := lerpf(db_to_linear(RUMBLE_QUIET_DB), db_to_linear(full), k * k)
+	return linear_to_db(amp)
 
 
 # --- Public API -------------------------------------------------------------------------------
@@ -341,7 +365,7 @@ func _start_rumble() -> void:
 		_rumble.play()
 		cue_played.emit(&"structure_rumble", _rumble)
 	_rumble_tween = create_tween()
-	_rumble_tween.tween_property(_rumble, "volume_db", cue.volume_db, RUMBLE_FADE)
+	_rumble_tween.tween_property(_rumble, "volume_db", rumble_volume_db(), RUMBLE_FADE)
 
 
 func _stop_rumble() -> void:

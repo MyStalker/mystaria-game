@@ -15,7 +15,7 @@ extends RefCounted
 ##   is critical any more the whole cave-in is called off (Events.collapse_cancelled). If only part
 ##   was braced, the old warning is cancelled and the rest re-announced with the time remaining.
 ## - Taking a support down is just another change: tiles it held become critical and fall after the
-##   usual warning.
+##   usual warning, or at once when remove_support(cell, true) (broken after the danger symbol).
 ## - Rubble braces its neighbours (rubble_braces), so a cave-in that blocks a tunnel does not set off
 ##   a chain of others beyond it.
 
@@ -59,6 +59,9 @@ var rng := RandomNumberGenerator.new()
 var _supports: Dictionary = {}
 var _next_id := 1
 var _collapsing := false
+## While true, new zones collapse at once without a warning (see remove_support).
+var _instant := false
+var _instant_zones: Array[Zone] = []
 
 
 func _init(p_terrain: TerrainMap, p_config: StructureConfig, natural_cells: Variant = null) -> void:
@@ -93,13 +96,20 @@ func place_support(cell: Vector2i) -> bool:
 	return true
 
 
-## Takes a support down. Tiles it was holding may start to cave in.
-func remove_support(cell: Vector2i) -> bool:
+## Takes a support down. Tiles it was holding may start to cave in: after the usual warning, or at
+## once with no warning when `instant` (a support broken on purpose after the danger symbol).
+func remove_support(cell: Vector2i, instant: bool = false) -> bool:
 	if not _supports.has(cell):
 		return false
 	_supports.erase(cell)
 	Events.support_removed.emit(cell)
+	_instant = instant
+	_instant_zones.clear()
 	refresh(true)
+	_instant = false
+	for z in _instant_zones.duplicate():
+		collapse(z)
+	_instant_zones.clear()
 	return true
 
 
@@ -162,7 +172,7 @@ func collapse(zone: Zone) -> void:
 	for c in fallen:
 		terrain.set_terrain(c, config.rubble_terrain)
 	_collapsing = false
-	if fallen != zone.announced:
+	if not zone.announced.is_empty() and fallen != zone.announced:
 		Events.collapse_cancelled.emit(zone.announced)
 	if not fallen.is_empty():
 		Events.collapse_happened.emit(fallen)
@@ -173,7 +183,8 @@ func collapse(zone: Zone) -> void:
 ## Calls off every pending zone without collapsing (the map is being discarded).
 func cancel_all() -> void:
 	for z in zones:
-		Events.collapse_cancelled.emit(z.announced)
+		if not z.announced.is_empty():
+			Events.collapse_cancelled.emit(z.announced)
 	zones.clear()
 	zones_changed.emit()
 
@@ -273,13 +284,17 @@ func _start_zone(cells: Array[Vector2i], pending: Dictionary) -> void:
 	z.id = _next_id
 	_next_id += 1
 	z.cells = cells
-	z.announced = cells.duplicate()
 	z.time_left = config.warning_seconds
 	z.total_time = config.warning_seconds
 	zones.append(z)
 	for c in cells:
 		pending[c] = z
-	Events.collapse_warning.emit(z.announced, z.time_left)
+	if _instant:
+		z.time_left = 0.0
+		_instant_zones.append(z)
+	else:
+		z.announced = cells.duplicate()
+		Events.collapse_warning.emit(z.announced, z.time_left)
 	zones_changed.emit()
 
 

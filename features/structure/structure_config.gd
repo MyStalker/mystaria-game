@@ -29,11 +29,11 @@ extends Resource
 ## When a critical tile starts a cave-in, the unstable tiles joined to it come down too. Off: only
 ## the critical tiles collapse.
 @export var collapse_includes_unstable: bool = true
-## Chance per second that each unstable tile starts a cave-in by itself (bringing down its patch
-## of unstable ground). 0 = unstable tiles are only a warning; only critical tiles start cave-ins.
+## Chance per second that each unstable tile starts a cave-in by itself (with the usual warning).
+## Stalker, 2026-12-11: keep 0, unstable tiles are only a warning; roofs fall only when warned.
 @export_range(0.0, 1.0) var unstable_collapse_chance_per_second: float = 0.0
 ## Health Rascal loses if he is still under the falling roof (out of 100 by default).
-@export var collapse_damage: float = 35.0
+@export var collapse_damage: float = 70.0
 ## After being caught, Rascal is moved to the nearest safe open tile he has explored, at most this
 ## many steps away, following open ground (never through walls). If there is none, the roof spares
 ## the tile he is standing on instead.
@@ -53,9 +53,15 @@ extends Resource
 @export var place_seconds: float = 0.5
 ## Seconds to hold the right mouse button to take a support down (the item comes back).
 @export var remove_seconds: float = 0.75
-## Allow taking down a support that is holding up the roof. The cave-in warning then starts as
-## usual. Off: Rascal refuses to take it down.
-@export var allow_unsafe_removal: bool = true
+## Taking down a support that holds up the roof: the first try, Rascal refuses and a danger symbol
+## appears over his head. For this many seconds after that, the next click on a load-bearing
+## support breaks it at once (no hold needed) and the symbol doesn't appear again.
+@export var unsafe_removal_window_seconds: float = 60.0
+## How long the danger symbol stays over Rascal's head.
+@export var danger_symbol_seconds: float = 1.5
+## A roof brought down by breaking its support falls at once, with no warning (Stalker,
+## 2026-12-11; he was warned by the danger symbol). Off: the usual warning applies.
+@export var instant_collapse_on_support_removal: bool = true
 
 @export_group("Look and feel")
 ## Thin outline on unstable tiles Rascal can see.
@@ -66,7 +72,9 @@ extends Resource
 ## Pebbles falling per second from each visible unstable tile, and from each tile about to fall.
 @export var unstable_pebbles_per_second: float = 0.6
 @export var warning_pebbles_per_second: float = 6.0
-## Camera shake while the roof rumbles, and when it comes down (pixels; 0 disables).
-@export var warning_shake_pixels: float = 1.0
+## Camera shake while the roof rumbles: light when the warning starts, building to the second
+## value just before it falls; then a jolt when it comes down (pixels; 0 disables).
+@export var warning_shake_pixels: float = 0.4
+@export var warning_shake_end_pixels: float = 2.0
 @export var collapse_shake_pixels: float = 7.0
 @export var support_color: Color = Color(0.63, 0.45, 0.24, 1.0)

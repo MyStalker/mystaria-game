@@ -208,6 +208,19 @@ func test_collapse_rumble_starts_and_stops() -> void:
 	_unlisten()
 
 
+func test_rumble_swells_as_collapse_nears() -> void:
+	var fresh: Array[Vector2i] = [Vector2i(40, 40)]
+	Events.collapse_warning.emit(fresh, 3.0)
+	var quiet := Audio.rumble_volume_db()
+	Events.collapse_cancelled.emit(fresh)
+	var due: Array[Vector2i] = [Vector2i(41, 41)]
+	Events.collapse_warning.emit(due, 0.3)
+	var loud := Audio.rumble_volume_db()
+	Events.collapse_cancelled.emit(due)
+	check(quiet < loud - 10.0, "rumble starts quiet (%.1f dB) and swells near the collapse (%.1f dB)" % [quiet, loud])
+	check_near(quiet, Audio.RUMBLE_QUIET_DB, 1.0, "starts at the quiet level")
+
+
 func test_rumble_safety_timeout() -> void:
 	var cells: Array[Vector2i] = [Vector2i(4, 4)]
 	Events.collapse_warning.emit(cells, 0.1)

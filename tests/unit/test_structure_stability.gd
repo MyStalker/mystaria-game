@@ -233,6 +233,23 @@ func test_removing_a_support_starts_cave_in() -> void:
 	await _silence()
 
 
+func test_breaking_a_support_on_purpose_collapses_instantly() -> void:
+	var sys := _system(SHAFT)
+	_dig(sys, [1, 2, 3])
+	sys.place_support(_cell(3))
+	_dig(sys, [4, 5, 6])
+	_listen()
+	check(sys.remove_support(_cell(3), true), "support broken")
+	_unlisten()
+	check(warnings.is_empty(), "no warning")
+	check(sys.zones.is_empty(), "nothing left pending")
+	for d in [5, 6]:
+		check_eq(sys.terrain.get_terrain(_cell(d)).id, &"rubble", "tile %d fell at once" % d)
+	check_eq(happened.size(), 1, "collapse_happened emitted")
+	check(cancelled.is_empty(), "no stray cancel")
+	await _silence()
+
+
 func test_overlapping_zones_each_get_full_warning() -> void:
 	var sys := _system(SHAFT)
 	_dig(sys, [1, 2, 3, 4, 5])
