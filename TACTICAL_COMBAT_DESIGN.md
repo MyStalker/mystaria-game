@@ -264,3 +264,45 @@ Author approved independent eligibility checkboxes for party ambush, normal enco
 - In tactical combat, cave-ins take one turn to resolve after warning, or occur instantly when a load-bearing support is broken. Retain the approved overworld warning rules; exact round-boundary scheduling for the tactical warning is an implementation detail to validate so the player has a genuine opportunity to respond.
 - Use the current additive spell Power formula and default, untuned implements for vertical-slice combat calibration. Do not resurrect historical squared Power formulas. The precise current MP-to-Power conversion must be sourced or clarified if missing from current canon; no new coefficient is approved here.
 - Intended endpoint: Hero level 5 with Grade S weapon and armor. Expected calibration population: nine runts, nine miners, nine hunters and three unique Kharak defeated in total. Runts are Horde enemies, miners Minions, hunters initially Elites and Kharak Boss encounters; by Hero level 5 hunters should feel like Minions and Kharak like minibosses. These are balance targets, not approval of exact enemy profiles or XP awards.
+
+
+## Author-approved initial vertical-slice combat balance (December 11, 2026)
+Approved configurable game-specific values for first implementation and playtesting, not verified simulation results or shared tabletop canon. Supersedes the earlier statement that exact profiles and XP awards are unapproved. Enemy levels and statistics are fixed, not scaled to Rascal. These levels do not change the separate lore valuation examples in COMMERCE_DESIGN.md.
+
+| Enemy | Level | Initial role | Ordinary HP | Raw normal hit | AR | Fixed AP | Full Attack bonus | Agility | MP | Ordinary movement (tiles) | Shimmer |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Kobold runt | 1 | Horde | 45 | 19 | 0 | 0 | 0 | 0 | 13 | 6 | None |
+| Kobold miner | 2 | Minion | 100 | 40 | 8 | 8 | 1 | 0 | 20 | 6 | None |
+| Kobold hunter | 4 | Elite | 125 | 46 | 8 | 18 | 3 | 3 | 18 | 7 | None |
+| Kharak leader | 6 | Boss | 250 | 68 | 18 | 14 | 3 | 1 | 30 | 6 | None |
+
+Use these as resolved NPC combat profiles; their HP is deliberately not generated from Hero natural HP, and do not infer unspecified attributes, Poise, MR, weapon construction minima, or other missing mechanics from the table. Preserve canonical Quick Attack -2, critical confirmation, mitigation and action rules; listed attack bonuses are pre-commitment and situational modifiers. Fixed AP belongs to the listed ordinary attack, not every ability. All three unique Kharak use the same profile, retain their individual identity, charge mechanics and 2x2 footprint. Do not apply the normal-hit profile to replace the special charge. No Shimmer Guard on these four archetypes; the system still supports it for other enemies. By level 5 with Grade S gear, hunters should feel like Minions and Kharak like minibosses; Kharak remain bosses for Flow Mode exclusion. Runt swarms use Pressure, miners are strong close-range opponents, hunters exploit range and cover. No automatic level scaling.
+
+### Combat equipment grades and benchmark
+Grade C/B/A/S multiply applicable equipment-derived combat ratings by 0.75/1.00/1.25/1.50. Do not multiply entire attack output, attributes, training, or character HP. Keep economic appraisal multipliers and Quality separate. Approved reference Quality I Boughsteel slashing sword WR and medium armor AR:
+| Loadout | Sword WR | Armor AR |
+|---|---:|---:|
+| Exceptional starting equipment | 12 | 4 |
+| C | 24 | 15 |
+| B | 32 | 20 |
+| A | 40 | 25 |
+| S | 48 | 30 |
+
+Starting equipment is exceptionally poor, not the ordinary C profile; this does not restore tabletop Junk or its penalties. Reference sword slashing AP 0. Do not infer other equipment classes, material coefficients or weights from this one benchmark. Keep construction-based AP and Weight/Handling rules; unresolved exact other profile values need review.
+
+Approved illustrative STR build (not forced allocation): innate attributes all 5, allocate 8 STR and 4 END initially, add 1 STR and 1 END per level, +1 all attributes at L5. No training, enchantments or Soul Strain in benchmark; neutral MP capacity.
+| Level | STR | END | DEX | INT | SKL | Ordinary HP | Shimmer HP | MP | Loadout | Raw sword hit | AR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| 1 | 13 | 9 | 5 | 5 | 5 | 151 | 151 | 19 | Starting | 35 | 4 |
+| 2 | 14 | 10 | 5 | 5 | 5 | 155 | 155 | 20 | C | 48 | 15 |
+| 3 | 15 | 11 | 5 | 5 | 5 | 159 | 159 | 21 | B | 57 | 20 |
+| 4 | 16 | 12 | 5 | 5 | 5 | 163 | 163 | 22 | A | 66 | 25 |
+| 5 | 18 | 14 | 6 | 6 | 6 | 171 | 171 | 24 | S | 76 | 30 |
+
+These gear milestones are illustrative, not forced level gates. Normal landed slashing hits required (no training, criticals, defenses, or magic): L1 runt/miner/hunter/Kharak = 2/4/5/15; L5 = 1/2/2/5. L5 normal incoming hit damage = 0/18/34/52; L1 = 15/40/46/68. These are arithmetic checks, not win probabilities. Existing 70 HP cave-in damage is a calibration reference, subject to applicable avoidance/mitigation; no automatic change to burial or charge mechanics.
+
+### Fixed XP
+Use fixed game rewards per defeated individual: runt 2, miner 8, hunter 16, Kharak 40. Capture and lethal defeat award identical combat XP once per individual; no duplicate XP on capture, later defeat, delivery, or Flow resolution. Quest completion rewards are distinct one-time awards in PROGRESSION_RECOVERY_DESIGN.md. Do not apply tabletop threat multipliers or guaranteed boss level-up to these rewards. Target 9/9/9/3 defeats, 354 combat XP plus 46 contract XP = 400 total. No forced level cap.
+
+### Spell calculation boundary
+Use current additive INT contribution (INT+10 at slice levels), current Channel Limit and default untuned implements. Full additive MP-to-Power conversion remains a documented source gap, not approval of a guessed coefficient or an old squared formula. Retrieve a verified newer current implementation if present; otherwise flag the gap before numeric Wakecraft implementation. No actual balance simulation or implementation verification yet.
