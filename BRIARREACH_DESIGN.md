@@ -14,3 +14,6 @@ Every Sunday Mel sells Mossback steak half price, strongest healing food/item in
 
 ## Author revision: shop and attic
 The shared home/workshop building beside the guard post reads primarily as Mel's shop from the exterior. The shop is the ground-floor arrival and commerce/storage hub; Rascal lives in the attic upstairs. Attic interior uses clickable illustration with workshop grounded on the floor, bed, water interaction and explicit exit downstairs to the shop. Near-infinite shared local storage accessible directly in shop; no separate storage journey. Exterior exit from shop returns to settlement. Sunday Mossback steak is unlimited at half price. Exact architecture, hotspot positions, workshop station arrangement and furnishings remain visual design details.
+
+## Author revision: Plenty Day discovery
+Mel says “enjoy it while you got it” when Rascal buys Mossback steak, and reacts with obvious surprise if he buys more than three. Steak vanishes after 24 hours; next morning ordinary-inventory steak fades into nothing. Rascal freaks out and confronts Mel; she cannot refund him. Steak kept in Shimmer survives because its contents are suspended in time. Discovery is in-character, not explained upfront by the shop. Dialogue wording beyond supplied phrase, exact event triggers and optionality remain to develop. Unlimited stock and Sunday discount unchanged.
