@@ -1,9 +1,10 @@
 class_name SmeltingView
 extends Control
-## Placeholder art for the smelting minigame, drawn with shapes: bellows, furnace with fire and
-## crucible, draught needle on the chimney, coal pile, ash door with the swinging shovel, a big
-## thermometer with the band and ideal zone, and the gauges. Reads everything from `game`; changes
-## nothing. Layout is relative to `size` (the stage is at least 1280 x 620).
+## Placeholder art for the smelting minigame, drawn with shapes: bellows, furnace with crucible
+## and the fire bed under it (coal pieces, ash and powder grains, the brush), draught needle on
+## the chimney, coal pile, the shovel at the mouse, a big thermometer with the band and ideal
+## zone, and the gauges. Reads everything from `game`; changes nothing. Layout is relative to
+## `size` (the stage is at least 1280 x 620).
 
 const BRICK := Color("6b3a2a")
 const BRICK_DARK := Color("3d2119")
@@ -15,14 +16,19 @@ const COLD := Color("4a5a78")
 const HOT := Color("d64541")
 const MELT := Color("f08a24")
 const HOVER := Color(1.0, 0.95, 0.7, 0.9)
+const ASH_COLOUR := Color("9a9590")
+const POWDER_COLOUR := Color("3c3434")
+const COAL := Color("1e1c1e")
 
 var game: SmeltingMinigame
-## &"coal", &"ash", &"bellows" or &"" under the mouse (set by the minigame).
+## &"coal", &"firebox", &"bellows" or &"" under the mouse (set by the minigame).
 var hover: StringName = &"":
 	set(value):
 		if value != hover:
 			hover = value
 			queue_redraw()
+## Last mouse position (set by the minigame); the shovel is drawn there.
+var pointer := Vector2(-1000, -1000)
 
 
 # --- Layout ------------------------------------------------------------------------------------
@@ -31,22 +37,48 @@ func _r(x0: float, y0: float, x1: float, y1: float) -> Rect2:
 	return Rect2(size.x * x0, size.y * y0, size.x * (x1 - x0), size.y * (y1 - y0))
 
 
-func bellows_rect() -> Rect2: return _r(0.06, 0.34, 0.21, 0.64)
-func coal_rect() -> Rect2: return _r(0.05, 0.70, 0.22, 0.93)
-func furnace_rect() -> Rect2: return _r(0.27, 0.14, 0.53, 0.80)
-func firebox_rect() -> Rect2: return _r(0.30, 0.40, 0.50, 0.70)
-func ash_rect() -> Rect2: return _r(0.32, 0.80, 0.48, 0.92)
-func chimney_rect() -> Rect2: return _r(0.37, 0.02, 0.43, 0.14)
-func thermo_rect() -> Rect2: return _r(0.60, 0.05, 0.635, 0.88)
-func panel_rect() -> Rect2: return _r(0.70, 0.04, 0.985, 0.96)
+func bellows_rect() -> Rect2: return _r(0.05, 0.40, 0.20, 0.64)
+func coal_rect() -> Rect2: return _r(0.03, 0.72, 0.22, 0.96)
+func furnace_rect() -> Rect2: return _r(0.25, 0.10, 0.57, 0.97)
+func chimney_rect() -> Rect2: return _r(0.38, 0.02, 0.44, 0.10)
+func thermo_rect() -> Rect2: return _r(0.62, 0.05, 0.655, 0.88)
+func panel_rect() -> Rect2: return _r(0.71, 0.04, 0.985, 0.96)
 
 
-## What is under a point: &"coal", &"ash", &"bellows" or &"".
+## The fire bed on screen: as wide as the furnace allows, keeping the firebox's proportions,
+## sitting on the furnace floor.
+func firebox_rect() -> Rect2:
+	var f := furnace_rect()
+	var w := f.size.x - 24.0
+	var h := w * game.firebox.height / game.firebox.width
+	h = minf(h, f.size.y * 0.55)
+	w = h * game.firebox.width / game.firebox.height
+	return Rect2(f.get_center().x - w * 0.5, f.end.y - 12.0 - h, w, h)
+
+
+func box_scale() -> float:
+	return firebox_rect().size.x / game.firebox.width
+
+
+## Screen point to firebox units.
+func to_box(p: Vector2) -> Vector2:
+	var r := firebox_rect()
+	return (p - r.position) / box_scale()
+
+
+## Firebox units to a screen point.
+func to_screen(b: Vector2) -> Vector2:
+	return firebox_rect().position + b * box_scale()
+
+
+## What is under a point: &"coal", &"firebox", &"bellows" or &"".
 func hit(p: Vector2) -> StringName:
 	if coal_rect().has_point(p):
 		return &"coal"
-	if ash_rect().grow(6).has_point(p):
-		return &"ash"
+	var fb := firebox_rect()
+	# The space just above the grate counts too, so coal can be dropped from above.
+	if Rect2(fb.position.x, fb.position.y - 40.0, fb.size.x, fb.size.y + 40.0).has_point(p):
+		return &"firebox"
 	if bellows_rect().has_point(p):
 		return &"bellows"
 	return &""
@@ -82,10 +114,10 @@ func _draw() -> void:
 	_draw_title()
 	_draw_bellows()
 	_draw_furnace()
-	_draw_ash_door()
 	_draw_coal()
 	_draw_thermometer()
 	_draw_panel()
+	_draw_shovel()
 
 
 func _font() -> Font:
@@ -141,7 +173,7 @@ func _draw_furnace() -> void:
 	draw_rect(c, BRICK_DARK)
 	draw_rect(f, BRICK)
 	# Bricks.
-	var rows := 12
+	var rows := 14
 	for i in rows:
 		var y := f.position.y + f.size.y * i / rows
 		draw_line(Vector2(f.position.x, y), Vector2(f.end.x, y), BRICK_DARK, 1.0)
@@ -152,55 +184,130 @@ func _draw_furnace() -> void:
 				draw_line(Vector2(x, y), Vector2(x, y + f.size.y / rows), BRICK_DARK, 1.0)
 	_draw_draught_dial()
 
-	# Firebox: glow by temperature, flames that lean with the draught.
 	var fb := firebox_rect()
-	draw_rect(fb, SOOT)
 	var t := game.temperature
 	var glow := fire_colour(t)
 	var strength := game.fire_strength()
-	draw_rect(fb.grow(-4), glow.darkened(0.65 - 0.35 * strength))
-	var bed_h := fb.size.y * 0.18 * clampf(game.fuel / game.cfg.fuel_bed_max_lumps, 0.0, 1.0) + 4.0
-	var bed := Rect2(fb.position.x + 6, fb.end.y - bed_h - 4, fb.size.x - 12, bed_h)
-	draw_rect(bed, Color("2a2420"))
-	for i in int(game.fuel * 4.0):
-		var px := bed.position.x + fposmod(i * 37.0, bed.size.x - 10.0) + 5.0
-		var py := bed.end.y - fposmod(i * 13.0, maxf(bed.size.y - 6.0, 1.0)) - 4.0
-		draw_circle(Vector2(px, py), 5.0, glow.darkened(0.3))
-	var lean := 0.0
-	if game.draught_amplitude > 0.0:
-		lean = clampf(game.draught_push / 10.0, -1.0, 1.0)
-	var n := 7
-	for i in n:
-		var x := fb.position.x + fb.size.x * (i + 0.5) / n
-		var flick := 0.75 + 0.25 * sin(game.elapsed() * 9.0 + i * 1.9)
-		var h := fb.size.y * 0.55 * strength * flick * clampf(inverse_lerp(700.0, 1450.0, t), 0.25, 1.0)
-		var base_y := bed.position.y
-		var tip := Vector2(x + lean * 14.0, base_y - h)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 11, base_y), tip, Vector2(x + 11, base_y)]), glow)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 5, base_y), Vector2(x + lean * 8.0, base_y - h * 0.55), Vector2(x + 5, base_y)]), glow.lightened(0.4))
-	# Crucible with the charge melting.
-	var cx := fb.get_center().x
-	var top := fb.position.y + fb.size.y * 0.18
-	var bot := fb.position.y + fb.size.y * 0.62
-	var w_top := fb.size.x * 0.34
-	var w_bot := fb.size.x * 0.24
+	# Chamber above the grate, lit by the fire.
+	var chamber := Rect2(fb.position.x, f.position.y + f.size.y * 0.12, fb.size.x, fb.position.y - f.position.y - f.size.y * 0.12)
+	draw_rect(chamber, SOOT)
+	draw_rect(chamber.grow(-3), glow.darkened(0.75 - 0.3 * strength))
+	_draw_crucible(chamber, glow)
+	_draw_firebox(fb, glow, strength)
+	if game.message_left > 0.0:
+		_text(Vector2(f.position.x - 40, chamber.position.y - 8), game.message, 14, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, f.size.x + 80)
+
+
+func _draw_crucible(chamber: Rect2, glow: Color) -> void:
+	var cx := chamber.get_center().x
+	var top := chamber.position.y + chamber.size.y * 0.15
+	var bot := chamber.end.y - 4.0
+	var w_top := chamber.size.x * 0.36
+	var w_bot := chamber.size.x * 0.26
 	var body := PackedVector2Array([Vector2(cx - w_top / 2, top), Vector2(cx + w_top / 2, top), Vector2(cx + w_bot / 2, bot), Vector2(cx - w_bot / 2, bot)])
 	draw_colored_polygon(body, Color("5c5048"))
+	# The side the fire is piled under glows hotter; red when it is lopsided enough to crack.
+	var b := game.balance
+	if absf(b) > 0.05:
+		var side := 1.0 if b > 0.0 else -1.0
+		var hot := HOT if game.lopsided() else glow
+		var a := clampf(absf(b) / maxf(game.cfg.balance_limit, 0.01), 0.0, 1.0) * 0.7
+		var edge_top := Vector2(cx + side * w_top / 2, top)
+		var edge_bot := Vector2(cx + side * w_bot / 2, bot)
+		draw_colored_polygon(PackedVector2Array([edge_top, edge_bot, Vector2(cx, bot), Vector2(cx, top)]), Color(hot, a))
 	var melt := game.melt
 	var liquid_top := lerpf(bot - 4, top + 6, 0.25 + 0.6 * melt)
 	var k := inverse_lerp(top, bot, liquid_top)
 	var half_w := lerpf(w_top, w_bot, k) / 2 - 4
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - half_w, liquid_top), Vector2(cx + half_w, liquid_top), Vector2(cx + w_bot / 2 - 4, bot - 4), Vector2(cx - w_bot / 2 + 4, bot - 4)]), Color("6a6a70").lerp(Color("ffb347"), melt))
-	# Unmelted lumps sit on top until the charge is mostly liquid.
 	for i in 4:
-		var a := clampf(1.0 - melt * 1.4 + i * 0.05, 0.0, 1.0)
-		if a > 0.02:
-			draw_circle(Vector2(cx - half_w * 0.6 + i * half_w * 0.4, liquid_top - 4), 7.0 * a + 2.0, Color("7d7672").lerp(glow, melt))
+		var al := clampf(1.0 - melt * 1.4 + i * 0.05, 0.0, 1.0)
+		if al > 0.02:
+			draw_circle(Vector2(cx - half_w * 0.6 + i * half_w * 0.4, liquid_top - 4), 7.0 * al + 2.0, Color("7d7672").lerp(glow, melt))
 	draw_polyline(body + PackedVector2Array([body[0]]), Color("2d2622"), 3.0)
+	if game.lopsided():
+		_text(Vector2(chamber.position.x, top - 6), "Uneven heat!", 14, HOT, HORIZONTAL_ALIGNMENT_CENTER, chamber.size.x)
 
-	# Message under the firebox.
-	if game.message_left > 0.0:
-		_text(Vector2(f.position.x - 40, f.end.y - 8), game.message, 14, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, f.size.x + 80)
+
+func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
+	var box := game.firebox
+	var k := box_scale()
+	draw_rect(fb, Color("120c0a"))
+	# Heat across the bed: a glow strip along the grate where the coal is.
+	var strips := box.heat_strips(24)
+	var sw := fb.size.x / strips.size()
+	for i in strips.size():
+		var a := strips[i] * (0.25 + 0.45 * strength)
+		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y, sw + 1.0, fb.size.y), Color(glow, a * 0.35))
+		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y - 6.0, sw + 1.0, 6.0), Color(glow, a))
+	# Settled dust: ash (grey) and powder (black), grain by grain.
+	var cw := box.column_width()
+	var gh := game.cfg.grain_height
+	for i in box.columns.size():
+		var col: Array = box.columns[i]
+		for j in col.size():
+			var jitter := fposmod(i * 0.37 + j * 0.61, 1.0) - 0.5
+			var centre := Vector2((i + 0.5 + jitter * 0.3) * cw, box.height - (j + 0.5) * gh)
+			draw_circle(to_screen(centre), gh * 0.62 * k, ASH_COLOUR if col[j] == SmeltingFirebox.ASH else POWDER_COLOUR)
+	for gr in box.falling:
+		draw_circle(to_screen(gr.pos), gh * 0.45 * k, ASH_COLOUR if gr.kind == SmeltingFirebox.ASH else POWDER_COLOUR)
+	# Coal pieces, glowing by the fire.
+	var flick_t := game.elapsed()
+	for p in box.pieces:
+		var c := to_screen(p.pos)
+		var r := p.r * k
+		var heavy := p.fuel > game.cfg.brush_push_max_fuel
+		var pts := PackedVector2Array()
+		for s in 7:
+			var a := TAU * s / 7.0 + p.look * 3.0
+			var rr := r * (0.86 + 0.14 * sin(a * 3.0 + p.look * 9.0))
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(pts, COAL.lerp(glow.darkened(0.2), 0.35 + 0.25 * sin(flick_t * 5.0 + p.look * 20.0) * strength))
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color("0c0a0a") if not heavy else Color("5a4a40"), 1.5 if not heavy else 2.5)
+		draw_circle(c + Vector2(-r * 0.25, -r * 0.25), r * 0.28, glow.lightened(0.1) * Color(1, 1, 1, 0.55 * strength))
+	# Flames rising from the bed through the grate.
+	var lean := clampf(game.draught_push / 10.0, -1.0, 1.0) if game.draught_amplitude > 0.0 else 0.0
+	for i in strips.size():
+		if strips[i] < 0.15:
+			continue
+		var x := fb.position.x + (i + 0.5) * sw
+		var flick := 0.75 + 0.25 * sin(flick_t * 9.0 + i * 1.9)
+		var h := 28.0 * strips[i] * strength * flick
+		draw_colored_polygon(PackedVector2Array([Vector2(x - sw * 0.6, fb.position.y), Vector2(x + lean * 8.0, fb.position.y - h), Vector2(x + sw * 0.6, fb.position.y)]), Color(glow, 0.8))
+	# The brush.
+	if game.brushing:
+		_draw_brush()
+	# Walls and grate.
+	draw_rect(fb, Color("2d2622"), false, 3.0)
+	for i in 9:
+		var gx := fb.position.x + fb.size.x * (i + 0.5) / 9.0
+		draw_line(Vector2(gx - 8, fb.position.y), Vector2(gx + 8, fb.position.y), Color("4a4448"), 3.0)
+	if hover == &"firebox":
+		draw_rect(fb.grow(3), HOVER, false, 1.5)
+
+
+func _draw_brush() -> void:
+	var head := game.brush_head()
+	var r := Rect2(to_screen(head.position), head.size * box_scale())
+	var down := game.brush_down()
+	var facing := game.brush_facing
+	# Handle leans back from the way it sweeps.
+	var top := r.get_center() + Vector2(-facing * r.size.x * 0.9, -r.size.y * 3.2)
+	draw_line(r.get_center() + Vector2(0, -r.size.y * 0.4), top, Color("8a6a40"), 4.0)
+	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, r.size.y * 0.45), Color("6a4a2a"))
+	var bristle := Color("d8c48a") if down else Color("a89870")
+	for i in 7:
+		var x := r.position.x + r.size.x * (i + 0.5) / 7.0
+		draw_line(Vector2(x, r.position.y + r.size.y * 0.45), Vector2(x - facing * 3.0 * (1.0 if down else 0.3), r.end.y), bristle, 2.0)
+	if game.firebox.brush_blocked and down:
+		_text(Vector2(r.position.x - 40, r.position.y - 6), "Too heavy: smack it", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80)
+	elif game.firebox.brush_jammed and down:
+		_text(Vector2(r.position.x - 40, r.position.y - 6), "Too much coal to shove", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80)
+	# Which way it sweeps.
+	var ay := r.position.y - 14.0
+	var ax := r.get_center().x
+	draw_line(Vector2(ax - facing * 10, ay), Vector2(ax + facing * 10, ay), TEXT, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(ax + facing * 14, ay), Vector2(ax + facing * 7, ay - 4), Vector2(ax + facing * 7, ay + 4)]), TEXT)
 
 
 ## The draught: a needle on the chimney showing which way it is pushing the heat right now.
@@ -223,30 +330,10 @@ func _draw_draught_dial() -> void:
 	_text(centre + Vector2(-rad - 10, rad + 15), "pushing %s" % ("up" if push > 0.0 else "down"), 12, colour, HORIZONTAL_ALIGNMENT_CENTER, rad * 2 + 20)
 
 
-func _draw_ash_door() -> void:
-	var r := ash_rect()
-	draw_rect(r, SOOT)
-	var fill := clampf(game.ash / game.cfg.ash_max, 0.0, 1.0)
-	var ash_h := r.size.y * 0.85 * fill
-	draw_rect(Rect2(r.position.x + 3, r.end.y - ash_h - 3, r.size.x - 6, ash_h), Color("8c8784"))
-	draw_rect(r, Color("2d2622"), false, 3.0)
-	# Centre mark and the swinging shovel (still for the grade S shovel).
-	var cx := r.get_center().x
-	draw_line(Vector2(cx, r.position.y - 6), Vector2(cx, r.position.y + 6), Color("e8b923"), 3.0)
-	var sx := cx + game.shovel_offset() * (r.size.x * 0.5 - 6.0)
-	var ready := game.scoop_left <= 0.0
-	var blade := Rect2(sx - 10, r.position.y - 30, 20, 16)
-	draw_line(Vector2(sx, r.position.y - 60), Vector2(sx, blade.position.y), Color("8a6a40"), 4.0)
-	draw_rect(blade, Color("b0b4b8") if ready else Color("6a6e72"))
-	if hover == &"ash":
-		draw_rect(r.grow(4), HOVER, false, 2.0)
-	_text(Vector2(r.position.x - 30, r.end.y + 16), "Click: shovel ash", 14, TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 60)
-
-
 func _draw_coal() -> void:
 	var r := coal_rect()
 	var count := game.consumable_count(&"coal")
-	var pile := mini(count, 14)
+	var pile := mini(count, 15) if not game.context.practice else 15
 	for i in pile:
 		var row := 0
 		var idx := i
@@ -256,13 +343,46 @@ func _draw_coal() -> void:
 			per -= 1
 			row += 1
 		var x := r.position.x + r.size.x * 0.15 + (idx + row * 0.5) * r.size.x * 0.15
-		var y := r.end.y - 26 - row * 14
-		draw_circle(Vector2(x, y), 11.0, Color("1e1c1e"))
+		var y := r.end.y - 18 - row * 14
+		draw_circle(Vector2(x, y), 11.0, COAL)
 		draw_circle(Vector2(x - 3, y - 3), 4.0, Color("3a383c"))
 	if hover == &"coal":
 		draw_rect(r, HOVER, false, 2.0)
-	var label := "Click: add coal (practice)" if game.context.practice else "Click: add coal (%d left)" % count
+	var label := "Hold left click: scoop coal" + (" (practice)" if game.context.practice else " (%d left)" % count)
 	_text(Vector2(r.position.x, r.position.y + 2), label, 14, TEXT)
+
+
+## The shovel at the mouse: its load, and (over the fire bed) where the coal would land. A worse
+## shovel's blade swings away from the mouse; coal lands under the blade.
+func _draw_shovel() -> void:
+	if pointer.x < 0.0 or game.brushing:
+		return
+	var k := box_scale()
+	var blade_x := pointer.x
+	var over_bed := hover == &"firebox"
+	if over_bed:
+		blade_x = to_screen(Vector2(game.landing_x(to_box(pointer).x), 0)).x
+	else:
+		blade_x += game.shovel_offset() * game.cfg.shovel_drop_sway * k
+	var blade := Rect2(blade_x - 22, pointer.y - 8, 44, 14)
+	draw_line(Vector2(pointer.x + 30, pointer.y - 60), Vector2(blade_x, blade.position.y + 4), Color("8a6a40"), 5.0)
+	draw_rect(blade, Color("8a8e92"))
+	draw_rect(blade, Color("4a4e52"), false, 2.0)
+	var n := game.shovel_load.size()
+	for i in n:
+		var f: float = game.shovel_load[i]
+		var rr := SmeltingFirebox.radius_for(f, game.cfg.coal_radius_per_lump) * k * 0.8
+		var x := blade.position.x + 6 + fposmod(i * 9.0, blade.size.x - 12.0)
+		var y := blade.position.y - rr * 0.7 - (i / 5) * rr
+		draw_circle(Vector2(x, y), rr, COAL)
+	if over_bed and n > 0:
+		var fb := firebox_rect()
+		draw_dashed_line(Vector2(blade_x, blade.end.y), Vector2(blade_x, fb.end.y), Color(1, 0.9, 0.6, 0.5), 2.0, 6.0)
+	if game.shovel_swing > 0.0:
+		# Where the mouse is: the blade swings either side of this.
+		draw_line(Vector2(pointer.x, pointer.y + 10), Vector2(pointer.x, pointer.y + 20), Color("e8b923"), 2.0)
+	var cap := "%.1f / %.1f lumps" % [game.shovel_fuel(), game.shovel_capacity]
+	_text(Vector2(blade.position.x - 20, blade.end.y + 16), cap, 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade.size.x + 40)
 
 
 func _draw_thermometer() -> void:
@@ -324,6 +444,21 @@ func _bar(pos: Vector2, w: float, label: String, value: float, colour: Color, ri
 	return 44.0
 
 
+## Fire balance: where the heat sits across the bed, with the safe zone marked.
+func _balance_bar(pos: Vector2, w: float) -> float:
+	_text(pos + Vector2(0, 14), "Fire balance", 14, TEXT)
+	var bar := Rect2(pos + Vector2(0, 20), Vector2(w, 14))
+	draw_rect(bar, Color("2a2328"))
+	var lim := game.cfg.balance_limit
+	var safe := Rect2(bar.position.x + bar.size.x * (0.5 - lim * 0.5), bar.position.y, bar.size.x * lim, bar.size.y)
+	draw_rect(safe, Color("3f5a3a"))
+	var mx := bar.position.x + bar.size.x * (0.5 + 0.5 * clampf(game.balance, -1.0, 1.0))
+	draw_rect(Rect2(mx - 3, bar.position.y - 2, 6, bar.size.y + 4), HOT if game.lopsided() else TEXT)
+	var side := "even" if absf(game.balance) < 0.08 else ("left" if game.balance < 0.0 else "right")
+	_text(Vector2(pos.x, pos.y + 14), side, 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	return 44.0
+
+
 func _draw_panel() -> void:
 	var p := panel_rect()
 	draw_rect(p, Color(0.1, 0.09, 0.11, 0.9))
@@ -334,10 +469,13 @@ func _draw_panel() -> void:
 	y += _bar(Vector2(x, y), w, "Melt", game.melt, MELT, "%d%%" % roundi(game.melt * 100.0))
 	y += _bar(Vector2(x, y), w, "Burn meter", game.burn_seconds / cfg.burn_seconds_to_fail, HOT,
 			"%.1f / %d s above %d°" % [game.burn_seconds, roundi(cfg.burn_seconds_to_fail), roundi(game.band_max)], game.temperature > game.band_max)
-	y += _bar(Vector2(x, y), w, "Fuel in the bed", game.fuel / cfg.fuel_bed_max_lumps, Color("c86a2a"),
+	y += _bar(Vector2(x, y), w, "Fuel in the bed", game.fuel / cfg.fuel_gauge_lumps, Color("c86a2a"),
 			"%.1f lumps" % game.fuel, game.fuel < cfg.fuel_low_warning_lumps)
-	y += _bar(Vector2(x, y), w, "Ash", game.ash / cfg.ash_max, Color("8c8784"),
-			"pumps at %d%%" % roundi(game.airflow() * 100.0), game.ash >= cfg.ash_max * 0.6)
+	y += _bar(Vector2(x, y), w, "Ash and powder", 1.0 - game.airflow(), Color("8c8784"),
+			"pumps at %d%%" % roundi(game.airflow() * 100.0), game.airflow() <= 0.7)
+	y += _balance_bar(Vector2(x, y), w)
+	y += _bar(Vector2(x, y), w, "Uneven heat", game.uneven_seconds / cfg.uneven_seconds_to_fail, HOT,
+			"%.1f / %d s" % [game.uneven_seconds, roundi(cfg.uneven_seconds_to_fail)], game.lopsided())
 	var st := game.context.stamina
 	if st != null:
 		var cap := maxf(st.capacity(), 0.001)
@@ -358,9 +496,10 @@ func _draw_panel() -> void:
 	y += 28
 	var tips := [
 		"Keep the marker in the gold zone.",
-		"Hollow marker: where the heat on its way will take it.",
-		"Add coal before the fuel runs out.",
-		"Clear ash when pumps get weak.",
+		"Hold left click on the coal, click the bed to drop.",
+		"Keep the coal even across the bed.",
+		"Hold right click to brush away ash.",
+		"Shift + left click smacks big lumps.",
 	]
 	for tip in tips:
 		_text(Vector2(x, y + 14), tip, 13, TEXT_DIM)

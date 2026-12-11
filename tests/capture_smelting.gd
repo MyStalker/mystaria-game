@@ -1,13 +1,14 @@
 extends Control
 ## Plays the smelting minigame with the perfect scripted player for a while and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
-##   godot --path . res://tests/capture_smelting.tscn -- --out=/tmp/smelt.png [--kit=c --tier=low --seconds=12]
+##   godot --path . res://tests/capture_smelting.tscn -- --out=/tmp/smelt.png [--kit=c --tier=low --seconds=12 --pose=shovel|brush]
 
 func _ready() -> void:
 	var out := "user://smelting.png"
 	var kit := CraftGrade.C
 	var tier := &"low"
 	var seconds := 12.0
+	var pose := "shovel"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
@@ -15,6 +16,8 @@ func _ready() -> void:
 			kit = maxi(CraftGrade.from_letter(arg.trim_prefix("--kit=")), CraftGrade.C)
 		elif arg.begins_with("--tier="):
 			tier = StringName(arg.trim_prefix("--tier="))
+		elif arg.begins_with("--pose="):
+			pose = arg.trim_prefix("--pose=")
 		elif arg.begins_with("--seconds="):
 			seconds = arg.trim_prefix("--seconds=").to_float()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,8 +30,26 @@ func _ready() -> void:
 	while game.running and game.elapsed() < seconds:
 		SmeltingBots.perfect(game, 1.0 / 60.0)
 		game.advance(1.0 / 60.0)
-	game.ash = maxf(game.ash, 1.6)
-	game.advance(1.0 / 60.0)
+	game.stop_brush()
+	# Some ash on the floor and a few falling, so the bed shows what it does.
+	game.firebox.lay_ash(36)
+	game.firebox.burn(0.1)
+	var view: SmeltingView = game._view
+	if pose == "brush":
+		var y := game.firebox.height - 3.0
+		game.start_brush(Vector2(16, y))
+		for i in 14:
+			game.move_brush(Vector2(16.0 + i * 0.6, y))
+			game.advance(1.0 / 60.0)
+		view.pointer = view.to_screen(game.brush_anchor)
+	else:
+		game.start_scooping()
+		for i in 12:
+			game.advance(1.0 / 60.0)
+		game.stop_scooping()
+		view.pointer = view.to_screen(Vector2(38, -6))
+	view.hover = view.hit(view.pointer)
+	view.queue_redraw()
 	for i in 5:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

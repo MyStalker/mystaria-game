@@ -9,7 +9,14 @@ const TYPICAL_SEEDS := [1, 2, 3, 4, 5, 6, 7, 8]
 func _open(options: Dictionary) -> SmeltingMinigame:
 	var opts := {"seed": 7}
 	opts.merge(options, true)
+	var billets: int = opts.get("charge_billets", 0)
+	opts.erase("charge_billets")
 	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", opts)
+	if billets > 0:
+		# A bigger (or smaller) charge: the same recipe step with more billets to melt.
+		ctx.step = ctx.step.duplicate()
+		ctx.step.params = ctx.step.params.duplicate()
+		ctx.step.params["charge_billets"] = billets
 	return CraftBench.open(DEF.scene, ctx, self) as SmeltingMinigame
 
 
@@ -96,7 +103,7 @@ func test_running_out_of_coal_in_the_pack_kills_the_fire() -> void:
 	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"session": session, "seed": 7})
 	ctx.practice = false
 	var game := CraftBench.open(DEF.scene, ctx, self) as SmeltingMinigame
-	check(not game.add_coal(), "with no coal to hand a lump cannot be added")
+	check(not game.start_scooping(), "with no coal to hand the shovel cannot scoop")
 	check(game.message.contains("No coal"), "the player is told why")
 	var result := CraftBench.play(game, SmeltingBots.perfect)
 	check(result.failed and result.fail_reason == &"fire_out", "so the fire dies")
@@ -104,16 +111,25 @@ func test_running_out_of_coal_in_the_pack_kills_the_fire() -> void:
 
 
 func test_speed_slider_does_not_change_the_score() -> void:
-	for player_name in ["perfect", "typical"]:
-		var scores := []
-		var seconds := []
-		for speed in [1.0, 0.5]:
-			var player: Callable = SmeltingBots.perfect if player_name == "perfect" else SmeltingBots.typical(3)
-			var out := _play(_kit(CraftGrade.C, &"low", {"speed": speed, "seed": 3}), player)
-			scores.append(out.verdict.score)
-			seconds.append(out.result.seconds)
-		check_near(scores[1], scores[0], 1.5, "%s play scores the same at 50%% speed" % player_name)
-		check_near(seconds[1], seconds[0], 1.0, "%s play takes the same minigame time at 50%% speed" % player_name)
+	var scores := []
+	var seconds := []
+	for speed in [1.0, 0.5]:
+		var out := _play(_kit(CraftGrade.C, &"low", {"speed": speed, "seed": 3}), SmeltingBots.perfect)
+		scores.append(out.verdict.score)
+		seconds.append(out.result.seconds)
+	check_near(scores[1], scores[0], 1.5, "perfect play scores the same at 50% speed")
+	check_near(seconds[1], seconds[0], 1.0, "perfect play takes the same minigame time at 50% speed")
+	# The coal is real physics, so a typical player's game drifts apart from frame to frame like
+	# a person's would; on average it plays the same.
+	var mean := [0.0, 0.0]
+	var mean_seconds := [0.0, 0.0]
+	for s in [1, 2, 3, 4]:
+		for k in 2:
+			var out := _play(_kit(CraftGrade.C, &"low", {"speed": [1.0, 0.5][k], "seed": s}), SmeltingBots.typical(s))
+			mean[k] += out.verdict.score / 4.0
+			mean_seconds[k] += out.result.seconds / 4.0
+	check_near(mean[1], mean[0], 5.0, "typical play scores about the same at 50% speed")
+	check_near(mean_seconds[1], mean_seconds[0], 2.0, "typical play takes about the same minigame time at 50% speed")
 
 
 func test_grade_only_changes_difficulty() -> void:
@@ -127,7 +143,8 @@ func test_grade_only_changes_difficulty() -> void:
 	check_near(worst.draught_amplitude, 12.0, 0.001, "a 12 degree draught at Low")
 	check(worst.heat_arrival > best.heat_arrival, "worse bellows deliver their heat later")
 	check_near(best.shovel_swing, 0.0, 0.001, "the S shovel does not swing")
-	check(worst.scoop_amount < best.scoop_amount, "a C shovel clears less per scoop")
+	check_near(best.shovel_capacity, 1.5, 0.001, "the S shovel carries 1.5 lumps")
+	check_near(worst.shovel_capacity, 1.05, 0.001, "a C shovel carries less (1.05)")
 	check_eq(worst.melt_seconds, best.melt_seconds, "the work to do never changes with grade")
 	check_eq(worst.context.par_seconds, best.context.par_seconds, "nor does par")
 	best.queue_free()
@@ -138,12 +155,15 @@ func test_every_sway_is_visible_and_truthful() -> void:
 	var game := _open(_kit(CraftGrade.C, &"low"))
 	var pushes := []
 	var offsets := []
+	var landings := []
 	for i in 240:
 		game.advance(1.0 / 60.0)
 		pushes.append(game.draught_push)
 		offsets.append(game.shovel_offset())
+		landings.append(game.landing_x(50.0))
 	check(pushes.max() > 1.0 and pushes.min() < -1.0, "the draught swings both ways, shown by the needle and arrow")
-	check(offsets.max() > 0.5 and offsets.min() < -0.5, "the C shovel swings across the ash door, drawn on it")
+	check(offsets.max() > 0.5 and offsets.min() < -0.5, "the C shovel blade swings, drawn at the mouse")
+	check(landings.max() > 60.0 and landings.min() < 40.0, "and coal lands under the blade, not the mouse")
 	# The hollow marker (forecast) tells the truth about heat on its way.
 	for i in 4:
 		game.pump()
@@ -159,6 +179,7 @@ func test_every_sway_is_visible_and_truthful() -> void:
 	for i in 120:
 		calm.advance(1.0 / 60.0)
 		check(absf(calm.draught_push) < 0.001 and calm.shovel_offset() == 0.0, "no sway at all with the best kit")
+	check_near(calm.landing_x(30.0), 30.0, 0.001, "the S shovel drops right under the mouse")
 	calm.queue_free()
 
 
@@ -173,17 +194,221 @@ func test_actions() -> void:
 		game.advance(1.0 / 60.0)
 	check_eq(game.pumps, 2, "the remembered press pumps when the stroke ends")
 	check(game.temperature > t0 + 40.0, "two pumps heat the furnace")
+
+	# Shovel: hold on the coal pile to fill it, a handful of pieces at a time.
+	check(not game.drop_coal(50.0), "an empty shovel drops nothing")
+	check(game.start_scooping(), "holding on the coal pile scoops")
+	game.advance(0.25)
+	var part := game.shovel_fuel()
+	check(part > 0.0 and part < game.shovel_capacity, "a short hold picks up a little (%.2f lumps)" % part)
+	game.stop_scooping()
+	game.advance(0.5)
+	check_near(game.shovel_fuel(), part, 0.0001, "letting go stops scooping")
+	check(game.start_scooping(), "holding again carries on")
+	for i in 120:
+		game.advance(1.0 / 60.0)
+	check_near(game.shovel_fuel(), game.shovel_capacity, 0.08, "the shovel fills to what it can carry")
+	check(not game.scooping, "and stops when full")
+	check(game.shovel_load.size() >= 3, "several pieces, none a whole lump (%d)" % game.shovel_load.size())
+	for f in game.shovel_load:
+		check(f < 1.0, "a piece is less than a whole lump")
 	var fuel := game.fuel
-	check(game.add_coal(), "a lump fits in the bed")
-	check_near(game.fuel, fuel + 1.0, 0.001, "adding coal fills the bed")
-	check(not game.add_coal(), "the bed is full")
-	game.ash = 3.0
-	check(game.scoop_ash(), "ash can be shovelled")
-	check_near(game.ash, 2.0, 0.001, "the S shovel clears a whole unit with no spill")
-	check(not game.scoop_ash(), "one scoop at a time")
+	var carried := game.shovel_fuel()
+	var pieces := game.firebox.pieces.size()
+	check(game.drop_coal(50.0), "one click drops the whole shovelful")
+	check(game.shovel_load.is_empty(), "the shovel is empty again")
+	check(game.firebox.pieces.size() > pieces, "the pieces are in the bed")
+	check_near(game.fuel, fuel + carried, 0.001, "every piece lands in the fire bed")
 	game.set_paused(true)
 	check(not game.pump(), "nothing happens while the Guide is open")
+	check(not game.start_scooping(), "nor scooping")
+	check(not game.start_brush(Vector2(10, 55)), "nor brushing")
+	check(not game.smack(Vector2(50, 50)), "nor smacking")
 	game.queue_free()
+
+
+func test_dropped_coal_falls_and_settles() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var box := game.firebox
+	game.start_scooping()
+	for i in 120:
+		game.advance(1.0 / 60.0)
+	var before := box.pieces.size()
+	check(game.drop_coal(50.0), "dropped")
+	var fresh := box.pieces.slice(before)
+	var y0 := []
+	for p in fresh:
+		y0.append(p.pos.y)
+	for i in 120:
+		game.advance(1.0 / 60.0)
+	for k in fresh.size():
+		var p: SmeltingFirebox.Piece = fresh[k]
+		check(p.pos.y > y0[k] + 5.0, "a dropped piece falls (%.1f to %.1f)" % [y0[k], p.pos.y])
+		check(p.vel.length() < 20.0, "and comes to rest (speed %.1f)" % p.vel.length())
+		check(p.pos.y <= box.height - p.r + 0.1, "inside the box")
+	# Pieces do not overlap much once settled.
+	var worst := 0.0
+	for i in box.pieces.size():
+		for j in range(i + 1, box.pieces.size()):
+			var a := box.pieces[i]
+			var b := box.pieces[j]
+			worst = maxf(worst, a.r + b.r - a.pos.distance_to(b.pos))
+	check(worst < 2.0, "settled pieces barely overlap (worst %.2f)" % worst)
+	game.queue_free()
+
+
+func test_firebox_ash_falls_to_the_bottom_and_the_brush_destroys_it() -> void:
+	var cfg: SmeltingConfig = DEF.config
+	var box := SmeltingFirebox.new(cfg, 3)
+	# A lump on the floor, burning: its ash falls through the coal and settles at the bottom.
+	var lump := box.add_piece(Vector2(50, box.height - 10), 0.3)
+	for i in 60:
+		box.step(1.0 / 60.0)
+	box.burn(0.2)
+	check(box.falling.size() > 0, "burnt coal drops ash grains")
+	for i in 120:
+		box.step(1.0 / 60.0)
+	check_eq(box.falling.size(), 0, "the ash has settled")
+	var grains := box.dust_grains()
+	check_eq(grains, roundi(0.2 * cfg.ash_per_coal / cfg.ash_per_grain), "one grain per %.3f ash" % cfg.ash_per_grain)
+	check(box.dust_top(lump.pos.x - 2, lump.pos.x + 2) > 0.0, "the ash lies under the coal")
+	check(lump.pos.y < box.height - lump.r - 0.5, "and the coal now rests on the ash")
+	# Dust slides off steep heaps.
+	var flat := SmeltingFirebox.new(cfg, 3)
+	for i in 12:
+		flat.columns[10].append(SmeltingFirebox.ASH)
+	for i in 60:
+		flat.step(1.0 / 60.0)
+	check(flat.columns[10].size() <= 3, "a tall heap slides flat (%d left)" % flat.columns[10].size())
+	check_eq(flat.dust_grains(), 12, "without losing any")
+	# The brush sweeping along the floor destroys the ash it touches.
+	box.pieces.clear()
+	box.lay_ash(40)
+	var total := box.dust_grains()
+	box.brush_active = true
+	box.brush_facing = 1.0
+	for i in 60:
+		var x := 6.0 + i * (box.width - 12.0) / 59.0
+		box.brush_rect = Rect2(x - cfg.brush_width * 0.5, box.height - cfg.brush_height, cfg.brush_width, cfg.brush_height)
+		box.step(1.0 / 60.0)
+	check(box.dust_grains() < total / 3, "a pass along the floor clears the ash (%d of %d left)" % [box.dust_grains(), total])
+	check(box.grains_brushed >= total - box.dust_grains(), "brushed grains are counted")
+
+
+func test_brush_shoves_light_coal_and_stops_at_heavy_lumps() -> void:
+	var cfg: SmeltingConfig = DEF.config
+	var box := SmeltingFirebox.new(cfg, 5)
+	var light := box.add_piece(Vector2(40, box.height - 4), 0.15)
+	var heavy := box.add_piece(Vector2(80, box.height - 7), 0.6)
+	for i in 30:
+		box.step(1.0 / 60.0)
+	var lx := light.pos.x
+	var hx: float
+	box.brush_active = true
+	box.brush_facing = 1.0
+	var blocked := false
+	for i in 60:
+		var x := 20.0 + i * 0.5
+		box.brush_rect = Rect2(x - 6, box.height - 5, 12, 5)
+		box.step(1.0 / 60.0)
+	box.brush_active = false
+	for i in 30:
+		box.step(1.0 / 60.0)
+	hx = heavy.pos.x
+	box.brush_active = true
+	check(light.pos.x > lx + 10.0, "the brush shoves a light piece the way it sweeps (%.1f to %.1f)" % [lx, light.pos.x])
+	for i in 40:
+		box.brush_rect = Rect2(heavy.pos.x - heavy.r - 8.0 + i * 0.3, box.height - 5, 12, 5)
+		box.step(1.0 / 60.0)
+		blocked = blocked or box.brush_blocked
+	check(blocked, "a heavy lump stops the brush")
+	check_near(heavy.pos.x, hx, 1.5, "and does not move")
+	box.brush_active = false
+	# Smacking breaks the lump into smaller pieces and powder.
+	var fuel := box.fuel()
+	var hit := box.smack(heavy.pos, cfg.smack_radius)
+	check_eq(hit.broken, 1, "the smack hits the lump")
+	check(not box.pieces.has(heavy), "the lump is gone")
+	check(box.pieces.size() >= 3, "broken into smaller pieces (%d in the bed)" % box.pieces.size())
+	for p in box.pieces:
+		if p != light:
+			check(p.fuel <= cfg.brush_push_max_fuel, "each small enough to brush (%.2f)" % p.fuel)
+	check_near(box.fuel(), fuel - hit.powder_fuel, 0.001, "the powder is fuel lost")
+	check_near(hit.powder_fuel, 0.6 * cfg.smack_powder_share, 0.001, "a quarter of it")
+	check(box.dust_counts().y > 0, "the powder falls into the bed")
+	for i in 120:
+		box.step(1.0 / 60.0)
+	var powder := box.dust_counts().y
+	box.brush_active = true
+	for i in 100:
+		var x := 6.0 + i * (box.width - 12.0) / 99.0
+		box.brush_rect = Rect2(x - 6, box.height - 5, 12, 5)
+		box.step(1.0 / 60.0)
+	check(box.dust_counts().y < powder, "powder the brush touches is destroyed (%d of %d left)" % [box.dust_counts().y, powder])
+
+
+func test_brush_follows_the_mouse_direction() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var y := game.firebox.height - 3.0
+	check(game.start_brush(Vector2(20, y)), "right click in the bed starts brushing")
+	check_eq(game.brush_facing, 1.0, "from the left it sweeps towards the middle")
+	game.move_brush(Vector2(14, y))
+	check_eq(game.brush_facing, -1.0, "moving the mouse left turns it to sweep left")
+	game.move_brush(Vector2(18, y))
+	check_eq(game.brush_facing, 1.0, "and right again")
+	var sweeps := game.sweeps
+	for i in 60:
+		game.advance(1.0 / 60.0)
+	check(game.sweeps > sweeps + 1, "holding the button keeps brushing (%d sweeps)" % (game.sweeps - sweeps))
+	var head := game.brush_head()
+	check(head.end.y <= game.firebox.height + 0.001 and head.position.x >= 0.0, "the head stays in the box")
+	game.stop_brush()
+	check(not game.brushing and not game.firebox.brush_active, "letting go lifts the brush out")
+	game.queue_free()
+
+
+func test_brushing_clears_ash_in_the_minigame() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	game.firebox.lay_ash(60)
+	var ash := game.ash
+	var y := game.firebox.height - 2.0
+	game.start_brush(Vector2(4, y))
+	for i in 90:
+		game.move_brush(Vector2(4.0 + i * 1.0, y))
+		game.advance(1.0 / 60.0)
+	game.stop_brush()
+	check(game.ash < ash * 0.6, "a pass along the floor clears ash (%.2f to %.2f)" % [ash, game.ash])
+	check(game.airflow() > 1.0 - game.cfg.airflow_loss_per_ash * ash, "so pumps get stronger")
+	game.queue_free()
+
+
+func test_coal_piled_on_one_side_cracks_the_crucible() -> void:
+	for tier: StringName in [&"high", &"low"]:
+		var out := _play(_kit(CraftGrade.C, tier), SmeltingBots.piler)
+		check(out.result.failed, "piling the coal against one wall fails (%s)" % tier)
+		check_eq(out.result.fail_reason, &"cracked", "the crucible cracks (%s)" % tier)
+		check(out.result.fail_text.contains("one side"), "and the review says why")
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	check(absf(game.balance) < game.cfg.balance_limit, "the starting bed is even (%.2f)" % game.balance)
+	for p in game.firebox.pieces:
+		p.pos.x = 8.0 + fposmod(p.pos.x, 12.0)
+	game.advance(1.0 / 60.0)
+	check(game.balance < -game.cfg.balance_limit and game.lopsided(), "coal on the left reads lopsided (%.2f)" % game.balance)
+	var t := game.elapsed()
+	while game.running and game.elapsed() < t + 1.0:
+		game.advance(1.0 / 60.0)
+	check(game.uneven_seconds > 0.9, "the uneven meter fills while it stays that way")
+	game.queue_free()
+
+
+func test_bulk_needs_the_brush() -> void:
+	var one := _play(_kit(CraftGrade.C, &"low", {"charge_billets": 1}), SmeltingBots.no_brush)
+	check(not one.result.failed, "one billet without ever brushing is fine")
+	check(one.verdict.score >= 85.0, "and scores well (%.1f)" % one.verdict.score)
+	var bulk := _play(_kit(CraftGrade.C, &"low", {"charge_billets": 6}), SmeltingBots.no_brush)
+	check(bulk.result.failed, "six billets without brushing chokes the fire on ash")
+	var done := _play(_kit(CraftGrade.C, &"low", {"charge_billets": 6}), SmeltingBots.perfect)
+	check(not done.result.failed, "brushing as you go melts six (%s)" % done.result.fail_text)
 
 
 func test_costs_are_paid_and_recorded() -> void:
@@ -195,9 +420,10 @@ func test_costs_are_paid_and_recorded() -> void:
 	var result := CraftBench.play(game, SmeltingBots.perfect)
 	check(not result.failed, "a real run with coal in the pack completes")
 	check(game.lumps_added >= 1, "a normal run needs at least one extra lump")
-	check_eq(result.consumables.get(&"coal", 0), game.lumps_added, "every added lump is recorded")
+	check(game.coal_scooped <= game.lumps_added + 0.0001, "the shovel never takes more than the lumps drawn")
+	check_eq(result.consumables.get(&"coal", 0), game.lumps_added, "every lump drawn is recorded")
 	check_eq(CraftItems.count(session.inventory, &"coal"), 5 - game.lumps_added, "and taken from the pack")
-	check(result.stamina_spent > 0.0, "pumps, lumps and scoops cost working stamina")
+	check(result.stamina_spent > 0.0, "pumps, shovelfuls and sweeps cost working stamina")
 	check(result.mana_spent <= 10.0, "par-pace play with the worst kit costs little or no mana (%.1f)" % result.mana_spent)
 	check(not result.notes.is_empty(), "the review gets notes")
 	game.queue_free()
@@ -208,9 +434,11 @@ func test_config_changes_behaviour_without_code() -> void:
 	cfg.heat_per_pump = 80.0
 	cfg.melt_seconds_per_billet = 15.0
 	cfg.burn_seconds_to_fail = 1.0
+	cfg.shovel_capacity_lumps = 2.0
 	var game := _open(_kit(CraftGrade.S, &"high", {"config": cfg}))
 	check_near(game.pump_heat, 80.0, 0.01, "heat per pump comes from the config")
 	check_near(game.melt_seconds, 30.0, 0.01, "melt time comes from the config")
+	check_near(game.shovel_capacity, 2.0, 0.01, "shovel load comes from the config")
 	game.queue_free()
 	var slow := _play(_kit(CraftGrade.S, &"high", {"config": cfg}), SmeltingBots.perfect)
 	var normal := _play(_kit(CraftGrade.S, &"high"), SmeltingBots.perfect)
