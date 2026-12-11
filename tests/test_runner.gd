@@ -2,16 +2,20 @@ extends Node
 ## Headless test runner. Run from the project folder:
 ##   godot --headless --path . res://tests/test_runner.tscn
 ## Runs every res://tests/unit/test_*.gd. Exit code 0 = all passed. Pass `-- --filter=name` to
-## run only files whose name contains `name`.
+## run only files whose name contains `name`, and `--test=name` to run only test methods whose
+## name contains `name` (for re-running one failed test).
 
 const UNIT_DIR := "res://tests/unit/"
 
 
 func _ready() -> void:
 	var filter := ""
+	var only := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
 			filter = arg.trim_prefix("--filter=")
+		elif arg.begins_with("--test="):
+			only = arg.trim_prefix("--test=")
 	var files := Array(ResourceLoader.list_directory(UNIT_DIR)).filter(
 		func(f: String) -> bool: return f.begins_with("test_") and f.ends_with(".gd") and (filter.is_empty() or f.contains(filter)))
 	files.sort()
@@ -22,7 +26,7 @@ func _ready() -> void:
 		var script: GDScript = load(UNIT_DIR + file)
 		for method in script.get_script_method_list():
 			var name: String = method.name
-			if not name.begins_with("test_"):
+			if not name.begins_with("test_") or (not only.is_empty() and not name.contains(only)):
 				continue
 			var test: TestCase = script.new()
 			add_child(test)

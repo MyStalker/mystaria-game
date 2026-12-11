@@ -457,7 +457,7 @@ func test_exit_door_returns_to_start_area() -> void:
 	feature.leave()
 	await physics_frames(3)
 	check(not is_instance_valid(cave), "cave discarded")
-	check_eq(main.world.context.kind, &"sandbox", "back in the start area")
+	check_eq(main.world.context.kind, &"hub", "back in the test hub")
 	check_eq(ended, [&"underground"], "expedition_ended fired once")
 	Events.expedition_ended.disconnect(on_end)
 	main.queue_free()

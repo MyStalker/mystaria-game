@@ -93,6 +93,130 @@ tiles, the four badges over Rascal and the four surface nodes were checked by ey
 3. The colours: pale green, rust red and violet. Any you would rather have?
 4. ~~Should Trufula root give more XP than iron?~~ Answered: twice as much for now (20).
 
+## 2026-12-11: Wave 4, HUD, inventory, test hub, debug panel, Windows build and acceptance (sections 13, 15, 16, 18)
+
+Branch `claude/project-thread-44y0gf`. Merged with main after the blacksmithing, inventory and
+combat design documents landed (design documents only; no code conflicts). Ore types and cave
+generation were left alone (a separate thread is swapping the ores); every new test avoids
+naming a specific ore.
+
+### Implemented
+- **Final HUD** (`world/hud.gd`, `world/hud/`). The Hud now owns the layout and features add widgets
+  to named regions. Top left: health, mana with the sprint reserve as a pale strip along its bottom
+  edge, food, water. Top centre: structural warnings (amber "Unstable roof" near unsafe ground, red
+  pulsing "CAVE-IN!" countdown under a falling roof, orange "Cave-in nearby" otherwise). Top right:
+  the existing minimap. Bottom centre: tool bar (number key, name, selected tool outlined in gold,
+  pickaxe durability bar that turns amber then red, "WORN OUT" at zero), the prospector's latest
+  reading in green or red just above it, "E: ..." prompts, one shared hint line, and one line of
+  controls for what is selected. Bottom right: pack summary (each item and how many, slots used,
+  FULL), the Shimmer slots and the mining XP counter. Bottom left: the sound button. Clicking a HUD
+  button or the open pack never digs or places a support.
+- **Minimal inventory** (`core/inventory/`). Pack size from `data/config/inventory.tres` (12 slots).
+  Three weightless **Shimmer** slots beside the pack, with the prototype stack limits from the new
+  `INVENTORY_DESIGN.md` (raw materials 20, consumables 10, tools and large items 1 per slot).
+  **Tab** or **I** opens the pack window: tools with durability, every pack slot, the Shimmer slots;
+  click a stack to move it into the Shimmer or back. Items in the Shimmer still count as carried.
+  Full pack: ore still drops on the floor (unchanged, Stalker's earlier rule).
+- **Mining XP counter.** Counts across maps for the session; shown in the pack panel.
+- **Test hub** (`features/hub/`, `scenes/main.gd`). The game now opens in a lit room with labelled
+  stations, used with E: cave entrance (new cave every time), trail to the surface, pantry and well
+  (refill everything), anvil (repair), timber pile (5 supports), test board (debug panel), ore bin
+  (empties carried ore into a running tally), practice room (the old hand-made room), bed (sleep).
+  Ways back: exit door at the far end of a cave, a ladder at the cave entrance, the surface
+  signpost, a door in the practice room, F12 from anywhere.
+- **Debug panel** (F10 or the test board). Actions: travel (hub, new cave, cave by seed, surface,
+  practice room), restore all, repair, +5 supports, wear out the pickaxe, hurt Rascal, empty or fill
+  each stat, fill or empty the pack. Overlays: a switch for every debug overlay (grid, line of
+  sight, stability, hidden ore, seed, info text, stat buttons), all off at start and kept in step
+  with the F keys. Balance: about 40 values (movement, survival, sprint, mining, every pickaxe and
+  the prospector, every rock's hardness, stability and cave-ins, sight, pack size, hub), live, with
+  a reset button.
+- **Docs.** `docs/TUNING.md` (where every number lives, in plain words, plus the pack, Shimmer, hub
+  and panel settings), README rewritten with Windows launch steps, the hub, every control and the
+  screen layout; ARCHITECTURE updated (maps and hub, HUD regions, debug panel).
+- **Windows build.** `export_presets.cfg` (Windows x86_64, one `Mystaria.exe` with the game
+  embedded, test files left out). Exported with the official 4.7.2 templates: 110 MB, about 40 MB
+  zipped.
+
+### Section 16 acceptance (Linux, Godot 4.7.2, 2026-12-11)
+`tests/unit/test_acceptance.gd` plays each criterion in the real game: WASD, Shift, the mouse
+buttons, number keys and E arrive as input events, the mouse is aimed by moving it, and results are
+read from the running game. Rascal is only teleported to set a scene up (to a rock face, a vein,
+the exit door). `tests/acceptance_visual.tscn` checks drawn pixels under Xvfb.
+
+| # | Criterion | Result | How it was exercised |
+|---|---|---|---|
+| 1 | Moves smoothly without snapping | **Pass** | Held D+S: no frame moves more than a quarter tile, he passes between tile centres, diagonal speed equals walking speed, he stops off-centre and stays there, walls stop him. |
+| 2 | Walking and sprinting distinct | **Pass** | 4 tiles/s walking, 8 sprinting; different footstep sounds; back to walking on release. |
+| 3 | Sprint consumption depends on danger | **Pass (approved change)** | Stalker replaced this: sprint always drains the reserve. Measured: cost follows distance sprinted, walking costs nothing, empty reserve draws mana, empty mana drops him to a walk. |
+| 4 | Reserve regenerates through walking | **Pass** | 2 to 6 in one second of walking at 4/s, none while sprinting, walking costs no food, water or mana. Also refills standing still (approved change). |
+| 5 | Mining consumes work, can exhaust mana | **Pass** | Real digging: food and water fall 1 to 2 per strike; with neither, 1.5 mana per strike; at no mana the strike is refused, the HUD says too tired, and he walks back. |
+| 6 | Walls obstruct vision | **Pass** | Rock behind a wall face is unseen; every visible open tile has a clear sight line; breaking the face shows the next tile at once. |
+| 7 | Explored terrain becomes monochrome | **Pass** | After walking away the entrance room is remembered and drawn from the snapshot; a change out of sight stays out of memory until seen. Pixels: 28 of 28 remembered tiles monochrome, 22 were coloured while seen. |
+| 8 | Hidden deposits not seen through walls | **Pass** | Standing 2.8 tiles from a buried vein and walking round it: no ore tile seen, remembered or on the minimap; pixels: 11 of 11 drawn black. |
+| 9 | Prospector gives useful direction | **Pass** | Clicked toward a vein: positive reading, HUD line and tone; the other way: negative. No terrain revealed. Surface arrow within 14 degrees of the nearest node. |
+| 10 | Terrain visibly deteriorates | **Pass** | Stone struck four times: light, heavy, nearly destroyed, broken; overlay shows each; pixels change at every stage and darken; damage stays after walking away. |
+| 11 | Terrain types need different effort | **Pass** | Real digging: soft earth 2, stone 4, hard rock 8 strikes, ore rock more than stone; each with its own impact sound. |
+| 12 | Large veins uncovered and harvested | **Pass** | Dug out a whole connected vein of 5+ tiles found from the entrance, bracing as he went: one ore per tile, XP per tile, HUD shows the haul, part of it was hidden at first. |
+| 13 | Pickaxes degrade | **Pass** | One durability per strike, HUD follows; at 0 it says WORN OUT, digging stops, he keeps it; F8 repair restores it. |
+| 14 | Supports prevent instability | **Pass** | Dug tiles 1 to 3 stable, 4 unstable (HUD warns); held right mouse to place a support, tile 4 became stable and 3 more tiles dug safely; a tunnel elsewhere was unaffected; a spare support came down and back into the pack. |
+| 15 | Cave-ins warn in time to escape | **Pass** | Digging a fifth tile started a 3 s warning with countdown, rumble and marked tiles; he walked out in time, then the roof fell (after at least 2.5 s) and he lost no health. |
+| 16 | Cave-ins damage and relocate safely | **Pass** | Stayed under it: 70 damage, moved to an explored open tile joined on foot to his passage, outside the rubble, within 10 tiles, and walked away. At 0 health he still moves (approved: nothing happens). |
+| 17 | Rubble can't generate resources | **Pass** | Dug the rubble out, let it fall, dug again, three rounds: 2 strikes each, no items, no XP, pack unchanged. |
+| 18 | Surface mining works without cave-ins | **Pass** | Mined three nodes: same pickaxe wear, work cost and pack; cracks progress; no warnings or rumble after four seconds on dug ground; right mouse does nothing there. |
+| 19 | Placeholder sounds play appropriately | **Pass** | Every sound in section 14 was heard beside its action across the run, always on a player with a sound loaded; cave-in sound only for real cave-ins. |
+| 20 | Leaving permits a new expedition | **Pass** | E at the cave entrance, dig, E at the exit door: back in the hub, old cave gone; next entry has a new seed and different veins; ladder and F9 work too. |
+| 21 | Launches without errors, standalone | **Pass, with a limit** | The exported game (from `Mystaria.exe`) launched in the hub, a cave, the surface and the practice room with no script errors, and was played with real X11 keyboard and mouse input (walk to the cave, E, dig, Tab, F10). It ran on Linux with the same 4.7.2 engine; the Windows executable itself could not be started here (Wine crashes in this cloud machine before running any program). |
+
+Whole suite: `godot --headless --path . res://tests/test_runner.tscn` → **208 passed, 0 failed**
+(about 4 minutes). New: acceptance 20, HUD 9, inventory 7, hub 6, debug panel 5. Visual checks:
+`acceptance_visual.tscn` 13 of 13 passed. Screenshots of the hub, HUD, pack window and panel taken
+under Xvfb with `tests/capture_hud.tscn` and checked by eye.
+
+**Not verified:** running on real Windows (only the Linux engine on the exported game); real-mouse
+feel of the HUD; how the hub feels to use.
+
+### Known issues
+- Godot prints "resources still in use" at exit only when forced to quit (`--quit-after`, or the
+  process killed). Closing the window goes through the audio thread's clean shutdown.
+- `--quit-after` style headless runs print an ALSA error here because the machine has no sound
+  card; Godot falls back to silent audio.
+
+### Configurable values (prototype, not balance)
+`data/config/inventory.tres`: pack 12 slots, Shimmer 3 slots, Shimmer stacks 20 / 10 / 1.
+`data/config/hub.tres`: use range 1.4 tiles, 5 supports per visit, zoom out one step in the hub,
+ladder at cave entrances on. Every other value is unchanged and listed in `docs/TUNING.md`.
+
+### Architectural decisions
+- The Hud owns layout through regions, so features never position widgets and the screen stays
+  consistent as features are added.
+- The debug panel edits the shared config resources directly, so a change applies everywhere at
+  once with no reload; values reset on restart unless copied into the file.
+- Hub actions live in `HubActions`, shared by the stations and the panel, so both do the same thing.
+- The game starts in the hub; the old hand-made room stays as the practice room.
+- Shared files touched: `world/hud.gd` (rewritten), `world/world.gd` (pack from config),
+  `scenes/main.gd` (hub start, F12, F10, practice room), `project.godot` (F12, Tab/I),
+  `autoload/events.gd` (three request signals), `autoload/debug_flags.gd` (seed flag),
+  `autoload/audio.gd` (sound button moved bottom left), and small HUD wiring in the mining,
+  prospector, structure, survival, surface and expedition features. `MiningPanel` was folded into
+  the HUD tool bar, hint line and XP counter.
+
+### Deviations from approved design
+- **Pack slots, not weight.** The assignment asks for configurable capacity; `INVENTORY_DESIGN.md`
+  (approved after the assignment) wants a weight-limited pack with unlimited distinct slots. The
+  prototype keeps slots and the full-pack drop rule; the weight model is left for the inventory
+  work.
+- **Sprint danger range overlay retired.** Stalker's change means sprinting always costs the
+  reserve, so there's no danger zone to draw; F6 now shows the stat buttons. The panel says so.
+- Supports given at cave start and from the timber pile rather than crafted (unchanged).
+
+### Open questions for creative direction
+1. Should wooden supports count as "large items" (one per Shimmer slot) or stack like materials?
+   Now: large, one per slot.
+2. Is the hub layout (stations around one room) what you want to test from, or would you prefer
+   a menu?
+3. Mining XP is only a counter for now. Should it be kept between play sessions (saving)?
+
 ---
 
 ## 2026-12-11: Wave 3, supports and cave-ins (section 11)

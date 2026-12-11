@@ -278,7 +278,7 @@ func test_signposts_go_to_the_surface_and_back() -> void:
 	main.world.rascal.global_position = there.sign_post.global_position
 	there.use_sign()
 	await physics_frames(2)
-	check_eq(main.world.context.kind, &"sandbox", "signpost home returns to the start area")
+	check_eq(main.world.context.kind, &"hub", "signpost home returns to the test hub")
 	check(main.world.context.inventory == inventory, "inventory carried back")
 	main.queue_free()
 	await get_tree().process_frame

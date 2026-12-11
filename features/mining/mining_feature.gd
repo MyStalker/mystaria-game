@@ -7,7 +7,8 @@ extends Node
 ## - crack overlay (under TerrainView, on the tiles),
 ## - impact effects (chips, flash, debris, popups, camera nudge) in the overlay layer,
 ## - the held/swinging pickaxe (child of Rascal),
-## - a HUD panel with durability,
+## - HUD: short hints ("Pickaxe worn out"), the controls line and the mining XP counter (the
+##   durability bar itself is on the HUD tool bar),
 ## - ore dropped on the floor when the inventory is full, picked up by walking over it.
 ## F8 (debug_repair_tool) restores every carried tool to full durability.
 
@@ -15,7 +16,6 @@ const CONFIG := preload("res://features/mining/mining_config.tres")
 const CrackOverlay := preload("res://features/mining/crack_overlay.gd")
 const ImpactEffects := preload("res://features/mining/impact_effects.gd")
 const PickaxeVisual := preload("res://features/mining/pickaxe_visual.gd")
-const MiningPanel := preload("res://features/mining/mining_panel.gd")
 const GroundItems := preload("res://features/mining/ground_items.gd")
 
 const AIM_OK := Color(1.0, 0.92, 0.6, 0.85)
@@ -31,17 +31,26 @@ var hold_override: Variant = null
 var direction_override: Variant = null
 var target_override: Variant = null
 
+## Prototype mining XP counter. Kept across maps like Rascal's stats; reset_persistent_xp() for a
+## fresh character (new game, tests).
+static var persistent_xp := 0
+
 var crack_overlay: Node2D
 var effects: Node2D
 var pickaxe_visual: Node2D
-var panel: PanelContainer
 var ground_items: Node2D
 
 var _cooldown := 0.0
 var _aim_indicator: Node2D
 
 
+static func reset_persistent_xp() -> void:
+	persistent_xp = 0
+
+
 func setup(ctx: WorldContext) -> void:
+	# The counter shows everywhere, including maps without mining (the hub).
+	ctx.hud.set_counter(&"mining_xp", "Mining XP", persistent_xp)
 	if ctx.kind in config.excluded_kinds:
 		queue_free()
 		return
@@ -69,11 +78,7 @@ func setup(ctx: WorldContext) -> void:
 	pickaxe_visual.config = config
 	ctx.rascal.add_child(pickaxe_visual)
 
-	panel = MiningPanel.new()
-	panel.name = "MiningPanel"
-	panel.tools = ctx.tools
-	panel.excavation = excavation
-	ctx.hud.add_panel(panel)
+	_show_xp()
 
 	ground_items.on_feedback = func(text: String, at: Vector2) -> void: effects.popup(text, at)
 	_aim_indicator = ctx.overlay_root.get_node_or_null(^"AimIndicator")
@@ -83,7 +88,9 @@ func _exit_tree() -> void:
 	if _aim_indicator != null and is_instance_valid(_aim_indicator):
 		_aim_indicator.visible = true
 	# Nodes added outside this feature's subtree go with it.
-	for n in [crack_overlay, effects, pickaxe_visual, panel, ground_items]:
+	if context != null and is_instance_valid(context.hud):
+		context.hud.set_control_hint(&"mining", "")
+	for n in [crack_overlay, effects, pickaxe_visual, ground_items]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -107,7 +114,9 @@ func target_cell(pick: ToolInstance) -> Variant:
 func is_holding() -> bool:
 	if hold_override != null:
 		return hold_override
-	return context.rascal.input_enabled and Input.is_action_pressed(&"primary_action")
+	# Not while the mouse is on a HUD button or window: that click is for the HUD.
+	return context.rascal.input_enabled and Input.is_action_pressed(&"primary_action") \
+			and not context.hud.pointer_over_ui()
 
 
 func _physics_process(delta: float) -> void:
@@ -130,6 +139,7 @@ func _process(_delta: float) -> void:
 	if context == null:
 		return
 	var pick := selected_pickaxe()
+	context.hud.set_control_hint(&"mining", "Hold left mouse: dig toward the mouse" if pick != null else "")
 	if _aim_indicator != null:
 		_aim_indicator.visible = pick == null
 	if pick == null:
@@ -162,24 +172,35 @@ func swing(pick: ToolInstance) -> Excavation.StrikeResult:
 			pickaxe_visual.swing_toward(Grid.cell_to_world(cell))
 			effects.strike(cell, rascal.global_position, result.terrain)
 			if result.status == Excavation.Status.BROKE:
+				if result.xp > 0:
+					persistent_xp += result.xp
+					_show_xp()
 				effects.broke(cell, result.terrain, result.drop_item, result.collected, result.overflow)
 				if result.overflow > 0:
 					ground_items.drop(result.drop_item, result.overflow, Grid.cell_to_world(cell))
-					panel.show_hint("Inventory full: %s dropped on the floor" % result.drop_item.display_name)
+					_hint("Inventory full: %s dropped on the floor" % result.drop_item.display_name)
 			if not pick.is_usable():
-				panel.show_hint("Pickaxe worn out (F8 debug repair)", 3.0)
+				_hint("Pickaxe worn out. Repair it at the hub anvil (F8 for a debug repair).", 3.0)
 		Excavation.Status.TOOL_EXHAUSTED:
-			panel.show_hint("Pickaxe worn out (F8 debug repair)")
+			_hint("Pickaxe worn out. Repair it at the hub anvil (F8 for a debug repair).")
 		Excavation.Status.NO_WORK:
-			panel.show_hint("Too tired to mine. Rest or eat.")
+			_hint("Too tired to mine. Rest or eat.")
 	return result
 
 
-## Debug repair: every carried tool back to full durability.
+func _hint(text: String, seconds: float = 2.0) -> void:
+	context.hud.show_hint(text, seconds)
+
+
+func _show_xp() -> void:
+	context.hud.set_counter(&"mining_xp", "Mining XP", persistent_xp)
+
+
+## Repair (debug key, hub anvil): every carried tool back to full durability.
 func repair_all() -> void:
 	for t in context.tools.tools:
 		Excavation.repair(t)
-	panel.show_hint("Tools repaired", 1.5)
+	_hint("Tools repaired", 1.5)
 
 
 func _unhandled_input(event: InputEvent) -> void:
