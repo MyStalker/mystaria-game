@@ -471,15 +471,19 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 
 ### 9.3 Forging (forge and anvil)
 - **Goal:** turn the billet into the target shape, shown as an outline over the workpiece.
-- **Play:** the workpiece is a small grid of metal. Hammers push metal outward from where they
-  land; chisels cut metal away. Keys 1 to 6 pick the tool (the slice kit has one hammer and one
-  chisel). Click to strike. The piece cools while worked and moves less when cold; click the
-  forge to reheat, which takes a moment. A match percentage is always visible. Press Done when
-  satisfied.
+- **Play:** the workpiece is a small grid of metal. Hammers drive metal away from the hammer
+  (hit the top of a lump and the metal travels down); chisels cut metal away. Keys 1 to 6 pick
+  the tool (the slice kit has one hammer and one chisel). Click to strike. The piece cools while
+  worked and moves less when cold; hold Space and tongs carry it into the forge over a second,
+  let go and they carry it back out. The fire raises a strain bar: above 75 % the piece quickly
+  loses precision, and strain falls twice as fast as heat once out of the fire. A match
+  percentage is always visible. Press Done when satisfied.
 - **Speed:** time to Done against par. Par is fixed for the recipe and reachable with the standard
   hammer and chisel alone, at any grade.
-- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes lands the blow
-  exactly where aimed; clicking early or late shifts it. Lower-grade tools have a tighter ring.
+- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes gives a full
+  blow; clicking early or late moves less metal. Lower-grade tools sway the landing point along
+  a slow, steady figure 8 (same speed for every tool, wider for worse ones, none at grade S),
+  always drawn, so the player steers against it. Lower-grade anvils have a tighter ring.
 - **Precision:** final shape match, minus metal cut away that the target needed.
 - **F:** too much metal removed to make the shape, the piece burned in the forge, or timeout.
 - **Implements:** hammer and chisel (metal moved per blow, landing scatter), anvil (how true
@@ -494,11 +498,13 @@ section 7, placeholder shapes for art, and a short strong sound for every action
 | `match_for_full_precision` / `match_for_zero_precision` | 97% / 70% | Shape match that scores precision 1 and 0. |
 | `metal_moved_per_blow` | 1.0 | At power 1.00; scaled by the tool's power, so a grade C hammer needs about 4 blows for every 3. |
 | `timing_ring_window` | 0.20 down to 0.14 s | How long the ring counts as "on time" as precision falls from 1.00 to 0.70. |
-| `mistimed_blow_offset_cells` | up to 0.6 | How far a badly timed blow lands from where it was aimed. A well-timed blow never misses. |
-| `cool_seconds` | 10 | Time from full heat to the bottom of the working band. |
+| `sway_cells_worst` | 0.6 | How far a grade C tool sways along a steady figure 8 (grade S: no sway). A badly timed blow moves less metal (`mistimed_power_share` 0.5). |
+| `cool_seconds` | 15 | Time from full heat to the bottom of the working band. |
 | `reheat_seconds` | 2 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
+| `tongs_seconds` | 1 | Hold Space: the tongs take this long to carry the piece in, and the same back out on release. |
+| `strain_limit` | 75% | Strain rises in the fire; above this it costs precision quickly. It falls twice as fast as heat. |
 
 ### 9.4 Quenching (forge, quench tank)
 - **Goal:** harden the forged head evenly, without cracking it, by cooling it in the right medium
