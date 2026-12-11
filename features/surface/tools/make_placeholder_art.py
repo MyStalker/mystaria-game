@@ -1,8 +1,8 @@
 """Draws the placeholder surface mineral node tiles (32x32 PNG) in ../art/.
 
-Each tile is a grass background (matching data/terrain/grass.tres) with a rounded boulder and
-coloured ore flecks, so surface nodes read as individual rocks lying on a meadow rather than as
-cave walls. Replace the PNGs with illustrated tiles at any time; nothing else needs to change.
+Each tile is a rounded boulder with coloured ore flecks on a transparent background (Stalker,
+2026-12-11), so surface nodes read as individual rocks lying on the meadow. TerrainView lays the
+tile over the ground it breaks into (grass), and crack darkening follows the boulder's shape. Replace the PNGs with illustrated tiles at any time; nothing else needs to change.
 
 Run from anywhere:  python3 features/surface/tools/make_placeholder_art.py
 Needs Pillow.
@@ -45,7 +45,7 @@ def grass(rng):
 
 def boulder(name, rock, fleck, flecks, fsize):
     rng = random.Random(name)
-    img = grass(rng)
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     # Irregular rounded outline.
     cx, cy = 16, 17
@@ -55,7 +55,9 @@ def boulder(name, rock, fleck, flecks, fsize):
         r = 12.5 + rng.uniform(-1.6, 1.2)
         pts.append((cx + math.cos(a) * r * 1.05, cy + math.sin(a) * r * 0.9))
     shadow = [(x + 1, y + 3) for x, y in pts]
-    d.polygon(shadow, fill=darken(GRASS, 0.45) + (255,))
+    shadow_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow_layer).polygon(shadow, fill=(0, 0, 0, 90))
+    img.alpha_composite(shadow_layer)
     d.polygon(pts, fill=rock + (255,), outline=darken(rock, 0.45) + (255,))
     # Light top face and dark lower rim for a three-quarter view.
     d.ellipse((cx - 9, cy - 11, cx + 6, cy - 3), fill=lighten(rock, 0.18) + (255,))

@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 tool_type = 2
 mining_power = 0.0
-swing_interval = 0.45
+swing_interval = 0.225
 max_durability = 1
 reach_tiles = 1.0
 id = &"sword"

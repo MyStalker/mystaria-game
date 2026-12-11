@@ -48,7 +48,7 @@ func setup(p_context: WorldContext) -> void:
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 4)
 	_panel.add_child(_label)
-	context.hud.add_panel(_panel)
+	context.hud.add_tool_panel(_panel)
 	_refresh_hud()
 
 

@@ -150,7 +150,7 @@ func test_hostile_movement_control_and_double_dash() -> void:
 	var runt := _runt(enc, Vector2i(3, 2))
 	_start_rascal_first(enc)
 	var r := enc.player()
-	enc.dice.script([2, 15])  # Rascal 2 + 0 vs runt 15 + 0: held
+	enc.dice.script([2])  # 2 + 0 vs 10: held
 	var mv := enc.move(r, Vector2i(1, 2))
 	check(mv.stopped, "leaving the zone is contested and can fail")
 	check_eq(r.cell, Vector2i(2, 2), "stopped at the boundary")
@@ -164,6 +164,31 @@ func test_hostile_movement_control_and_double_dash() -> void:
 	check(mv2.ok and not mv2.stopped, "Double Dash ignores the first tile for zone of control")
 	check_eq(enc2.dice.history.size(), hist, "no contest rolled")
 	check_eq(r2.cell, Vector2i(1, 1), "escaped")
+
+
+func test_disengage_chance_preview_and_dash_bonus() -> void:
+	var enc := _setup()
+	_runt(enc, Vector2i(3, 2))
+	_start_rascal_first(enc)
+	var r := enc.player()
+	var p := enc.preview_move(r, Vector2i(1, 2))
+	check(not p.contest.is_empty(), "moving away previews a disengage contest")
+	check_near(p.contest.chance, 0.55, 0.0001, "d20 + 0 vs 10 + 0: 55%")
+	check_eq(enc.dice.history.size(), 2, "preview rolls nothing (only initiative so far)")
+	check(enc.preview_move(r, Vector2i(3, 3)).contest.is_empty(), "staying next to the runt is not contested")
+	enc.dash(r)
+	check_eq(enc.escape_bonus(r), 2, "Dash +2")
+	check_near(enc.preview_move(r, Vector2i(1, 2)).contest.chance, 0.65, 0.0001, "+2 = +10 points")
+	enc.dice.script([8])  # 8 + 2 = 10 vs 10: gets away thanks to the Dash
+	var mv := enc.move(r, Vector2i(1, 2))
+	check(mv.ok and not mv.stopped, "Dash bonus decides the contest")
+	var enc2 := _setup()
+	_runt(enc2, Vector2i(3, 2))
+	_start_rascal_first(enc2)
+	var r2 := enc2.player()
+	enc2.dash(r2, true)
+	check_eq(enc2.escape_bonus(r2), 4, "Double Dash +4")
+	check(enc2.preview_move(r2, Vector2i(1, 2)).contest.is_empty(), "Double Dash: first tile is free")
 
 
 func test_parry_trigger_rules() -> void:

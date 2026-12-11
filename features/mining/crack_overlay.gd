@@ -58,9 +58,40 @@ func _draw() -> void:
 	for cell: Vector2i in stages:
 		var stage: int = stages[cell]
 		var rect := Grid.cell_rect(cell)
-		draw_rect(rect, Color(0, 0, 0, config.stage_darkening * stage))
 		var variant: int = absi(hash(cell)) % _textures.size()
-		draw_texture_rect(_textures[variant][stage - 1], rect, false)
+		var art: Texture2D = map.get_terrain(cell).texture
+		if art != null and art.get_image() != null and art.get_image().detect_alpha() != Image.ALPHA_NONE:
+			# Shaped art (surface boulders): darken and crack only the rock, not the ground around it.
+			draw_texture_rect(art, rect, false, Color(0, 0, 0, config.stage_darkening * stage))
+			draw_texture_rect(_masked(art, variant, stage), rect, false)
+		else:
+			draw_rect(rect, Color(0, 0, 0, config.stage_darkening * stage))
+			draw_texture_rect(_textures[variant][stage - 1], rect, false)
+
+
+var _masked_cache := {}
+
+
+## Crack texture limited to the opaque pixels of `art` (cached per art, variant and stage).
+func _masked(art: Texture2D, variant: int, stage: int) -> Texture2D:
+	var key := [art.get_rid(), variant, stage]
+	if _masked_cache.has(key):
+		return _masked_cache[key]
+	var crack: Image = _textures[variant][stage - 1].get_image()
+	var mask := art.get_image()
+	mask.convert(Image.FORMAT_RGBA8)
+	if mask.get_size() != crack.get_size():
+		mask.resize(crack.get_width(), crack.get_height())
+	var out := Image.create(crack.get_width(), crack.get_height(), false, Image.FORMAT_RGBA8)
+	for y in crack.get_height():
+		for x in crack.get_width():
+			var c := crack.get_pixel(x, y)
+			var m := mask.get_pixel(x, y).a
+			c.a *= 1.0 if m > 0.6 else 0.0
+			out.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(out)
+	_masked_cache[key] = tex
+	return tex
 
 
 static func _build_textures(cfg: MiningConfig) -> Array:

@@ -100,6 +100,15 @@ func test_ambush_entry_mode_switch_and_shared_hp() -> void:
 	check(surv.combat_mode, "survival in combat mode (no sprint regeneration)")
 	check(surv.hud_panel.combat_layout, "combat HUD layout: bigger HP/MP, food/water hidden")
 	check(feature.hud.visible, "tactical HUD shown")
+	check(world.context.hud.tool_panels_hidden(), "overworld tool UI hidden")
+	var before := world.context.tools.selected_index
+	var ev := InputEventAction.new()
+	ev.action = &"tool_1"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check_eq(world.context.tools.selected_index, before, "tool keys do nothing in combat")
 	check_eq(feature.encounter.player().actions_left, 1, "ambush turn: opening Quick used one action")
 	check(not feature.action_state(Encounter.QUICK_ATTACK).ok, "no second attack")
 	check_eq(world.rascal.global_position, Grid.cell_to_world(Vector2i(4, 2)), "Rascal snapped to his cell")
@@ -175,6 +184,7 @@ func test_click_move_end_turn_freeze_join_and_end_combat() -> void:
 	feature.end_combat_pressed()
 	check(not feature.in_combat, "ended manually")
 	check(world.rascal.input_enabled, "overworld input back")
+	check(not world.context.hud.tool_panels_hidden(), "tool UI back")
 	check(not (get_tree().get_first_node_in_group(&"player_stats") as SurvivalFeature).combat_mode, "survival back to exploration")
 	await _cleanup()
 

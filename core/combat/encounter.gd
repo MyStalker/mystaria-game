@@ -281,7 +281,40 @@ func preview_move(c: Combatant, goal: Vector2i) -> Dictionary:
 	var path := TacticalGrid.path_to(r, c.cell, goal)
 	if path.is_empty():
 		return { "ok": false, "path": [], "cost": 0, "reason": "Out of movement range" if grid.fits(goal, c.footprint, c) else "Blocked" }
-	return { "ok": true, "path": path, "cost": r.cost[goal], "reason": "" }
+	return { "ok": true, "path": path, "cost": r.cost[goal], "reason": "", "contest": contest_on_path(c, path) }
+
+
+## The zone-of-control contest a path would trigger, if any: {controller, chance, step_index}
+## (chance = probability of getting away), or {} when the path leaves no hostile zone.
+func contest_on_path(c: Combatant, path: Array) -> Dictionary:
+	if not config.zone_of_control:
+		return {}
+	var at := c.cell
+	for i in path.size():
+		var step: Vector2i = path[i]
+		var ignore_first: bool = c.dash_level >= 2 and c.move_used == 0 and i == 0
+		var controller := _controller_left(c, at, step)
+		if controller != null and not ignore_first:
+			return { "controller": controller, "chance": escape_chance(c, controller), "step_index": i }
+		at = step
+	return {}
+
+
+## Mover's bonus for slipping out of a zone of control: Agility + 2 per Dash this turn (Stalker,
+## 2026-12-11: Dash +2, Double Dash +4, and Double Dash's first tile is free).
+func escape_bonus(c: Combatant) -> int:
+	return c.agility + 2 * c.dash_level
+
+
+## Target the mover must reach to slip away: 10 + the controller's Attack, mirroring a hit check.
+func escape_target(controller: Combatant) -> int:
+	return 10 + controller.attack_bonus
+
+
+## Probability that `mover` gets away from `controller`: one d20 + escape bonus >= 10 + Attack
+## (natural 1 fails, natural 20 succeeds), shown like a hit chance; each +2 is +10 points.
+func escape_chance(mover: Combatant, controller: Combatant) -> float:
+	return CombatRules.hit_chance(escape_bonus(mover), escape_target(controller))
 
 
 func reachable_cells(c: Combatant) -> Dictionary:
@@ -335,14 +368,17 @@ func _controller_left(mover: Combatant, from: Vector2i, to: Vector2i) -> Combata
 	return best
 
 
-## PROVISIONAL contest (Technique retired, not migrated): mover d20 + Agility vs controller d20 +
-## Attack bonus; ties go to the controller. One contest per move against the strongest controller.
+## Disengage check (base procedure provisional: Technique retired, not migrated; dash bonus approved
+## by Stalker 2026-12-11): d20 + Agility + 2 per Dash >= 10 + controller Attack. One check per move
+## against the strongest controller.
 func _movement_contest(mover: Combatant, controller: Combatant) -> bool:
 	var a := dice.d20()
-	var b := dice.d20()
-	var ok := a + mover.agility > b + controller.attack_bonus
-	_line("%s slips away from %s: d20 %d + %d vs d20 %d + %d: %s" % [mover.display_name, controller.display_name,
-		a, mover.agility, b, controller.attack_bonus, "escapes" if ok else "held at the boundary"])
+	var bonus := escape_bonus(mover)
+	var target := escape_target(controller)
+	var ok := CombatRules.attack_hits(a, bonus, target)
+	_line("%s disengages from %s: d20 %d %s%s = %d vs %d: %s" % [mover.display_name, controller.display_name,
+		a, _signed(bonus), " (Dash +%d)" % (2 * mover.dash_level) if mover.dash_level > 0 else "", a + bonus, target,
+		"gets away" if ok else "held at the boundary"])
 	return ok
 
 

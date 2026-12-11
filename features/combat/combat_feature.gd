@@ -216,7 +216,7 @@ func start_swing() -> bool:
 		_flash_message("You already attacked a moment ago.")
 		return false
 	var sword := context.tools.find(&"sword")
-	_swing_t = sword.def.swing_interval if sword else 0.45
+	_swing_t = sword.def.swing_interval if sword else 0.225
 	_swing_target = _pick_swing_target()
 	Events.tool_swung.emit(&"sword", context.rascal.global_position)
 	if _swing_target != null:
@@ -395,6 +395,7 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 	r.velocity = Vector2.ZERO
 	if survival != null:
 		survival.set_combat_mode(true)
+	context.hud.set_tool_panels_hidden(true)
 	if structure != null:
 		structure.turn_based = true
 		structure.collapse_handler = _on_tactical_collapse
@@ -433,6 +434,7 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 	r.input_enabled = true
 	if survival != null:
 		survival.set_combat_mode(false)
+	context.hud.set_tool_panels_hidden(false)
 	if structure != null:
 		structure.turn_based = false
 		structure.collapse_handler = Callable()
@@ -569,6 +571,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				spawn_enemy(enemy_def(&"runt"), cell)
 			get_viewport().set_input_as_handled()
 		return
+	for i in 3:
+		if event.is_action_pressed(StringName("tool_%d" % (i + 1))):
+			get_viewport().set_input_as_handled()  # no tool swapping in tactical combat
+			return
 	if event.is_action_pressed(&"end_turn"):
 		end_turn_pressed()
 		get_viewport().set_input_as_handled()
@@ -819,6 +825,7 @@ func _update_overlay() -> void:
 	overlay.active_cells = cur.cells() if cur else []
 	overlay.target_labels = []
 	overlay.path = []
+	overlay.path_contest = {}
 	overlay.reachable = {}
 	overlay.hover_cell = null
 	overlay.collapse_armed = []
@@ -852,6 +859,7 @@ func _update_overlay() -> void:
 		overlay.path = pv.path if pv.ok else [mc]
 		overlay.path_ok = pv.ok
 		overlay.path_cost = pv.cost
+		overlay.path_contest = pv.get("contest", {})
 
 
 func _is_cell_visible(cell: Vector2i) -> bool:
@@ -866,6 +874,8 @@ static func _now() -> float:
 ## Placeholder sword arc drawn over Rascal during a swing or tactical strike.
 class SwordSwing:
 	extends Node2D
+	## Placeholder blade length (Stalker, 2026-12-11: twice the first version).
+	const BLADE_PX := 44.0
 	var feature: CombatFeature
 	var _flash_t := 0.0
 	var _flash_dir := Vector2.RIGHT
@@ -889,7 +899,7 @@ class SwordSwing:
 		var dir := r.aim_direction
 		if feature.swinging():
 			var sword := feature.context.tools.find(&"sword")
-			var total: float = sword.def.swing_interval if sword else 0.45
+			var total: float = sword.def.swing_interval if sword else 0.225
 			t = 1.0 - feature._swing_t / total
 		elif _flash_t > 0.0:
 			t = 1.0 - _flash_t / 0.25
@@ -899,5 +909,5 @@ class SwordSwing:
 		var base := dir.angle()
 		var ang := base - 1.2 + 2.4 * t
 		var p := r.global_position
-		draw_line(p, p + Vector2.from_angle(ang) * 22.0, Color(0.9, 0.92, 1.0), 3.0)
-		draw_arc(p, 20.0, base - 1.2, ang, 12, Color(1, 1, 1, 0.35), 2.0)
+		draw_line(p, p + Vector2.from_angle(ang) * BLADE_PX, Color(0.9, 0.92, 1.0), 3.0)
+		draw_arc(p, BLADE_PX - 4.0, base - 1.2, ang, 16, Color(1, 1, 1, 0.35), 2.0)

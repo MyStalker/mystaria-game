@@ -84,7 +84,7 @@ func setup(ctx: WorldContext) -> void:
 	panel = StructurePanel.new()
 	panel.name = "StructurePanel"
 	panel.feature = self
-	ctx.hud.add_panel(panel)
+	ctx.hud.add_tool_panel(panel)
 
 
 func _exit_tree() -> void:

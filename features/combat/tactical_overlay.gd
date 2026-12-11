@@ -9,6 +9,8 @@ var reachable: Dictionary = {}
 var path: Array = []
 var path_cost := 0
 var path_ok := true
+## Disengage contest on the previewed path: {chance, step_index} or {}.
+var path_contest: Dictionary = {}
 var move_left := 0
 var hover_cell: Variant = null
 var grid_centre := Vector2i.ZERO
@@ -62,6 +64,8 @@ func _draw() -> void:
 			draw_arc(Grid.cell_to_world(c), ts * 0.46, 0, TAU, 28, Color(1, 0.9, 0.4, 0.8), 2.0)
 		if not path.is_empty():
 			var col := Color(0.55, 0.85, 1.0, 0.9) if path_ok else Color(1, 0.35, 0.3, 0.9)
+			if path_ok and not path_contest.is_empty():
+				col = Color(1.0, 0.82, 0.35, 0.95)
 			var pts := PackedVector2Array()
 			for c in path:
 				pts.append(Grid.cell_to_world(c))
@@ -71,6 +75,9 @@ func _draw() -> void:
 				draw_circle(p, 3, col)
 			var last: Vector2 = pts[pts.size() - 1]
 			_text(last + Vector2(8, -8), "%d / %d" % [path_cost, move_left] if path_ok else "✕", col, 12)
+			if path_ok and not path_contest.is_empty():
+				var at: Vector2 = pts[mini(int(path_contest.step_index), pts.size() - 1)]
+				_text(at + Vector2(0, -14), "Disengage %d%%" % roundi(float(path_contest.chance) * 100.0), col, 13)
 		if hover_cell != null:
 			draw_rect(Grid.cell_rect(hover_cell), Color(1, 1, 1, 0.5), false, 1.5)
 		for l in target_labels:
