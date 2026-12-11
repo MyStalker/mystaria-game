@@ -26,3 +26,14 @@ Author approved revised attic/shop wireframes: grounded workshop, explicit stair
 
 ## Final provision settings approval
 Automatic drinking always prefers ordinary carried water containers; remove implement-first preference. Provide checkbox disabling automatic implement drinking entirely. Manual implement drinking remains possible. When automatic implement drinking is allowed, preserve configurable minimum reservoir reserve. Author approved automatic provision thresholds/preferences, reserved items and water protection, and remaining settings/accessibility wireframes. Exact defaults, hydration conversion and capacity-dependent slider ranges remain tuning details.
+
+
+## Author-approved vertical-slice XP calibration (December 11, 2026)
+Retain the tenfold tabletop next-level threshold, 10 × L × (L+1), with overflow carried forward. Cumulative L1–L5 = 0/20/80/200/400. No hard cap. Fixed enemy XP replaces threat-formula scaling and guaranteed tabletop boss level-up for the slice:
+| Enemy | Level | XP per defeat | Expected defeats | XP subtotal |
+|---|---:|---:|---:|---:|
+| Kobold runt | 1 | 2 | 9 | 18 |
+| Kobold miner | 2 | 8 | 9 | 72 |
+| Kobold hunter | 4 | 16 | 9 | 144 |
+| Kharak leader | 6 | 40 | 3 | 120 |
+Combat total 354. One-time bounty completion XP: runts 4, miners 8, hunters 14, Kharak 20 (46 total); silver and Favor remain governed by commerce design. Capture and lethal defeat yield the same enemy XP, once per individual, with no duplicate awards for subsequent capture/death/delivery. Flow Mode uses identical legitimate awards. Assuming nine of each ordinary foe defeated in their respective stages and all contracts completed, cumulative XP after stages is 22/102/260/400 (levels 2/3/4/5). Additional qualifying encounters may advance the player further. Expected endpoint Grade S weapon and armor, not a forced level or equipment gate. See TACTICAL_COMBAT_DESIGN.md for approved benchmark builds and NPC values. These are approved prototype numbers, not measured progression.
