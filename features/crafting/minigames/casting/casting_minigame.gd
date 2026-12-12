@@ -115,7 +115,8 @@ func _start() -> void:
 	_font = ThemeDB.fallback_font
 	_visual_rng.seed = context.rng_seed
 
-	tolerance = cfg.fill_tolerance(context.implement(&"mould"))
+	# The forge tier's room for error widens (or narrows) the "perfect fill" band.
+	tolerance = cfg.fill_tolerance(context.implement(&"mould")) * context.tolerance()
 	sway_reach = cfg.stream_sway_max * context.sway(&"crucible")
 	var tongs := context.implement(&"tongs")
 	aim_follow = tongs.by_precision(cfg.aim_follow_best, cfg.aim_follow_worst)

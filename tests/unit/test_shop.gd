@@ -324,3 +324,38 @@ func test_mel_sells_rope_for_captures() -> void:
 	check(shop.buy(&"rope", 3).ok, "bought three ropes")
 	check_near(shop.progress.silver, 4.0, 0.001, "6 silver paid")
 	check_eq(shop.inventory.count(Defs.item(&"rope")), 3, "the same rope item that Capture uses")
+
+
+# --- The forge (bought, never crafted) -----------------------------------------------------------
+
+func test_the_forge_is_bought_and_installed_not_crafted() -> void:
+	var rules := CraftRules.load_default()
+	var catalog := CraftCatalog.load_default()
+	for r: CraftRecipe in catalog.recipe_list():
+		check(r.output_item() != &"forge", "no recipe makes a forge (%s)" % r.id)
+		for st in r.steps:
+			check(st.output_item != &"forge", "no step makes a forge (%s)" % r.id)
+	var workshop := CraftWorkshop.build_default(rules, catalog)
+	check_eq(workshop.forge_grade(rules), CraftGrade.A, "the workshop starts with the A forge (today's tuning)")
+	var config: ShopConfig = load("res://data/config/crafting/shop.tres")
+	var progress := CraftProgress.new()
+	progress.silver = 10000.0
+	var pack := Inventory.new(10)
+	var shop := Shop.new(config, ShopState.new(config), progress, pack, workshop)
+	var offered: Array[int] = []
+	for o in shop.offers():
+		if o.item_id == &"forge":
+			offered.append(o.grade)
+	check_eq(offered, [CraftGrade.S] as Array[int], "only forges better than the one installed are offered")
+	var worse := shop.buy(&"forge", 1, CraftGrade.B)
+	check(not worse.ok, "a worse forge cannot be bought over a better one")
+	var r := shop.buy(&"forge", 1, CraftGrade.S)
+	check(r.ok and r.get("installed", false), "buying the S forge installs it")
+	check_near(r.silver, 600.0, 0.001, "the S forge costs 600 silver")
+	check_eq(CraftItems.count(pack, &"forge", CraftGrade.S), 0, "it does not go into the pack")
+	check_eq(workshop.forge_grade(rules), CraftGrade.S, "every station now runs on the S forge")
+	for st: CraftStation in workshop.stations.values():
+		check_eq(st.tier_id, &"s", "%s is on the S tier" % st.def.id)
+	var none := Shop.new(config, ShopState.new(config), progress, pack)
+	for o in none.offers():
+		check(o.item_id != &"forge", "a shop with no workshop offers no forge")

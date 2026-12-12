@@ -16,6 +16,7 @@ func _ready() -> void:
 	var game := _open(&"boughsteel_pickaxe")
 	_blow(game, game.hammer.sweet_centre)
 	_blow(game, game.hammer.sweet_centre)
+	game.set_aim(game.handle_top())
 	game.hold_hammer()
 	_run(game, game.hammer.seconds_to(game.hammer.sweet_centre))
 	await _frames(3)
@@ -47,6 +48,7 @@ func _open(recipe: StringName) -> AssemblyMinigame:
 
 
 func _blow(game: AssemblyMinigame, charge: float) -> void:
+	game.set_aim(game.handle_top())
 	game.hold_hammer()
 	_run(game, game.hammer.seconds_to(charge))
 	game.release_hammer()

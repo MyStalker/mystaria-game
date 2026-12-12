@@ -3,9 +3,9 @@ class_name AssemblyBots
 ## Callable for CraftBench.play(game, player): called as player.call(game, dt) before every step,
 ## acting only through hold_hammer() and release_hammer().
 ##
-##   perfect()   lets go exactly where it means to: full blows in the sweet spot, then a tap
-##               that stops the head exactly home
-##   typical()   human-like release error, misjudges the last tap, pauses between blows
+##   perfect()   puts the hammer square on the handle's top and lets go exactly where it
+##               means to: full blows in the sweet spot, then a tap that stops the head home
+##   typical()   human-like aim and release error, misjudges the last tap, pauses between blows
 ##               (sizes in assembly.tres)
 ##   basher(), idler()   deliberately bad, one per F route (split, timeout)
 
@@ -29,6 +29,7 @@ static func _drive(game: AssemblyMinigame, dt: float, target: float) -> void:
 
 static func perfect() -> Callable:
 	return func(game: AssemblyMinigame, dt: float) -> void:
+		game.set_aim(game.handle_top())
 		_drive(game, dt, _plan(game))
 
 
@@ -42,6 +43,8 @@ static func typical(seed_value: int = 1) -> Callable:
 			if state.wait > 0.0:
 				state.wait -= dt
 				return
+			# It moves the hammer over the handle's top, a little off.
+			game.set_aim(game.handle_top() + rng.randfn(0.0, cfg.typical_aim_error_widths))
 			var aim := _plan(game, 1.0 + rng.randfn(0.0, cfg.typical_estimate_error))
 			state.target = clampf(aim + rng.randfn(0.0, cfg.typical_release_error_seconds / maxf(0.01, game.hammer.fill_seconds)), 0.02, 1.0)
 			if game.hold_hammer():

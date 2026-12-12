@@ -115,6 +115,8 @@ SOUNDS = {
     "craft_transmute": lambda: finish(_shimmer(), -9),
     # The stand-in minigame's Finish button.
     "craft_standin_done": lambda: finish(mix(bell(1600, 0.2, 0.04), 0.2 * thunk(300, 0.08)), -12),
+    # Assembly: one hammer blow landing on the end of the handle (a woody knock, a steel tick).
+    "craft_assemble_hit": lambda: finish(mix(thunk(170, 0.22), 0.35 * bell(2400, 0.12, 0.02, ((1, 1), (2.1, 0.4)))), -6),
 }
 
 
@@ -142,8 +144,14 @@ min_interval = 0.05
 """
 
 if __name__ == "__main__":
+    import sys
+    # Optional: names of the sounds to write (default all), e.g. craft_assemble_hit.
+    only = set(sys.argv[1:])
     CUES.mkdir(parents=True, exist_ok=True)
     for name, make in SOUNDS.items():
+        if only and name not in only:
+            make()  # keep the noise generator in step so every sound comes out the same
+            continue
         write(name, make())
         pitch = "0.02" if name.startswith("craft_grade") else "0.05"
         (CUES / f"{name}.tres").write_text(CUE.format(name=name, volume="-4.0", pitch=pitch))

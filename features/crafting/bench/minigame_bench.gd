@@ -12,7 +12,7 @@ extends Control
 var recipe_id: StringName = &""
 var step_id: StringName = &""
 var kit_grade: int = CraftGrade.C
-var tier_id: StringName = &"low"
+var tier_id: StringName = &"a"
 var speed: float = 1.0
 
 var _stage: Control
@@ -86,8 +86,11 @@ func _build() -> void:
 	_add_button(bar, "Kit: next grade", func() -> void:
 		kit_grade = CraftGrade.C if kit_grade >= CraftGrade.S else kit_grade + 1
 		restart())
-	_add_button(bar, "Stations: Low / High", func() -> void:
-		tier_id = &"high" if tier_id == &"low" else &"low"
+	_add_button(bar, "Forge: next tier", func() -> void:
+		var ids: Array[StringName] = []
+		for t in CraftRules.load_default().stations.tiers:
+			ids.append(t.id)
+		tier_id = ids[(maxi(ids.find(CraftRules.load_default().stations.resolve_id(tier_id)), 0) + 1) % ids.size()]
 		restart())
 	_add_button(bar, "Speed: next", func() -> void:
 		var options := _rules.speed.speed_options

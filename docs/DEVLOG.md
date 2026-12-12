@@ -77,6 +77,36 @@ Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32
 - Open: off-hand gear and the other equipment slots don't exist yet (the off hand is an outline);
   the water reservoir still shows kg; bag capacity and unlimited pack slots are not done.
 
+## 2026-12-12: Blacksmithing tuning and forge tiers
+
+Branch `claude/project-thread-3uxs7u`, on top of the final combined build (PR 32). Stalker's
+playtest notes of 2026-12-12.
+
+- **Forge tiers.** The forge is one bought station (item `forge`, never crafted) whose grade sets
+  every station's tier: C, B, A, S. The A forge is the old starting tuning. A new tier value,
+  `tolerance` (C 0.70, B 0.85, A 1.00, S 1.20), widens or narrows every minigame's forgiving
+  zones (`CraftMinigameContext.tolerance()`). Bought at Mel's stall (C 150 to S 600 silver), it
+  installs at once; only better forges are offered. Test panel: one Forge row.
+- **Quench.** An S needs every part in the green; anything outside caps the step at A. Half (or
+  more) green with the rest in the yellow is at least an A. Green parts score 0.95 to 1.00.
+  Minigames can now set `grade_floor` / `grade_cap` on their result. Shift locks the head's angle
+  only; it still moves with the mouse.
+- **Forge S check.** The perfect script reached S (20 s of a 30 s par), but a script with human aim
+  and half a second of thought per blow needed about 40 s even with the S kit, so S was out of
+  reach for people. Forge par is now 40 s on every recipe; that script now gets S with the S kit
+  and A to high B with the C kit. New test: `test_a_skilled_player_can_reach_s`.
+- **Cast.** `spare_metal_share` 0.4 → 0: the crucible holds exactly what the moulds need, so any
+  metal splashed, spilled or missed is metal a mould will lack, and it can run dry (an F if a
+  mould is under 80 %). Typical-script averages with the C kit dropped a lot (billets 9, pick head
+  61); S kit 76 / 83. One value to soften if it is too hard.
+- **Assemble.** Every blow bends the handle a little (less as it goes home). Move the hammer
+  (mouse, or A and D) square over the leaning handle's top: a square blow in the green straightens
+  it; landing beyond the top overcorrects past straight, landing short leans it further. A green
+  or orange dot shows if the hammer is square. Placeholder swing-down (motion streaks, no frames)
+  and a new hit sound, `craft_assemble_hit`.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 518 passed, 0 failed. Untested: Windows
+  hardware, and how the exact-metal cast feels to a person.
+
 ## 2026-12-12: Final combined build with the combat UI pack
 
 Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into

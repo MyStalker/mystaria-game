@@ -22,13 +22,24 @@ var config: ShopConfig
 var state: ShopState
 var progress: CraftProgress
 var inventory: Inventory
+## The workshop a bought forge is installed in (null: forges are not offered).
+var workshop: CraftWorkshop
+var rules: CraftRules
 
 
-func _init(p_config: ShopConfig, p_state: ShopState, p_progress: CraftProgress, p_inventory: Inventory) -> void:
+func _init(p_config: ShopConfig, p_state: ShopState, p_progress: CraftProgress, p_inventory: Inventory, p_workshop: CraftWorkshop = null) -> void:
 	config = p_config
 	state = p_state
 	progress = p_progress
 	inventory = p_inventory
+	workshop = p_workshop
+	rules = CraftRules.load_default()
+
+
+## True for an item that is installed in the workshop when bought (the forge).
+static func installs_forge(item_id: StringName) -> bool:
+	var d := CraftItems.def(item_id)
+	return d is CraftItemDef and d.installs_forge
 
 
 ## "25" for whole amounts, "2.50" otherwise.
@@ -102,7 +113,13 @@ func offers() -> Array[Dictionary]:
 	for e in config.entries:
 		if e == null or not e.shop_sells or not CraftItems.exists(e.item_id):
 			continue
+		var forge := installs_forge(e.item_id)
+		if forge and workshop == null:
+			continue
 		for g in ShopConfig.grades_sold(e):
+			# Only forges better than the one in the workshop are offered.
+			if forge and g <= workshop.forge_grade(rules):
+				continue
 			var price := sale_price(e.item_id, g)
 			if price == NOT_TRADED:
 				continue
@@ -150,6 +167,8 @@ func buy(item_id: StringName, qty: int = 1, grade: int = CraftGrade.NONE) -> Dic
 	var cost := snappedf(price * qty, CENT)
 	if progress.silver + CENT * 0.5 < cost:
 		return _fail("Not enough silver: %s needed, you have %s." % [format_silver(cost), format_silver(progress.silver)])
+	if installs_forge(item_id):
+		return _buy_forge(item_id, grade, cost)
 	var left := CraftItems.add(inventory, item_id, qty, grade)
 	if left > 0:
 		if qty - left > 0:
@@ -176,6 +195,21 @@ func sell(item_id: StringName, grade: int = CraftGrade.NONE, qty: int = 1) -> Di
 	Events.shop_sold.emit(item_id, grade, qty, earned)
 	changed.emit()
 	return {"ok": true, "reason": "", "silver": earned}
+
+
+## A forge is not carried: it replaces the workshop's forge at once.
+func _buy_forge(item_id: StringName, grade: int, cost: float) -> Dictionary:
+	if workshop == null:
+		return _fail("The stall doesn't sell that.")
+	if grade <= workshop.forge_grade(rules):
+		return _fail("Your workshop already has a forge at least this good.")
+	if not workshop.install_forge(rules, grade):
+		return _fail("The stall doesn't sell that.")
+	progress.silver -= cost
+	state.take_stock(item_id, grade, 1)
+	Events.shop_bought.emit(item_id, grade, 1, cost)
+	changed.emit()
+	return {"ok": true, "reason": "", "silver": cost, "installed": true}
 
 
 static func _fail(reason: String) -> Dictionary:

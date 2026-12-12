@@ -101,18 +101,98 @@ func test_config_changes_behaviour_without_code() -> void:
 
 # --- The mechanics ---------------------------------------------------------------------------------
 
-func test_a_clean_blow_straightens_and_an_overcharged_one_cocks() -> void:
-	var ctx := _ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high")
-	var game := CraftBench.open(DEF.scene, ctx, self) as AssemblyMinigame
+## A game whose blows add no random bend, so a test can see exactly what one blow does.
+func _steady_game(kit: int = CraftGrade.S, tier: StringName = &"high") -> AssemblyMinigame:
+	var cfg: AssemblyConfig = (DEF.config as AssemblyConfig).duplicate(true)
+	cfg.haft.bend_per_blow_degrees = 0.0
+	cfg.haft.start_bend_degrees = 0.0
+	var ctx := _ctx(&"boughsteel_pickaxe", kit, tier, {"config": cfg})
+	return CraftBench.open(DEF.scene, ctx, self) as AssemblyMinigame
+
+
+func _blow(game: AssemblyMinigame, charge: float = -1.0, shake: float = 0.0) -> Dictionary:
+	game.recover = 0.0
+	var c := game.hammer.sweet_centre if charge < 0.0 else charge
+	return game.strike({"charge": c, "in_sweet": charge < 0.0, "power": 1.0, "shake": Vector2(shake, 0.0)})
+
+
+func test_a_square_clean_blow_straightens_and_an_overcharged_one_cocks() -> void:
+	var game := _steady_game()
 	game.tilt = 6.0
-	game.strike({"charge": game.hammer.sweet_centre, "in_sweet": true, "power": 1.0, "shake": Vector2.ZERO})
-	check(absf(game.tilt) < 6.0 * 0.5, "a clean blow took out most of the lean (%.2f)" % game.tilt)
+	game.set_aim(game.handle_top())
+	_blow(game)
+	check(absf(game.tilt) < 6.0 * 0.5, "a square blow in the green took out most of the lean (%.2f)" % game.tilt)
 	check_eq(game.clean_blows, 1, "and counts as clean")
 	var before := game.split
-	game.recover = 0.0
-	game.strike({"charge": 1.0, "in_sweet": false, "power": 1.0, "shake": Vector2(0.5, 0.0)})
-	check(game.tilt > 2.0, "a shaking blow landing right of centre leans the handle right (%.2f)" % game.tilt)
+	game.set_aim(game.handle_top())
+	_blow(game, 1.0, 0.5)
+	check(game.tilt < -2.0, "a shaking blow landing right of the handle's top pushes it over to the left (%.2f)" % game.tilt)
 	check(game.split > before, "and starts to split it")
+	game.queue_free()
+
+
+func test_each_blow_bends_the_handle_less_as_it_goes_home() -> void:
+	var cfg: AssemblyConfig = (DEF.config as AssemblyConfig).duplicate(true)
+	cfg.haft.start_bend_degrees = 0.0
+	var ctx := _ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high", {"config": cfg})
+	var game := CraftBench.open(DEF.scene, ctx, self) as AssemblyMinigame
+	check_near(game.tilt, 0.0, 0.0001, "no starting bend in this config")
+	game.straighten = 0.0
+	game.set_aim(0.0)
+	var info := _blow(game, game.hammer.sweet_low() * 0.3)
+	var first := absf(info.tilt)
+	check(first >= cfg.haft.bend_per_blow_degrees * 0.5 - 0.0001, "a blow bends the handle (%.2f degrees)" % first)
+	game.seat = 0.95
+	game.tilt = 0.0
+	game.set_aim(0.0)
+	info = _blow(game, 0.0)
+	check(absf(info.tilt) < first, "a blow near home bends it less (%.2f against %.2f)" % [absf(info.tilt), first])
+	game.queue_free()
+
+
+func test_missing_the_top_leans_it_further_or_overcorrects() -> void:
+	var game := _steady_game()
+	game.tilt = 5.0
+	game.set_aim(0.0)
+	var short := _blow(game, game.hammer.sweet_low() * 0.2)
+	check(game.tilt > 5.0, "leaving the hammer in the middle hits the near side: it leans further (%.2f)" % game.tilt)
+	check(not short.square, "and is not square")
+	game.tilt = 5.0
+	game.set_aim(game.handle_top() + 0.5)
+	var far := _blow(game, game.hammer.sweet_low() * 0.2)
+	check(game.tilt < 0.0, "moving the hammer too far overcorrects it past straight (%.2f)" % game.tilt)
+	check(far.overcorrected, "and says so")
+	game.tilt = 5.0
+	game.set_aim(game.handle_top())
+	var square := _blow(game)
+	check(square.square and absf(game.tilt) < 5.0, "right over the top it hits square and comes back toward the centre (%.2f)" % game.tilt)
+	game.queue_free()
+
+
+func test_perfect_aim_converges_on_straight() -> void:
+	for recipe: StringName in [&"boughsteel_pickaxe", &"boughsteel_shovel"]:
+		var out := _play(recipe, CraftGrade.C, &"a", AssemblyBots.perfect())
+		check(out.score >= 95.0, "%s: square, clean blows end straight with the C kit on the A forge (%.1f)" % [recipe, out.score])
+
+
+func test_a_better_forge_widens_the_sweet_spot_and_the_square_window() -> void:
+	var c := _steady_game(CraftGrade.B, &"c")
+	var a := _steady_game(CraftGrade.B, &"a")
+	var s := _steady_game(CraftGrade.B, &"s")
+	check(c.square_tolerance < a.square_tolerance and a.square_tolerance < s.square_tolerance, "square window C < A < S forge")
+	check(c.hammer.sweet_half_width < a.hammer.sweet_half_width and a.hammer.sweet_half_width < s.hammer.sweet_half_width, "sweet spot C < A < S forge")
+	for g in [c, a, s]:
+		g.queue_free()
+
+
+func test_the_hammer_swings_down_and_plays_a_hit_sound() -> void:
+	check(ResourceLoader.exists("res://features/crafting/audio/cues/craft_assemble_hit.tres"), "the hit sound cue exists")
+	var game := _steady_game()
+	game.set_aim(game.handle_top())
+	_blow(game)
+	check_near(game._swing, 1.0, 0.0001, "a blow starts the swing down")
+	game.advance(0.1)
+	check_near(game._swing, 0.0, 0.0001, "and it lands within swing_seconds")
 	game.queue_free()
 
 

@@ -66,8 +66,11 @@ extends Resource
 @export var acceptable_max: float = 92.0
 ## Within this many points of the centre counts as dead on.
 @export var centre_tolerance: float = 1.5
-## Score of a block at the edge of the target band (70 or 85).
-@export_range(0.0, 1.0) var score_at_target_edge: float = 0.7
+## Score of a block at the edge of the target band (70 or 85). Every part in the green scores
+## close to full marks, so an all-green head can reach an S.
+@export_range(0.0, 1.0) var score_at_target_edge: float = 0.95
+## Score of a block just outside the green band, in the yellow.
+@export_range(0.0, 1.0) var score_just_outside_target: float = 0.7
 ## Score of a block at the edge of the acceptable range (60 or 92).
 @export_range(0.0, 1.0) var score_at_acceptable_edge: float = 0.35
 ## A block's own hardening eases down across the green band to this share of normal at the
@@ -85,6 +88,12 @@ extends Resource
 ## Finishing with more than this share of blocks too soft (or more than this share brittle) is
 ## an F.
 @export_range(0.0, 1.0) var bad_block_share: float = 0.25
+## True: an S needs every part in the green. Any part outside it caps the step at A.
+@export var s_needs_all_green: bool = true
+## With at least this share of parts in the green and every other part in the yellow (none too
+## soft or brittle), the step is at least an A, whatever the clock says (a crack is still an F).
+## 0 turns the rule off.
+@export_range(0.0, 1.0) var a_floor_green_share: float = 0.5
 
 @export_group("Stress")
 ## Stress at which the head cracks (an F with a sharp ping).
@@ -296,7 +305,20 @@ func hardness_score(hardness: float) -> float:
 		return lerpf(1.0, score_at_target_edge, (dist - centre_tolerance) / maxf(band_edge - centre_tolerance, 0.001))
 	if dist > ok_edge:
 		return 0.0
-	return maxf(0.0, lerpf(score_at_target_edge, score_at_acceptable_edge, (dist - band_edge) / maxf(ok_edge - band_edge, 0.001)))
+	return maxf(0.0, lerpf(score_just_outside_target, score_at_acceptable_edge, (dist - band_edge) / maxf(ok_edge - band_edge, 0.001)))
+
+
+## A copy with the green band and the acceptable range widened (tolerance above 1) or narrowed
+## (below 1) around the centre line: the forge tier's room for error.
+func scaled_for_tolerance(tolerance: float) -> QuenchingConfig:
+	if is_equal_approx(tolerance, 1.0):
+		return self
+	var c: QuenchingConfig = duplicate()
+	c.target_min = target_centre - (target_centre - target_min) * tolerance
+	c.target_max = target_centre + (target_max - target_centre) * tolerance
+	c.acceptable_min = target_centre - (target_centre - acceptable_min) * tolerance
+	c.acceptable_max = target_centre + (acceptable_max - target_centre) * tolerance
+	return c
 
 
 ## Precision lost to stress.
