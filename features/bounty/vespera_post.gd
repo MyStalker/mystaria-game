@@ -1,7 +1,7 @@
 class_name VesperaPost
 extends Node2D
-## Placeholder for Dame Vespera at her guard post in the start area: a dark armoured figure with a
-## red cape beside a bounty board. The real town, dialogue and reactions come later; this is the
+## Dame Vespera at her guard post in the start area, beside a bounty board. She is drawn with her
+## four-way sprite set (char_vespera_<facing>) and turns to look at Rascal when he comes close. The real town, dialogue and reactions come later; this is the
 ## delivery and contract hook (TACTICAL_COMBAT_DESIGN: deliver to Dame Vespera only).
 
 var highlighted := false:
@@ -11,8 +11,18 @@ var highlighted := false:
 			queue_redraw()
 
 
+## Her feet, relative to the post's origin, and how near Rascal must be before she looks at him.
+const NPC_FEET := Vector2(-4, 11)
+const LOOK_RANGE := 5.0 * Grid.TILE_SIZE
+var npc_facing: int = FacingDir.DOWN
+
+
 func _ready() -> void:
 	z_index = 1
+
+
+func _process(_delta: float) -> void:
+	_update_npc_facing()
 
 
 func _draw() -> void:
@@ -22,15 +32,18 @@ func _draw() -> void:
 	draw_rect(Rect2(4, -14, 16, 12), Color("5a3d22"), false, 1.0)
 	for i in 3:
 		draw_rect(Rect2(6 + i * 5, -12, 4, 5), Color("e8e0c8"))
-	# Vespera: shadow, cape, spiked black armour, helm plume.
-	draw_circle(Vector2(-4, 10), 8, Color(0, 0, 0, 0.3))
-	draw_colored_polygon(PackedVector2Array([Vector2(-10, -6), Vector2(-14, 10), Vector2(4, 10), Vector2(1, -6)]), Color("7a1d2a"))
-	draw_rect(Rect2(-10, -6, 12, 15), Color("23232a"))
-	draw_circle(Vector2(-4, -11), 6, Color("2e2e36"))
-	draw_rect(Rect2(-7, -12, 7, 2), Color("d8c06a"))
-	for x in [-11, 2]:
-		draw_colored_polygon(PackedVector2Array([Vector2(x, -6), Vector2(x + 2, -11), Vector2(x + 4, -6)]), Color("3a3a44"))
-	draw_line(Vector2(3, -4), Vector2(3, 12), Color("9aa0a6"), 2)  # spear
-	draw_colored_polygon(PackedVector2Array([Vector2(1, -4), Vector2(3, -10), Vector2(5, -4)]), Color("c8ccd0"))
+	CharacterSprites.draw_character(self, &"vespera", npc_facing, NPC_FEET)
 	if highlighted:
 		draw_rect(Rect2(-16, -20, 38, 34), Color(1, 0.95, 0.6, 0.95), false, 1.5)
+
+
+## Looks toward Rascal while he is within LOOK_RANGE, otherwise faces down (toward the camera).
+func _update_npc_facing() -> void:
+	var feet := global_position + NPC_FEET
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	var want := FacingDir.DOWN
+	if player != null and player.global_position.distance_to(feet) < LOOK_RANGE:
+		want = FacingDir.from_vector(player.global_position - feet, npc_facing)
+	if want != npc_facing:
+		npc_facing = want
+		queue_redraw()

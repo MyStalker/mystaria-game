@@ -233,8 +233,8 @@ func _physics_process(delta: float) -> void:
 		var goal := _trail_point(ESCORT_SPACING * i)
 		var before := a.global_position
 		a.global_position = a.global_position.lerp(goal, minf(1.0, delta * 8.0))
-		if absf(a.global_position.x - before.x) > 0.2:
-			a.facing_left = a.global_position.x < before.x
+		if a.global_position.distance_to(before) > 0.2:
+			a.facing = FacingDir.from_vector(a.global_position - before, a.facing)
 		a.combatant.cell = Grid.world_to_cell(a.global_position)
 
 

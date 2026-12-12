@@ -381,7 +381,7 @@ func _process(delta: float) -> void:
 	lines.append("Map %s  seed %s" % [context.kind, str(context.terrain.metadata.get("seed", "-"))])
 	lines.append("Pos (%.1f, %.1f)  cell %s" % [r.global_position.x, r.global_position.y, Grid.world_to_cell(r.global_position)])
 	lines.append("Speed %.2f tiles/s  %s" % [r.velocity.length() / Grid.TILE_SIZE, Rascal.MoveState.keys()[r.move_state]])
-	lines.append("Facing %s%s" % [Rascal.Facing.keys()[r.facing], " (left)" if r.facing_left else ""])
+	lines.append("Facing %s" % FacingDir.name_of(r.facing))
 	lines.append("Aim cell %s  %s" % [r.aim_cell, context.terrain.get_terrain(r.aim_cell).id])
 	var tool := context.tools.selected()
 	lines.append("Tool %s  durability %d/%d" % [tool.def.id, tool.durability, tool.def.max_durability] if tool else "Tool -")
