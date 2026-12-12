@@ -114,13 +114,17 @@ the surface signpost stay the survival and surface features' own (map metadata `
 
 ### HUD (`world/hud.gd`)
 The Hud owns the layout; features never position widgets themselves. Regions:
-`add_vitals()` top left (survival bars) · `add_panel()` left column under them · `add_alert()` top
-centre (structural warnings) · `add_corner_panel()` top right (minimap) · `add_prompt()` "E: ..."
-prompts and `add_readout()` tool results (prospector), both above the tool bar · `add_footer()`
-bottom left (sound). Messages: `show_hint(text, seconds)` (one shared line above the tool bar),
-`set_control_hint(key, text)` (the controls line; "" removes), `set_counter(key, label, value)`
-(counters in the pack panel, e.g. mining XP). The HUD's own widgets: `HudHotbar` (tools, selection,
-durability), `HudPackPanel` (quantities, Shimmer, counters), `HudInventoryWindow` (Tab/I).
+`add_vitals()` bottom left (survival bars; food and water fold away in combat over
+`SurvivalHud.COMBAT_FADE_SECONDS`) · `add_panel()` top-left column · `add_alert()` top centre
+(structural warnings) · `add_corner_panel()` top right (the circular minimap), with
+`hud.quest_tracker` (`HudQuestTracker.set_quest(title, objectives, footer)`) under it ·
+`add_prompt()` "E: ..." prompts and `add_readout()` tool results (prospector), both above the
+hotbar. Messages: `show_hint(text, seconds)` (one shared line above the hotbar),
+`set_control_hint(key, text)` (the controls line; "" removes), `show_tutorial(title, bbcode, seconds)`
+(a framed `HudTutorialWindow`; Esc or Got it closes). The HUD's own widgets: `HudHotbar` (tools,
+selection, durability), `HudInventoryWindow` (Tab/I). Sound settings (`VolumePanel`) live in the
+`PauseMenu` autoload: Escape pauses the SceneTree; anything that uses Escape for itself (rebind
+mode, crafting Guide, shop, pack, tutorial, Keys menu, debug panel) handles it first.
 `hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
 action then, so clicking the HUD never digs or places a support. Passive widgets set
 `MOUSE_FILTER_IGNORE` so they never block the world.

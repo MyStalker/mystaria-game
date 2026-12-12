@@ -737,7 +737,7 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 		_knocked_out = true
 		_flash_message("Rascal was knocked out. Dragged back to the start...")
 		r.input_enabled = false
-		get_tree().create_timer(2.0).timeout.connect(_after_defeat)
+		get_tree().create_timer(2.0, false).timeout.connect(_after_defeat)
 
 
 func _after_defeat() -> void:

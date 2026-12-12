@@ -1,20 +1,30 @@
 class_name SurvivalHud
 extends PanelContainer
-## Prototype survival bars: health, mana (with the sprint reserve as a thin translucent bar laid
-## over it), food and water. Plus a status line (mana reserve in use, too exhausted to work, the
-## message after sleeping) and, while F6 is on, buttons that refill or empty each stat. Sits at the
-## top left of the HUD; the sleep prompt is with the other "E:" prompts above the tool bar.
+## Survival bars: health, mana (with the sprint reserve as a thin translucent bar laid over it),
+## food and water, with the live number centred on each bar in bold. Plus a status line (mana
+## reserve in use, too exhausted to work, the message after sleeping) and, while F6 is on, buttons
+## that refill or empty each stat. Sits at the bottom left of the HUD, the same place in and out of
+## combat; the sleep prompt is with the other "E:" prompts above the hotbar.
+##
+## Combat never makes anything pop: when it starts, the food and water rows fade out and fold away
+## over COMBAT_FADE_SECONDS while health and mana slide down into their place (the window is
+## anchored at the bottom); when it ends they fade back in.
 
-const BAR_WIDTH := 300.0
+const BAR_WIDTH := 260.0
+const BAR_HEIGHT := 26.0
+## Seconds for food and water to fade out (or back in) when combat starts (or ends).
+const COMBAT_FADE_SECONDS := 1.5
 const STATS := [
-	# stat, label, colour, bar height
-	[&"health", "Health", Color("c0443c"), 24.0],
-	[&"mana", "Mana", Color("4a78d8"), 24.0],
-	[&"food", "Food", Color("d39a3f"), 24.0],
-	[&"water", "Water", Color("3fb0c9"), 24.0],
+	# stat, label, colour
+	[&"health", "Health", Color("c0443c")],
+	[&"mana", "Mana", Color("4a78d8")],
+	[&"food", "Food", Color("d39a3f")],
+	[&"water", "Water", Color("3fb0c9")],
 ]
-## Small resource symbol per stat (assets/ui/icons/resources). The ordinary HUD shows the symbol
-## and the live number; the resource name lives in the tooltip / accessible name.
+## The rows that fold away in combat.
+const OUT_OF_COMBAT_ONLY: Array[StringName] = [&"food", &"water"]
+## Small resource symbol per stat (assets/ui/icons/resources). The resource name lives in the
+## tooltip / accessible name.
 const SYMBOLS := {
 	&"health": "icon_resource_health",
 	&"mana": "icon_resource_mana",
@@ -23,6 +33,7 @@ const SYMBOLS := {
 }
 const SHIMMER_SYMBOL := "icon_resource_shimmer"
 const SYMBOL_SIZE := Vector2(24, 24)
+const ROW_SEPARATION := 6.0
 ## Which painted fill each stat uses (assets/ui/bars).
 const BAR_KINDS := {
 	&"health": &"health",
@@ -30,19 +41,20 @@ const BAR_KINDS := {
 	&"food": &"nourishment",
 	&"water": &"hydration",
 }
+const SHIMMER_COLOR := Color("b48cff")
 
 var feature: SurvivalFeature
 var _bars := {}
+## stat -> the row's fold wrapper (a clipping Control whose height and opacity animate).
 var _rows := {}
-## Tactical combat layout: bigger health and mana, food/water/sprint hidden (TACTICAL_COMBAT_DESIGN).
+## Tactical combat layout: food and water folded away (TACTICAL_COMBAT_DESIGN). Set at once;
+## the look follows over COMBAT_FADE_SECONDS.
 var combat_layout := false
-const COMBAT_BAR_WIDTH := 400.0
-const COMBAT_BAR_HEIGHT := 24.0
-const SHIMMER_COLOR := Color("b48cff")
+## 0 = exploration layout, 1 = combat layout; eases toward combat_layout each frame.
+var combat_blend := 0.0
 var _health_fill: StyleBoxFlat
 var _health_label: Label
 var _health_symbol: TextureRect
-var _values := {}
 var _status: Label
 var _debug_row: HFlowContainer
 ## Sprint reserve, drawn over the bottom of the mana bar.
@@ -52,18 +64,37 @@ var sprint_bar: ProgressBar
 func _init() -> void:
 	name = "SurvivalHud"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# UI pilot: a HUD window (watercolor wash + gold border) at the 1920x1080 layout.
+	# A HUD window (watercolor wash + gold border) at the 1920x1080 layout.
 	theme_type_variation = &"HudFrame"
+	size_flags_vertical = Control.SIZE_SHRINK_END
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 
-	for s in STATS:
+	_status = _label("")
+	_status.add_theme_color_override("font_color", Color("ffd27a"))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = BAR_WIDTH + SYMBOL_SIZE.x
+	_status.visible = false
+	col.add_child(_status)
+
+	for i in STATS.size():
+		var s: Array = STATS[i]
+		# Each row sits in a clipping wrapper so it can fold to zero height without squashing.
+		var fold := Control.new()
+		fold.name = "%sRow" % s[1]
+		fold.clip_contents = true
+		fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fold.custom_minimum_size = Vector2(0, _row_height(i))
+		col.add_child(fold)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := _label(s[1], 0.0)
+		row.add_theme_constant_override("separation", 10)
+		row.position = Vector2(0, _row_height(i) - BAR_HEIGHT)
+		fold.add_child(row)
+		var label := _label(s[1])
 		label.visible = false  # kept for the accessible name; the symbol is what shows
 		row.add_child(label)
 		var symbol := TextureRect.new()
@@ -76,44 +107,37 @@ func _init() -> void:
 		symbol.tooltip_text = s[1]
 		symbol.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(symbol)
-		# UI pilot: painted track / fill / frame bars (UiResourceBar is a ProgressBar).
+		# Painted track / fill / frame bars (UiResourceBar is a ProgressBar) with the number on top.
 		var bar := UiResourceBar.new()
 		bar.kind = BAR_KINDS[s[0]]
-		bar.custom_minimum_size = Vector2(BAR_WIDTH, s[3])
+		bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.tooltip_text = s[1]
+		bar.value_font_size = 17
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = s[2]
 		row.add_child(bar)
-		var value := _label("", 110.0)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.add_child(value)
-		col.add_child(row)
-		_rows[s[0]] = row
+		fold.custom_minimum_size.x = SYMBOL_SIZE.x + 10 + BAR_WIDTH
+		_rows[s[0]] = fold
 		if s[0] == &"health":
 			_health_fill = fill
 			_health_label = label
 			_health_symbol = symbol
 		_bars[s[0]] = bar
-		_values[s[0]] = value
 		if s[0] == &"mana":
 			sprint_bar = _make_sprint_overlay()
 			bar.add_child(sprint_bar)
 
-	_status = _label("", 0.0)
-	_status.add_theme_color_override("font_color", Color("ffd27a"))
-	col.add_child(_status)
-
 	_debug_row = HFlowContainer.new()
 	_debug_row.add_theme_constant_override("h_separation", 3)
-	_debug_row.custom_minimum_size.x = BAR_WIDTH + 150.0
+	_debug_row.custom_minimum_size.x = BAR_WIDTH + SYMBOL_SIZE.x
 	for pair in [["HP", &"health"], ["MP", &"mana"], ["Sprint", &"sprint"], ["Food", &"food"],
 			["Water", &"water"], ["All (F7)", &"all"]]:
 		var b := Button.new()
 		b.text = "+" + pair[0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_font_size_override("font_size", 14)
 		b.theme_type_variation = &"SecondaryButton"
 		b.pressed.connect(_on_restore.bind(pair[1]))
 		_debug_row.add_child(b)
@@ -122,22 +146,46 @@ func _init() -> void:
 		b.text = "0 " + pair[0]
 		b.tooltip_text = "Debug: empty %s" % pair[0]
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_font_size_override("font_size", 14)
 		b.theme_type_variation = &"SecondaryButton"
 		b.pressed.connect(_on_empty.bind(pair[1]))
 		_debug_row.add_child(b)
 	col.add_child(_debug_row)
+	col.move_child(_debug_row, 0)
 
 
-## Switches between the exploration and tactical combat layouts.
-func set_combat_layout(on: bool) -> void:
+## Height of row `i` in the exploration layout: the bar plus the gap above it.
+func _row_height(i: int) -> float:
+	return BAR_HEIGHT + (ROW_SEPARATION if i > 0 else 0.0)
+
+
+## Switches between the exploration and tactical combat layouts. The change animates over
+## COMBAT_FADE_SECONDS; `instant` snaps (map loads).
+func set_combat_layout(on: bool, instant: bool = false) -> void:
 	combat_layout = on
-	for s in STATS:
-		var bar: ProgressBar = _bars[s[0]]
-		var big: bool = on and s[0] in [&"health", &"mana"]
-		bar.custom_minimum_size = Vector2(COMBAT_BAR_WIDTH if big else BAR_WIDTH, COMBAT_BAR_HEIGHT if big else s[3])
-		_rows[s[0]].visible = not on or s[0] in [&"health", &"mana"]
-	sprint_bar.visible = not on
+	if instant:
+		combat_blend = 1.0 if on else 0.0
+	_apply_blend()
+
+
+## Opacity of a stat's row right now (1 shown, 0 folded away). For tests.
+func row_opacity(stat: StringName) -> float:
+	return (_rows[stat] as Control).modulate.a
+
+
+func _apply_blend() -> void:
+	# Smoothstep: the fold starts and ends gently.
+	var t := combat_blend * combat_blend * (3.0 - 2.0 * combat_blend)
+	for i in STATS.size():
+		var stat: StringName = STATS[i][0]
+		if not stat in OUT_OF_COMBAT_ONLY:
+			continue
+		var fold: Control = _rows[stat]
+		# Fade a little ahead of the fold so the bar is mostly gone before the rows slide.
+		fold.modulate.a = clampf(1.0 - t * 1.25, 0.0, 1.0)
+		fold.custom_minimum_size.y = _row_height(i) * (1.0 - t)
+		fold.visible = t < 0.999
+	sprint_bar.modulate.a = 1.0 - t
 
 
 func _make_sprint_overlay() -> ProgressBar:
@@ -158,10 +206,9 @@ func _draw() -> void:
 	draw_style_box(UiTheme.main_border(), Rect2(Vector2.ZERO, size))
 
 
-func _label(text: String, min_width: float) -> Label:
+func _label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.custom_minimum_size.x = min_width
 	l.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE + 2)
 	l.add_theme_color_override("font_color", UiTokens.TEXT)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
@@ -170,7 +217,11 @@ func _label(text: String, min_width: float) -> Label:
 	return l
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var target := 1.0 if combat_layout else 0.0
+	if combat_blend != target:
+		combat_blend = move_toward(combat_blend, target, delta / COMBAT_FADE_SECONDS)
+		_apply_blend()
 	if feature == null or feature.stats == null:
 		return
 	var st := feature.stats
@@ -178,7 +229,7 @@ func _process(_delta: float) -> void:
 		var bar: ProgressBar = _bars[s[0]]
 		bar.max_value = st.get_max(s[0])
 		bar.value = st.get_value(s[0])
-		_values[s[0]].text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
+		(bar as UiResourceBar).value_text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
 	# Shimmer: once the reserve is active the health bar shows Shimmer HP (purple).
 	var shimmer_active := st.shimmer_state == 2
 	_health_fill.bg_color = SHIMMER_COLOR if shimmer_active else STATS[0][2]
@@ -190,9 +241,11 @@ func _process(_delta: float) -> void:
 	if shimmer_active:
 		_bars[&"health"].max_value = st.max_shimmer()
 		_bars[&"health"].value = st.shimmer
-		_values[&"health"].text = "%d/%d" % [ceili(st.shimmer), roundi(st.max_shimmer())]
+		(_bars[&"health"] as UiResourceBar).value_text = "%d/%d" % [ceili(st.shimmer), roundi(st.max_shimmer())]
 	elif combat_layout:
-		_values[&"health"].text += " +%d" % ceili(st.shimmer) if st.shimmer_state == 1 else " (broken)"
+		# In combat the Shimmer Guard waiting behind health is shown on the same bar.
+		var hb := _bars[&"health"] as UiResourceBar
+		hb.value_text += "  +%d" % ceili(st.shimmer) if st.shimmer_state == 1 else "  (broken)"
 	sprint_bar.max_value = st.max_sprint_reserve()
 	sprint_bar.value = st.sprint_reserve
 

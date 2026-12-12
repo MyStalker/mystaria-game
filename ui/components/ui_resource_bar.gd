@@ -2,7 +2,7 @@ class_name UiResourceBar
 extends ProgressBar
 ## A resource bar built from the minimalist bar textures (combat UI pack 1.1, scalable bar contract):
 ## dark track, coloured fill clipped at the real value, optional sprint reserve overlay, then the
-## gold frame on top. The live symbol and number sit beside the bar (see SurvivalHud); nothing is
+## gold frame on top. The live number is drawn centred on the bar in bold (value_text); nothing is
 ## baked into the art. A ProgressBar underneath, so value / max_value work as usual.
 ##
 ## Every layer is a 256x24 canvas with a 2 px rim and a 20 px interior. For any width the textures
@@ -19,6 +19,15 @@ var kind: StringName = &"health":
 	set(v):
 		kind = v
 		queue_redraw()
+## Text drawn centred on the bar in the bold UI face (the live number, "145/151"). Empty hides it.
+var value_text := "":
+	set(v):
+		if v == value_text:
+			return
+		value_text = v
+		_ensure_text_label()
+		_text_label.text = v
+		_text_label.visible = not v.is_empty()
 ## Fill only (no track, no frame).
 var bare := false:
 	set(v):
@@ -72,6 +81,39 @@ func _init() -> void:
 	changed.connect(queue_redraw)
 	resized.connect(queue_redraw)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+var _text_label: Label
+
+
+## Font size of the centred value text (scaled with the bar height when 0).
+var value_font_size := 0:
+	set(v):
+		value_font_size = v
+		if _text_label != null:
+			_text_label.add_theme_font_size_override("font_size", _value_size())
+
+
+func _value_size() -> int:
+	return value_font_size if value_font_size > 0 else maxi(12, roundi(size.y * 0.68))
+
+
+func _ensure_text_label() -> void:
+	if _text_label != null:
+		return
+	_text_label = Label.new()
+	_text_label.name = "ValueText"
+	_text_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text_label.add_theme_font_override("font", UiTheme.ui_font(UiTheme.WGHT_BOLD))
+	_text_label.add_theme_font_size_override("font_size", _value_size())
+	_text_label.add_theme_color_override("font_color", Color.WHITE)
+	_text_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_text_label.add_theme_constant_override("outline_size", 4)
+	add_child(_text_label)
+	resized.connect(func() -> void: _text_label.add_theme_font_size_override("font_size", _value_size()))
 
 
 func fraction() -> float:

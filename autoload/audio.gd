@@ -55,8 +55,6 @@ const SILENT_DB := -60.0
 ## Real time the mixer needs to release stopped sounds before the engine shuts down.
 const QUIT_SILENCE_SECONDS := 0.15
 
-## When true, a collapsed "Sound" volume panel is added to the HUD of every world.
-var add_volume_panel_to_hud := true
 ## Looping ambience is skipped in headless runs (tests, CI) where nobody can hear it: Godot 4.7
 ## reports a leaked playback if any sound is still playing at the moment the engine quits, and
 ## ambience always is. Tests that check ambience switch this on.
@@ -244,8 +242,6 @@ func _on_world_ready(context: WorldContext) -> void:
 	set_ambience_for_kind(context.kind)
 	if context.world:
 		context.world.tree_exiting.connect(func() -> void: _set_ambience(&""), CONNECT_ONE_SHOT)
-	if add_volume_panel_to_hud and context.hud:
-		context.hud.add_footer(VolumePanel.new())
 
 
 ## `strength` is optional so this works with emitters that send only (positive, direction).
