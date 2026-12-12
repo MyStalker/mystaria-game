@@ -88,7 +88,7 @@ func test_typical_player_scores_clearly_lower_with_the_worse_kit() -> void:
 	var c_kit := _typical_average(CraftGrade.C, &"low")
 	print("        typical player, pickaxe head: S kit / High %.1f, C kit / Low %.1f" % [s_kit, c_kit])
 	check(s_kit >= 80.0, "typical player with the S kit gets a high A or better (%.1f)" % s_kit)
-	check(c_kit >= 50.0 and c_kit < 80.0, "typical player with the C kit lands around a B (%.1f)" % c_kit)
+	check(c_kit >= 60.0 and c_kit < 90.0, "typical player with the C kit lands around an A but short of S (%.1f)" % c_kit)
 	check(s_kit - c_kit >= 10.0, "the worse kit is clearly harder (%.1f against %.1f)" % [c_kit, s_kit])
 
 

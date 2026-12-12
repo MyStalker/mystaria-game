@@ -22,6 +22,11 @@ func _ready() -> void:
 	await _frames(3)
 	_shot(out + "_haft.png")
 	game.hammer.cancel()
+	# Leaning handle with the hammer moved over its top: the hammer tilts around the handle.
+	game.tilt = 8.0
+	game.set_aim(game.handle_top())
+	await _frames(3)
+	_shot(out + "_lean.png")
 	game.tilt = 5.0
 	game.split = 0.25
 	game.hold_hammer()

@@ -44,6 +44,9 @@ extends Resource
 @export var aim_max_widths: float = 1.2
 ## Seconds the hammer takes to swing down onto the handle after you let go (drawn only).
 @export var swing_seconds: float = 0.06
+## How many times the hammer's own tilt exaggerates its angle around the handle (drawn only), so
+## moving it round the handle visibly turns it.
+@export var hammer_tilt_visual: float = 3.0
 
 @export_group("Scoring")
 ## Share of the score from speed. Assembly is about the fit, so precision weighs more.

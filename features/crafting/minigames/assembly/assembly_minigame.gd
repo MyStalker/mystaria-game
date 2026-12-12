@@ -440,24 +440,30 @@ func _draw_hammer(top: Vector2) -> void:
 	elif recover > 0.0:
 		raise = 0.0
 		shake = _last_offset
-	var x := _x_at_widths(aim + shake)
-	var face := Vector2(x, top.y - raise)
-	# Where a square blow must land: a faint guide line down the handle's axis.
-	draw_line(Vector2(top.x, top.y - 4), Vector2(top.x, top.y - 160), Color(1, 1, 1, 0.08), 2.0)
-	# Head of the hammer, then its handle off to the right.
-	draw_rect(Rect2(face.x - 34, face.y - 30, 68, 30), STEEL_DARK)
-	draw_rect(Rect2(face.x - 34, face.y - 6, 68, 6), STEEL)
-	draw_line(face + Vector2(30, -15), face + Vector2(170, -60), WOOD, 8.0)
+	# The hammer swings around the handle's pivot: aimed over a leaning handle it sits on the arc
+	# above it and tilts with it, its face square to the line it would strike along.
+	var angle := deg_to_rad((aim + shake) * fit.tilt_degrees_per_offset)
+	var face := _pivot + Vector2(0, -(_top_len + raise)).rotated(angle)
+	# Where a square blow must land: a faint guide line out along the handle's axis.
+	draw_line(top + (top - _pivot).normalized() * 4.0, top + (top - _pivot).normalized() * 160.0, Color(1, 1, 1, 0.08), 2.0)
+	# The head itself tilts more than the arc it rides on, so a small nudge is easy to see.
+	draw_set_transform(face, angle * cfg.hammer_tilt_visual, Vector2.ONE)
+	# Head of the hammer (face down toward the handle), then its handle off to the right.
+	draw_rect(Rect2(-34, -30, 68, 30), STEEL_DARK)
+	draw_rect(Rect2(-34, -6, 68, 6), STEEL)
+	draw_line(Vector2(30, -15), Vector2(170, -60), WOOD, 8.0)
 	# Motion streaks while it swings down.
 	if _swing > 0.05:
 		for k in 3:
-			var sx := face.x - 24 + k * 24
-			draw_line(Vector2(sx, face.y - 34), Vector2(sx, face.y - 34 - 40.0 * _swing), Color(1, 1, 1, 0.25 * _swing), 2.0)
+			var sx := -24.0 + k * 24.0
+			draw_line(Vector2(sx, -34), Vector2(sx, -34 - 40.0 * _swing), Color(1, 1, 1, 0.25 * _swing), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# A small marker over the handle's top: green when the hammer would land square.
 	var square := absf(aim - handle_top()) <= square_tolerance
 	draw_circle(top + Vector2(0, -6), 5.0, Color(SWEET, 0.9) if square else Color(CraftUi.WARN, 0.9))
 	if _impact > 0.0 and _swing <= 0.0:
-		draw_circle(Vector2(_x_at_widths(aim + _last_offset), top.y), 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
+		var hit := _pivot + Vector2(0, -_top_len).rotated(deg_to_rad((aim + _last_offset) * fit.tilt_degrees_per_offset))
+		draw_circle(hit, 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
 
 
 ## Screen x of a hammer `widths` handle widths from the centre, matching how far the top of a

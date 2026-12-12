@@ -81,3 +81,4 @@ typical_aim_error_widths = 0.06
 aim_keys_widths_per_second = 0.6
 aim_max_widths = 1.2
 swing_seconds = 0.06
+hammer_tilt_visual = 3.0
