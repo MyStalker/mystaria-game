@@ -1827,3 +1827,19 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
 1. ~~Sprint speed~~ answered: 2× for now. Walk speed (4 tiles/s) still to be judged in play.
 2. ~~Face the mouse when idle?~~ answered: yes, implemented.
 3. ~~Zoom~~ answered: default zoom is correct.
+
+## 2026-12-12: Combat log window, namesake numbering, incapacitated hit bonus
+- Incapacitated targets are 20% easier to hit: `CombatConfig.incapacitated_defense_penalty = -4`
+  lowers the defense target by 4 (each d20 point is 5%, so +20 percentage points, still bounded by
+  natural 1/20). It follows the target's state, so it would apply to Rascal too, but Rascal is
+  knocked out (not incapacitated) at 0 HP, so today it only matters for enemies. Attack lines say
+  "(incapacitated target −4)".
+- Namesakes are numbered when combat starts (`Encounter.number_duplicates()`): "Kobold runt 1",
+  "Kobold runt 2". Newcomers take the lowest free number; names go back when the fight ends. The
+  opening attack line is rewritten with the number.
+- The combat log has its own window (`ui/components/ui_combat_log.gd`): title bar with the d20
+  mark, title in the display face, current round and a collapse button; gold rule; inset scroll
+  well. Names are underlined (party in mist, hostiles in rose); the final total of every d20 check
+  is bold gold; hit/miss/critical/final damage/incapacitated are highlighted; "Round N." becomes a
+  centred divider. Screenshot: `tests/capture_combat_log.tscn`.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 562 passed, 0 failed.
