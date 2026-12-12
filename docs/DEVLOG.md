@@ -6,6 +6,20 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Casting flow, forge and quench speed
+
+Branch `claude/project-thread-3uxs7u`, on top of the combined build with the Lanternwood font (PR 37).
+
+- **Cast.** The metal is thicker: `spread_rate` 30 → 10, so a cell fills mainly when the stream
+  is poured right into it, and the stream has to be moved over the mould. To make that possible,
+  `freeze_seconds` 30 → 40 and cast par 12 → 28 s (two billets) and 7 → 14 s (pick head). The
+  typical script now moves the stream like the perfect one, with aim error and a greedy pour.
+  With the C kit it averages 73 (B), with the S kit on the S forge 89 (A).
+- **Forge.** Par 40 → 52 s (about 30 % more time for an S).
+- **Quench.** Par ×1.3 (pickaxe and chisel 20 → 26 s, hammer 8 → 10.4 s). An S now allows up
+  to 10 % of the parts outside the green (`s_off_green_share`); more than that caps it at A.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 556 passed, 0 failed.
+
 ## 2026-12-12: Lanternwood display font and combined build
 
 Branch `claude/project-thread-mcgoci`: PR 32 + PR 33 (facing) + PR 36 (hotbar, which includes

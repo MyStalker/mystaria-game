@@ -88,8 +88,11 @@ extends Resource
 ## Finishing with more than this share of blocks too soft (or more than this share brittle) is
 ## an F.
 @export_range(0.0, 1.0) var bad_block_share: float = 0.25
-## True: an S needs every part in the green. Any part outside it caps the step at A.
+## True: an S needs (nearly) every part in the green. More than s_off_green_share outside it
+## caps the step at A.
 @export var s_needs_all_green: bool = true
+## Share of the parts that may sit outside the green and still allow an S (0.1 = one part in ten).
+@export_range(0.0, 1.0) var s_off_green_share: float = 0.1
 ## With at least this share of parts in the green and every other part in the yellow (none too
 ## soft or brittle), the step is at least an A, whatever the clock says (a crack is still an F).
 ## 0 turns the rule off.

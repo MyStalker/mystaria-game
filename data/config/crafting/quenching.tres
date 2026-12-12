@@ -43,6 +43,7 @@ neighbour_share_when_green = 0.1
 mostly_green_share = 0.6
 mostly_green_precision_floor = 0.3
 bad_block_share = 0.25
+s_off_green_share = 0.1
 stress_to_crack = 100.0
 stress_free = 10.0
 stress_penalty_at_crack = 1.0

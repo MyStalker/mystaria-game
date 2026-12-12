@@ -300,15 +300,26 @@ func test_shift_locks_the_angle_but_the_head_still_moves() -> void:
 	game.queue_free()
 
 
-func test_all_green_is_needed_for_s_and_half_green_half_yellow_is_an_a() -> void:
+func test_nine_in_ten_green_is_needed_for_s_and_half_green_half_yellow_is_an_a() -> void:
 	var c: QuenchingConfig = DEF.config
 	var yellow := (c.acceptable_min + c.target_min) * 0.5
 	var all_green := _grade_with([c.target_min + 1.0, c.target_max - 1.0, c.target_centre])
 	check_eq(all_green.grade, CraftGrade.S, "every part in the green, even near the edges, is an S (%.1f)" % all_green.score)
 	var half := _grade_with([c.target_centre, yellow])
 	check_eq(half.grade, CraftGrade.A, "half green and half yellow is an A (%.1f)" % half.score)
-	var almost := _grade_with([c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_max + 2.0])
-	check_eq(almost.grade, CraftGrade.A, "one part just out of the green caps it at A (%.1f)" % almost.score)
+	var game := _open(CraftGrade.S, &"a")
+	var n := game.block_count()
+	game.queue_free()
+	var allowed := int(floor(n * c.s_off_green_share))
+	var few: Array = []
+	var many: Array = []
+	for i in n:
+		few.append(c.target_max + 2.0 if i < allowed else c.target_centre)
+		many.append(c.target_max + 2.0 if i < allowed + 2 else c.target_centre)
+	var few_out := _grade_with(few)
+	check_eq(few_out.grade, CraftGrade.S, "%d of %d parts just out of the green still allows an S (%.1f)" % [allowed, n, few_out.score])
+	var many_out := _grade_with(many)
+	check_eq(many_out.grade, CraftGrade.A, "%d out of the green caps it at A (%.1f)" % [allowed + 2, many_out.score])
 
 
 func test_a_better_forge_widens_the_green_band() -> void:

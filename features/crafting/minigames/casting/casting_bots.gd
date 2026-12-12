@@ -27,7 +27,12 @@ class Perfect:
 	var _wait: float = 0.0
 	## How much more metal than the room around the stream it lets flow while stopping, because the
 	## metal spreads away meanwhile.
-	var room_allowance: float = 12.0
+	var room_allowance: float = 1.5
+	## Flow ramp the player plans its stops with (-1: the real one). A person does not adapt to
+	## how quick the tongs are, so the typical player plans with the slowest.
+	var planning_ramp: float = -1.0
+	## Share of the stream's sway it steers against (1 = all of it).
+	var sway_counter: float = 1.0
 
 	## Room left in a cell, as a share of its depth.
 	static func room(m: CastingMinigame.Mould, c: int) -> float:
@@ -71,7 +76,7 @@ class Perfect:
 			if g.flow_level <= 0.0:
 				_stopping = false
 			else:
-				CastingBots.lead_aim(g, target(g, _index), g.elapsed() + dt, 1.0)
+				CastingBots.lead_aim(g, target(g, _index), g.elapsed() + dt, sway_counter)
 				return
 		# Done pouring this mould: wait for the metal to settle, then move on.
 		if g.mould_volume(_index) + CastingBots.tail(g, _index) >= 1.0:
@@ -98,7 +103,7 @@ class Perfect:
 			_cell = next
 		var tgt := target(g, _index)
 		var t := g.elapsed() + dt
-		CastingBots.lead_aim(g, tgt, t, 1.0)
+		CastingBots.lead_aim(g, tgt, t, sway_counter)
 		var here := g.crucible_pos + g.sway_at(t)
 		var off := (here - tgt).length()
 		if fixed_flow >= 0.0:
@@ -112,7 +117,8 @@ class Perfect:
 				return
 		# Never faster than it can stop before the room around the stream is used up (the metal
 		# also runs off while it stops, hence the allowance).
-		f = minf(f, sqrt(g.flow_ramp * near_room(g, m, _cell) * room_allowance / cfg.pour_rate))
+		var ramp := g.flow_ramp if planning_ramp < 0.0 else planning_ramp
+		f = minf(f, sqrt(ramp * near_room(g, m, _cell) * room_allowance / cfg.pour_rate))
 		g.set_flow_goal(maxf(f, cfg.trickle_flow * 1.05) if near_room(g, m, _cell) > 0.25 else f)
 
 	## Room (depth units) in a cell and, at half weight, its neighbours: what the stream there can
@@ -132,114 +138,30 @@ class Perfect:
 		return total
 
 
-## A capable human: reacts after a delay, aims with a wandering error, only partly steers against
-## the sway, picks a fast-ish flow with some error (and does not adjust it for the cell under the
-## stream), eases off near full and stops a little early or late. Error sizes come from the
-## "Scripted typical player" settings in casting.tres.
+## A capable human. Metal spreads slowly, so it moves the stream over the mould like the perfect
+## player does, but its aim wanders, it pours a little
+## greedily (some splash, some spill near the top) and it lingers a beat before moving on. Error
+## sizes come from the "Scripted typical player" settings in casting.tres.
 class Typical:
-	extends RefCounted
+	extends Perfect
 	var rng := RandomNumberGenerator.new()
-	var _index: int = 0
 	var _aim_error: Vector2 = Vector2.ZERO
-	var _flow_error: float = 0.0
-	var _let_go_at: float = -1.0
-	var _stop_in: float = -1.0
-	var _ease_in: float = -1.0
-	var _eased: bool = false
-	var _pour_in: float = -1.0
-	var _wait: float = 0.0
-	var _finish_in: float = -1.0
-	var _stopping: bool = false
 
 	func _init(seed_value: int = 1) -> void:
 		rng.seed = seed_value
+		safe_share = 1.15 + absf(rng.randfn(0.0, 1.0)) * 0.15
+		room_allowance = 3.0 + rng.randf() * 4.0
+
+	func target(g: CastingMinigame, i: int) -> Vector2:
+		return super(g, i) + _aim_error
 
 	func play(g: CastingMinigame, dt: float) -> void:
-		if not g.running:
-			return
 		var cfg := g.cfg
 		var e := cfg.bot_aim_error_px * sqrt(2.0 * dt / 0.8)
 		_aim_error += (-_aim_error / 0.8) * dt + Vector2(rng.randfn(), rng.randfn()) * e
-		_flow_error += (-_flow_error / 1.0) * dt + cfg.bot_flow_error * sqrt(2.0 * dt / 1.0) * rng.randfn()
-		_flow_error = clampf(_flow_error, -2.0 * cfg.bot_flow_error, 2.0 * cfg.bot_flow_error)
-
-		if _index >= g.mould_count():
-			g.stop_pouring()
-			if _finish_in < 0.0:
-				_finish_in = cfg.bot_reaction_seconds
-			_finish_in -= dt
-			if _finish_in <= 0.0 and g.flow() <= 0.0:
-				g.finish()
-			return
-
-		var tgt := g.sprue_pos(_index)
-		var seen := g.sway_at(g.elapsed() - cfg.bot_reaction_seconds)
-		g.aim(tgt - cfg.bot_sway_counter_share * seen + _aim_error)
-		var vol := g.mould_volume(_index)
-		var fast := 0.78
-		var slow := cfg.safe_flow(1) + 0.05
-
-		if _stopping:
-			if g.flow_level <= 0.0:
-				_stopping = false
-			return
-		if g.flow_level > 0.0 and _stop_in < 0.0:
-			if not _eased and vol >= cfg.bot_ease_off_fill and _ease_in < 0.0:
-				_ease_in = cfg.bot_reaction_seconds
-			if _ease_in >= 0.0:
-				_ease_in -= dt
-				if _ease_in < 0.0:
-					_eased = true
-			g.set_flow_goal(clampf((slow if _eased else fast) + _flow_error, 0.05, 1.0))
-			if vol >= _let_go_at:
-				_stop_in = cfg.bot_reaction_seconds
-			return
-		if _stop_in >= 0.0:
-			_stop_in -= dt
-			if _stop_in < 0.0:
-				g.stop_pouring()
-				_stopping = true
-			return
-		if g.flow() > 0.0:
-			return
-		# Not pouring. Is this mould done (it sees the fill bar reach the band)?
-		var fill := g.mould_fill(_index)
-		if fill >= 1.0 - g.tolerance:
-			_next()
-			return
-		if vol >= 0.97:
-			# Wait a moment for the metal to spread; move on if it is close enough.
-			_wait += dt
-			if _wait > 1.0 and fill >= cfg.min_fill + 0.05:
-				_next()
-			if _wait < 1.0:
-				return
-		if (g.crucible_pos - tgt).length() > 8.0:
-			_pour_in = -1.0
-			return
-		if _pour_in < 0.0:
-			_pour_in = cfg.bot_reaction_seconds
-		_pour_in -= dt
-		if _pour_in > 0.0:
-			return
-		_pour_in = -1.0
-		_wait = 0.0
-		_eased = vol >= cfg.bot_ease_off_fill
-		_ease_in = -1.0
-		g.set_flow_goal(clampf((slow if _eased else fast) + _flow_error, 0.05, 1.0))
-		# It stops when it thinks the rest of the stream (and its own reaction) will bring the
-		# mould to full, give or take.
-		var flow_at_end := slow
-		var reaction := flow_at_end * cfg.pour_rate * cfg.bot_reaction_seconds / g.moulds[_index].capacity
-		var ramp_tail := flow_at_end * flow_at_end / (2.0 * cfg.flow_ramp_best) * cfg.pour_rate / g.moulds[_index].capacity
-		_let_go_at = 1.0 - reaction - ramp_tail + rng.randfn() * cfg.bot_stop_error
-
-	func _next() -> void:
-		_index += 1
-		_wait = 0.0
-		_pour_in = -1.0
-		_stop_in = -1.0
-		_eased = false
+		planning_ramp = cfg.flow_ramp_worst
+		sway_counter = cfg.bot_sway_counter_share
+		super(g, dt)
 
 
 ## Pours a trickle into the first mould and never moves on: the trickle chills the metal and it

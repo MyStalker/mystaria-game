@@ -226,7 +226,7 @@ func _guide_lines() -> Array[String]:
 		"The oil boils harder the more hot metal is in it. Boiling slows hardening and builds stress. Water hardens fast but stresses the metal.",
 		"Hold Shift to lock the head's angle: it will not turn or swing, but still moves with the mouse.",
 		"A part in the green is slow to change, and a part being quenched hardens its neighbours a little, so a careful dip evens out.",
-		"Press Enter or click Done when every part is in the green. Only an all-green head can be an S; half green with the rest in the yellow is still an A. Mostly green is never an F.",
+		"Press Enter or click Done when every part is in the green. An S needs nine parts in ten in the green; half green with the rest in the yellow is still an A. Mostly green is never an F.",
 	]
 	if context != null and context.material != null:
 		lines.append("Dip each part before it cools below %d degrees in open air, or it cannot harden." % roundi(_min_temperature()))
@@ -975,9 +975,10 @@ func _judge() -> void:
 		precision = cfg.mostly_green_precision_floor
 		add_note("Most of it is in the green, so it is graded as a sound head despite the rest.")
 	var green_share := float(s.band) / n
-	if cfg.s_needs_all_green and s.band < blk_hard.size():
+	var off_green: int = blk_hard.size() - int(s.band)
+	if cfg.s_needs_all_green and float(off_green) / maxf(blk_hard.size(), 1) > cfg.s_off_green_share + 0.0001:
 		result.grade_cap = CraftGrade.A
-		add_note("Not every part is in the green, so the best grade is A.")
+		add_note("More than %d%% of the parts are outside the green, so the best grade is A." % roundi(cfg.s_off_green_share * 100.0))
 	if cfg.a_floor_green_share > 0.0 and green_share + 0.0001 >= cfg.a_floor_green_share and s.soft == 0 and s.brittle == 0:
 		result.grade_floor = CraftGrade.A
 		if s.band < blk_hard.size():
