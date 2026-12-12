@@ -37,7 +37,10 @@ file draws the shape in text, one string per row: `3` thick, `2` medium, `1` thi
 | Mould | Size | Holds |
 |---|---|---|
 | `billet` | 10 × 3, thick core, medium rim | 68 depth units |
-| `pickaxe_head` | 23 × 6, thick middle, thin curved tips | no recipe casts it yet (the pickaxe is forged); try it with `tests/capture_casting.tscn -- --mould=pickaxe_head` |
+| `pickaxe_head` | 10 × 4, the forge's pickaxe head shape | 56 depth units. Built from the forging shape `pickaxe_head` (`forge_shape` in the mould file), so the casting is exactly what the forge then works: billet cells thick, shape cells next to them medium, tips thin. Pickaxe recipe, cast step, par 7 s |
+
+A mould for a forged part can name a forging shape (`forge_shape = &"pickaxe_head"`) instead of
+drawing its own rows; if the forging thread changes that shape, the mould follows.
 
 ### Scoring
 
@@ -74,7 +77,7 @@ passes three par times.
 |---|---|---|
 | Perfect (billets) | 100 (S), about 11.9 s | 100 (S), about 10.2 s |
 | Typical (16 runs) | about 67 (B) | about 90 (A) |
-| Perfect (pickaxe head) | precision 1.00, about 21 s | |
+| Perfect (pickaxe head) | 100 (S), about 6 s against par 7 | |
 
 The perfect player pours into the deepest cell at just under its safe flow, slows as the room
 around the stream runs out, then moves to whatever part is still mostly empty (thin tips),

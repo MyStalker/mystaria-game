@@ -362,7 +362,7 @@ where the other seven approved minigames come in.
 | Recipe | Inputs | Output |
 |---|---|---|
 | Boughsteel billets | 6 iron ore, 3 coal | 2 billets |
-| Boughsteel pickaxe | 2 billets, 1 wooden handle | 1 pickaxe |
+| Boughsteel pickaxe | 6 iron ore, 3 coal (smelted and cast in the pickaxe head mould), 1 wooden handle | 1 pickaxe |
 | Boughsteel hammer | 2 billets, 1 wooden handle | 1 hammer |
 | Boughsteel chisel | 1 billet | 1 chisel |
 | Boughsteel shovel | 1 billet, 1 wooden handle | 1 shovel |
@@ -468,7 +468,9 @@ Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong 
   unless the stream over it is slow. Metal spreads into the rest of the mould by itself, deepest
   parts first, so the quick way is to pour fast into the body, then slowly into the thin parts
   the metal cannot reach in time, and ease off near the top so the pile under the stream does
-  not spill over. Two billet moulds per charge for Boughsteel billets.
+  not spill over. Two billet moulds per charge for Boughsteel billets. The pickaxe pours straight
+  into a pickaxe head mould that is the forge's target shape (from 2026-12-11 playtest), so its
+  route is Smelt → Cast → Forge → Quench → Assemble without billets.
 - **Speed:** time to fill every mould against par.
 - **Precision:** how much of the poured metal stayed in the moulds (splashes, spills over the top
   and misses all count against it) and how full every cell is. Weights 0.4 speed, 0.6 precision.

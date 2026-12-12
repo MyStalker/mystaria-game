@@ -174,14 +174,49 @@ func test_every_craft_names_its_own_mould() -> void:
 			check_eq(row.length(), shape.width(), "%s rows are all the same width" % shape.display_name)
 	var ctx := _context(CraftGrade.S, &"high")
 	check_eq(String(ctx.step.params.get("mould", "")), "billet", "the billet recipe's cast step names the billet mould")
-	ctx.step = ctx.step.duplicate()
-	ctx.step.params = {"mould": "pickaxe_head", "moulds": 1}
-	var game := CraftBench.open(DEF.scene, ctx, self) as CastingMinigame
+	await _silence()
+
+
+func test_the_pickaxe_is_cast_in_the_shape_it_is_forged_to() -> void:
+	var forging := load("res://data/config/crafting/forging.tres") as ForgingConfig
+	var drawing := forging.shape_rows(&"pickaxe_head")
+	var pick := CastingMould.load_id("pickaxe_head")
+	# Every cell of the forge's target shape is a cavity cell of the mould, and nothing else is.
+	var forge_cells := 0
+	for row in drawing:
+		for ch in row:
+			if ch == "#" or ch == "B":
+				forge_cells += 1
+	var mould_cells := 0
+	for y in pick.height():
+		for x in pick.width():
+			if pick.depth_at(x, y) > 0:
+				mould_cells += 1
+	check_eq(mould_cells, forge_cells, "the mould has exactly the forge shape's cells")
+	check_eq(CastingMould.rows_from_forge_shape(drawing), pick.rows, "the mould is built from the forge drawing")
+	check(pick.depth_at(pick.width() / 2, 1) == 3, "the body (where the forge's billet sits) is thick")
+	check(pick.depth_at(0, pick.height() - 1) == 1, "the tips are thin")
+
+	# The pickaxe recipe smelts, casts into that mould, then forges the casting.
+	var recipe := CraftCatalog.load_default().recipe(&"boughsteel_pickaxe")
+	var ids: Array[StringName] = []
+	for st in recipe.steps:
+		ids.append(st.id)
+	check_eq(ids.slice(0, 3), [&"smelt", &"cast", &"forge"] as Array[StringName], "smelt, cast, then forge")
+	var cast := recipe.step(&"cast")
+	check_eq(String(cast.params.get("mould", "")), "pickaxe_head", "the cast step pours the pickaxe head mould")
+	check_eq(cast.output_item, &"boughsteel_pick_head_casting", "it makes a pick head casting")
+	check(recipe.step(&"forge").inputs.has(&"boughsteel_pick_head_casting"), "the forge works that casting")
+	check_eq(recipe.step(&"forge").params.get("shape"), &"pickaxe_head", "into the same shape")
+
+	var pctx := CraftBench.context(&"boughsteel_pickaxe", &"cast", {"kit_grade": CraftGrade.C, "station_tier": &"low", "seed": 7})
+	var game := CraftBench.open(DEF.scene, pctx, self) as CastingMinigame
 	check_eq(game.mould_count(), 1, "one pickaxe head mould")
-	check_eq(game.moulds[0].cols, pick.width(), "built from the pickaxe head shape")
 	var result := CraftBench.play(game, CastingBots.Perfect.new().play)
+	var verdict := CraftBench.judge(pctx.rules, result)
+	print("        pickaxe head, perfect player, C kit on Low: %.1f in %.1f s (par %d s)" % [verdict.score, result.seconds, roundi(pctx.par_seconds)])
 	check(not result.failed, "a perfect player can cast a pickaxe head")
-	print("        pickaxe head, perfect player: precision %.3f in %.1f s" % [result.precision_score, result.seconds])
+	check(verdict.score >= 97.0, "and scores about 100 with the worst kit (%.1f)" % verdict.score)
 	game.queue_free()
 	await _silence()
 
