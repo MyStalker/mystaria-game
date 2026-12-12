@@ -259,19 +259,19 @@ func test_ambience_follows_world_kind() -> void:
 	_unlisten()
 
 
-func test_volume_panel_on_hud_drives_buses() -> void:
-	var main := MAIN.instantiate()
-	add_child(main)
-	await physics_frames(3)
-	var panels := main.find_children("*", "VolumePanel", true, false)
-	check_eq(panels.size(), 1, "one volume panel on the HUD")
-	if panels.size() == 1:
-		var panel: VolumePanel = panels[0]
+func test_volume_panel_in_pause_menu_drives_buses() -> void:
+	var panel: VolumePanel = PauseMenu.volume
+	check(panel != null and PauseMenu.is_ancestor_of(panel), "the sound sliders live in the pause menu")
+	if panel != null:
 		check_eq(panel.sliders.size(), 3, "master, effects and ambience sliders")
 		var before := Audio.get_volume(&"Ambience")
 		Audio.set_volume(&"Ambience", 0.3, false)
 		check_near(panel.sliders[&"Ambience"].value, 30.0, 0.5, "slider follows set_volume")
 		Audio.set_volume(&"Ambience", before, false)
+	var main := MAIN.instantiate()
+	add_child(main)
+	await physics_frames(3)
+	check_eq(main.find_children("*", "VolumePanel", true, false).size(), 0, "no sound button on the HUD")
 	main.queue_free()
 
 

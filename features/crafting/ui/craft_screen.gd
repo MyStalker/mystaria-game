@@ -90,11 +90,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
+		# Anything else (mid-minigame) falls through to the pause menu, which freezes the minigame.
 		if _guide_layer.visible:
 			_close_guide()
+			get_viewport().set_input_as_handled()
 		elif mode == Mode.HOME and closable:
 			close_requested.emit()
-		get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 
 
 # --- Frame ------------------------------------------------------------------------------------

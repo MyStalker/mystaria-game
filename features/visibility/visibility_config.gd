@@ -31,7 +31,7 @@ extends Resource
 
 @export_group("Minimap")
 @export var minimap_enabled: bool = true
-## Screen pixels per map cell on the minimap.
+## Unused since the minimap became a fixed-size disc (Minimap.DIAMETER; the window of cells fills it).
 @export var minimap_cell_px: int = 5
 ## Cells shown across the minimap (square window centred on Rascal).
 @export var minimap_window_cells: int = 40

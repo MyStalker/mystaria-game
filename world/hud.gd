@@ -2,28 +2,35 @@ class_name Hud
 extends CanvasLayer
 ## The in-game HUD. It owns the layout; features and the HUD's own widgets fill its regions:
 ##
-##   top left      add_vitals()        health, mana with the sprint overlay, food, water
-##                 add_panel()         anything else a feature wants in the left column
+##   top left      add_panel()         anything a feature wants in the left column
 ##   top centre    add_alert()         structural warnings
-##   top right     add_corner_panel()  minimap, then the seed label and the F1 info text
-##   bottom left   add_footer()        sound button
+##   top right     add_corner_panel()  the circular minimap, then quest_tracker (the active
+##                                     bounty, Questie style), the seed label and the F1 info text
+##   bottom left   add_vitals()        health, mana with the sprint overlay, food, water: the same
+##                                     place in and out of combat (food and water fold away in it)
 ##   bottom centre show_hint()         short messages ("Inventory full", "Tools repaired")
 ##                 add_prompt()        "E: ..." prompts
 ##                 add_readout()       the selected tool's result line (prospector readings)
 ##                 set_control_hint()  one line of controls for what is selected
 ##                 HudHotbar           the one hotbar (native 1080p): tools out of combat, every
 ##                                     action in combat, item buttons, hands, rebindable keys
-##   bottom right  HudPackPanel        resource quantities, Shimmer slots, counters (mining XP)
 ##   right edge    HudXpFeed           a slim XP bar for a moment when any track gains XP
 ##   centre        HudInventoryWindow  the pack, Shimmer, tools and character page (Tab or I)
+##                 show_tutorial()     a tutorial window (HudTutorialWindow)
+##
+## Sound settings live in the pause menu (Escape, autoload PauseMenu).
 ##
 ## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
 ## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
 ## doesn't also swing the pickaxe.
 
 const MARGIN := 12
-## The hotbar sits this far left of centre (the pack summary and combat log are on the right).
-const HOTBAR_SHIFT := 110.0
+## The hotbar sits this far left of centre (0: centred).
+const HOTBAR_SHIFT := 0.0
+## Room the combat log takes at the bottom right in combat (its width, margin and a gap).
+const COMBAT_LOG_ROOM := 406.0
+## Gap between the native HUD windows and the screen edge (1080p pixels).
+const NATIVE_MARGIN := 18
 const PANEL_COLOR := Color(0.08, 0.07, 0.1, 0.78)
 const TEXT_DIM := Color(0.78, 0.76, 0.72)
 const HINT_COLOR := Color(1.0, 0.82, 0.55)
@@ -37,10 +44,13 @@ var context: WorldContext:
 
 ## The hotbar: overworld tools, combat actions, item buttons, keys (HudHotbar).
 var hotbar: HudHotbar
-var pack_panel: HudPackPanel
 var inventory_window: HudInventoryWindow
 ## Pops up the XP bar of whichever track just gained experience (combat or a skill).
 var xp_feed: HudXpFeed
+## The active quest under the minimap (HudQuestTracker).
+var quest_tracker: HudQuestTracker
+## The tutorial window showing now, or null.
+var tutorial_window: HudTutorialWindow
 
 ## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
 var legacy_root: LegacyUiRoot
@@ -51,7 +61,6 @@ var _vitals: VBoxContainer
 var _panels: VBoxContainer
 var _corner: VBoxContainer
 var _alerts: VBoxContainer
-var _footer: VBoxContainer
 var _bottom: VBoxContainer
 var _prompts: VBoxContainer
 var _readouts: VBoxContainer
@@ -75,18 +84,21 @@ func _ready() -> void:
 	native_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiTheme.apply(native_root)
 	add_child(native_root)
-	# Top-left column is native 1080p (the vitals window); older panels added under it are
-	# wrapped in a LegacyBox so they keep their layout.
-	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, roundi(MARGIN * 1.5))
+	# Top-left column is native 1080p; older panels added to it are wrapped in a LegacyBox so
+	# they keep their layout.
+	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	left.add_theme_constant_override("separation", 8)
-	_vitals = _column(left)
 	_panels = _column(left)
 	_panels.add_theme_constant_override("separation", 6)
-	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN)
+	# Bottom left: the vitals window, anchored at the bottom so rows folding away in combat let
+	# health and mana slide down into their place.
+	_vitals = _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, native_root, NATIVE_MARGIN)
+	_vitals.name = "Vitals"
+	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_corner.name = "Corner"
+	_corner.add_theme_constant_override("separation", 10)
 	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
 	_alerts.name = "Alerts"
-	_footer = _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END)
 	_bottom = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
 	_bottom.name = "Bottom"
 
@@ -110,10 +122,6 @@ func _ready() -> void:
 	_bottom.add_child(_hotbar_spacer)
 	set_control_hint(&"hud", "Tab: pack    F10: test and debug settings")
 
-	var right := _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)
-	pack_panel = HudPackPanel.new()
-	right.add_child(pack_panel)
-
 	hotbar = HudHotbar.new()
 	hotbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hotbar.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -133,12 +141,16 @@ func _ready() -> void:
 	native_root.add_child(centre)
 	centre.add_child(inventory_window)
 
-	_seed_label = make_label("", 13)
+	quest_tracker = HudQuestTracker.new()
+	quest_tracker.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_corner.add_child(quest_tracker)
+
+	_seed_label = make_label("", 16)
 	_seed_label.name = "SeedLabel"
 	_seed_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_seed_label.visible = DebugFlags.is_on(&"seed")
 	_corner.add_child(_seed_label)
-	_debug_label = make_label("", 13)
+	_debug_label = make_label("", 16)
 	_debug_label.name = "DebugInfo"
 	_debug_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -170,17 +182,17 @@ func add_panel(control: Control) -> Control:
 	return control
 
 
-## Adds the survival bars at the very top left (native 1080p widget).
+## Adds the survival bars at the bottom left (native 1080p widget).
 func add_vitals(control: Control) -> Control:
 	_vitals.add_child(control)
 	return control
 
 
 ## Hides (or shows again) the overworld tool UI as a group during tactical combat: the tool
-## readouts (prospector), the structural alerts, the controls line and the pack summary (the
-## combat log takes the bottom-right corner). The hotbar stays: combat switches its tabs.
+## readouts (prospector), the structural alerts and the controls line (the combat log takes the
+## bottom-right corner). The hotbar stays: combat switches its tabs.
 func set_tool_panels_hidden(hidden: bool) -> void:
-	for c: Control in [_readouts, _alerts, _controls, pack_panel]:
+	for c: Control in [_readouts, _alerts, _controls]:
 		if c != null:
 			c.visible = not hidden
 
@@ -191,23 +203,31 @@ func tool_panels_hidden() -> bool:
 	return (_controls != null and not _controls.visible) or (hotbar != null and hotbar.in_combat_mode())
 
 
-## Keeps the hotbar centred in the room between the sound button and the pack summary / combat
-## log, a little above the bottom edge, and the legacy bottom column just above it.
+## Keeps the hotbar centred a little above the bottom edge, and the legacy bottom column (hints,
+## prompts, the prospector readout) just above it, centred over the hotbar.
 func _place_hotbar() -> void:
 	if hotbar == null:
 		return
 	var w := hotbar.get_combined_minimum_size().x
 	var area := native_root.size
-	hotbar.position = Vector2(roundf((area.x - w) * 0.5) - HOTBAR_SHIFT, area.y - hotbar.size.y - 14)
+	var x := roundf((area.x - w) * 0.5) - HOTBAR_SHIFT
+	if hotbar.in_combat_mode():
+		# The wider Combat tab sits centred in the room between the vitals and the combat log.
+		var left := _vitals.get_global_rect().end.x - native_root.get_global_rect().position.x + 8.0
+		var right := area.x - COMBAT_LOG_ROOM
+		x = roundf((left + right - w) * 0.5)
+	hotbar.position = Vector2(x, area.y - hotbar.size.y - 14)
 	var scale := LegacyUiRoot.factor(get_viewport()) if is_inside_tree() else 1.5
 	var frame_h := hotbar.frame.size.y if hotbar.frame.size.y > 0 else 220.0
 	_hotbar_spacer.custom_minimum_size.y = (frame_h + 14 + 4) / maxf(scale, 0.01)
 
 
-## Adds a widget to the top-right corner (the minimap), above the seed and debug text.
+## Adds a widget to the top-right corner (the minimap), above the quest tracker and the seed and
+## debug text. Native 1080p.
 func add_corner_panel(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_corner.add_child(control)
+	_corner.move_child(quest_tracker, -1)
 	_corner.move_child(_seed_label, -1)
 	_corner.move_child(_debug_label, -1)
 	return control
@@ -233,12 +253,6 @@ func add_prompt(control: Control) -> Control:
 func add_readout(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_readouts.add_child(control)
-	return control
-
-
-## Adds a small widget at the bottom left (the sound button).
-func add_footer(control: Control) -> Control:
-	_footer.add_child(control)
 	return control
 
 
@@ -282,11 +296,6 @@ static func _control_rank(key: StringName) -> int:
 
 func controls_text() -> String:
 	return _controls.text
-
-
-## Shows a named number in the pack panel (for example the mining XP counter).
-func set_counter(key: StringName, label: String, value: int) -> void:
-	pack_panel.set_counter(key, label, value)
 
 
 ## True while the mouse is over a real control (button, slider, open window). Mouse-driven
@@ -385,7 +394,6 @@ func _bind_context() -> void:
 	hotbar.context = context
 	if context.carry_load == null:
 		context.carry_load = CarryLoad.new(context.inventory, context.tools)
-	pack_panel.bind(context.inventory, context.carry_load)
 	inventory_window.bind(context.inventory, context.tools, context.carry_load)
 
 
@@ -400,6 +408,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_inventory"):
 		inventory_window.visible = not inventory_window.visible
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_cancel"):
+		# Escape closes the open window first; with nothing open it reaches the pause menu.
+		if tutorial_window != null and is_instance_valid(tutorial_window) and tutorial_window.visible:
+			tutorial_window.dismiss()
+			get_viewport().set_input_as_handled()
+		elif inventory_window.visible:
+			inventory_window.visible = false
+			get_viewport().set_input_as_handled()
+
+
+# --- Tutorials --------------------------------------------------------------------------------
+
+## Shows a tutorial window (title, wrapped body, "Got it") at the top centre, replacing any shown.
+## It closes on its button, on Escape, after `seconds` (0 = stays until closed), or via
+## hide_tutorial(). Returns the window.
+func show_tutorial(title: String, body: String, seconds: float = 0.0) -> HudTutorialWindow:
+	hide_tutorial()
+	tutorial_window = HudTutorialWindow.new()
+	native_root.add_child(tutorial_window)
+	tutorial_window.open(title, body, seconds)
+	return tutorial_window
+
+
+## Closes the tutorial window, if one is showing.
+func hide_tutorial() -> void:
+	if tutorial_window != null and is_instance_valid(tutorial_window):
+		tutorial_window.queue_free()
+	tutorial_window = null
+
+
+## True while a tutorial window is open.
+func tutorial_visible() -> bool:
+	return tutorial_window != null and is_instance_valid(tutorial_window) and tutorial_window.visible
 
 
 func _process(delta: float) -> void:

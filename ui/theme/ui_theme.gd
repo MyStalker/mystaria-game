@@ -17,6 +17,7 @@ extends RefCounted
 ## - Padding and slice margins are measured from each family's "normal" state and shared by the
 ##   other states, so every state uses the same geometry.
 
+const WGHT_BOLD := 700
 const WGHT_SEMIBOLD := 600
 const WGHT_REGULAR := 400
 
@@ -427,6 +428,18 @@ static func _misc(t: Theme) -> void:
 	t.set_color("font_color", "TooltipLabel", UiTokens.TEXT_ON_IVORY)
 	t.set_font_size("font_size", "TooltipLabel", UiTokens.FONT_DENSE + 2)
 
+	# Tooltips use the display face (Lanternwood) everywhere: themed controls and plain ones.
+	t.set_font("font", "TooltipLabel", display_font())
+	var fallback_theme := ThemeDB.get_default_theme()
+	if fallback_theme != null:
+		fallback_theme.set_font("font", "TooltipLabel", display_font())
+		fallback_theme.set_font_size("font_size", "TooltipLabel", UiTokens.FONT_DENSE)
+		fallback_theme.set_color("font_color", "TooltipLabel", UiTokens.TEXT_ON_IVORY)
+		if tip.texture != null:
+			fallback_theme.set_stylebox("panel", "TooltipPanel", tip)
+
+	_sliders(t)
+
 	# Search box.
 	var edit := StyleBoxFlat.new()
 	edit.bg_color = Color(UiTokens.NIGHT, 0.85)
@@ -470,3 +483,85 @@ static func _misc(t: Theme) -> void:
 	t.set_constant("v_separation", "GridContainer", UiTokens.SPACE_S)
 	t.set_constant("h_separation", "HFlowContainer", UiTokens.SPACE_S)
 	t.set_constant("v_separation", "HFlowContainer", UiTokens.SPACE_S)
+
+
+## Sliders (sound settings): a dark inset track with a thin gold rim, the filled part in the mana
+## blue under a gold edge, and a gold diamond grabber. Painted art replaces each piece when it
+## exists (ui_slider_track, ui_slider_fill, ui_slider_grabber, ui_slider_grabber_hover; see
+## asset-lists/hud-rework-assets.md); until then these are drawn in code.
+static func _sliders(t: Theme) -> void:
+	var track_tex := tex("ui_slider_track")
+	var track: StyleBox
+	if track_tex != null:
+		var st := StyleBoxTexture.new()
+		st.texture = track_tex
+		st.set_texture_margin_all(8)
+		track = st
+	else:
+		var sf := StyleBoxFlat.new()
+		sf.bg_color = Color(UiTokens.NIGHT, 0.95)
+		sf.border_color = Color(UiTokens.GOLD, 0.55)
+		sf.set_border_width_all(1)
+		sf.set_corner_radius_all(5)
+		track = sf
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	var fill_tex := tex("ui_slider_fill")
+	var fill: StyleBox
+	if fill_tex != null:
+		var ft := StyleBoxTexture.new()
+		ft.texture = fill_tex
+		ft.set_texture_margin_all(8)
+		fill = ft
+	else:
+		var ff := StyleBoxFlat.new()
+		ff.bg_color = UiTokens.MANA
+		ff.border_color = UiTokens.GOLD
+		ff.set_border_width_all(1)
+		ff.set_corner_radius_all(5)
+		fill = ff
+	fill.content_margin_top = 5
+	fill.content_margin_bottom = 5
+	var fill_hi := fill.duplicate() as StyleBox
+	if fill_hi is StyleBoxFlat:
+		(fill_hi as StyleBoxFlat).bg_color = UiTokens.MANA.lightened(0.15)
+	var grab := tex("ui_slider_grabber")
+	if grab == null:
+		grab = _diamond(26, UiTokens.GOLD, UiTokens.NIGHT)
+	var grab_hi := tex("ui_slider_grabber_hover")
+	if grab_hi == null:
+		grab_hi = _diamond(26, UiTokens.GOLD.lightened(0.3), UiTokens.NIGHT)
+	for type in ["HSlider"]:
+		t.set_stylebox("slider", type, track)
+		t.set_stylebox("grabber_area", type, fill)
+		t.set_stylebox("grabber_area_highlight", type, fill_hi)
+		t.set_icon("grabber", type, grab)
+		t.set_icon("grabber_highlight", type, grab_hi)
+		t.set_icon("grabber_disabled", type, _diamond(26, UiTokens.TEXT_DISABLED, UiTokens.NIGHT))
+		t.set_constant("center_grabber", type, 1)
+
+
+## A filled diamond with a dark outline and a light inner bevel, `size` px square (slider grabber).
+static func _diamond(size: int, fill: Color, outline: Color) -> Texture2D:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := (size - 1) * 0.5
+	for y in size:
+		for x in size:
+			var d := absf(x - c) + absf(y - c)
+			var r := c
+			var a := clampf(r - d + 0.5, 0.0, 1.0)
+			if a <= 0.0:
+				continue
+			var col := outline
+			if d < r - 2.0:
+				col = fill
+				# Upper-left facet lighter, lower-right darker.
+				if (x - c) + (y - c) < 0.0:
+					col = fill.lightened(0.25)
+				else:
+					col = fill.darkened(0.12)
+			if d < r * 0.28:
+				col = Color.WHITE.lerp(fill, 0.35)
+			col.a *= a
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
