@@ -11,6 +11,9 @@ extends Resource
 @export_group("Opening")
 ## PROVISIONAL: the overworld swing resolves as this commitment (Quick = 1 action, -2).
 @export var opening_attack_full: bool = false
+## Stalker, 2026-12-11: an overworld attack that physically connects (sword swing reaching an
+## enemy, an arrow touching a creature) always hits. The d20 still decides a natural 20 critical.
+@export var overworld_attacks_always_hit: bool = true
 
 @export_group("Movement")
 ## PROVISIONAL: terrain ids that are difficult (entering costs 2 tiles). Deep water/ice arrive later.
@@ -27,6 +30,15 @@ extends Resource
 @export_group("Incapacitation")
 @export var incapacitated_attack_penalty: int = -4
 @export var incapacitated_damage_factor: float = 0.5
+
+@export_group("Ranged and capture (Milestone 2)")
+## PROVISIONAL: a missed arrow flies on and the first creature in its path gets a fresh attack roll.
+@export var stray_arrows: bool = true
+## Actions to take a restraint out of the ordinary pack (INVENTORY_DESIGN: ordinary retrieval costs
+## one action; Shimmer and eligible bandolier retrieval are free). The use itself costs 1 more.
+@export var restraint_retrieval_actions: int = 1
+## Ordinary underground expeditions get enemy groups chosen by the active contract (PROVISIONAL).
+@export var spawn_enemies_in_expeditions: bool = true
 
 @export_group("Cave-ins")
 ## PROVISIONAL natural hazard DC for the Reflex avoidance check (Codex: GM-set, no value).

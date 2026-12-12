@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BountyConfig" format=3]
+
+[ext_resource type="Script" path="res://core/combat/bounty_config.gd" id="1_cfg"]
+[ext_resource type="Resource" path="res://data/combat/contracts/contract_runts.tres" id="2_c1"]
+[ext_resource type="Resource" path="res://data/combat/contracts/contract_miners.tres" id="3_c2"]
+[ext_resource type="Resource" path="res://data/combat/contracts/contract_hunters.tres" id="4_c3"]
+[ext_resource type="Resource" path="res://data/combat/contracts/contract_kharak.tres" id="5_c4"]
+
+[resource]
+script = ExtResource("1_cfg")
+contracts = Array[Resource]([ExtResource("2_c1"), ExtResource("3_c2"), ExtResource("4_c3"), ExtResource("5_c4")])

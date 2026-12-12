@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="AssemblyConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/assembly/assembly_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/minigames/assembly/assembly_fit.gd" id="2_fit"]
+
+[sub_resource type="Resource" id="Fit_haft"]
+script = ExtResource("2_fit")
+display_name = "haft (handle through the eye)"
+blurb = "The handle runs down through the eye of the head. Drive its swelled end into the tapered eye until it locks on the mark."
+split_text = "The handle split in the eye."
+seat_per_blow_best = 0.3
+seat_per_blow_worst = 0.21
+seat_tolerance = 0.03
+overshoot_for_zero = 0.2
+overshoot_weight = 0.6
+tilt_degrees_per_offset = 25.0
+tilt_tolerance_degrees = 2.0
+tilt_for_zero_degrees = 12.0
+tilt_weight = 0.5
+straighten_best = 0.6
+straighten_worst = 0.45
+split_per_overcharged_blow = 0.3
+split_per_overshoot = 1.5
+split_precision_weight = 0.5
+
+[sub_resource type="Resource" id="Fit_tang"]
+script = ExtResource("2_fit")
+display_name = "tang (handle onto the spike)"
+blurb = "The blade's tapered tang stands up from the vice. Drive the handle down onto it until the ferrule meets the shoulder."
+split_text = "The tang split the handle."
+seat_per_blow_best = 0.25
+seat_per_blow_worst = 0.18
+seat_tolerance = 0.03
+overshoot_for_zero = 0.18
+overshoot_weight = 0.6
+tilt_degrees_per_offset = 22.0
+tilt_tolerance_degrees = 2.0
+tilt_for_zero_degrees = 12.0
+tilt_weight = 0.5
+straighten_best = 0.6
+straighten_worst = 0.45
+split_per_overcharged_blow = 0.45
+split_per_overshoot = 2.5
+split_precision_weight = 0.5
+
+[resource]
+script = ExtResource("1_cfg")
+haft = SubResource("Fit_haft")
+tang = SubResource("Fit_tang")
+default_fit = &"haft"
+charge_fill_seconds_best = 0.9
+charge_fill_seconds_worst = 0.65
+sweet_centre = 0.7
+sweet_half_width_best = 0.12
+sweet_half_width_worst = 0.07
+shake_max_widths = 0.9
+shake_interval = 0.03
+glance_drive_loss = 0.5
+recover_seconds = 0.2
+blow_stamina_action = &"blow_light"
+speed_weight = 0.3
+precision_weight = 0.7
+typical_release_error_seconds = 0.07
+typical_estimate_error = 0.25
+typical_think_seconds = 0.5

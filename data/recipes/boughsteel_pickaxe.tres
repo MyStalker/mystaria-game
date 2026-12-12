@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_smelt"]
+script = ExtResource("2_step")
+id = &"smelt"
+display_name = "Smelt"
+operation = &"smelt"
+station = &"furnace"
+tools = Array[StringName]([&"shovel"])
+inputs = Dictionary[StringName, int]({
+&"iron_ore": 6,
+&"coal": 3
+})
+input_substitutes = Dictionary[StringName, StringName]({
+&"iron_ore": &"boughsteel_scrap"
+})
+output_item = &""
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 50
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {
+"charge_billets": 2
+}
+
+[sub_resource type="Resource" id="Step_cast"]
+script = ExtResource("2_step")
+id = &"cast"
+display_name = "Cast"
+operation = &"cast"
+station = &"casting_bench"
+tools = Array[StringName]([&"tongs"])
+inputs = Dictionary[StringName, int]({})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_pick_head_casting"
+output_quantity = 1
+automatic = false
+par_seconds = 7.0
+work_units = -1.0
+xp_value = 40
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {
+"mould": "pickaxe_head",
+"moulds": 1
+}
+
+[sub_resource type="Resource" id="Step_forge"]
+script = ExtResource("2_step")
+id = &"forge"
+display_name = "Forge"
+operation = &"forge"
+station = &"forge"
+tools = Array[StringName]([&"hammer", &"chisel"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_pick_head_casting": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_pick_head"
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 70
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {
+"shape": &"pickaxe_head"
+}
+
+[sub_resource type="Resource" id="Step_quench"]
+script = ExtResource("2_step")
+id = &"quench"
+display_name = "Quench"
+operation = &"quench"
+station = &"forge"
+tools = Array[StringName]([&"tongs"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_pick_head": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_pick_head_hardened"
+output_quantity = 1
+automatic = false
+par_seconds = 20.0
+work_units = -1.0
+xp_value = 40
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {}
+
+[sub_resource type="Resource" id="Step_assemble"]
+script = ExtResource("2_step")
+id = &"assemble"
+display_name = "Assemble"
+operation = &"assemble"
+station = &"workbench"
+tools = Array[StringName]([&"hammer"])
+inputs = Dictionary[StringName, int]({
+&"boughsteel_pick_head_hardened": 1,
+&"wooden_handle": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"boughsteel_pickaxe"
+output_quantity = 1
+automatic = false
+par_seconds = 12.0
+work_units = -1.0
+xp_value = 0
+metal_units = 6
+scrap_item = &""
+f_returns_inputs = Array[StringName]([&"boughsteel_pick_head_hardened"])
+params = {
+"fit": &"haft"
+}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"boughsteel_pickaxe"
+display_name = "Boughsteel pickaxe"
+profession = &"blacksmithing"
+tier = &"boughsteel_basics"
+material = &"boughsteel"
+sort_order = 20
+listed = true
+description = "6 iron ore and 3 coal, smelted and cast straight into the pickaxe head mould, then forged, quenched and fitted to a wooden handle. The goal of the first playable."
+steps = Array[ExtResource("2_step")]([SubResource("Step_smelt"), SubResource("Step_cast"), SubResource("Step_forge"), SubResource("Step_quench"), SubResource("Step_assemble")])

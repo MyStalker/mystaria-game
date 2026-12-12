@@ -1,6 +1,6 @@
 extends Node2D
 ## Strike and break feedback: stone chips, a white hit flash, a camera nudge, debris and dust when
-## a cell breaks, and floating "+1 Copper ore" text. Presentation only; MiningFeature calls
+## a cell breaks, and floating "+1 Iron ore" text. Presentation only; MiningFeature calls
 ## strike()/broke() with the result of each landed strike. Sounds are the audio thread's job
 ## (it listens to Events.tile_struck / tile_broken).
 

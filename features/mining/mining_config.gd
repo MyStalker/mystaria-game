@@ -32,6 +32,6 @@ extends Resource
 @export var shake_seconds: float = 0.12
 ## Duration of the visible pickaxe swing arc. Kept shorter than any swing interval.
 @export var swing_visual_seconds: float = 0.15
-## Floating "+1 Copper ore" text.
+## Floating "+1 Iron ore" text.
 @export var popup_seconds: float = 1.0
 @export var popup_rise_pixels: float = 22.0
