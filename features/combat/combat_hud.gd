@@ -5,17 +5,17 @@ extends Control
 ## - bottom centre: the shared hotbar (HudHotbar, owned by the HUD): when combat starts its Tools
 ##   tab closes and the Combat tab opens with every action, the action pips, Cancel and End Turn.
 ##   Item buttons, rearranging and rebindable keys live there;
-## - bottom right: the dice / modifier / damage log; right: contextual End Combat.
+## - bottom right: the combat log's own window (UiCombatLog: highlighted results, underlined
+##   names); right: contextual End Combat.
 
-const LOG_SIZE := Vector2(380, 250)
+const LOG_SIZE := UiCombatLog.WINDOW_SIZE
 
 var feature: Node
 var _portraits: HBoxContainer
 var _banner: Label
 var _end_combat: Button
-var _log: RichTextLabel
+var _log: UiCombatLog
 var _inspect: Label
-var _log_lines: PackedStringArray = []
 var _t := 0.0
 
 
@@ -45,32 +45,16 @@ func _init() -> void:
 	_inspect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(_inspect)
 
-	# Bottom right: the combat log window.
-	var log_panel := UiFrame.new(true)
-	log_panel.name = "CombatLog"
-	log_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	log_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	log_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	log_panel.offset_left = -LOG_SIZE.x - 18
-	log_panel.offset_top = -LOG_SIZE.y - 18
-	log_panel.offset_right = -18
-	log_panel.offset_bottom = -18
-	log_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(log_panel)
-	var log_col := VBoxContainer.new()
-	log_col.add_theme_constant_override("separation", 4)
-	log_panel.add_child(log_col)
-	var log_title := Label.new()
-	log_title.text = "Combat log"
-	log_title.theme_type_variation = &"SectionLabel"
-	log_col.add_child(log_title)
-	_log = RichTextLabel.new()
-	_log.scroll_following = true
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_font_size_override("normal_font_size", UiTokens.FONT_DENSE)
-	_log.add_theme_color_override("default_color", UiTokens.TEXT)
-	_log.mouse_filter = Control.MOUSE_FILTER_PASS
-	log_col.add_child(_log)
+	# Bottom right: the combat log's own window.
+	_log = UiCombatLog.new()
+	_log.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_log.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_log.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_log.offset_left = -LOG_SIZE.x - 18
+	_log.offset_right = -18
+	_log.offset_bottom = -18
+	_log.set_collapsed(false)
+	add_child(_log)
 
 	_end_combat = Button.new()
 	_end_combat.text = "End Combat"
@@ -96,21 +80,31 @@ func _label(t: String, size: int, c: Color) -> Label:
 
 
 func add_log(text: String) -> void:
-	_log_lines.append(text)
-	# Dice rolls get the small d20 mark; the numbers stay live text.
-	var d20 := UiTheme.tex("icon_log_d20")
-	if d20 != null and text.contains("d20"):
-		_log.add_image(d20, 18, 18)
-		_log.add_text(" ")
-	_log.add_text(text + "\n")
+	_log.names = log_names()
+	if feature != null and feature.encounter != null:
+		_log.set_round(feature.encounter.round_number)
+	_log.add_line(text)
+
+
+## Name -> colour for the log: every combatant in the current fight (numbered names included).
+func log_names() -> Dictionary:
+	var out := {}
+	if feature == null or feature.encounter == null:
+		return out
+	for c: Combatant in feature.encounter.combatants:
+		out[c.display_name] = UiCombatLog.NAME_PARTY if c.team == Combatant.PARTY else UiCombatLog.NAME_HOSTILE
+	return out
 
 
 func log_text() -> String:
-	return "\n".join(_log_lines)
+	return _log.log_text()
+
+
+func log_window() -> UiCombatLog:
+	return _log
 
 
 func clear_log() -> void:
-	_log_lines.clear()
 	_log.clear()
 
 
