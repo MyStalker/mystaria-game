@@ -115,6 +115,17 @@ func _release_all() -> void:
 		_hold(action, false)
 
 
+## Presses and releases a real key (hotbar keys are key presses, not input actions).
+func _tap_key(key: int) -> void:
+	Input.parse_input_event(Keybinds.event_for(key))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var up := Keybinds.event_for(key)
+	up.pressed = false
+	Input.parse_input_event(up)
+	await physics_frames(2)
+
+
 func _tap(action: StringName) -> void:
 	_hold(action, true)
 	# Real frames too: after a slow frame (a cave being generated) Godot runs several physics
@@ -676,7 +687,7 @@ func test_09_prospector_provides_useful_directional_information() -> void:
 	var readings: Array = []
 	var on_reading := func(positive: bool, direction: Vector2, strength: int) -> void: readings.append([positive, direction, strength])
 	Events.prospect_reading.connect(on_reading)
-	await _tap(&"tool_2")
+	await _tap_key(KEY_2)
 	check(_ctx().tools.selected() == tool, "key 2 selects the prospector")
 	heard.erase(&"prospect_negative")
 	# Aim at the ore and click.
@@ -933,7 +944,7 @@ func test_13_pickaxes_degrade_through_use() -> void:
 	main.open_practice_room()
 	await physics_frames(3)
 	var pick: ToolInstance = _ctx().tools.tools[0]
-	var bar: HudToolBar = _hud().tool_bar
+	var bar: HudHotbar = _hud().hotbar
 	check_eq(pick.durability, pick.def.max_durability, "a new pickaxe is at full durability")
 	await _place(Vector2i(15, 3))
 	var strikes := (await _dig(Vector2i(16, 3))).size()
