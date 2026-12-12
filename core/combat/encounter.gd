@@ -154,6 +154,7 @@ func carry_commitment(c: Combatant, actions: int, offensive: bool, move_used: in
 func start(p_opening: Opening = Opening.NORMAL) -> void:
 	opening = p_opening
 	active = true
+	number_duplicates()
 	for c in combatants:
 		_snap(c)
 		c.aware = true
@@ -215,6 +216,7 @@ func join(c: Combatant) -> void:
 	combatants.append(c)
 	c.aware = true
 	_snap(c)
+	number_duplicates()
 	c.initiative = _roll_initiative(c)
 	if not ambush_round:
 		var cur := current()
@@ -545,7 +547,11 @@ func _defense(target: Combatant, attacker: Combatant) -> Dictionary:
 			and (target.prepared.trigger == target.id or target.prepared.trigger == attacker.id):
 		bonus = target.prepared.bonus
 		parry = true
-	return { "target": CombatRules.defense_target(target.agility, pp, bonus), "pressure": pp, "parry_bonus": bonus, "parry": parry }
+	var helpless := 0
+	if target.state == Combatant.State.INCAPACITATED:
+		helpless = config.incapacitated_defense_penalty
+	return { "target": CombatRules.defense_target(target.agility, pp, bonus + helpless), "pressure": pp,
+		"parry_bonus": bonus, "parry": parry, "helpless": helpless }
 
 
 ## PROVISIONAL: net Pressure = conscious, able hostiles adjacent to `target` beyond the first, cap 3.
@@ -596,6 +602,8 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, s
 		text += " (Pressure %d)" % def.pressure
 	if def.parry_bonus > 0:
 		text += " (Parry +%d)" % def.parry_bonus
+	if def.helpless < 0:
+		text += " (incapacitated target −%d)" % -def.helpless
 	if natural == 1:
 		text += ", natural 1"
 	if force_hit:
@@ -825,6 +833,54 @@ func finish(p_outcome: Outcome) -> void:
 	outcome = p_outcome
 	_line(["", "Victory.", "Combat ended.", "Escaped.", "Defeated."][p_outcome])
 	ended.emit(p_outcome)
+	_restore_names()
+
+
+# --- Combat numbering -----------------------------------------------------------------------
+
+## Stalker, 2026-12-12: when several combatants share a name they are numbered for this fight
+## ("Kobold runt 1", "Kobold runt 2") so the log, portraits and targeting can tell them apart.
+## Numbers are handed out in the order combatants entered the fight; a combatant keeps its number
+## for the whole fight, and a newcomer takes the lowest free number (numbering a lone namesake
+## already in the fight as 1). Returns true if any name changed.
+func number_duplicates() -> bool:
+	var groups := {}
+	for c in combatants:
+		if c.is_player:
+			continue
+		if c.name_number == 0:
+			c.base_name = c.display_name
+		if not groups.has(c.base_name):
+			groups[c.base_name] = []
+		groups[c.base_name].append(c)
+	var changed := false
+	for n: String in groups:
+		var list: Array = groups[n]
+		if list.size() < 2:
+			continue
+		var used := {}
+		for c: Combatant in list:
+			if c.name_number > 0:
+				used[c.name_number] = true
+		var k := 1
+		for c: Combatant in list:
+			if c.name_number > 0:
+				continue
+			while used.has(k):
+				k += 1
+			used[k] = true
+			c.name_number = k
+			c.display_name = "%s %d" % [n, k]
+			changed = true
+	return changed
+
+
+## Combat numbers last one fight: names go back once it ends.
+func _restore_names() -> void:
+	for c in combatants:
+		if c.name_number > 0:
+			c.display_name = c.base_name
+			c.name_number = 0
 
 
 func _check_end() -> void:
