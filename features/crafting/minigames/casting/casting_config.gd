@@ -32,9 +32,10 @@ extends Resource
 @export_range(0.0, 1.0) var trickle_flow: float = 0.15
 ## While trickling the metal chills this many times faster.
 @export var chill_cooling_factor: float = 2.0
-## Spare metal in the crucible, as a share of the moulds' total (0.4 = 1.4 times what they hold).
-## Spill too much and it runs out.
-@export var spare_metal_share: float = 0.4
+## Spare metal in the crucible, as a share of the moulds' total (0 = exactly what they hold, 0.4 =
+## 1.4 times). At 0 every drop splashed, spilled or missed is metal a mould will lack, and the
+## crucible can run dry before the last mould is full.
+@export var spare_metal_share: float = 0.0
 
 @export_group("Pouring (W faster, S slower)")
 ## Depth units per second at full flow.

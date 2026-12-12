@@ -29,6 +29,7 @@ static func station(rules: CraftRules, st: CraftStation) -> CraftImplement:
 	imp.grade_label = tier.display_name
 	imp.power = tier.power
 	imp.precision = tier.precision
+	imp.tolerance = tier.tolerance
 	imp.values = tier.values
 	imp.set_scale(rules.grades)
 	return imp
@@ -42,6 +43,7 @@ static func part(rules: CraftRules, st: CraftStation, slot: StringName) -> Craft
 		var imp := tool(rules, slot, fitted.item_id, fitted.grade)
 		imp.kind = CraftImplement.Kind.PART
 		imp.values = rules.stations.find(st.tier_id).values
+		imp.tolerance = rules.stations.find(st.tier_id).tolerance
 		return imp
 	var built_in := station(rules, st)
 	built_in.role = slot

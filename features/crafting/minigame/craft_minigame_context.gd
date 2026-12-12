@@ -76,3 +76,16 @@ func sway(role: StringName) -> float:
 ## Working stamina one named action costs (stamina.tres, action_costs).
 func stamina_cost(action: StringName) -> float:
 	return rules.stamina.cost(action)
+
+
+## The forge's room for error for this step: 1.0 with the A forge, more with a better forge, less
+## with a worse one (stations.tres, `tolerance`). Minigames widen or narrow their forgiving
+## zones by it. 1.0 when the step uses no station.
+func tolerance() -> float:
+	if step != null and step.station != &"" and implements.has(step.station):
+		return maxf((implements[step.station] as CraftImplement).tolerance, 0.05)
+	if station != null and rules != null:
+		var tier := rules.stations.find(station.tier_id)
+		if tier != null:
+			return maxf(tier.tolerance, 0.05)
+	return 1.0

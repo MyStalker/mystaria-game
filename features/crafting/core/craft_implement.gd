@@ -29,6 +29,8 @@ var grade_label: String = "C"
 var power: float = 1.0
 var precision: float = 1.0
 var sway: float = 0.0
+## Stations and built-in parts: the forge tier's room for error (1.0 = the A forge). Tools 1.0.
+var tolerance: float = 1.0
 var material: CraftMaterialDef
 ## Station tier values (empty for tools).
 var values: Dictionary = {}

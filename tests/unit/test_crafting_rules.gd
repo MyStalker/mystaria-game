@@ -368,7 +368,7 @@ func test_passing_a_step_stores_a_record_with_its_costs() -> void:
 	check_eq(record.consumables, {&"coal": 2}, "extra coal used")
 	check_near(record.seconds, 28.0, 0.001, "minigame time")
 	check_eq(record.equipment[&"shovel"].grade, CraftGrade.C, "the shovel and its grade")
-	check_eq(record.equipment[&"furnace"].label, "Low", "the furnace and its tier")
+	check_eq(record.equipment[&"furnace"].label, "A forge", "the furnace and its forge tier")
 	check(record.equipment.has(&"bellows"), "and the bellows")
 
 

@@ -79,8 +79,23 @@ func test_typical_player_scores_clearly_lower_with_the_worst_kit() -> void:
 	var high := _typical_mean(CraftGrade.S, &"high")
 	print("        typical player over %d runs: grade C kit on Low %.1f, grade S kit on High %.1f" % [TYPICAL_RUNS, low, high])
 	check(low <= high - 10.0, "the C kit is clearly harder for a typical player (%.1f against %.1f)" % [low, high])
-	check(low >= 55.0 and low < 80.0, "typical play with the C kit averages around a B (%.1f)" % low)
-	check(high >= 80.0 and high < 95.0, "typical play with the S kit averages a high A (%.1f)" % high)
+	# The crucible holds exactly what the moulds need, so a sloppy pour with the starting kit
+	# often runs dry (an F): casting two billets is meant to be hard to do cleanly.
+	check(low < 55.0, "typical play with the C kit often runs the crucible dry (%.1f)" % low)
+	check(high >= 70.0 and high < 95.0, "typical play with the S kit on the S forge still averages an A (%.1f)" % high)
+
+
+func test_the_crucible_holds_only_what_the_moulds_need() -> void:
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var capacity := 0.0
+	for m in game.moulds:
+		capacity += m.capacity
+	check_near(game.metal_start, capacity, 0.001, "no spare metal: exactly the moulds' capacity")
+	game.queue_free()
+	var perfect := _play(CraftGrade.C, &"low", CastingBots.Perfect.new())
+	check_eq(perfect.verdict.grade, CraftGrade.S, "a clean pour still fills every mould and reaches S (%.1f)" % perfect.verdict.score)
+	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new())
+	check(splashy.result.failed and splashy.result.fail_reason == &"ran_out", "metal splashed out is metal a mould will lack: it runs dry")
 	await _silence()
 
 
@@ -110,8 +125,12 @@ func test_doing_nothing_times_out() -> void:
 
 func test_pouring_fast_over_thin_cells_splashes_and_costs_precision() -> void:
 	var clean := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
-	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new())
-	check(not splashy.result.failed, "a splashy pour can still finish")
+	# With the crucible holding exactly what the moulds need, give this test spare metal so the
+	# splashy pour can finish and its precision be compared.
+	var roomy: CastingConfig = (DEF.config as CastingConfig).duplicate()
+	roomy.spare_metal_share = 0.4
+	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new(), {"config": roomy})
+	check(not splashy.result.failed, "a splashy pour can still finish when there is spare metal")
 	check(splashy.landed < 0.85, "a fast pour over the thin rim splashes metal out (kept %.2f)" % splashy.landed)
 	check(splashy.result.precision_score < clean.result.precision_score - 0.05, "splashing costs precision")
 	var noted := false
@@ -241,7 +260,7 @@ func test_grade_changes_difficulty_and_every_sway_is_visible() -> void:
 	check_near(low.sway_reach, cfg.stream_sway_max, 0.001, "the worst crucible sways the stream by stream_sway_max")
 	check_near(high.sway_reach, 0.0, 0.001, "the best crucible does not sway")
 	check_near(low.tolerance, cfg.fill_tolerance_worst, 0.0001, "the worst moulds have the narrowest perfect band")
-	check_near(high.tolerance, cfg.fill_tolerance_best, 0.0001, "the best moulds have the widest perfect band")
+	check_near(high.tolerance, cfg.fill_tolerance_best * 1.2, 0.0001, "the best moulds on the S forge have the widest perfect band (x1.2 room for error)")
 	check_near(low.aim_follow, cfg.aim_follow_worst, 0.001, "the worst tongs lag the most")
 	check_near(high.flow_ramp, cfg.flow_ramp_best, 0.001, "the best tongs change the flow quickest")
 	check_near(low.flow_ramp, cfg.flow_ramp_worst, 0.001, "the worst tongs change the flow slowest")

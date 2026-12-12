@@ -79,6 +79,9 @@ class Bucket:
 
 
 var cfg: QuenchingConfig
+## The config as written, before the forge tier scaled its bands. The metal's physics (how fast
+## a part in the green slows down) reads this, so a better forge never changes how the metal acts.
+var physics_cfg: QuenchingConfig
 var shape_name: StringName = &""
 ## Plain sentence shown above the scene.
 var message: String = ""
@@ -121,7 +124,8 @@ var pivot_vel := Vector2.ZERO
 var tongs_target := Vector2.ZERO
 var turn_input: int = 0
 var _turn_dir: int = 0
-## True while Shift is held: the hand holds the head dead still and it cannot turn.
+## True while Shift is held: the head keeps its angle (no turning, no swinging). It still moves
+## with the mouse.
 var steady: bool = false
 ## 0 to 1: how firmly the tongs grip (1 with the best tongs).
 var grip_strength: float = 1.0
@@ -173,6 +177,10 @@ func _start() -> void:
 	cfg = context.config as QuenchingConfig
 	if cfg == null:
 		cfg = QuenchingConfig.new()
+	# The forge tier widens or narrows the green band used for judging (A forge: as
+	# configured). The metal itself behaves the same: physics reads physics_cfg.
+	physics_cfg = cfg
+	cfg = cfg.scaled_for_tolerance(context.tolerance())
 	CraftAudio.register_cues(CUE_DIR)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -216,9 +224,9 @@ func _guide_lines() -> Array[String]:
 		"Lift each part out when it reaches the centre line, %d (green band %d to %d). Below %d is too soft, above %d brittle." % [roundi(c.target_centre), roundi(c.target_min), roundi(c.target_max), roundi(c.acceptable_min), roundi(c.acceptable_max)],
 		"For a pickaxe: dip the tips a little and lift out, then flip it over and dip the middle.",
 		"The oil boils harder the more hot metal is in it. Boiling slows hardening and builds stress. Water hardens fast but stresses the metal.",
-		"Hold Shift to hold the head dead still: it will not move or turn while Shift is down.",
+		"Hold Shift to lock the head's angle: it will not turn or swing, but still moves with the mouse.",
 		"A part in the green is slow to change, and a part being quenched hardens its neighbours a little, so a careful dip evens out.",
-		"Press Enter or click Done when every part is in the green. Mostly green is never an F.",
+		"Press Enter or click Done when every part is in the green. Only an all-green head can be an S; half green with the rest in the yellow is still an A. Mostly green is never an F.",
 	]
 	if context != null and context.material != null:
 		lines.append("Dip each part before it cools below %d degrees in open air, or it cannot harden." % roundi(_min_temperature()))
@@ -354,7 +362,7 @@ func release() -> void:
 
 ## Moves the hand holding the tongs toward `pos` (world units). The head follows with its weight.
 func move_tongs(pos: Vector2) -> void:
-	if not accepting_input() or steady:
+	if not accepting_input():
 		return
 	tongs_target = Vector2(clampf(pos.x, 0.0, WORLD.x), clampf(pos.y, 0.0, WORLD.y))
 
@@ -372,14 +380,14 @@ func set_turn(dir: int) -> void:
 	turn_input = dir
 
 
-## Shift: hold the head dead still (no moving, no turning, no swinging) while `on`.
+## Shift: lock the head's angle (no turning, no swinging) while `on`. It still follows the mouse
+## up, down, left and right.
 func set_steady(on: bool) -> void:
 	if on == steady:
 		return
 	steady = on
 	if on:
-		tongs_target = pivot
-		pivot_vel = Vector2.ZERO
+		theta_target = theta
 		omega = 0.0
 	queue_redraw()
 
@@ -513,9 +521,9 @@ func hardening_per_second(i: int) -> float:
 ## band, easing down across the band to green_hardening_share at the centre line and above. Metal
 ## already in the green is slow to change, which makes the timing forgiving.
 func green_relax(h: float) -> float:
-	if h <= cfg.target_min:
+	if h <= physics_cfg.target_min:
 		return 1.0
-	return lerpf(1.0, cfg.green_hardening_share, clampf((h - cfg.target_min) / maxf(cfg.target_centre - cfg.target_min, 0.001), 0.0, 1.0))
+	return lerpf(1.0, cfg.green_hardening_share, clampf((h - physics_cfg.target_min) / maxf(cfg.target_centre - physics_cfg.target_min, 0.001), 0.0, 1.0))
 
 
 ## How much of a block's full hardening it gets when `sub` of it is under the surface: a block
@@ -628,12 +636,6 @@ func _snap_turn() -> void:
 
 
 func _step_held(h: float) -> void:
-	if steady:
-		pivot_vel = Vector2.ZERO
-		omega = 0.0
-		body_pos = pivot - grab_local.rotated(theta)
-		body_vel = Vector2.ZERO
-		return
 	var k_hand := cfg.hand_stiffness / maxf(mass, 0.3)
 	var a := (tongs_target + drift_at(_step_time) - pivot) * k_hand - pivot_vel * 2.0 * sqrt(k_hand)
 	a = a.limit_length(cfg.hand_max_accel / maxf(mass, 0.3))
@@ -653,6 +655,12 @@ func _step_held(h: float) -> void:
 	a += drag_total / mass
 	pivot_vel += a * h
 	pivot += pivot_vel * h
+	if steady:
+		# Shift locks the angle: the head moves with the hand but does not turn or swing.
+		omega = 0.0
+		body_pos = pivot - grab_local.rotated(theta)
+		body_vel = pivot_vel
+		return
 	# The head swings about the tongs: gravity (and the hand's own acceleration) pull its centre
 	# of mass, the grip pulls it back toward the angle you set.
 	var k_grip := cfg.grip_stiffness * grip_strength
@@ -877,7 +885,7 @@ func _spill_into(i: int, neighbour_rate: float, h: float) -> void:
 	if neighbour_rate <= 0.0 or blk_missed[i] != 0 or blk_sub[i] >= 0.99:
 		return
 	var share := cfg.neighbour_hardening_share
-	if blk_hard[i] >= cfg.target_min:
+	if blk_hard[i] >= physics_cfg.target_min:
 		share *= cfg.neighbour_share_when_green
 	blk_hard[i] = minf(100.0, blk_hard[i] + neighbour_rate * share * h)
 	blk_dipped[i] = 1
@@ -966,6 +974,14 @@ func _judge() -> void:
 	if mostly_green and precision < cfg.mostly_green_precision_floor:
 		precision = cfg.mostly_green_precision_floor
 		add_note("Most of it is in the green, so it is graded as a sound head despite the rest.")
+	var green_share := float(s.band) / n
+	if cfg.s_needs_all_green and s.band < blk_hard.size():
+		result.grade_cap = CraftGrade.A
+		add_note("Not every part is in the green, so the best grade is A.")
+	if cfg.a_floor_green_share > 0.0 and green_share + 0.0001 >= cfg.a_floor_green_share and s.soft == 0 and s.brittle == 0:
+		result.grade_floor = CraftGrade.A
+		if s.band < blk_hard.size():
+			add_note("At least half the head is in the green and the rest in the yellow: at least an A.")
 	message = "Done: %d of %d parts in the green, stress %d." % [s.band, n, roundi(stress)]
 	complete(precision)
 
@@ -1307,7 +1323,7 @@ func _draw_controls(font: Font) -> void:
 	x += 150.0
 	if held:
 		x = _key_cap(font, Vector2(x, y), "Shift", steady)
-		draw_string(font, Vector2(x + 8, y + 19), "hold still", HORIZONTAL_ALIGNMENT_LEFT, 100, 14, Color(0.95, 0.9, 0.7) if steady else Color(0.85, 0.85, 0.85))
+		draw_string(font, Vector2(x + 8, y + 19), "lock angle", HORIZONTAL_ALIGNMENT_LEFT, 100, 14, Color(0.95, 0.9, 0.7) if steady else Color(0.85, 0.85, 0.85))
 		x += 100.0
 	x = _key_cap(font, Vector2(x, y), "Click", false)
 	draw_string(font, Vector2(x + 8, y + 19), "let go" if held else "grab with the tongs", HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.85, 0.85, 0.85))

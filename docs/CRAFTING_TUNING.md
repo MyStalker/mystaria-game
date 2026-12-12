@@ -50,22 +50,31 @@ grade C kit. What a lower grade does is make clean play harder, in two ways:
 Each minigame decides what "power" and "precision" mean for it (heat per bellows pump, the
 hammer's timing window...) and lists that in its own section.
 
-## Stations (`stations.tres`)
+## The forge and station tiers (`stations.tres`)
 
-Stations come pre-built beside Rascal's home, each with a quality tier. The test workshop panel
-switches them freely.
+The workshop has one **forge**, a multi-use station that is bought at Mel's stall and never
+crafted. Its grade (C, B, A or S) is the tier of every station in the workshop: furnace, casting
+bench, anvil and quench tank, workbench. Buying a better forge installs it at once; the stall
+only offers forges better than the one installed. Rascal starts with the **A forge**, which plays
+exactly like the stations did before tiers (the old "Low" tuning). The test workshop panel
+switches the forge freely. More tiers are one more entry in `tiers` (and one more grade in the
+shop's forge entry).
 
-| Setting | Low | High | What it does |
-|---|---|---|---|
-| `power` / `precision` | 0.70 / 0.70 | 1.00 / 1.00 | The same idea as tool grades, for the station and its built-in parts (bellows, anvil, quench tank, crucible, moulds). Low is like grade C, High like grade S. |
-| `like_grade` | 1 (C) | 4 (S) | Which tool grade the tier counts as when a record asks for "equipment at least as good". |
-| `furnace_max_temperature` | 1,500 | 1,900 | Hottest the furnace can get. |
-| `furnace_heat_loss_per_second` | 25 | 15 | How fast the furnace cools. |
-| `starting_tier` | low | | The tier every station starts at. |
-| `in_world_kinds` | sandbox, hub | | Maps where the workshop stands beside home. |
+| Setting | C | B | A | S | What it does |
+|---|---|---|---|---|---|
+| `tolerance` | 0.70 | 0.85 | 1.00 | 1.20 | Room for error in every minigame. Scales the smelting melting band and ideal zone (around the ideal heat), the forging and assembly hammer sweet spots, the assembly square-hit window, the quench green and yellow bands (around the centre line), and the casting perfect-fill band. Never changes the best possible score. |
+| `power` / `precision` | 0.70 / 0.70 | 0.70 / 0.70 | 0.70 / 0.70 | 1.00 / 1.00 | The same idea as tool grades, for the station and its built-in parts (bellows, anvil, quench tank, crucible, moulds). |
+| `like_grade` | 1 | 2 | 3 | 4 | The forge's grade: what the shop sells it as, and how it counts when a record asks for "equipment at least as good". |
+| `furnace_max_temperature` | 1,500 | 1,500 | 1,500 | 1,900 | Hottest the furnace can get. |
+| `furnace_heat_loss_per_second` | 25 | 25 | 25 | 15 | How fast the furnace cools. |
+| `starting_tier` | | | a | | The forge Rascal starts with. |
+| `legacy_ids` | | | low → a | high → s | Old tier ids still accepted by tests and old records. |
+| `in_world_kinds` | sandbox, hub | | | | Maps where the workshop stands beside home. |
 
-A middle tier is one more entry in `tiers`. A station's parts can also be real items fitted into
-its slots (a better anvil); then that part uses its own grade instead of the tier's.
+Shop price (`shop.tres`, entry `forge`): value 300 at B, so C 150, B 300, A 450, S 600 silver.
+
+A station's parts can also be real items fitted into its slots (a better anvil); then that part
+uses its own grade instead of the tier's (the forge's `tolerance` still applies).
 
 ## Working stamina and work costs (`stamina.tres`)
 
@@ -197,8 +206,8 @@ scrap), `work_units` (-1 uses the operation's value above), and the `tools` and 
 | Recipe | Inputs | Steps (par seconds) |
 |---|---|---|
 | Boughsteel billets | 6 iron ore, 3 coal (scrap may replace ore) | Smelt (30), Cast (12) → 2 billets |
-| Boughsteel pickaxe | 6 iron ore, 3 coal, 1 wooden handle | Smelt (30), Cast into the pickaxe head mould (7), Forge (30), Quench (8), Assemble (12) |
-| Boughsteel hammer | 2 billets, 1 wooden handle | Forge (30), Quench (8), Assemble (12) |
-| Boughsteel chisel | 1 billet | Forge (30), Quench (8) |
-| Boughsteel shovel | 1 billet, 1 wooden handle | Forge (30), Assemble (12) |
-| Boughsteel tongs | 2 billets | Forge (30) |
+| Boughsteel pickaxe | 6 iron ore, 3 coal, 1 wooden handle | Smelt (30), Cast into the pickaxe head mould (7), Forge (40), Quench (8), Assemble (12) |
+| Boughsteel hammer | 2 billets, 1 wooden handle | Forge (40), Quench (8), Assemble (12) |
+| Boughsteel chisel | 1 billet | Forge (40), Quench (8) |
+| Boughsteel shovel | 1 billet, 1 wooden handle | Forge (40), Assemble (12) |
+| Boughsteel tongs | 2 billets | Forge (40) |

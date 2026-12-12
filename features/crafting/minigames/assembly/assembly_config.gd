@@ -36,6 +36,15 @@ extends Resource
 ## Working stamina action a blow costs (an entry in stamina.tres action_costs).
 @export var blow_stamina_action: StringName = &"blow_light"
 
+@export_group("Aiming the hammer")
+## Handle widths per second the hammer slides while A or D (or the arrow keys) is held. The
+## mouse moves it directly.
+@export var aim_keys_widths_per_second: float = 0.6
+## Furthest the hammer can be moved either side of the bench centre, in handle widths.
+@export var aim_max_widths: float = 1.2
+## Seconds the hammer takes to swing down onto the handle after you let go (drawn only).
+@export var swing_seconds: float = 0.06
+
 @export_group("Scoring")
 ## Share of the score from speed. Assembly is about the fit, so precision weighs more.
 @export_range(0.0, 1.0) var speed_weight: float = 0.3
@@ -49,6 +58,8 @@ extends Resource
 @export var typical_estimate_error: float = 0.25
 ## Typical player's pause between blows, in seconds.
 @export var typical_think_seconds: float = 0.5
+## Standard deviation of where a typical player puts the hammer, in handle widths.
+@export var typical_aim_error_widths: float = 0.06
 
 
 func fit(fit_name: StringName) -> AssemblyFit:

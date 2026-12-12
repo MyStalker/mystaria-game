@@ -114,7 +114,8 @@ func _start() -> void:
 	_strain_fall = cfg.strain_fall_vs_heat / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
 	_shake_rng.seed = context.rng_seed + 17
 	hammer.sweet_centre = cfg.sweet_centre
-	hammer.sweet_half_width = context.implement(&"anvil").by_precision(cfg.sweet_half_width_best, cfg.sweet_half_width_worst)
+	# The forge tier's room for error widens (or narrows) the hammer's sweet spot.
+	hammer.sweet_half_width = context.implement(&"anvil").by_precision(cfg.sweet_half_width_best, cfg.sweet_half_width_worst) * context.tolerance()
 	hammer.shake_cells_max = cfg.overcharge_shake_cells
 	hammer.shake_interval = cfg.overcharge_shake_interval
 	temperature = cfg.start_temperature if cfg.start_temperature > 0.0 else _band_max
