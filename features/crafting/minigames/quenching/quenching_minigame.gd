@@ -121,6 +121,8 @@ var pivot_vel := Vector2.ZERO
 var tongs_target := Vector2.ZERO
 var turn_input: int = 0
 var _turn_dir: int = 0
+## True while Shift is held: the hand holds the head dead still and it cannot turn.
+var steady: bool = false
 ## 0 to 1: how firmly the tongs grip (1 with the best tongs).
 var grip_strength: float = 1.0
 ## Biggest up-and-down bob the tongs give, in world units (0 with the best tongs).
@@ -214,7 +216,9 @@ func _guide_lines() -> Array[String]:
 		"Lift each part out when it reaches the centre line, %d (green band %d to %d). Below %d is too soft, above %d brittle." % [roundi(c.target_centre), roundi(c.target_min), roundi(c.target_max), roundi(c.acceptable_min), roundi(c.acceptable_max)],
 		"For a pickaxe: dip the tips a little and lift out, then flip it over and dip the middle.",
 		"The oil boils harder the more hot metal is in it. Boiling slows hardening and builds stress. Water hardens fast but stresses the metal.",
-		"Press Enter or click Done when every part is in the green.",
+		"Hold Shift to hold the head dead still: it will not move or turn while Shift is down.",
+		"A part in the green is slow to change, and a part being quenched hardens its neighbours a little, so a careful dip evens out.",
+		"Press Enter or click Done when every part is in the green. Mostly green is never an F.",
 	]
 	if context != null and context.material != null:
 		lines.append("Dip each part before it cools below %d degrees in open air, or it cannot harden." % roundi(_min_temperature()))
@@ -340,6 +344,7 @@ func release() -> void:
 	if not accepting_input() or hold != Hold.HELD:
 		return
 	hold = Hold.FALLING
+	steady = false
 	body_vel = pivot_vel
 	turn_input = 0
 	play_sound(&"quench_lift")
@@ -349,7 +354,7 @@ func release() -> void:
 
 ## Moves the hand holding the tongs toward `pos` (world units). The head follows with its weight.
 func move_tongs(pos: Vector2) -> void:
-	if not accepting_input():
+	if not accepting_input() or steady:
 		return
 	tongs_target = Vector2(clampf(pos.x, 0.0, WORLD.x), clampf(pos.y, 0.0, WORLD.y))
 
@@ -367,9 +372,21 @@ func set_turn(dir: int) -> void:
 	turn_input = dir
 
 
+## Shift: hold the head dead still (no moving, no turning, no swinging) while `on`.
+func set_steady(on: bool) -> void:
+	if on == steady:
+		return
+	steady = on
+	if on:
+		tongs_target = pivot
+		pivot_vel = Vector2.ZERO
+		omega = 0.0
+	queue_redraw()
+
+
 ## Turns the held head by one snap step, like a quick tap of A or D.
 func tap_turn(dir: int) -> void:
-	if hold != Hold.HELD or dir == 0:
+	if hold != Hold.HELD or dir == 0 or steady:
 		return
 	theta_target += signf(dir) * deg_to_rad(maxf(cfg.turn_snap_degrees, 0.5))
 	theta_target = deg_to_rad(snappedf(rad_to_deg(theta_target), maxf(cfg.turn_snap_degrees, 0.5)))
@@ -489,7 +506,16 @@ func hardening_per_second(i: int) -> float:
 		return 0.0
 	var b := bucket(blk_medium[i])
 	var boil := b.boil if b != null else 0.0
-	return cfg.hardness_per_second * cfg.hardening_rate(blk_medium[i]) * cfg.thickness_hardening(blk_thick[i]) * quench_share(blk_sub[i]) * (1.0 - cfg.boil_hardening_slowdown * boil)
+	return cfg.hardness_per_second * cfg.hardening_rate(blk_medium[i]) * cfg.thickness_hardening(blk_thick[i]) * quench_share(blk_sub[i]) * (1.0 - cfg.boil_hardening_slowdown * boil) * green_relax(blk_hard[i])
+
+
+## How much of its normal hardening a block still takes at hardness `h`: all of it below the green
+## band, easing down across the band to green_hardening_share at the centre line and above. Metal
+## already in the green is slow to change, which makes the timing forgiving.
+func green_relax(h: float) -> float:
+	if h <= cfg.target_min:
+		return 1.0
+	return lerpf(1.0, cfg.green_hardening_share, clampf((h - cfg.target_min) / maxf(cfg.target_centre - cfg.target_min, 0.001), 0.0, 1.0))
 
 
 ## How much of a block's full hardening it gets when `sub` of it is under the surface: a block
@@ -589,7 +615,7 @@ func _step_rail(h: float) -> void:
 
 
 func _step_turn(h: float) -> void:
-	if hold != Hold.HELD or turn_input == 0:
+	if hold != Hold.HELD or turn_input == 0 or steady:
 		return
 	theta_target += turn_input * deg_to_rad(cfg.turn_degrees_per_second) * h
 
@@ -602,6 +628,12 @@ func _snap_turn() -> void:
 
 
 func _step_held(h: float) -> void:
+	if steady:
+		pivot_vel = Vector2.ZERO
+		omega = 0.0
+		body_pos = pivot - grab_local.rotated(theta)
+		body_vel = Vector2.ZERO
+		return
 	var k_hand := cfg.hand_stiffness / maxf(mass, 0.3)
 	var a := (tongs_target + drift_at(_step_time) - pivot) * k_hand - pivot_vel * 2.0 * sqrt(k_hand)
 	a = a.limit_length(cfg.hand_max_accel / maxf(mass, 0.3))
@@ -811,6 +843,18 @@ func _step_heat(h: float) -> void:
 		blk_temp[i] = maxf(20.0, t - lost - air)
 		if blk_dipped[i] == 0 and blk_missed[i] == 0 and blk_temp[i] < min_t:
 			blk_missed[i] = 1
+	# A block being quenched draws the heat out of its neighbours too, so they harden a little
+	# along with it. Far less so for a neighbour already in the green.
+	if cfg.neighbour_hardening_share > 0.0:
+		var rates := PackedFloat32Array()
+		rates.resize(blk_local.size())
+		for i in blk_local.size():
+			rates[i] = hardening_per_second(i)
+		for p in range(0, pairs.size(), 2):
+			var a := pairs[p]
+			var c := pairs[p + 1]
+			_spill_into(a, rates[c], h)
+			_spill_into(c, rates[a], h)
 	# Heat flows between touching blocks.
 	var k := cfg.conduction_per_second * h
 	for p in range(0, pairs.size(), 2):
@@ -827,6 +871,16 @@ func _step_heat(h: float) -> void:
 		b.boil += (target - b.boil) * clampf(h / maxf(cfg.boil_response_seconds, 0.01), 0.0, 1.0)
 		if b.id == &"oil" and b.head_share > 0.0 and not oil_taken:
 			_take_oil()
+
+
+func _spill_into(i: int, neighbour_rate: float, h: float) -> void:
+	if neighbour_rate <= 0.0 or blk_missed[i] != 0 or blk_sub[i] >= 0.99:
+		return
+	var share := cfg.neighbour_hardening_share
+	if blk_hard[i] >= cfg.target_min:
+		share *= cfg.neighbour_share_when_green
+	blk_hard[i] = minf(100.0, blk_hard[i] + neighbour_rate * share * h)
+	blk_dipped[i] = 1
 
 
 func _take_oil() -> void:
@@ -892,7 +946,8 @@ func _judge() -> void:
 	var n := maxi(blk_hard.size(), 1)
 	var s := block_summary()
 	_add_common_notes()
-	if float(s.soft) / n > cfg.bad_block_share:
+	var mostly_green := mostly_green()
+	if not mostly_green and float(s.soft) / n > cfg.bad_block_share:
 		var why := "%d of %d parts are too soft (below %d) to hold an edge." % [s.soft, n, roundi(cfg.acceptable_min)]
 		if s.missed * 2 >= s.soft and s.missed * 2 >= n:
 			why = "%d parts cooled below %d degrees in open air before they reached the liquid, so they could not harden." % [s.missed, roundi(_min_temperature())]
@@ -903,13 +958,22 @@ func _judge() -> void:
 		message = why
 		fail(&"too_soft", why)
 		return
-	if float(s.brittle) / n > cfg.bad_block_share:
+	if not mostly_green and float(s.brittle) / n > cfg.bad_block_share:
 		message = "%d of %d parts are over %d: the head is brittle and would shatter." % [s.brittle, n, roundi(cfg.acceptable_max)]
 		fail(&"too_hard", message)
 		return
 	var precision := final_precision()
+	if mostly_green and precision < cfg.mostly_green_precision_floor:
+		precision = cfg.mostly_green_precision_floor
+		add_note("Most of it is in the green, so it is graded as a sound head despite the rest.")
 	message = "Done: %d of %d parts in the green, stress %d." % [s.band, n, roundi(stress)]
 	complete(precision)
+
+
+## True when enough of the head is in the green band that it can never be an F for soft or
+## brittle parts (a crack or a timeout still is).
+func mostly_green() -> bool:
+	return blk_hard.size() > 0 and float(block_summary().band) / blk_hard.size() >= cfg.mostly_green_share
 
 
 func _add_common_notes() -> void:
@@ -985,6 +1049,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				dir += 1
 			set_turn(dir if hold == Hold.HELD else 0)
 			set_scroll(dir if hold != Hold.HELD else 0)
+			get_viewport().set_input_as_handled()
+		KEY_SHIFT:
+			set_steady(event.pressed and hold == Hold.HELD)
 			get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER:
 			if event.pressed:
@@ -1237,10 +1304,14 @@ func _draw_controls(font: Font) -> void:
 	x = _key_cap(font, Vector2(x + 4, y), "D", turn_input > 0 or (not held and scroll_input > 0))
 	var what := "turn the head" if held else "slide the buckets"
 	draw_string(font, Vector2(x + 8, y + 19), what, HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.95, 0.9, 0.7))
-	x += 170.0
+	x += 150.0
+	if held:
+		x = _key_cap(font, Vector2(x, y), "Shift", steady)
+		draw_string(font, Vector2(x + 8, y + 19), "hold still", HORIZONTAL_ALIGNMENT_LEFT, 100, 14, Color(0.95, 0.9, 0.7) if steady else Color(0.85, 0.85, 0.85))
+		x += 100.0
 	x = _key_cap(font, Vector2(x, y), "Click", false)
 	draw_string(font, Vector2(x + 8, y + 19), "let go" if held else "grab with the tongs", HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.85, 0.85, 0.85))
-	x += 170.0
+	x += 60.0 if held else 170.0
 	x = _key_cap(font, Vector2(x, y), "Enter", false)
 	draw_string(font, Vector2(x + 8, y + 19), "done", HORIZONTAL_ALIGNMENT_LEFT, 80, 14, Color(0.85, 0.85, 0.85))
 

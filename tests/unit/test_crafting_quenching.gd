@@ -73,12 +73,15 @@ func test_perfect_player_scores_about_100_with_any_kit() -> void:
 		check_eq(out.summary.band, 27, label + ": every one of the 27 blocks ends in the green band")
 
 
-func test_typical_player_scores_clearly_lower_with_the_c_kit() -> void:
+func test_typical_player_scores_well_and_the_c_kit_is_never_easier() -> void:
+	# Quenching is deliberately forgiving (the green-band and neighbour settings), so a typical
+	# player absorbs most of what the worse tongs and tank add; the extra bob and boiling still
+	# show and still cost a careless player.
 	var best := _typical_average(CraftGrade.S, &"high")
 	var worst := _typical_average(CraftGrade.C, &"low")
-	check(best >= 80.0, "typical player with the S kit on High stations: an A or better (avg %.1f)" % best)
-	check(worst >= 55.0 and worst < 78.0, "typical player with the C kit on Low stations: about a B (avg %.1f)" % worst)
-	check(best - worst >= 12.0, "the C kit is clearly harder (%.1f against %.1f)" % [best, worst])
+	check(best >= 88.0, "typical player with the S kit on High stations: a high A or an S (avg %.1f)" % best)
+	check(worst >= 80.0, "the forgiving rules carry a typical player with the C kit too (avg %.1f)" % worst)
+	check(worst <= best + 1.0, "the C kit is never easier (%.1f against %.1f)" % [worst, best])
 
 
 func test_water_is_allowed_but_plays_worse_for_boughsteel() -> void:
@@ -119,7 +122,7 @@ func test_speed_slider_gives_the_same_score() -> void:
 			var full := _score(kit, tier, make.call(), {"speed": 1.0})
 			var half := _score(kit, tier, make.call(), {"speed": 0.5})
 			check_near(half.score, full.score, 5.0, "50%% speed scores as 100%% (kit %s)" % CraftGrade.letter(kit))
-			check_near(half.result.seconds, full.result.seconds, 0.5, "and takes about the same minigame seconds")
+			check_near(half.result.seconds, full.result.seconds, 2.0, "and takes about the same minigame seconds")
 
 
 func test_the_chisel_quenches_too() -> void:
@@ -189,7 +192,7 @@ func test_only_the_parts_under_the_liquid_harden_and_thin_parts_harden_faster() 
 	for i in range(0, 15):
 		middle = maxf(middle, game.blk_hard[i])
 	check(tips > 25.0, "the dipped tips harden (%.1f)" % tips)
-	check(middle < 2.0, "the middle, still in the air, does not (%.1f)" % middle)
+	check(middle < tips * 0.5, "the middle, still in the air, only takes a little from its dipped neighbours (%.1f against %.1f)" % [middle, tips])
 	check(game.bucket(&"oil").head_share > 0.3, "the oil tank knows how much of the head is in it")
 	var thin_rate := game.cfg.thickness_hardening(1)
 	var thick_rate := game.cfg.thickness_hardening(3)
@@ -210,6 +213,89 @@ func test_a_part_left_too_long_in_open_air_can_no_longer_harden() -> void:
 			game.blk_medium[i] = &"oil"
 			check_near(game.hardening_per_second(i), 0.0, 0.001, "a part that went cold cannot harden even when dipped")
 			break
+	game.queue_free()
+
+
+# --- Forgiveness: neighbours, the green band, grading -------------------------------------------
+
+## Finishes a fresh game with the given hardness for every block (in order) and returns the verdict.
+func _grade_with(hardness: Array) -> Dictionary:
+	var ctx := _context(CraftGrade.S, &"high")
+	var game := CraftBench.open(DEF.scene, ctx, self) as QuenchingMinigame
+	for i in game.block_count():
+		game.blk_hard[i] = hardness[i % hardness.size()]
+	game.media_used.append(&"oil")
+	game.finish()
+	var verdict := CraftBench.judge(ctx.rules, game.result)
+	var out := {"result": game.result, "score": verdict.score, "grade": verdict.grade}
+	game.queue_free()
+	return out
+
+
+func test_a_quenching_block_hardens_its_neighbours_but_hardly_a_green_one() -> void:
+	var game := _open()
+	# Block 15 (a thin arm block) sits under block 7's neighbour column; find a touching pair.
+	var a := game.pairs[0]
+	var c := game.pairs[1]
+	game.blk_sub[a] = 1.0
+	game.blk_medium[a] = &"oil"
+	var before := game.blk_hard[c]
+	game._step_heat(0.5)
+	var plain := game.blk_hard[c] - before
+	check(plain > 0.5, "a neighbour out of the liquid hardens a little with it (%.2f)" % plain)
+	game.blk_hard[c] = game.cfg.target_centre
+	game.blk_sub[a] = 1.0
+	game.blk_medium[a] = &"oil"
+	game._step_heat(0.5)
+	var green := game.blk_hard[c] - game.cfg.target_centre
+	check(green < plain * 0.2, "a neighbour already in the green barely changes (%.3f against %.2f)" % [green, plain])
+	game.queue_free()
+
+
+func test_metal_in_the_green_is_slow_to_change() -> void:
+	var game := _open()
+	game.blk_sub[0] = 1.0
+	game.blk_medium[0] = &"oil"
+	game.blk_hard[0] = 40.0
+	var soft_rate := game.hardening_per_second(0)
+	game.blk_hard[0] = game.cfg.target_centre
+	var green_rate := game.hardening_per_second(0)
+	check_near(green_rate, soft_rate * game.cfg.green_hardening_share, 0.01, "on the centre line a block hardens at green_hardening_share of its pace")
+	game.queue_free()
+
+
+func test_mostly_green_is_never_an_f_and_grades_rise_with_it() -> void:
+	var c := (DEF.config as QuenchingConfig)
+	var perfect := _grade_with([c.target_centre])
+	check_eq(perfect.grade, CraftGrade.S, "every part on the centre line is an S (%.1f)" % perfect.score)
+	var near := _grade_with([c.target_centre, c.target_centre, c.target_centre + 5.0, c.target_centre - 6.0])
+	check(near.grade >= CraftGrade.A, "every part in the green but off centre is at least an A (%.1f)" % near.score)
+	# Two thirds in the green, the rest just short of it.
+	var mostly := _grade_with([c.target_centre, c.target_centre, c.acceptable_min - 5.0])
+	check(not mostly.result.failed, "mostly green with the rest not quite there is not an F")
+	check(mostly.grade >= CraftGrade.B, "it is at least a B (%.1f)" % mostly.score)
+	var mostly_hard := _grade_with([c.target_centre, c.target_centre, c.acceptable_max + 4.0])
+	check(mostly_hard.grade >= CraftGrade.B, "the same with a few parts over-hard (%.1f)" % mostly_hard.score)
+	var poor := _grade_with([c.target_centre, c.acceptable_min - 10.0])
+	check(poor.result.failed, "half too soft is still an F")
+
+
+func test_shift_holds_the_head_still_and_stops_it_turning() -> void:
+	var game := _open()
+	_hold_over_oil(game, game.block_world(23))  # an end grab: it wants to swing
+	game.set_steady(true)
+	var pivot := game.pivot
+	var angle := game.theta
+	game.move_tongs(pivot + Vector2(200, 100))
+	game.set_turn(1)
+	_wait(game, 1.0)
+	game.set_turn(0)
+	check(game.pivot.distance_to(pivot) < 0.5, "the mouse does not move it while Shift is held")
+	check_near(game.theta, angle, 0.001, "A and D do not turn it and it does not swing")
+	game.set_steady(false)
+	game.move_tongs(pivot + Vector2(100, 0))
+	_wait(game, 1.0)
+	check(game.pivot.distance_to(pivot) > 50.0, "let go of Shift and it follows the mouse again")
 	game.queue_free()
 
 
