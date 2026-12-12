@@ -13,7 +13,8 @@ extends CanvasLayer
 ##                 HudToolBar          carried tools, the selected one, pickaxe durability
 ##                 set_control_hint()  one line of controls for what is selected
 ##   bottom right  HudPackPanel        resource quantities, Shimmer slots, counters (mining XP)
-##   centre        HudInventoryWindow  the pack, Shimmer and tools in full (Tab or I)
+##   right edge    HudXpFeed           a slim XP bar for a moment when any track gains XP
+##   centre        HudInventoryWindow  the pack, Shimmer, tools and character page (Tab or I)
 ##
 ## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
 ## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
@@ -34,6 +35,8 @@ var context: WorldContext:
 var tool_bar: HudToolBar
 var pack_panel: HudPackPanel
 var inventory_window: HudInventoryWindow
+## Pops up the XP bar of whichever track just gained experience (combat or a skill).
+var xp_feed: HudXpFeed
 
 ## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
 var legacy_root: LegacyUiRoot
@@ -102,6 +105,9 @@ func _ready() -> void:
 	var right := _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)
 	pack_panel = HudPackPanel.new()
 	right.add_child(pack_panel)
+
+	xp_feed = HudXpFeed.new()
+	native_root.add_child(xp_feed)
 
 	inventory_window = HudInventoryWindow.new()
 	inventory_window.visible = false
@@ -347,8 +353,10 @@ func _bind_context() -> void:
 	if context == null or tool_bar == null:
 		return
 	tool_bar.tools = context.tools
-	pack_panel.bind(context.inventory)
-	inventory_window.bind(context.inventory, context.tools)
+	if context.carry_load == null:
+		context.carry_load = CarryLoad.new(context.inventory, context.tools)
+	pack_panel.bind(context.inventory, context.carry_load)
+	inventory_window.bind(context.inventory, context.tools, context.carry_load)
 
 
 func _on_debug_flag(flag: StringName, enabled: bool) -> void:

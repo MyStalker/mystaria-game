@@ -91,7 +91,8 @@ func setup(ctx: WorldContext) -> void:
 	config = load(CONFIG_PATH)
 	hero = HeroSheet.get_persistent()
 	ledger = BountyLedger.get_persistent()
-	if context.tools.find(&"sword") == null and Defs.has_item(&"sword"):
+	if context.tools.find(&"sword") == null and not context.inventory.has_stowed_tool(&"sword") \
+			and Defs.has_item(&"sword"):
 		context.tools.add(ToolInstance.new(Defs.item(&"sword")))
 	overlay = TacticalOverlay.new()
 	overlay.name = "TacticalOverlay"

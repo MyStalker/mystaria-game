@@ -32,6 +32,7 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	context.hud = hud
 	context.inventory = inventory if inventory != null else Inventory.starting_pack()
 	context.tools = tools if tools != null else ToolBelt.starting_kit()
+	context.carry_load = CarryLoad.new(context.inventory, context.tools)
 	context.kind = kind
 
 	terrain_view.bind(map)

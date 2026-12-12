@@ -29,7 +29,8 @@ core/
   grid/grid.gd            Grid: TILE_SIZE (32 px), cell<->world conversions, neighbour lists
   grid/terrain_map.gd     TerrainMap: terrain + damage per cell, cell_changed/damage_changed
   data/*.gd               TerrainDef, ItemDef, ToolDef (Resource classes), ToolInstance
-  inventory/              Inventory (slots, stacks, capacity, Shimmer), InventoryConfig, ToolBelt
+  inventory/              Inventory (slots, stacks, Shimmer, weight, transfers, stowed tools),
+                          InventoryConfig, ToolBelt, CarryLoad (weight, capacity, encumbrance tier)
 data/
   terrain/*.tres          floor, soft_earth, stone, hard_rock, rubble, bedrock; mined terrain:
                           coal_ore_rock, trufula_root_rock, iron_ore_rock, adamantite_ore_rock
@@ -123,6 +124,20 @@ durability), `HudPackPanel` (quantities, Shimmer, counters), `HudInventoryWindow
 `hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
 action then, so clicking the HUD never digs or places a support. Passive widgets set
 `MOUSE_FILTER_IGNORE` so they never block the world.
+
+### Inventory, weight and XP (`core/inventory/`, `features/inventory/`, `ui/components/`)
+- `WorldContext.carry_load` (`CarryLoad`) is the one source for hauled weight: pack + carried tools,
+  never the Shimmer (`Inventory.weightless`). `InventoryFeature` applies its tier every physics
+  frame (Rascal `speed_multiplier` / `sprint_blocked_by_load`, `PlayerStats.sprint_cost_scale`,
+  `Inventory.collect_weight_limit`). Pickups go through `Inventory.collect()`; deliberate transfers
+  (crafting, shop, refunds) use `add()` and never fail on weight.
+- A slot may carry `"tool": ToolInstance` (a stowed tool). It never stacks and moves whole.
+  `InventoryFeature.equip_from_slot` / `stow_belt_tool` are the shared equip rules.
+- Drag and drop: `UiItemSlot.drag_provider` / `drop_checker` / `drop_handler`, payload
+  `ItemDragData`. Any Control accepts item drags by checking `data is ItemDragData`.
+- `XpTracks` lists every experience track in one Dictionary shape; `UiXpBar` draws any of them,
+  `HudXpFeed` pops one up on a gain. A new skill is one entry in `XpTracks`.
+- Display face: `UiTokens.FONT_DISPLAY` + `UiTheme.display_font()` + Display* label variations.
 
 ### Debug panel (`scenes/debug_panel.gd`)
 Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept

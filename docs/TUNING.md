@@ -98,9 +98,39 @@ A new tool is a new file in `data/items/` with its own numbers; nothing else cha
 | `shimmer_consumable_stack` | 10 | Food, water and medicine per Shimmer slot (none in the prototype yet). |
 | `shimmer_large_item_stack` | 1 | Tools, equipment and large items (wooden supports count as large) per Shimmer slot. |
 
-The Shimmer limits come from `INVENTORY_DESIGN.md`. Open the pack with **Tab** or **I** and click a
-stack to move it into the Shimmer or back. Things in the Shimmer still count as carried: supports
-there can still be placed. Nothing goes into the Shimmer by itself.
+The Shimmer limits come from `INVENTORY_DESIGN.md`. Open the pack with **Tab** or **I**: drag a
+stack onto any slot, click it to send it to the Shimmer or back, right-click a tool to take it in
+hand or stow it. Things in the Shimmer still count as carried: supports there can still be placed.
+Nothing goes into the Shimmer by itself.
+
+### Carrying weight (same file)
+
+Rascal hauls the pack plus every carried tool; the Shimmer weighs nothing. Capacity comes from his
+attributes (now 20 x (13 + 9) + 10 x (5 + 5) = 540 lb). Unit weights are each item's `weight` in
+`data/items/` (iron ore 1, coal 0.4, Trufula root 0.5, Adamantite ore 2.5, support 1, pickaxe 3,
+prospector 1, per `INVENTORY_DESIGN.md`).
+
+| Setting | Now | What it does |
+|---|---|---|
+| `str_end_lb` | 20 | Pounds of capacity per point of STR and of END. |
+| `dex_int_lb` | 10 | Pounds per point of DEX and of INT. |
+| `bonus_lb` | 0 | Flat extra pounds (a future bag). |
+| `comfortable_share` | 0.75 | Up to 75% of capacity: no penalty. |
+| `burdened_share` | 1.0 | Up to 100%: sprinting costs more. |
+| `overloaded_share` | 1.25 | Up to 125%: slower, no sprint. |
+| `straining_share` | 1.5 | Up to 150%: very slow. Above it nothing more can be picked up (mined ore drops on the floor). |
+| `burdened_sprint_cost` | 1.5 | Sprint reserve cost multiplier while burdened. |
+| `overloaded_speed` | 0.8 | Walking speed while overloaded. |
+| `straining_speed` | 0.55 | Walking speed while straining or too heavy. |
+
+These are the design's prototype thresholds; the exact penalties are still open there.
+
+### Mining level (`features/mining/mining_config.tres`)
+
+| Setting | Now | What it does |
+|---|---|---|
+| `xp_first_level` | 100 | Mining XP from level 1 to 2 (provisional: no mining curve is designed yet). |
+| `xp_growth` | 1.5 | Each later level needs this many times the one before. |
 
 ## Test hub (`data/config/hub.tres`)
 
