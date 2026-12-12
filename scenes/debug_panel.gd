@@ -83,6 +83,13 @@ func is_open() -> bool:
 	return _root.visible
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	# Escape closes the panel before it can reach the pause menu.
+	if is_open() and event.is_action_pressed(&"ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
 func open() -> void:
 	_root.visible = true
 	_sync_balance()

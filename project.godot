@@ -22,6 +22,7 @@ Defs="*res://autoload/defs.gd"
 Events="*res://autoload/events.gd"
 DebugFlags="*res://autoload/debug_flags.gd"
 Audio="*res://autoload/audio.gd"
+PauseMenu="*res://autoload/pause_menu.gd"
 
 [display]
 

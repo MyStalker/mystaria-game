@@ -66,10 +66,11 @@ func test_starting_rope_once_and_bounty_panel() -> void:
 	_make_world()
 	check_eq(_rope_count(), 1, "Rascal begins with one rope")
 	var b := _bounty()
-	check(b != null and b.panel != null, "bounty panel on the HUD")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(b.panel.text.contains("Capture three escaped runts"), "active contract shown: " + b.panel.text)
+	check(b != null and world.context.hud.quest_tracker.visible, "bounty in the quest tracker")
+	var tracked := world.context.hud.quest_tracker.text()
+	check(tracked.contains("Capture three escaped runts"), "active contract shown: " + tracked)
 	var inv := world.context.inventory
 	await _cleanup()
 	world = WORLD.instantiate()

@@ -19,7 +19,6 @@ extends Node
 
 const CONFIG_PATH := "res://data/config/environment.tres"
 const EnvironmentView := preload("res://features/environment/environment_view.gd")
-const EnvironmentPanel := preload("res://features/environment/environment_panel.gd")
 const TEST_FLAG := "--environment-test"
 
 ## Rascal's implement and its water travel with him between maps (like his inventory).
@@ -31,7 +30,6 @@ var context: WorldContext
 var env: TacticalEnvironment
 var reservoir: WaterReservoir
 var view: Node2D
-var panel: PanelContainer
 ## True during tactical combat: time stops following the clock (rounds advance it instead).
 var turn_based := false
 
@@ -62,17 +60,13 @@ func setup(ctx: WorldContext) -> void:
 	view.is_visible_cell = _is_cell_visible
 	ctx.overlay_root.add_child(view)
 
-	panel = EnvironmentPanel.new()
-	panel.name = "EnvironmentPanel"
-	panel.feature = self
-	ctx.hud.add_panel(panel)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 
 
 func _exit_tree() -> void:
 	if env != null:
 		env.detach()
-	for n in [view, panel]:
+	for n in [view]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -101,7 +95,7 @@ func _overworld_refill() -> void:
 		return
 	_last_cell = cell
 	if env.is_deep(cell) and reservoir.refill_from(env, cell) > 0:
-		panel.show_hint("Reservoir refilled (%d/%d)" % [reservoir.units, reservoir.capacity], 1.5)
+		_refill_hint()
 
 
 ## Tactical moves: refill from deep water / rivers along the walked path. Returns units gained.
@@ -110,8 +104,14 @@ func refill_along_path(path: Array) -> int:
 		return 0
 	var got := reservoir.refill_along(env, path)
 	if got > 0:
-		panel.show_hint("Reservoir refilled (%d/%d)" % [reservoir.units, reservoir.capacity], 1.5)
+		_refill_hint()
 	return got
+
+
+## The reservoir has no line of its own on screen; a refill shows a short hint above the hotbar.
+func _refill_hint() -> void:
+	if context != null and is_instance_valid(context.hud):
+		context.hud.show_hint("Reservoir refilled (%d/%d)" % [reservoir.units, reservoir.capacity], 1.5)
 
 
 ## Pending cave-in tiles -> HAZARD layer (&"collapse").
@@ -176,7 +176,8 @@ func build_test_scenario() -> Dictionary:
 		out.runt = runt_c
 	print("Environment test scenario at spawn %s: river %d tiles, pool %d, puddles %d, ice %d, steam %d, smoke %d, runt %s" % [
 		spawn, river.size(), pool.size(), out.puddles.size(), ice.size(), out.steam.size(), out.smoke.size(), out.get("runt")])
-	panel.show_hint("Environment test: river right, pool left, puddles up, ice down, steam and a runt to the east.", 10.0)
+	if context != null and is_instance_valid(context.hud):
+		context.hud.show_tutorial("Environment test", "River to the [b]right[/b], pool to the [b]left[/b], puddles [b]up[/b], ice [b]down[/b], and steam and a runt to the [b]east[/b].", 12.0)
 	return out
 
 

@@ -1,8 +1,8 @@
 extends TestCase
 ## The HUD (Assignment 001 section 13): every required reading is on screen and follows the game.
 ## Health, mana, sprint reserve, food, water, pickaxe durability, selected tool, resource
-## quantities, prospecting results, structural warnings, plus the minimap, the mining XP counter
-## and the pack window with the Shimmer slots.
+## quantities (pack window), prospecting results, structural warnings, plus the minimap and the
+## pack window with the Shimmer slots. The bottom-right pack summary was removed (HUD rework).
 
 const WORLD := preload("res://world/world.tscn")
 const LEGEND := { ".": &"floor", "#": &"stone", "S": &"floor" }
@@ -74,7 +74,8 @@ func test_vitals_show_health_mana_sprint_food_and_water() -> void:
 	var survival := world.features.get_node(^"Survival") as SurvivalFeature
 	var bars := survival.hud_panel
 	check(_on_screen(bars), "survival bars on screen")
-	check(bars.get_global_rect().position.x < 100 and bars.get_global_rect().position.y < 100, "bars sit at the top left")
+	var screen := bars.get_viewport_rect().size
+	check(bars.get_global_rect().position.x < 100 and bars.get_global_rect().end.y > screen.y - 100, "bars sit at the bottom left")
 	survival.stats.debug_set(&"health", 40.0)
 	survival.stats.debug_set(&"mana", 55.0)
 	survival.stats.debug_set(&"food", 30.0)
@@ -83,7 +84,7 @@ func test_vitals_show_health_mana_sprint_food_and_water() -> void:
 	await _settle()
 	for pair in [[&"health", 40.0], [&"mana", 55.0], [&"food", 30.0], [&"water", 20.0]]:
 		check_near(bars._bars[pair[0]].value, pair[1], 0.01, "%s bar follows the stat" % pair[0])
-		check(bars._values[pair[0]].text.begins_with(str(int(pair[1]))), "%s shown as a number" % pair[0])
+		check((bars._bars[pair[0]] as UiResourceBar).value_text.begins_with(str(int(pair[1]))), "%s shown as a number on the bar" % pair[0])
 	# The reserve refills for free while Rascal isn't sprinting, so it has crept up a little.
 	check_near(bars.sprint_bar.value, survival.stats.sprint_reserve, 0.5, "sprint reserve overlay follows the reserve")
 	check(bars.sprint_bar.value >= 5.0 and bars.sprint_bar.value < 10.0, "overlay shows the lowered reserve (%.1f)" % bars.sprint_bar.value)
@@ -121,38 +122,17 @@ func test_hotbar_shows_selected_tool_and_durability() -> void:
 	await _cleanup()
 
 
-func test_pack_panel_lists_resources_and_xp() -> void:
+func test_no_bottom_right_pack_summary() -> void:
 	_make_world()
-	var ore := _ore_rock()
-	check(ore != null, "an ore rock is defined")
-	if ore == null:
-		await _cleanup()
-		return
-	world.context.terrain.set_terrain(BELOW, ore.id)
 	await physics_frames(2)
-	var panel := world.hud.pack_panel
-	check(_on_screen(panel), "pack panel on screen")
-	var supports := Defs.item(&"wooden_support")
-	check_eq(panel.shown_quantity(supports.display_name), world.context.inventory.count(supports), "wooden supports listed with their quantity")
-	check_eq(panel.shown_quantity(ore.drop_item.display_name), -1, "no ore row before any is mined")
-	check(panel.counter_text().contains("Mining XP  0"), "mining XP starts at 0 (%s)" % panel.counter_text())
-
-	var mining := world.features.get_node(^"Mining") as MiningFeature
-	mining.target_override = BELOW
-	for i in 40:
-		if not world.context.terrain.is_solid(BELOW):
-			break
-		mining.swing(mining.selected_pickaxe())
-	check(not world.context.terrain.is_solid(BELOW), "ore rock broken")
-	check_eq(panel.shown_quantity(ore.drop_item.display_name), ore.drop_quantity, "mined ore listed with its quantity")
-	check(panel.title_text().contains("2/%d" % world.context.inventory.capacity), "slots in use shown (%s)" % panel.title_text())
-	if ore.mining_xp > 0:
-		check(panel.counter_text().contains("Mining XP  %d" % ore.mining_xp), "mining XP counted (%s)" % panel.counter_text())
-
-	# A support placed leaves the list at once.
-	var before := world.context.inventory.count(supports)
-	world.context.inventory.remove(supports, 1)
-	check_eq(panel.shown_quantity(supports.display_name), before - 1, "quantity follows the inventory")
+	check(not "pack_panel" in world.hud, "the HUD has no pack summary panel")
+	var screen := world.hud.native_root.get_viewport_rect().size
+	for c: Control in world.hud.find_children("*", "Label", true, false):
+		if not _on_screen(c) or world.hud.hotbar.is_ancestor_of(c):
+			continue
+		var r := c.get_global_rect()
+		check(not (r.position.x > screen.x * 0.8 and r.position.y > screen.y * 0.6) or c.text.is_empty(),
+				"nothing left in the bottom-right corner out of combat (%s)" % c.text)
 	await _cleanup()
 
 
@@ -177,7 +157,7 @@ func test_mining_xp_carries_between_maps() -> void:
 	world = WORLD.instantiate()
 	add_child(world)
 	world.start(map, &"hub")
-	check(world.hud.pack_panel.counter_text().contains("Mining XP  %d" % ore.mining_xp), "XP still shown on the next map, even without mining")
+	check_eq(MiningFeature.persistent_xp, ore.mining_xp, "XP carried to the next map")
 	await _cleanup()
 
 
