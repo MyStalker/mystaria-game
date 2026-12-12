@@ -419,8 +419,8 @@ func _overworld_walk(a: EnemyActor, step: Variant, goal: Vector2, delta: float, 
 		a.stamina.spend(c.pool, def, before.distance_to(a.global_position) / Grid.TILE_SIZE)
 	else:
 		a.stamina.regen(c.pool, def, delta)
-	if absf(goal.x - a.global_position.x) > 0.5:
-		a.facing_left = goal.x < a.global_position.x
+	if a.global_position.distance_to(goal) > 0.5:
+		a.face_toward(goal)
 	if step != null and a.global_position.distance_to(goal) < Grid.TILE_SIZE * 0.5:
 		c.cell = Grid.world_to_cell(a.global_position - Vector2(c.footprint - 1, c.footprint - 1) * Grid.TILE_SIZE * 0.5)
 
@@ -442,7 +442,7 @@ func _overworld_skirmish(a: EnemyActor, rc: Vector2i, delta: float) -> bool:
 		a.stamina.update(c.pool, def, false)
 		a.stamina.regen(c.pool, def, delta)
 		a.sprinting = false
-		a.facing_left = context.rascal.global_position.x < a.global_position.x
+		a.face_toward(context.rascal.global_position)
 	a.shot_cooldown -= delta
 	if a.shot_cooldown <= 0.0:
 		a.shot_cooldown = def.shot_interval_seconds
@@ -1143,7 +1143,7 @@ func _present_attack(r: Dictionary) -> void:
 	if r.get("ranged", false):
 		# Bow shot: a quick tracer (overshooting on a miss) instead of a lunge.
 		if a and not r.get("stray_from", false):
-			a.facing_left = to.x < a.global_position.x
+			a.face_toward(to)
 			a.lunge(to, 0.6 * scale)
 		var end := to if r.hit else to + (to - from).normalized() * Grid.TILE_SIZE * 2.5
 		if not r.get("no_tracer", false):

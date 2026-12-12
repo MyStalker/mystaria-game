@@ -1,7 +1,7 @@
 class_name EnemyActor
 extends Node2D
-## Placeholder enemy body. Holds the persistent Combatant (so HP and state survive disengagement),
-## draws a primitive kobold with an HP bar, and plays reusable lunge / recoil / flash / fall
+## Enemy body. Holds the persistent Combatant (so HP and state survive disengagement), draws its
+## four-way character sprite (CharacterSprites) with an HP bar, and plays reusable lunge / recoil / flash / fall
 ## feedback. Overworld behaviour (idle, notice, approach) is driven by CombatFeature.
 
 var combatant: Combatant
@@ -10,7 +10,12 @@ var stun_time := 0.0
 ## Shown above the head when the enemy notices Rascal.
 var alert_time := 0.0
 var highlighted := false
-var facing_left := false
+## FacingDir.DOWN / UP / LEFT / RIGHT (sprite char_<character>_<facing>).
+var facing: int = FacingDir.DOWN:
+	set(v):
+		if v != facing:
+			facing = v
+			queue_redraw()
 ## Overworld sprint state (MP) and hunter shot timer (Milestone 2).
 var stamina := EnemyStamina.new()
 var sprinting := false
@@ -27,6 +32,12 @@ const PULSE_COLOR := Color(0.95, 0.12, 0.1)
 const PULSE_SPEED := 6.0
 var _offset := Vector2.ZERO
 var _tween: Tween
+## Feet sit this far below the footprint centre, per tile of footprint.
+const FEET_Y := 11.0
+## Walk bob while the body moves (any cause: overworld walk, tactical path, escort).
+var _bob := 0.0
+var _bob_t := 0.0
+var _last_pos := Vector2.INF
 
 
 func _ready() -> void:
@@ -55,16 +66,20 @@ func animate_path(path: Array, tiles_per_second: float) -> float:
 	_kill_tween()
 	_tween = create_tween()
 	var step := 1.0 / maxf(tiles_per_second, 0.1)
+	var from := global_position
+	var dir := facing
 	for c in path:
 		var target := footprint_centre(c)
-		facing_left = target.x < global_position.x if absf(target.x - global_position.x) > 1.0 else facing_left
+		dir = FacingDir.from_vector(target - from, dir)
+		_tween.tween_callback(set.bind(&"facing", dir))
 		_tween.tween_property(self, "global_position", target, step)
+		from = target
 	return step * path.size()
 
 
 func lunge(toward: Vector2, scale_time: float = 1.0) -> float:
 	var d := (toward - global_position).normalized() * 10.0
-	facing_left = toward.x < global_position.x
+	face_toward(toward)
 	_kill_tween()
 	_tween = create_tween()
 	_tween.tween_property(self, "_offset", d, 0.08 * scale_time)
@@ -90,6 +105,13 @@ func _process(delta: float) -> void:
 	alert_time = maxf(0.0, alert_time - delta)
 	_flash = maxf(0.0, _flash - delta * 5.0)
 	_pulse_t += delta
+	var moving := _last_pos != Vector2.INF and global_position.distance_to(_last_pos) > 0.05
+	_last_pos = global_position
+	var lift := 0.0
+	if moving and combatant and combatant.state != Combatant.State.DEAD:
+		_bob_t += delta * (16.0 if sprinting else 11.0)
+		lift = absf(sin(_bob_t)) * 2.0
+	_bob = lerpf(_bob, lift, clampf(delta * 20.0, 0.0, 1.0))
 	if combatant:
 		# Smooth HP bar.
 		_shown_hp = lerpf(_shown_hp, combatant.pool.get_hp(), minf(1.0, delta * 8.0))
@@ -99,38 +121,43 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if combatant == null:
 		return
-	var fp := combatant.footprint
-	var s := float(fp)
-	var col: Color = combatant.def.color if combatant.def else Color.GRAY
+	var s := float(combatant.footprint)
+	var col := Color.WHITE
 	var down := combatant.state != Combatant.State.ACTIVE
 	if combatant.state == Combatant.State.DEAD:
-		col = col.darkened(0.6)
+		col = Color(0.45, 0.45, 0.45)
 	elif combatant.state == Combatant.State.INCAPACITATED:
-		col = col.lerp(PULSE_COLOR, incapacitated_pulse())
-	elif down:
+		col = col.lerp(PULSE_COLOR, incapacitated_pulse() * 0.7)
+	elif down and combatant.state != Combatant.State.CAPTURED:
 		col = col.darkened(0.3)
-	col = col.lerp(Color.WHITE, _flash)
+	col = col.lerp(Color(4, 4, 4), _flash * 0.6)
 	var o := _offset
-	draw_set_transform(o, 0.0, Vector2(-1 if facing_left else 1, 1) * s)
+	var feet := o + Vector2(0, FEET_Y * s)
 	if highlighted:
-		draw_arc(Vector2(0, 2), 14, 0, TAU, 24, Color(1, 0.9, 0.4, 0.9), 2.0)
-	draw_circle(Vector2(0, 9), 9, Color(0, 0, 0, 0.3))
-	var kind: StringName = combatant.def.id if combatant.def else &"runt"
-	var captured := combatant.state == Combatant.State.CAPTURED
+		draw_set_transform(feet, 0.0, Vector2(1, 0.45))
+		draw_arc(Vector2.ZERO, 14 * s, 0, TAU, 32, Color(1, 0.9, 0.4, 0.9), 2.0 / 0.45 * 0.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if combatant.state == Combatant.State.INCAPACITATED:
 		var k := incapacitated_pulse()
-		draw_circle(Vector2(0, 2), 13 + 2 * k, Color(PULSE_COLOR, 0.12 + 0.18 * k))
+		draw_circle(o + Vector2(0, -2 * s), (15 + 2 * k) * s, Color(PULSE_COLOR, 0.12 + 0.18 * k))
+	var captured := combatant.state == Combatant.State.CAPTURED
 	if combatant.state == Combatant.State.DEAD:
-		_draw_lying(col, captured)
+		CharacterSprites.draw_character(self, character_id(), FacingDir.DOWN, feet, col, true)
+		draw_line(o + Vector2(-6, -6), o + Vector2(6, 6), Color(0.8, 0.1, 0.1), 2)
+		draw_line(o + Vector2(6, -6), o + Vector2(-6, 6), Color(0.8, 0.1, 0.1), 2)
 	else:
-		_draw_standing(kind, col, captured)
 		if sprinting:
-			draw_line(Vector2(-14, 2), Vector2(-20, 2), Color(1, 1, 1, 0.5), 1.5)
-			draw_line(Vector2(-13, 6), Vector2(-19, 6), Color(1, 1, 1, 0.4), 1.5)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var back := -FacingDir.to_vector(facing)
+			var across := back.orthogonal()
+			for i in 2:
+				var a := o + Vector2(0, -4 * s) + back * 13.0 * s + across * (i * 5.0 - 2.5) * s
+				draw_line(a, a + back * 6.0, Color(1, 1, 1, 0.5 - 0.1 * i), 1.5)
+		CharacterSprites.draw_character(self, character_id(), facing, feet, col, false, _bob)
+		if captured:
+			_draw_rope(o + Vector2(0, -_bob), s)
 	# HP bar (only once hurt or in combat context).
 	var w := 22.0 * s
-	var top := -20.0 * s
+	var top := -30.0 * s
 	if combatant.state != Combatant.State.CAPTURED and (combatant.pool.get_hp() < combatant.pool.get_max_hp() or highlighted):
 		draw_rect(Rect2(-w / 2, top, w, 3), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, top, w * clampf(_shown_hp / combatant.pool.get_max_hp(), 0, 1), 3), Color("d0453c"))
@@ -140,62 +167,28 @@ func _draw() -> void:
 		_draw_text(Vector2(-6, top - 4), "zz", Color(0.7, 0.8, 1.0))
 
 
-## Three-quarter placeholder kobold, mirrored by `facing_left`. Archetypes differ by size and kit:
-## runt (small, ragged), miner (helmet lamp, pick), hunter (hood, bow, quiver), Kharak (2x2, horns,
-## cape). Captives show a rope around the arms.
-func _draw_standing(kind: StringName, col: Color, captured: bool) -> void:
-	var k := 0.85 if kind == &"runt" else 1.0
-	draw_set_transform(_offset, 0.0, Vector2(-1 if facing_left else 1, 1) * combatant.footprint * k)
-	var dark := col.darkened(0.25)
-	if kind == &"kharak":
-		draw_colored_polygon(PackedVector2Array([Vector2(-7, -3), Vector2(-11, 11), Vector2(5, 11), Vector2(3, -3)]), Color("5a1f22"))
-	if kind == &"hunter":
-		draw_rect(Rect2(-9, -4, 3, 10), Color("6b4a2b"))  # quiver
-		draw_line(Vector2(-8, -4), Vector2(-6, -8), Color("d8d0b8"), 1)
-	draw_line(Vector2(-5, 6), Vector2(-12, 9), dark, 3)  # tail
-	draw_rect(Rect2(-5, 8, 4, 3), dark)  # legs
-	draw_rect(Rect2(1, 8, 4, 3), dark)
-	draw_rect(Rect2(-6, -2, 12, 11), col)  # body
-	if kind == &"runt":
-		draw_line(Vector2(-6, 7), Vector2(6, 9), col.darkened(0.4), 1)
-	draw_circle(Vector2(0, -6), 6, col.lightened(0.1))  # head
-	draw_rect(Rect2(3, -7, 5, 3), col.lightened(0.2))  # snout
-	draw_circle(Vector2(3, -7), 1.2, Color.BLACK)
-	match kind:
-		&"miner":
-			draw_rect(Rect2(-6, -13, 12, 4), Color("8a8a7a"))
-			draw_circle(Vector2(5, -11), 1.6, Color("ffe27a"))
-			if not captured:
-				draw_line(Vector2(6, 2), Vector2(9, -8), Color("6b4a2b"), 2)
-				draw_line(Vector2(4, -8), Vector2(14, -6), Color("9aa0a6"), 2)
-		&"hunter":
-			draw_colored_polygon(PackedVector2Array([Vector2(-7, -6), Vector2(-2, -15), Vector2(6, -8), Vector2(0, -3)]), Color("3d5a33"))
-			if not captured:
-				draw_arc(Vector2(8, 0), 9, -1.3, 1.3, 12, Color("8a5a2b"), 2)
-				draw_line(Vector2(10, -8.7), Vector2(10, 8.7), Color("e8e2d0"), 1)
-		&"kharak":
-			draw_line(Vector2(-3, -10), Vector2(-8, -17), Color("e8dcc0"), 2)
-			draw_line(Vector2(2, -10), Vector2(5, -18), Color("e8dcc0"), 2)
-		_:
-			draw_line(Vector2(-3, -10), Vector2(-5, -15), col.darkened(0.1), 2)
-			draw_line(Vector2(2, -10), Vector2(3, -15), col.darkened(0.1), 2)
-	if captured:
-		var rope := Color("cbb27a")
-		draw_line(Vector2(-7, 1), Vector2(7, 3), rope, 2)
-		draw_line(Vector2(-7, 4), Vector2(7, 6), rope, 2)
-		draw_line(Vector2(7, 4), Vector2(12, 9), rope, 1)
+## The four-way sprite set this enemy draws (char_<id>_<facing>).
+func character_id() -> StringName:
+	if combatant == null or combatant.def == null:
+		return &"kobold_runt"
+	if combatant.def.character_id != &"":
+		return combatant.def.character_id
+	return StringName("kobold_" + String(combatant.def.id))
 
 
-func _draw_lying(col: Color, captured: bool) -> void:
-	draw_rect(Rect2(-10, 0, 20, 8), col)
-	draw_circle(Vector2(10, 3), 5, col.lightened(0.1))
-	if combatant.state == Combatant.State.DEAD:
-		draw_line(Vector2(-6, -6), Vector2(6, 6), Color(0.8, 0.1, 0.1), 2)
-		draw_line(Vector2(6, -6), Vector2(-6, 6), Color(0.8, 0.1, 0.1), 2)
-	elif captured:
-		var rope := Color("cbb27a")
-		draw_line(Vector2(-6, -1), Vector2(-4, 9), rope, 2)
-		draw_line(Vector2(2, -1), Vector2(4, 9), rope, 2)
+## Turns to look at a world position (four-way). Positions almost on top of it change nothing.
+func face_toward(world_pos: Vector2) -> void:
+	var d := world_pos - global_position
+	if d.length() > 1.0:
+		facing = FacingDir.from_vector(d, facing)
+
+
+## Captives: rope wound round the arms, with a lead trailing behind.
+func _draw_rope(o: Vector2, s: float) -> void:
+	var rope := Color("cbb27a")
+	draw_line(o + Vector2(-8, -5) * s, o + Vector2(8, -3) * s, rope, 2)
+	draw_line(o + Vector2(-8, -1) * s, o + Vector2(8, 1) * s, rope, 2)
+	draw_line(o + Vector2(8, -1) * s, o + Vector2(12, 6) * s, rope, 1)
 
 
 ## 0..1 strength of the red pulse on an incapacitated enemy (0 when not incapacitated).

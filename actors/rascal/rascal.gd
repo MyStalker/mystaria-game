@@ -1,17 +1,17 @@
 class_name Rascal
 extends CharacterBody2D
 ## Rascal, the player kobold. Continuous (non-grid) movement with normalized diagonals,
-## collision against solid terrain, Shift sprint, mouse aim and toward/away facing.
+## collision against solid terrain, Shift sprint, mouse aim and four-way facing (FacingDir).
 ##
 ## Extension points:
 ## - `sprint_permitted`: set false by the survival system to block sprinting (no reserve left).
 ## - `speed_multiplier`: future magical movement, encumbrance, terrain effects.
 ## - `move_intent_override`: drive movement from code (tests, cutscenes, combat grid alignment).
-## - `$Visual` is a placeholder; replace it with an animated sprite scene exposing the same
-##   `facing`, `facing_left` and `moving` properties. Equipment layers belong inside it.
+## - `$Visual` draws the four-way sprite char_rascal_<facing>; replace it with an animated sprite
+##   scene exposing the same `facing`, `facing_left` and `moving` properties. Equipment layers
+##   belong inside it.
 
 enum MoveState { IDLE, WALK, SPRINT }
-enum Facing { TOWARD_CAMERA, AWAY_FROM_CAMERA }
 
 signal move_state_changed(state: MoveState)
 
@@ -28,7 +28,10 @@ var input_enabled := true
 var movement_locked := false
 
 var move_state: MoveState = MoveState.IDLE
-var facing: Facing = Facing.TOWARD_CAMERA
+## FacingDir.DOWN / UP / LEFT / RIGHT.
+var facing: int = FacingDir.DOWN
+## Last horizontal side he leaned toward, kept while facing up or down (which hand the pickaxe
+## sits in).
 var facing_left := false
 
 ## Mouse aim, refreshed every frame.
@@ -107,11 +110,12 @@ func get_sprint_intent() -> bool:
 
 
 ## Turns to face a world position (e.g. while mining). Movement input overrides it next frame.
-## `dead_zone` (pixels) avoids flicker when the target is almost straight above/below or beside.
+## `dead_zone` (pixels): a target this close to his feet leaves the facing alone (no flicker).
 func face_toward(world_pos: Vector2, dead_zone: float = 1.0) -> void:
 	var d := world_pos - global_position
-	if absf(d.y) > dead_zone:
-		facing = Facing.AWAY_FROM_CAMERA if d.y < 0.0 else Facing.TOWARD_CAMERA
+	if d.length() <= dead_zone:
+		return
+	facing = FacingDir.from_vector(d, facing)
 	if absf(d.x) > dead_zone:
 		facing_left = d.x < 0.0
 
@@ -135,8 +139,7 @@ func _update_facing(intent: Vector2) -> void:
 		if input_enabled and move_intent_override == null:
 			face_toward(aim_world_position, 4.0)
 		return
-	if absf(intent.y) > 0.2:
-		facing = Facing.AWAY_FROM_CAMERA if intent.y < 0.0 else Facing.TOWARD_CAMERA
+	facing = FacingDir.from_vector(intent, facing)
 	if absf(intent.x) > 0.2:
 		facing_left = intent.x < 0.0
 

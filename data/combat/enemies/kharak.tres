@@ -6,6 +6,7 @@
 script = ExtResource("1_def")
 id = &"kharak"
 display_name = "Kharak leader"
+character_id = &"kharak"
 level = 6
 role = &"Boss"
 max_hp = 250
