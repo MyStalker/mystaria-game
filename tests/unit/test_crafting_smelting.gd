@@ -132,13 +132,24 @@ func test_speed_slider_does_not_change_the_score() -> void:
 	check_near(mean_seconds[1], mean_seconds[0], 2.0, "typical play takes about the same minigame time at 50% speed")
 
 
+func test_forge_tier_widens_or_narrows_the_zones() -> void:
+	var zones := {}
+	for tier in [&"c", &"b", &"a", &"s"]:
+		var g := _open(_kit(CraftGrade.B, tier))
+		zones[tier] = [g.ideal_half, g.band_max - g.band_min]
+		g.queue_free()
+	check_near(zones[&"a"][1], 150.0, 0.01, "the A forge keeps the configured melting band (1250 to 1400)")
+	check(zones[&"c"][0] < zones[&"b"][0] and zones[&"b"][0] < zones[&"a"][0] and zones[&"a"][0] < zones[&"s"][0], "each better forge widens the ideal zone %s" % str(zones))
+	check(zones[&"c"][1] < zones[&"b"][1] and zones[&"b"][1] < zones[&"a"][1] and zones[&"a"][1] < zones[&"s"][1], "and the melting (good) band")
+
+
 func test_grade_only_changes_difficulty() -> void:
 	var best := _open(_kit(CraftGrade.S, &"high"))
 	var worst := _open(_kit(CraftGrade.C, &"low"))
 	check_near(best.pump_heat, 40.0, 0.01, "S bellows add 40 degrees a pump")
 	check_near(worst.pump_heat, 28.0, 0.01, "C / Low bellows add 28")
-	check_near(best.ideal_half, 30.0, 0.01, "the ideal zone is 30 either side at High")
-	check_near(worst.ideal_half, 21.0, 0.01, "and 21 at Low")
+	check_near(best.ideal_half, 36.0, 0.01, "the ideal zone is 36 either side with the S forge (30 x 1.2 room for error)")
+	check_near(worst.ideal_half, 21.0, 0.01, "and 21 with the A forge (the old Low tuning)")
 	check_near(best.draught_amplitude, 0.0, 0.001, "no draught at High")
 	check_near(worst.draught_amplitude, 12.0, 0.001, "a 12 degree draught at Low")
 	check(worst.heat_arrival > best.heat_arrival, "worse bellows deliver their heat later")

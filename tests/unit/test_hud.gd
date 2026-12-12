@@ -91,12 +91,12 @@ func test_vitals_show_health_mana_sprint_food_and_water() -> void:
 	await _cleanup()
 
 
-func test_tool_bar_shows_selected_tool_and_durability() -> void:
+func test_hotbar_shows_selected_tool_and_durability() -> void:
 	_make_world()
 	await physics_frames(3)
-	var bar := world.hud.tool_bar
-	check(_on_screen(bar), "tool bar on screen")
-	check(bar.get_global_rect().get_center().y > bar.get_viewport_rect().size.y * 0.75, "tool bar sits at the bottom")
+	var bar := world.hud.hotbar
+	check(_on_screen(bar), "hotbar on screen")
+	check(bar.get_global_rect().get_center().y > bar.get_viewport_rect().size.y * 0.75, "hotbar sits at the bottom")
 	var pick := world.context.tools.tools[0]
 	check_eq(bar.selected_slot(), 0, "pickaxe selected at the start")
 	check(bar.slot_text(0).contains(pick.def.display_name), "pickaxe named (%s)" % bar.slot_text(0))
@@ -205,7 +205,7 @@ func test_prospecting_result_shows_above_the_tool_bar() -> void:
 	prospector.scan(Vector2.UP)
 	await _settle()
 	check(prospector._label.text.contains("nothing"), "negative reading on the HUD (%s)" % prospector._label.text)
-	check(prospector._panel.get_global_rect().end.y <= world.hud.tool_bar.get_global_rect().position.y + 1.0, "it sits above the tool bar")
+	check(prospector._panel.get_global_rect().end.y <= world.hud.hotbar.get_global_rect().position.y + 1.0, "it sits above the tool bar")
 	await _cleanup()
 
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## are fitted in its slots. Nothing here knows which station it is.
 
 var def: CraftStationDef
-## &"low" or &"high" (see stations.tres).
+## The forge tier: &"c", &"b", &"a" or &"s" (see stations.tres).
 var tier_id: StringName
 ## Fitted parts: slot -> {"item_id": StringName, "grade": int}. A slot that is not listed holds
 ## the built-in part, which is as good as the station's tier.

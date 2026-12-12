@@ -6,6 +6,159 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Thick casting metal, 98 % accuracy for S, turning assembly hammer
+
+Branch `claude/project-thread-3uxs7u` (PR 40), from Stalker's next playtest.
+
+- **Cast.** `spread_rate` 10 → 5, and a new `spread_keep_share` 0.85: a cell only gives up the
+  metal above 85 % of its depth, so very little runs from the poured square into its neighbours.
+  Holding the crucible still now fills one square and spills. To keep cell-by-cell pouring
+  possible: `freeze_seconds` 40 → 75, cast par 28 → 60 s (two billets) and 14 → 24 s (pick head).
+  The perfect script still gets S with the C kit. The typical script with the C kit (swaying
+  crucible) runs dry nearly every time on two billets; with the S kit on the S forge it averages
+  91.
+- **S needs 98 % accuracy** (precision) in casting and quenching (`s_min_precision`), on top of
+  the S score; below it the step is capped at A. Quench: every part in the green now scores full
+  marks (`score_at_target_edge` 1.0), so accuracy is how much of the head is in the green: about
+  one part in the yellow is still allowed.
+- **Assembly.** The hammer rides an arc around the handle's pivot and tilts as you move it (its own
+  tilt is drawn 3× the angle, `hammer_tilt_visual`).
+- Verified: see PR 40 for the full-suite count.
+
+## 2026-12-12: Casting flow, forge and quench speed
+
+Branch `claude/project-thread-3uxs7u`, on top of the combined build with the Lanternwood font (PR 37).
+
+- **Cast.** The metal is thicker: `spread_rate` 30 → 10, so a cell fills mainly when the stream
+  is poured right into it, and the stream has to be moved over the mould. To make that possible,
+  `freeze_seconds` 30 → 40 and cast par 12 → 28 s (two billets) and 7 → 14 s (pick head). The
+  typical script now moves the stream like the perfect one, with aim error and a greedy pour.
+  With the C kit it averages 73 (B), with the S kit on the S forge 89 (A).
+- **Forge.** Par 40 → 52 s (about 30 % more time for an S).
+- **Quench.** Par ×1.3 (pickaxe and chisel 20 → 26 s, hammer 8 → 10.4 s). An S now allows up
+  to 10 % of the parts outside the green (`s_off_green_share`); more than that caps it at A.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 556 passed, 0 failed.
+
+## 2026-12-12: Lanternwood display font and combined build
+
+Branch `claude/project-thread-mcgoci`: PR 32 + PR 33 (facing) + PR 36 (hotbar, which includes
+PR 34) + PR 35 (blacksmithing tuning), merged together, plus the final display face.
+
+- Lanternwood (Stalker's approved artwork) replaces the Cinzel placeholder in
+  `UiTokens.FONT_DISPLAY`; Cinzel is removed. The .ttf was traced from the raster handoff with
+  `assets/fonts/tools/build_lanternwood.py` (upsample, smooth, potrace, normalise to cap 700 /
+  x-height 513 on a 1000 em). 193 glyphs: A-Z, a-z, tabular 0-9 (one 600-unit advance),
+  punctuation, symbols, the accented Latin set (accents composed onto the main letters where they
+  separate cleanly; ÅÆÇØŒ æçøœ traced whole), constructed straight quotes, degree, middle dot,
+  .notdef, and the silver mark at U+E000 (`UiTokens.SILVER_GLYPH`, not wired to prices yet).
+  Basic kerning (AV, LT, To, Y., ...) in GPOS.
+- The display face falls back to Alegreya for anything it lacks (`$`, backtick, other scripts).
+- Licence: the face is the project's own (`assets/fonts/Lanternwood-LICENSE.txt`), not OFL.
+- Merge: only `docs/DEVLOG.md` conflicted (both entries kept).
+- Open: spacing and kerning are a first pass from heuristics; the source letters are about 45 px
+  tall, so outlines are smoothed rather than redrawn.
+
+## 2026-12-12: Unified hotbar (BG3 model) with rebindable keys
+
+Branch `claude/project-thread-jbmi9o`, on top of the inventory polish (PR 34).
+
+- One hotbar for the overworld and combat (`HudHotbar`, native 1080p, bottom centre): hands panel
+  (main hand = the tool in hand, off hand empty for now), tabs, 2 rows x 12 slots. Out of combat
+  the Tools tab holds every carried tool (the old `HudToolBar` is gone). Combat closes the Tools
+  tab and opens the Combat tab with all eight actions, the pips, Cancel and End Turn; ending combat
+  switches back. Wakecraft is in both and empty. Tabs are data (`HotbarLayout.TABS`).
+- Rearranging: drag any slot onto another (swap). Usable items (consumables and placeables) dragged
+  from the pack or Shimmer become item buttons with the item's own art and count; dragging one off
+  the bar removes it. Actions and tools can't be removed, only moved.
+- Keys: slots own their keys by position. Defaults 1-9, 0 on the top row, Space on End Turn.
+  The Keys button opens the hotbar menu: Rebind keys (closes the menu; point at a button and press a
+  key to add it; several keys per button; Esc clears the pointed-at button; Esc with nothing
+  pointed at, or Done, finishes), Reset keys, Reset layout. A key on two buttons is warned about in
+  the banner, with orange key plates, and with a hint when pressed (the first button wins). Binding
+  a key that is also a game control (E, Tab...) adds a note. Saved to `user://hotbar.cfg`.
+- Item costs: using an item in combat costs 1 action, +1 unless it is in the Shimmer (or on the
+  bandolier, not designed yet). The +1 shows as a grey pip on the button and in the tooltip. Capture
+  now follows the same rule: a rope in the Shimmer makes it cost 1 instead of 2.
+- Tooltips: actions (cost, what it does, why it's unavailable, keys), tools (durability, in hand),
+  items (effect, count, where it is and what it costs to take out, keys), empty slots.
+- Placeholder items for testing: `trail_bread` (+35 food) and `healing_draught` (+40 health), with
+  `ItemDef.use_effects`. The hub pantry tops them up to 3 and 2.
+- Removed the `tool_1..3` and `end_turn` input actions: the hotbar runs bound keys itself.
+- Assumptions: the bandolier is a second quick-access set beside the Shimmer (hook:
+  `HotbarItems.quick_access`); keys belong to slot positions like BG3, so a key keeps its slot when
+  the slot's contents change tabs.
+- Verified: new `tests/unit/test_hotbar.gd` (9 tests); updated HUD / combat tests; full suite (see
+  the PR); screenshots with `tests/capture_hotbar.tscn`.
+
+---
+
+## 2026-12-12: Inventory, weight and XP polish
+
+Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32).
+
+- Frames: the watercolor wash no longer shows outside the gold border (it was drawn to the canvas
+  edge while the gold line sits 2 to 20 px inside it). `UiTheme` pulls the wash in with negative
+  expand margins, so every MainFrame and HudFrame window is fixed at once.
+- Tabs and buttons: each state's art paints its body at slightly different bounds (the selected tab
+  is 7 px narrower). Padding is now measured per state from the texture's alpha
+  (`UiTheme.body_pad`), so a tab no longer changes size when selected.
+- Drag and drop: `UiItemSlot` is a drag source and drop target through Godot's own drag and drop,
+  with `ItemDragData` as the payload, a see-through drag ghost and valid / danger drop highlights.
+  `Inventory.transfer_to_slot` moves, tops up or swaps, honouring Shimmer stack limits. The hotbar
+  can accept the same drags (`ItemDragData.is_usable()` marks potions, food and placeables).
+- Equip and stow: right-click (or drag) takes a tool from the pack or Shimmer into Rascal's hands,
+  or stows a carried tool in the pack. Stowed tools keep their instance (durability, grade).
+  Crafted Boughsteel pickaxes are equipped the same way. Refused during combat. Repairs reach
+  stowed tools; combat no longer adds a second sword when the first is stowed.
+- Weight: `CarryLoad` totals the pack and carried tools (the Shimmer is weightless) against a
+  capacity from STR, END, DEX and INT, and gives the encumbrance tier. `InventoryFeature` applies
+  it: burdened sprinting costs more, overloaded is slower with no sprint, straining is slower
+  still, and above 150% mining and ground pickups stop (`Inventory.collect`). Unit weights now
+  follow `INVENTORY_DESIGN.md`.
+- `UiWeightBar`: tier name and colour, carried / capacity, ticks at 75 / 100 / 125%, a tooltip with
+  every tier, and a preview of the change while hovering or dragging (into the Shimmer is
+  weightless). In the pack window and, compact, in the HUD pack panel.
+- XP: `XpTracks` puts combat XP, mining and blacksmithing in one shape; `UiXpBar` shows any of them
+  (badge with level, bar, numbers). New Character page in the pack window; `HudXpFeed` pops a slim
+  bar up under the minimap whenever a track gains XP. Mining levels use a provisional curve.
+- Display font: Cinzel (OFL) as a placeholder in `UiTokens.FONT_DISPLAY`, one path to swap. Used for
+  the pack title, character stats, XP bars and the bounty (quest) panel.
+- Verified: new `tests/unit/test_inventory_ui.gd`; full suite (see the PR); screenshots with
+  `tests/capture_inventory.tscn` at 1080p. Untested: real hardware, real mouse drags by hand
+  (drags are tested through the drag API, not a physical mouse).
+- Open: off-hand gear and the other equipment slots don't exist yet (the off hand is an outline);
+  the water reservoir still shows kg; bag capacity and unlimited pack slots are not done.
+
+## 2026-12-12: Blacksmithing tuning and forge tiers
+
+Branch `claude/project-thread-3uxs7u`, on top of the final combined build (PR 32). Stalker's
+playtest notes of 2026-12-12.
+
+- **Forge tiers.** The forge is one bought station (item `forge`, never crafted) whose grade sets
+  every station's tier: C, B, A, S. The A forge is the old starting tuning. A new tier value,
+  `tolerance` (C 0.70, B 0.85, A 1.00, S 1.20), widens or narrows every minigame's forgiving
+  zones (`CraftMinigameContext.tolerance()`). Bought at Mel's stall (C 150 to S 600 silver), it
+  installs at once; only better forges are offered. Test panel: one Forge row.
+- **Quench.** An S needs every part in the green; anything outside caps the step at A. Half (or
+  more) green with the rest in the yellow is at least an A. Green parts score 0.95 to 1.00.
+  Minigames can now set `grade_floor` / `grade_cap` on their result. Shift locks the head's angle
+  only; it still moves with the mouse.
+- **Forge S check.** The perfect script reached S (20 s of a 30 s par), but a script with human aim
+  and half a second of thought per blow needed about 40 s even with the S kit, so S was out of
+  reach for people. Forge par is now 40 s on every recipe; that script now gets S with the S kit
+  and A to high B with the C kit. New test: `test_a_skilled_player_can_reach_s`.
+- **Cast.** `spare_metal_share` 0.4 → 0: the crucible holds exactly what the moulds need, so any
+  metal splashed, spilled or missed is metal a mould will lack, and it can run dry (an F if a
+  mould is under 80 %). Typical-script averages with the C kit dropped a lot (billets 9, pick head
+  61); S kit 76 / 83. One value to soften if it is too hard.
+- **Assemble.** Every blow bends the handle a little (less as it goes home). Move the hammer
+  (mouse, or A and D) square over the leaning handle's top: a square blow in the green straightens
+  it; landing beyond the top overcorrects past straight, landing short leans it further. A green
+  or orange dot shows if the hammer is square. Placeholder swing-down (motion streaks, no frames)
+  and a new hit sound, `craft_assemble_hit`.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 518 passed, 0 failed. Untested: Windows
+  hardware, and how the exact-metal cast feels to a person.
+
 ## 2026-12-12: Final combined build with the combat UI pack
 
 Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into

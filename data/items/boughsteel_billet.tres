@@ -14,6 +14,6 @@ id = &"boughsteel_billet"
 display_name = "Boughsteel billet"
 category = 0
 max_stack = 20
-weight = 1.0
+weight = 2.0
 placeholder_color = Color(0.62, 0.66, 0.72, 1)
 description = "A bar of carbon steel. The unit recipes count and the shop trades."

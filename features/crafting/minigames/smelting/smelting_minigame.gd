@@ -149,8 +149,13 @@ func _start() -> void:
 	# Grade only makes play harder. Nothing below touches a score.
 	pump_heat = cfg.heat_per_pump * bellows.power
 	heat_arrival = maxf(bellows.by_precision(cfg.heat_arrival_seconds_best, cfg.heat_arrival_seconds_worst), 0.01)
+	# The forge tier's room for error widens (or narrows) the melting band and the ideal zone
+	# around the ideal temperature. The A forge plays exactly as configured.
+	var tol := context.tolerance()
+	band_min = ideal - (ideal - band_min) * tol
+	band_max = ideal + (band_max - ideal) * tol
 	var station_precision := (furnace.precision + bellows.precision) * 0.5
-	ideal_half = minf(cfg.ideal_half_width * station_precision, (band_max - band_min) * 0.5)
+	ideal_half = minf(cfg.ideal_half_width * station_precision * tol, (band_max - band_min) * 0.5)
 	draught_amplitude = cfg.draught_sway_max * (furnace.sway + bellows.sway) * 0.5
 	shovel_swing = shovel.sway
 	shovel_capacity = cfg.shovel_capacity_lumps * shovel.power

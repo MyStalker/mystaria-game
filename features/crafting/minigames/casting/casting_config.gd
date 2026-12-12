@@ -32,9 +32,10 @@ extends Resource
 @export_range(0.0, 1.0) var trickle_flow: float = 0.15
 ## While trickling the metal chills this many times faster.
 @export var chill_cooling_factor: float = 2.0
-## Spare metal in the crucible, as a share of the moulds' total (0.4 = 1.4 times what they hold).
-## Spill too much and it runs out.
-@export var spare_metal_share: float = 0.4
+## Spare metal in the crucible, as a share of the moulds' total (0 = exactly what they hold, 0.4 =
+## 1.4 times). At 0 every drop splashed, spilled or missed is metal a mould will lack, and the
+## crucible can run dry before the last mould is full.
+@export var spare_metal_share: float = 0.0
 
 @export_group("Pouring (W faster, S slower)")
 ## Depth units per second at full flow.
@@ -52,11 +53,18 @@ extends Resource
 @export_range(0.0, 1.0) var splash_share_max: float = 0.8
 
 @export_group("Metal spreading")
-## How quickly molten metal levels out between neighbouring cells (higher = runnier). A fast
-## pour piles up under the stream before it spreads; near the top that pile spills over.
+## How quickly molten metal levels out between neighbouring cells (higher = runnier). Kept low
+## (thick metal): a cell fills mainly when the stream is poured right into it, so the stream has
+## to be moved over the mould. A fast pour piles up under the stream before it spreads; near the
+## top that pile spills over.
 @export var spread_rate: float = 18.0
 ## How far above the mould face (depth units) the metal can bulge before it spills over.
 @export var meniscus: float = 0.12
+
+## Share of a cell's depth that stays put: only metal above this level runs on into the
+## neighbours (0 = all of it can run off, 0.85 = the poured cell keeps 85 % of its depth to
+## itself). High values mean each cell has to be poured into directly.
+@export_range(0.0, 1.0) var spread_keep_share: float = 0.85
 
 @export_group("Moulds")
 ## Size of one mould cell on the bench, in pixels.
@@ -88,6 +96,10 @@ extends Resource
 @export var aim_follow_best: float = 14.0
 ## The same with the worst tongs: a cruder grip lags, so moves need leading.
 @export var aim_follow_worst: float = 5.0
+
+@export_group("Grading")
+## Precision (accuracy) needed for an S, on top of the S score. Below it the step is capped at A.
+@export_range(0.0, 1.0) var s_min_precision: float = 0.98
 
 @export_group("Finishing")
 ## Seconds every mould must sit inside its band with nothing pouring before the step ends by

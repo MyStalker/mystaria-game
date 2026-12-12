@@ -115,7 +115,8 @@ func _start() -> void:
 	_font = ThemeDB.fallback_font
 	_visual_rng.seed = context.rng_seed
 
-	tolerance = cfg.fill_tolerance(context.implement(&"mould"))
+	# The forge tier's room for error widens (or narrows) the "perfect fill" band.
+	tolerance = cfg.fill_tolerance(context.implement(&"mould")) * context.tolerance()
 	sway_reach = cfg.stream_sway_max * context.sway(&"crucible")
 	var tongs := context.implement(&"tongs")
 	aim_follow = tongs.by_precision(cfg.aim_follow_best, cfg.aim_follow_worst)
@@ -498,11 +499,14 @@ func _spread(m: Mould, dt: float) -> void:
 					continue
 				var sa := m.metal[c] - m.depth[c]
 				var sb := m.metal[o] - m.depth[o]
+				# Thick metal: a cell only gives up what sits above spread_keep_share of its depth.
+				var free_a := maxf(0.0, m.metal[c] - m.depth[c] * cfg.spread_keep_share)
+				var free_b := maxf(0.0, m.metal[o] - m.depth[o] * cfg.spread_keep_share)
 				var move := 0.0
-				if sa > sb and m.metal[c] > 0.0:
-					move = minf(cfg.spread_rate * h * (sa - sb) * 0.5, m.metal[c] * 0.25)
-				elif sb > sa and m.metal[o] > 0.0:
-					move = -minf(cfg.spread_rate * h * (sb - sa) * 0.5, m.metal[o] * 0.25)
+				if sa > sb and free_a > 0.0:
+					move = minf(cfg.spread_rate * h * (sa - sb) * 0.5, free_a * 0.25)
+				elif sb > sa and free_b > 0.0:
+					move = -minf(cfg.spread_rate * h * (sb - sa) * 0.5, free_b * 0.25)
 				delta[c] -= move
 				delta[o] += move
 		for c in m.cells:
@@ -572,6 +576,9 @@ func _complete_pour() -> void:
 		add_note("Missed the mould: %d%% of a mould." % roundi(missed / per * 100.0))
 	if _seconds_chilling > 0.05:
 		add_note("Trickled (chilling the metal) for %.1f s." % _seconds_chilling)
+	if p < cfg.s_min_precision - 0.0001:
+		result.grade_cap = CraftGrade.A
+		add_note("Accuracy %d%%: an S needs at least %d%%." % [floori(p * 100.0), roundi(cfg.s_min_precision * 100.0)])
 	play_sound(&"cast_done")
 	complete(p)
 

@@ -27,3 +27,8 @@ var mana_spent: float = 0.0
 var consumables: Dictionary = {}
 ## Optional extra lines for the quality review ("Time near the ideal heat: 82%").
 var notes: Array[String] = []
+## Optional limits a minigame puts on the grade its score earns, for rules the score cannot say
+## on its own (quenching: every part in the green is needed for an S, half green and the rest
+## just outside it is still an A). CraftGrade.NONE = no limit. Never applied to a failed step.
+var grade_floor: int = CraftGrade.NONE
+var grade_cap: int = CraftGrade.NONE

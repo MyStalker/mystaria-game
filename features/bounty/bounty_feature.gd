@@ -46,7 +46,9 @@ func setup(ctx: WorldContext) -> void:
 			context.inventory.add(rope, ledger.config.starting_ropes)
 	panel = Label.new()
 	panel.name = "BountyPanel"
-	panel.add_theme_font_size_override("font_size", 12)
+	# Quest information uses the display face (UiTokens.FONT_DISPLAY, swappable in one place).
+	panel.add_theme_font_override("font", UiTheme.display_font())
+	panel.add_theme_font_size_override("font_size", 11)
 	panel.add_theme_color_override("font_color", Color("ffe7a6"))
 	panel.add_theme_color_override("font_outline_color", Color.BLACK)
 	panel.add_theme_constant_override("outline_size", 4)
@@ -233,8 +235,8 @@ func _physics_process(delta: float) -> void:
 		var goal := _trail_point(ESCORT_SPACING * i)
 		var before := a.global_position
 		a.global_position = a.global_position.lerp(goal, minf(1.0, delta * 8.0))
-		if absf(a.global_position.x - before.x) > 0.2:
-			a.facing_left = a.global_position.x < before.x
+		if a.global_position.distance_to(before) > 0.2:
+			a.facing = FacingDir.from_vector(a.global_position - before, a.facing)
 		a.combatant.cell = Grid.world_to_cell(a.global_position)
 
 

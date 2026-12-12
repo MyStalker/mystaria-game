@@ -32,6 +32,7 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	context.hud = hud
 	context.inventory = inventory if inventory != null else Inventory.starting_pack()
 	context.tools = tools if tools != null else ToolBelt.starting_kit()
+	context.carry_load = CarryLoad.new(context.inventory, context.tools)
 	context.kind = kind
 
 	terrain_view.bind(map)
@@ -53,15 +54,6 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 		if node.has_method("setup"):
 			node.setup(context)
 	Events.world_ready.emit(context)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if context == null:
-		return
-	for i in 3:
-		if event.is_action_pressed(StringName("tool_%d" % (i + 1))):
-			context.tools.select(i)
-			get_viewport().set_input_as_handled()
 
 
 static func _feature_scenes() -> Array[PackedScene]:

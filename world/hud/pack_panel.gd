@@ -5,6 +5,8 @@ extends PanelContainer
 ## inventory changes. The full view with every slot is HudInventoryWindow (Tab or I).
 
 var inventory: Inventory
+## Load bar (carried weight against capacity), compact.
+var weight_bar: UiWeightBar
 
 var _title: Label
 var _rows: VBoxContainer
@@ -28,6 +30,8 @@ func _init() -> void:
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", 1)
 	col.add_child(_rows)
+	weight_bar = UiWeightBar.new(true)
+	col.add_child(weight_bar)
 	_shimmer_row = HBoxContainer.new()
 	_shimmer_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shimmer_row.add_theme_constant_override("separation", 4)
@@ -37,7 +41,8 @@ func _init() -> void:
 	col.add_child(_counters_box)
 
 
-func bind(p_inventory: Inventory) -> void:
+func bind(p_inventory: Inventory, p_load: CarryLoad = null) -> void:
+	weight_bar.bind(p_load if p_load != null else CarryLoad.new(p_inventory, null))
 	if inventory == p_inventory:
 		return
 	inventory = p_inventory

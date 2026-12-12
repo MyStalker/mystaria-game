@@ -120,15 +120,24 @@ func test_tactical_hud_uses_the_pack() -> void:
 	check(feature.in_combat, "combat started")
 	await get_tree().process_frame
 	var hud = feature.hud
-	# Hotbar: icon slots with cost pips, Cancel, round End Turn, dividers.
-	for a in hud.ACTION_BAR:
-		var slot: UiActionSlot = hud._buttons[a[0]]
-		check(slot.icon_id != "" and UiTheme.tex(slot.icon_id) != null, "%s has its symbol" % a[0])
-		check_eq(slot.cost, feature.action_cost(a[0]), "%s shows its live cost" % a[0])
-	check_eq(hud._end_turn.texture_normal, UiTheme.tex("ui_button_end_turn_normal"), "round End Turn button")
-	check(hud._cancel.icon_id == "icon_action_cancel", "Cancel slot")
-	var dividers := hud.find_children("*", "TextureRect", true, false).filter(func(r: TextureRect) -> bool:
-		return r.texture == UiTheme.tex("ui_hotbar_divider_vertical"))
+	var bar: HudHotbar = world.context.hud.hotbar
+	# Hotbar: the Combat tab with every action as an icon slot with cost pips, Cancel, End Turn.
+	check_eq(bar.current_tab(), &"combat", "combat opens the Combat tab")
+	check(not bar.tab_buttons.has(&"tools"), "the overworld Tools tab is closed in combat")
+	check(bar.tab_buttons.has(&"wakecraft"), "Wakecraft tab ready")
+	for id in HotbarLayout.DEFAULT_COMBAT:
+		var i := bar.layout.find(&"combat", &"action", id)
+		check(i >= 0 and i < HotbarLayout.COLUMNS, "%s on the top row" % id)
+		if i < 0:
+			continue
+		var slot: UiHotbarSlot = bar.slots[i]
+		check(slot.icon_id != "" and UiTheme.tex(slot.icon_id) != null, "%s has its symbol" % id)
+		check_eq(slot.cost, feature.action_cost(id), "%s shows its live cost" % id)
+		check_eq(slot.key_text, Keybinds.key_label(Keybinds.NUMBER_ROW[i]), "%s on number key %d" % [id, i + 1])
+	check_eq(bar.end_turn_button.texture_normal, UiTheme.tex("ui_button_end_turn_normal"), "round End Turn button")
+	check(bar.cancel_button.icon_id == "icon_action_cancel", "Cancel slot")
+	var dividers := bar.find_children("*", "TextureRect", true, false).filter(func(r: TextureRect) -> bool:
+		return r.texture == UiTheme.tex("ui_hotbar_divider_vertical") and r.is_visible_in_tree())
 	check_eq(dividers.size(), 2, "two divider textures")
 	# Initiative row: placeholders in the slots, live names, current-turn overlay.
 	var ids := []
@@ -152,10 +161,10 @@ func test_tactical_hud_uses_the_pack() -> void:
 	runt.combatant.state = Combatant.State.ACTIVE
 	# Pips: hovering a two-action command previews two pips.
 	await _wait_player_turn()
-	hud._hover_cost = 2
+	bar.hover_cost = 2
 	await get_tree().process_frame
 	check(hud.pip_states().has("preview"), "pips show the preview look while hovering (%s)" % [hud.pip_states()])
-	hud._hover_cost = 0
+	bar.hover_cost = 0
 	# Log: dice lines carry the d20 mark.
 	check(hud.log_text().contains("d20"), "dice rolls logged")
 	if is_instance_valid(world):

@@ -18,3 +18,6 @@ extends ItemDef
 @export var scrap_item: StringName = &""
 ## Price class for the shop (&"light_tool", &"heavy_tool", &"anvil"); empty if not a tool.
 @export var value_class: StringName = &""
+## True for the workshop forge: bought at the shop (never crafted), and installed in the workshop
+## the moment it is bought instead of going into the pack. Its grade is the forge tier.
+@export var installs_forge: bool = false

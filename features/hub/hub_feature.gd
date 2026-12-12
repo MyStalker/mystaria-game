@@ -5,7 +5,8 @@ extends Node
 ## In the hub (map kind &"hub", built by HubMap) it places one labelled station per entry in the
 ## map's `stations` metadata. Stand at a station and press E:
 ##   cave entrance   start a new underground expedition
-##   pantry and well health, mana, food, water and sprint reserve back to full
+##   pantry and well health, mana, food, water and sprint reserve back to full, and the
+##                   placeholder trail bread / healing draughts topped up (hotbar item tests)
 ##   anvil           repair every tool
 ##   timber pile     take wooden supports (HubConfig.supports_per_visit)
 ##   test board      open the test and debug panel (also F10)
@@ -124,7 +125,9 @@ func use(id: StringName) -> bool:
 		&"cave":
 			Events.underground_expedition_requested.emit()
 		&"restore":
-			context.hud.show_hint(HubActions.restore_all(get_tree()), 2.5)
+			var msg := HubActions.restore_all(get_tree())
+			var food := HubActions.give_provisions(context)
+			context.hud.show_hint(msg if food == "" else "%s. %s" % [msg, food], 3.0)
 		&"repair":
 			context.hud.show_hint(HubActions.repair_tools(context), 2.5)
 		&"supports":

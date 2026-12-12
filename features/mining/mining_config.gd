@@ -35,3 +35,8 @@ extends Resource
 ## Floating "+1 Iron ore" text.
 @export var popup_seconds: float = 1.0
 @export var popup_rise_pixels: float = 22.0
+
+@export_group("Mining level (provisional curve, not designed yet)")
+## XP from level 1 to level 2. Each later level needs xp_growth times the one before.
+@export var xp_first_level: int = 100
+@export var xp_growth: float = 1.5

@@ -29,6 +29,7 @@ func station(station_kind: StringName) -> CraftStation:
 
 
 func set_tier(station_kind: StringName, tier_id: StringName) -> void:
+	tier_id = CraftRules.load_default().stations.resolve_id(tier_id)
 	var s := station(station_kind)
 	if s != null and s.tier_id != tier_id:
 		s.tier_id = tier_id
@@ -36,9 +37,32 @@ func set_tier(station_kind: StringName, tier_id: StringName) -> void:
 
 
 func set_all_tiers(tier_id: StringName) -> void:
+	tier_id = CraftRules.load_default().stations.resolve_id(tier_id)
 	for s: CraftStation in stations.values():
 		s.tier_id = tier_id
 	changed.emit()
+
+
+## The grade of the forge in the workshop (1 = C ... 4 = S): the lowest tier among its stations.
+## CraftGrade.NONE if there are no stations.
+func forge_grade(rules: CraftRules) -> int:
+	var g := CraftGrade.NONE
+	for s: CraftStation in stations.values():
+		var tier := rules.stations.find(s.tier_id)
+		if tier != null:
+			g = tier.like_grade if g == CraftGrade.NONE else mini(g, tier.like_grade)
+	return g
+
+
+## Puts a bought forge of `grade` in the workshop. The forge is one multi-use station: it sets the
+## tier of every station (furnace, casting bench, anvil and quench tank, workbench). Returns
+## false if no tier has that grade.
+func install_forge(rules: CraftRules, grade: int) -> bool:
+	var tier := rules.stations.for_grade(grade)
+	if tier == null:
+		return false
+	set_all_tiers(tier.id)
+	return true
 
 
 ## Test toggle: replaces the kit tools on the rack with the same tools at `grade`. Other things

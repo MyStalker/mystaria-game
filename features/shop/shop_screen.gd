@@ -158,6 +158,8 @@ func refresh() -> void:
 
 func _show(result: Dictionary, verb: String) -> void:
 	_message.text = ("%s for %s silver." % [verb, Shop.format_silver(result.silver)]) if result.ok else result.reason
+	if result.ok and result.get("installed", false):
+		_message.text = "Bought for %s silver and installed in your workshop." % Shop.format_silver(result.silver)
 	refresh()
 
 

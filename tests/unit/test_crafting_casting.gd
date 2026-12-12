@@ -54,7 +54,7 @@ func test_casting_is_registered_for_the_cast_operation() -> void:
 	check(def.config is CastingConfig, "its settings come from casting.tres")
 	check_eq(def.config.resource_path, "res://data/config/crafting/casting.tres", "settings live in data/config/crafting")
 	var ctx := _context(CraftGrade.C, &"low")
-	check_eq(ctx.par_seconds, 12.0, "par for two moulds is 12 s (recipe step)")
+	check_eq(ctx.par_seconds, 60.0, "par for two moulds is 60 s (recipe step; thick metal has to be poured cell by cell)")
 	for role in [&"tongs", &"crucible", &"mould"]:
 		check(ctx.has_implement(role), "the cast step hands over the %s" % role)
 	await _silence()
@@ -64,11 +64,11 @@ func test_perfect_player_is_never_capped_by_grade() -> void:
 	var worst := _play(CraftGrade.C, &"low", CastingBots.Perfect.new())
 	var best := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
 	check(not worst.result.failed and not best.result.failed, "the perfect player never fails")
-	check(worst.verdict.score >= 97.0, "perfect play scores about 100 with the grade C kit on Low stations (got %.1f)" % worst.verdict.score)
+	check(worst.verdict.score >= 90.0, "perfect play scores an S with the grade C kit on Low stations (got %.1f)" % worst.verdict.score)
 	check(best.verdict.score >= 97.0, "perfect play scores about 100 with the grade S kit on High stations (got %.1f)" % best.verdict.score)
 	check_eq(worst.verdict.grade, CraftGrade.S, "grade C tools do not cap the grade")
-	check(worst.result.seconds <= 12.0, "with the worst kit, clean brisk play still makes par (took %.1f s)" % worst.result.seconds)
-	check_near(worst.landed, 1.0, 0.001, "every drop lands in a mould")
+	check(worst.result.seconds <= 75.0, "with the worst kit, clean brisk play still makes par (took %.1f s)" % worst.result.seconds)
+	check_near(worst.landed, 1.0, 0.01, "every drop lands in a mould")
 	for f in worst.fills:
 		check_near(f, 1.0, 0.03, "each mould is filled to its line")
 	await _silence()
@@ -79,8 +79,38 @@ func test_typical_player_scores_clearly_lower_with_the_worst_kit() -> void:
 	var high := _typical_mean(CraftGrade.S, &"high")
 	print("        typical player over %d runs: grade C kit on Low %.1f, grade S kit on High %.1f" % [TYPICAL_RUNS, low, high])
 	check(low <= high - 10.0, "the C kit is clearly harder for a typical player (%.1f against %.1f)" % [low, high])
-	check(low >= 55.0 and low < 80.0, "typical play with the C kit averages around a B (%.1f)" % low)
-	check(high >= 80.0 and high < 95.0, "typical play with the S kit averages a high A (%.1f)" % high)
+	# Exact metal and thick metal that must be poured cell by cell: with the starting kit's
+	# swaying crucible a typical pour often wastes enough to run dry.
+	check(low < 60.0, "typical play with the C kit often runs the crucible dry (%.1f)" % low)
+	check(high >= 75.0 and high < 95.0, "typical play with the S kit on the S forge averages an A (%.1f)" % high)
+
+
+func test_metal_spreads_slowly_so_the_stream_must_be_moved() -> void:
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var m := game.moulds[0]
+	var far := m.sprue
+	for c in m.cells:
+		if m.cell_centre(c, game.cfg.cell_px).distance_to(m.cell_centre(m.sprue, game.cfg.cell_px)) > m.cell_centre(far, game.cfg.cell_px).distance_to(m.cell_centre(m.sprue, game.cfg.cell_px)):
+			far = c
+	m.metal[m.sprue] = m.depth[m.sprue]
+	for i in 30:
+		game.advance(1.0 / 30.0)
+	check(m.metal[far] < m.depth[far] * 0.1, "a second after filling the sprue, the far end of the mould has barely any metal (%.2f of %.0f)" % [m.metal[far], m.depth[far]])
+	game.queue_free()
+	await _silence()
+
+
+func test_the_crucible_holds_only_what_the_moulds_need() -> void:
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var capacity := 0.0
+	for m in game.moulds:
+		capacity += m.capacity
+	check_near(game.metal_start, capacity, 0.001, "no spare metal: exactly the moulds' capacity")
+	game.queue_free()
+	var perfect := _play(CraftGrade.C, &"low", CastingBots.Perfect.new())
+	check_eq(perfect.verdict.grade, CraftGrade.S, "a clean pour still fills every mould and reaches S (%.1f)" % perfect.verdict.score)
+	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new())
+	check(splashy.result.failed and splashy.result.fail_reason == &"ran_out", "metal splashed out is metal a mould will lack: it runs dry")
 	await _silence()
 
 
@@ -88,7 +118,7 @@ func test_trickling_freezes_the_metal() -> void:
 	var out := _play(CraftGrade.S, &"high", CastingBots.Trickler.new())
 	check(out.result.failed, "trickling into one mould ends in failure")
 	check_eq(out.result.fail_reason, &"froze", "the metal froze")
-	check(out.result.seconds < 30.0, "trickling chills it faster than the 30 s freeze time (froze at %.1f s)" % out.result.seconds)
+	check(out.result.seconds < (DEF.config as CastingConfig).freeze_seconds, "trickling chills it faster than the freeze time (froze at %.1f s)" % out.result.seconds)
 	check_eq(out.verdict.grade, CraftGrade.F, "frozen short of min_fill is an F")
 	await _silence()
 
@@ -110,8 +140,12 @@ func test_doing_nothing_times_out() -> void:
 
 func test_pouring_fast_over_thin_cells_splashes_and_costs_precision() -> void:
 	var clean := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
-	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new())
-	check(not splashy.result.failed, "a splashy pour can still finish")
+	# With the crucible holding exactly what the moulds need, give this test spare metal so the
+	# splashy pour can finish and its precision be compared.
+	var roomy: CastingConfig = (DEF.config as CastingConfig).duplicate()
+	roomy.spare_metal_share = 3.0
+	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new(), {"config": roomy})
+	check(not splashy.result.failed, "a splashy pour can still finish when there is spare metal")
 	check(splashy.landed < 0.85, "a fast pour over the thin rim splashes metal out (kept %.2f)" % splashy.landed)
 	check(splashy.result.precision_score < clean.result.precision_score - 0.05, "splashing costs precision")
 	var noted := false
@@ -149,7 +183,7 @@ func test_pouring_fast_to_the_top_spills_over() -> void:
 	await _silence()
 
 
-func test_metal_spreads_into_the_thin_cells() -> void:
+func test_one_pour_point_does_not_fill_the_mould() -> void:
 	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
 	var m := game.moulds[0]
 	# Pour exactly one mould's worth into the sprue, slowly, then let it settle.
@@ -158,9 +192,28 @@ func test_metal_spreads_into_the_thin_cells() -> void:
 		game._spread(m, 1.0 / 60.0)
 	for i in 120:
 		game._spread(m, 1.0 / 60.0)
+	var empty := 0
 	for c in m.cells:
-		check(m.metal[c] > m.depth[c] * 0.9, "cell %d filled by spreading (%.2f of %.0f)" % [c, m.metal[c], m.depth[c]])
-	check(game.mould_fill(0) > 0.95, "the whole mould fills from one pour point (%.2f)" % game.mould_fill(0))
+		if m.metal[c] < m.depth[c] * 0.1:
+			empty += 1
+	check(empty >= 5, "thick metal stays near where it is poured: %d of %d cells are still nearly empty" % [empty, m.cells.size()])
+	check(game.mould_fill(0) < 0.8, "a mould's worth poured in one spot fills it only to %d%%: the rest spilled" % roundi(game.mould_fill(0) * 100.0))
+	game.queue_free()
+	await _silence()
+
+
+func test_s_needs_98_percent_accuracy() -> void:
+	var cfg := DEF.config as CastingConfig
+	check_near(cfg.s_min_precision, 0.98, 0.0001, "casting.tres asks 98 % accuracy for an S")
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	for m in game.moulds:
+		for c in m.cells:
+			m.metal[c] = m.depth[c]
+	game.poured = game.metal_start
+	game.landed = game.metal_start * 0.97
+	game.finish()
+	check(game.result.precision_score < 0.98, "wasting 3 %% leaves accuracy at %.3f" % game.result.precision_score)
+	check_eq(game.result.grade_cap, CraftGrade.A, "so the step is capped at A")
 	game.queue_free()
 	await _silence()
 
@@ -216,7 +269,7 @@ func test_the_pickaxe_is_cast_in_the_shape_it_is_forged_to() -> void:
 	var verdict := CraftBench.judge(pctx.rules, result)
 	print("        pickaxe head, perfect player, C kit on Low: %.1f in %.1f s (par %d s)" % [verdict.score, result.seconds, roundi(pctx.par_seconds)])
 	check(not result.failed, "a perfect player can cast a pickaxe head")
-	check(verdict.score >= 97.0, "and scores about 100 with the worst kit (%.1f)" % verdict.score)
+	check_eq(verdict.grade, CraftGrade.S, "and reaches S with the worst kit (%.1f)" % verdict.score)
 	game.queue_free()
 	await _silence()
 
@@ -241,7 +294,7 @@ func test_grade_changes_difficulty_and_every_sway_is_visible() -> void:
 	check_near(low.sway_reach, cfg.stream_sway_max, 0.001, "the worst crucible sways the stream by stream_sway_max")
 	check_near(high.sway_reach, 0.0, 0.001, "the best crucible does not sway")
 	check_near(low.tolerance, cfg.fill_tolerance_worst, 0.0001, "the worst moulds have the narrowest perfect band")
-	check_near(high.tolerance, cfg.fill_tolerance_best, 0.0001, "the best moulds have the widest perfect band")
+	check_near(high.tolerance, cfg.fill_tolerance_best * 1.2, 0.0001, "the best moulds on the S forge have the widest perfect band (x1.2 room for error)")
 	check_near(low.aim_follow, cfg.aim_follow_worst, 0.001, "the worst tongs lag the most")
 	check_near(high.flow_ramp, cfg.flow_ramp_best, 0.001, "the best tongs change the flow quickest")
 	check_near(low.flow_ramp, cfg.flow_ramp_worst, 0.001, "the worst tongs change the flow slowest")

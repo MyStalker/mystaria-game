@@ -39,6 +39,14 @@ const FILL_IDS := {
 	&"shimmer": "ui_bar_fill_shimmer",
 	&"shimmer_guard": "ui_bar_fill_shimmer",
 	&"sprint": "ui_bar_overlay_sprint",
+	&"xp_combat": "ui_bar_fill_xp_combat",
+	&"xp_skill": "ui_bar_fill_xp_skill",
+}
+## Painted fills that stand in until a kind's own art exists (XP bars borrow the amber and the
+## working-stamina fills), so a missing texture never shows as a flat block.
+const STANDIN_FILLS := {
+	&"xp_combat": "ui_bar_fill_nourishment",
+	&"xp_skill": "ui_bar_fill_working_stamina",
 }
 const FALLBACK_COLORS := {
 	&"health": UiTokens.HEALTH,
@@ -49,6 +57,8 @@ const FALLBACK_COLORS := {
 	&"shimmer": UiTokens.SHIMMER,
 	&"shimmer_guard": UiTokens.SHIMMER,
 	&"sprint": Color(0.88, 0.95, 1.0, 0.45),
+	&"xp_combat": UiTokens.XP_COMBAT,
+	&"xp_skill": UiTokens.XP_SKILL,
 }
 
 
@@ -98,6 +108,8 @@ func _draw() -> void:
 ## Draws a whole bar layer 3-sliced into `r`, clipped on the right at local x `clip`.
 func _layer(id: String, r: Rect2, clip: float, fallback: Color) -> void:
 	var t := UiTheme.tex(id)
+	if t == null and STANDIN_FILLS.has(kind) and id == fill_id():
+		t = UiTheme.tex(STANDIN_FILLS[kind])
 	if t == null:
 		if fallback.a > 0.0:
 			var k := r.size.y / CANVAS.y

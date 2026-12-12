@@ -9,6 +9,9 @@ extends Resource
 ## Initiative portrait asset id (res://assets/portraits/<id>.png). Empty uses the question-mark
 ## fallback until the character has art.
 @export var portrait: StringName = &""
+## Four-way body sprite set (res://assets/characters/<id>/char_<id>_<facing>.png). Empty means
+## kobold_<id>.
+@export var character_id: StringName = &""
 @export var level: int = 1
 ## Horde / Minion / Elite / Boss.
 @export var role: StringName = &"Horde"

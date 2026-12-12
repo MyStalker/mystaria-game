@@ -380,25 +380,17 @@ func _build_test_panel() -> Control:
 	box.add_child(CraftUi.label("Test workshop", 17))
 	box.add_child(CraftUi.label("Switches for playtesting. Station and tool quality change how hard the minigames are, never the best grade you can reach.", 12, CraftUi.MUTED, true))
 
-	box.add_child(CraftUi.label("Stations", 15))
-	for station: CraftStation in session.workshop.stations.values():
-		var row := CraftUi.hbox(6)
-		box.add_child(row)
-		var l := CraftUi.label(station.def.display_name, 13)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		for tier in rules.stations.tiers:
-			var b := CraftUi.button(tier.display_name, _set_tier.bind(station.def.id, tier.id), Vector2(58, 28))
-			b.toggle_mode = true
-			b.button_pressed = station.tier_id == tier.id
-			row.add_child(b)
-	var all_row := CraftUi.hbox(6)
-	box.add_child(all_row)
-	var all_label := CraftUi.label("All stations", 13, CraftUi.MUTED)
-	all_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	all_row.add_child(all_label)
+	box.add_child(CraftUi.label("Forge (sets every station)", 15))
+	box.add_child(CraftUi.label("Normally bought at the shop. A better forge gives more room for error in every minigame.", 12, CraftUi.MUTED, true))
+	var forge_row := CraftUi.hbox(6)
+	box.add_child(forge_row)
+	var forge_grade := session.workshop.forge_grade(rules)
 	for tier in rules.stations.tiers:
-		all_row.add_child(CraftUi.button(tier.display_name, _set_tier.bind(&"", tier.id), Vector2(58, 28)))
+		var b := CraftUi.button(CraftGrade.letter(tier.like_grade), _set_tier.bind(&"", tier.id), Vector2(58, 28))
+		b.toggle_mode = true
+		b.button_pressed = forge_grade == tier.like_grade
+		b.tooltip_text = "%s: %d%% room for error" % [tier.display_name, roundi(tier.tolerance * 100.0)]
+		forge_row.add_child(b)
 
 	box.add_child(CraftUi.label("Tool kit (hammer, chisel, tongs, shovel)", 15))
 	var kit_row := CraftUi.hbox(6)

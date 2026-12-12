@@ -6,8 +6,39 @@ extends Button
 ##
 ## A Button, so it takes focus, works with the keyboard and emits `pressed`. Its rect is the hit
 ## region; the painted edge's rough alpha does not change it.
+##
+## Mouse handling (reusable anywhere, the hotbar included): set `drag_provider` to make the slot a
+## drag source (it returns an ItemDragData, or null for "nothing to drag"), and `drop_checker` /
+## `drop_handler` to make it a drop target. While a drag hovers it, the slot shows the valid or
+## danger overlay. Right-click emits `secondary_pressed`.
 
 enum Kind { PACK, SHIMMER }
+
+## Right mouse button (equip / stow).
+signal secondary_pressed
+
+## () -> ItemDragData (or null). Unset: the slot can't be dragged.
+var drag_provider: Callable
+## (ItemDragData) -> bool. Unset: nothing can be dropped here.
+var drop_checker: Callable
+## (ItemDragData) -> void, called on a drop drop_checker accepted.
+var drop_handler: Callable
+## Extra tooltip lines (controls, what a right-click does), shown after the item details.
+var hint_lines: PackedStringArray = []:
+	set(v):
+		hint_lines = v
+		_update_tooltip()
+## Label drawn in an empty slot ("Main hand"), so equipment outlines say what goes there.
+var empty_label := "":
+	set(v):
+		empty_label = v
+		_update_tooltip()
+		queue_redraw()
+
+## 1 while a valid drag hovers, -1 for an invalid one, 0 otherwise.
+var drop_state := 0
+## True on the source slot while its stack is being dragged (drawn faded).
+var dragging_from := false
 
 var kind: Kind = Kind.PACK:
 	set(v):
@@ -73,7 +104,9 @@ func _init() -> void:
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(s, empty)
 	mouse_entered.connect(queue_redraw)
-	mouse_exited.connect(queue_redraw)
+	mouse_exited.connect(func() -> void:
+		drop_state = 0
+		queue_redraw())
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 
@@ -94,9 +127,84 @@ func show_stack(stack: Variant) -> void:
 	grade = StringName(stack.get("grade", ""))
 
 
+# --- Mouse: drag, drop, right-click ------------------------------------------------------------
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if is_empty() or not drag_provider.is_valid():
+		return null
+	var data: Variant = drag_provider.call()
+	if data == null:
+		return null
+	set_drag_preview(make_drag_ghost())
+	dragging_from = true
+	queue_redraw()
+	return data
+
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if not (data is ItemDragData):
+		return false
+	var ok: bool = drop_checker.is_valid() and drop_checker.call(data)
+	var state := 1 if ok else -1
+	if state != drop_state:
+		drop_state = state
+		queue_redraw()
+	return ok
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	drop_state = 0
+	queue_redraw()
+	if drop_handler.is_valid():
+		drop_handler.call(data)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		if drop_state != 0 or dragging_from:
+			drop_state = 0
+			dragging_from = false
+			queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed:
+		return
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		secondary_pressed.emit()
+		accept_event()
+
+
+## The drag ghost: this slot's stack, slightly see-through, centred on the cursor.
+func make_drag_ghost() -> Control:
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ghost := UiItemSlot.new()
+	ghost.kind = kind
+	ghost.item = item
+	ghost.qty = qty
+	ghost.grade = grade
+	ghost.size = size
+	ghost.custom_minimum_size = size
+	ghost.position = -size * 0.5
+	ghost.modulate = Color(1, 1, 1, 0.85)
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.ghost = true
+	holder.add_child(ghost)
+	return holder
+
+
+## Drawn as a drag ghost: no slot base, just the item with its markers and a soft shadow.
+var ghost := false
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var hovering := is_hovered() and not disabled
+	if ghost:
+		_draw_ghost(r)
+		return
 	# Base.
 	var base_id := "ui_slot_inventory_empty"
 	if unavailable:
@@ -116,16 +224,22 @@ func _draw() -> void:
 		var icon_size := UiTokens.ITEM_ICON * (size.x / UiTokens.INVENTORY_SLOT.x)
 		var icon_rect := Rect2((size - icon_size) * 0.5, icon_size)
 		var icon := UiTheme.item_icon(item)
-		var dim := Color(1, 1, 1, 0.35) if filtered else Color.WHITE
+		var dim := Color(1, 1, 1, 0.35) if filtered or dragging_from else Color.WHITE
 		if icon != null:
 			draw_texture_rect(icon, icon_rect, false, dim)
 		else:
 			_placeholder_icon(icon_rect, dim)
 
+	elif not empty_label.is_empty():
+		_draw_empty_label(r)
 	if filtered:
 		_tex("ui_slot_filtered", r, Color(1, 1, 1, 0.8))
 	if tint != &"":
 		_tex("ui_slot_overlay_" + String(tint), r)
+	if drop_state != 0:
+		_tex_or("ui_slot_overlay_valid" if drop_state > 0 else "ui_slot_overlay_danger", r, func() -> void:
+			draw_rect(r.grow(-3), Color(UiTokens.STAMINA if drop_state > 0 else UiTokens.HEALTH, 0.8), false, 3.0)
+		)
 
 	# Selection and focus, under the markers so counts stay readable (focus is a static outline; no animation needed for reduced effects).
 	var shimmer := kind == Kind.SHIMMER
@@ -144,6 +258,34 @@ func _draw() -> void:
 		if qty > 1:
 			_draw_count(qty)
 
+
+
+func _draw_ghost(r: Rect2) -> void:
+	var icon_size := UiTokens.ITEM_ICON * (size.x / UiTokens.INVENTORY_SLOT.x)
+	var icon_rect := Rect2((size - icon_size) * 0.5, icon_size)
+	draw_circle(r.get_center() + Vector2(0, icon_size.y * 0.38), icon_size.x * 0.34, Color(0, 0, 0, 0.28))
+	var icon := UiTheme.item_icon(item)
+	if icon != null:
+		draw_texture_rect(icon, icon_rect, false)
+	elif item != null:
+		_placeholder_icon(icon_rect, Color.WHITE)
+	if grade != &"":
+		_draw_grade(grade)
+	if qty > 1:
+		_draw_count(qty)
+
+
+func _draw_empty_label(r: Rect2) -> void:
+	var font := UiTheme.ui_font(600)
+	var s := size.x / UiTokens.INVENTORY_SLOT.x
+	var fs := int(14 * s)
+	var words := empty_label.split(" ")
+	var y := r.get_center().y - (words.size() - 1) * fs * 0.55 + fs * 0.35
+	for w in words:
+		var tw := font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2(r.get_center().x - tw * 0.5, y), w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+				Color(UiTokens.TEXT_ON_IVORY_DIM, 0.75))
+		y += fs * 1.1
 
 
 func _draw_grade(g: StringName) -> void:
@@ -229,7 +371,11 @@ func _tex_or(id: String, rect: Rect2, fallback: Callable) -> void:
 
 func _update_tooltip() -> void:
 	if is_empty():
-		tooltip_text = ""
+		var empty_lines := PackedStringArray([empty_label]) if not empty_label.is_empty() else PackedStringArray()
+		if not empty_lines.is_empty():
+			empty_lines.append("Empty")
+			empty_lines.append_array(hint_lines)
+		tooltip_text = "\n".join(empty_lines)
 		return
 	var lines := PackedStringArray([item.display_name])
 	if qty > 1:
@@ -239,32 +385,17 @@ func _update_tooltip() -> void:
 	if kind == Kind.SHIMMER:
 		lines.append("In the Shimmer: weightless")
 	elif item.weight > 0.0:
-		lines.append("Weight %s each" % String.num(item.weight, 2))
+		if qty > 1:
+			lines.append("Weight %s each, %s in all" % [CarryLoad.format_lb(item.weight), CarryLoad.format_lb(item.weight * qty)])
+		else:
+			lines.append("Weight %s" % CarryLoad.format_lb(item.weight))
 	if not item.description.is_empty():
 		lines.append(item.description)
+	for h in hint_lines:
+		lines.append(h)
 	tooltip_text = "\n".join(lines)
 
 
 ## Rich tooltip: name in the heading face, then the details, on the ivory card.
 func _make_custom_tooltip(for_text: String) -> Object:
-	if for_text.is_empty():
-		return null
-	var lines := for_text.split("\n")
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiTokens.SPACE_XS)
-	var title := Label.new()
-	title.text = lines[0]
-	title.add_theme_font_override("font", UiTheme.heading_font())
-	title.add_theme_font_size_override("font_size", UiTokens.FONT_SECTION)
-	title.add_theme_color_override("font_color", UiTokens.TEXT_ON_IVORY)
-	col.add_child(title)
-	for i in range(1, lines.size()):
-		var l := Label.new()
-		l.text = lines[i]
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 280
-		l.add_theme_font_override("font", UiTheme.ui_font())
-		l.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE + 2)
-		l.add_theme_color_override("font_color", UiTokens.TEXT_ON_IVORY_DIM if i > 1 else UiTokens.TEXT_ON_IVORY)
-		col.add_child(l)
-	return col
+	return UiTooltip.build(for_text)

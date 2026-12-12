@@ -213,7 +213,8 @@ func close_screen() -> void:
 func _refresh_props() -> void:
 	for p in props:
 		var st := workshop().station(p.kind)
-		p.high_tier = st != null and st.tier_id != CraftRules.load_default().stations.tiers[0].id
+		var tier := CraftRules.load_default().stations.find(st.tier_id) if st != null else null
+		p.high_tier = tier != null and tier.like_grade >= CraftGrade.S
 
 
 func _process(_delta: float) -> void:
