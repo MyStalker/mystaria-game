@@ -92,7 +92,7 @@ func strike(cell: Vector2i, tool: ToolInstance, from: Vector2) -> StrikeResult:
 		xp_total += r.xp
 		if def.drop_item != null and def.drop_quantity > 0:
 			r.drop_item = def.drop_item
-			var leftover := inventory.add(def.drop_item, def.drop_quantity) if inventory != null else def.drop_quantity
+			var leftover := inventory.collect(def.drop_item, def.drop_quantity) if inventory != null else def.drop_quantity
 			r.collected = def.drop_quantity - leftover
 			r.overflow = leftover
 			if r.collected > 0:

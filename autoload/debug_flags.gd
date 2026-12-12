@@ -1,6 +1,7 @@
 extends Node
 ## Debug toggles (autoload "DebugFlags"). Every overlay is OFF by default.
-## Features read the flag and listen to `changed` to show or hide their overlay.
+## Features read the flag and listen to `changed` to show or hide their overlay. The debug panel
+## (F10) lists every flag as a checkbox; the F keys toggle the same flags.
 
 signal changed(flag: StringName, enabled: bool)
 
@@ -10,7 +11,9 @@ const FLAGS: Array[StringName] = [
 	&"line_of_sight",    # F3  visibility thread
 	&"stability",        # F4  supports/cave-ins thread
 	&"hidden_ore",       # F5  caves thread
-	&"danger_range",     # F6  survival thread
+	&"danger_range",     # F6  survival thread: stat test buttons under the bars (the sprint
+	                     #     danger range itself was retired; sprint always costs the reserve)
+	&"seed",             #     generation seed in the top-right corner (debug panel only, no key)
 ]
 
 var _state: Dictionary = {}
@@ -38,6 +41,7 @@ func toggle(flag: StringName) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	for f in FLAGS:
-		if event.is_action_pressed(StringName("debug_" + f)):
+		var action := StringName("debug_" + f)
+		if InputMap.has_action(action) and event.is_action_pressed(action):
 			toggle(f)
 			get_viewport().set_input_as_handled()

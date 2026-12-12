@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 id = &"hunter"
 display_name = "Kobold hunter"
+character_id = &"kobold_hunter"
+portrait = &"portrait_kobold_hunter"
 level = 4
 role = &"Elite"
 max_hp = 125
@@ -20,3 +22,7 @@ xp = 16
 footprint = 1
 boss = false
 color = Color(0.4, 0.6, 0.35, 1)
+ai_profile = &"skirmisher"
+ranged_range_tiles = 10
+preferred_range_tiles = 4
+perception_tiles = 10.0

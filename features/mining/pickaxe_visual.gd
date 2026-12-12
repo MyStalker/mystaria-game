@@ -41,8 +41,8 @@ func _process(delta: float) -> void:
 		_swing_t += delta
 		if _swing_t >= config.swing_visual_seconds:
 			_swing_t = -1.0
-	# Behind Rascal when he faces away, in front when he faces the camera.
-	var behind := rascal.facing == Rascal.Facing.AWAY_FROM_CAMERA and not is_swinging()
+	# Behind Rascal when he faces away (up), in front otherwise.
+	var behind := rascal.facing == FacingDir.UP and not is_swinging()
 	var want := 0 if behind else rascal.get_child_count() - 1
 	if get_index() != want:
 		rascal.move_child(self, want)

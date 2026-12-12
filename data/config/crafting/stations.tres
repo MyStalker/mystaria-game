@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="CraftStationsConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_stations_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_station_tier.gd" id="2_sub"]
+
+[sub_resource type="Resource" id="Tier_c"]
+script = ExtResource("2_sub")
+id = &"c"
+display_name = "C forge"
+like_grade = 1
+power = 0.7
+precision = 0.7
+tolerance = 0.7
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1500.0,
+&"furnace_heat_loss_per_second": 25.0
+})
+
+[sub_resource type="Resource" id="Tier_b"]
+script = ExtResource("2_sub")
+id = &"b"
+display_name = "B forge"
+like_grade = 2
+power = 0.7
+precision = 0.7
+tolerance = 0.85
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1500.0,
+&"furnace_heat_loss_per_second": 25.0
+})
+
+[sub_resource type="Resource" id="Tier_a"]
+script = ExtResource("2_sub")
+id = &"a"
+display_name = "A forge"
+like_grade = 3
+power = 0.7
+precision = 0.7
+tolerance = 1.0
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1500.0,
+&"furnace_heat_loss_per_second": 25.0
+})
+
+[sub_resource type="Resource" id="Tier_s"]
+script = ExtResource("2_sub")
+id = &"s"
+display_name = "S forge"
+like_grade = 4
+power = 1.0
+precision = 1.0
+tolerance = 1.2
+values = Dictionary[StringName, float]({
+&"furnace_max_temperature": 1900.0,
+&"furnace_heat_loss_per_second": 15.0
+})
+
+[resource]
+script = ExtResource("1_cfg")
+tiers = Array[ExtResource("2_sub")]([SubResource("Tier_c"), SubResource("Tier_b"), SubResource("Tier_a"), SubResource("Tier_s")])
+starting_tier = &"a"
+legacy_ids = Dictionary[StringName, StringName]({
+&"low": &"a",
+&"high": &"s"
+})
+in_world_kinds = Array[StringName]([&"sandbox", &"hub"])

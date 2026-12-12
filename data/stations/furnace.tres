@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CraftStationDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_station_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"furnace"
+display_name = "Furnace"
+part_slots = Array[StringName]([&"bellows"])
+part_names = Dictionary[StringName, String]({
+&"bellows": "Bellows"
+})
+placeholder_color = Color(0.62, 0.33, 0.2, 1)
+description = "Smelts ore into molten metal. The bellows feed the fire."

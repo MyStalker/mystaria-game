@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &""
+material = &""
+metal_units = 0
+scrap_item = &""
+value_class = &""
+installs_forge = true
+id = &"forge"
+display_name = "Forge"
+category = 2
+max_stack = 1
+weight = 0.0
+placeholder_color = Color(0.45, 0.3, 0.26, 1)
+description = "A smith's forge for the workshop: one station that heats, holds and steadies every step. A better forge gives more room for error in every minigame (wider ideal heat, sweet spot, green band and fill band); a worse one gives less. Bought, never crafted. Buying one installs it at once."
