@@ -869,7 +869,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		end_turn_pressed()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"combat_cancel") or event.is_action_pressed(&"secondary_action"):
-		selected_action = &""
+		cancel_action()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"primary_action"):
 		click_cell(_mouse_cell())
@@ -897,6 +897,11 @@ func select_action(id: StringName) -> void:
 		return
 	if action_state(id).ok:
 		selected_action = id
+
+
+## Drops the selected action (Esc, right click or the hotbar's Cancel slot).
+func cancel_action() -> void:
+	selected_action = &""
 
 
 func action_state(id: StringName) -> Dictionary:
@@ -1241,7 +1246,8 @@ func _update_overlay() -> void:
 			var p := encounter.attack_preview(me, h, selected_action)
 			overlay.target_labels.append({ "pos": _world_of(h) + Vector2(0, -30),
 				"text": "%d%%" % roundi(p.chance * 100.0) if ok.ok else ok.reason,
-				"color": Color(0.6, 1.0, 0.6) if ok.ok else Color(0.8, 0.8, 0.8) })
+				"color": Color(0.6, 1.0, 0.6) if ok.ok else Color(0.8, 0.8, 0.8),
+				"plate": ok.ok })
 		return
 	if selected_action == Encounter.CAPTURE:
 		for h in encounter.hostiles():

@@ -1,5 +1,8 @@
 # Combat hotbar: asset request
 
+**Delivered 2026-12-11 (combat UI pack 1.1) and integrated: see `docs/combat_ui_pack/INTEGRATION_REPORT.md`.**
+Character portraits are question-mark placeholders until final art.
+
 The tactical HUD now has a working hotbar: one window at the bottom centre with the action pips,
 every action, the carried items and End Turn; the combat log sits bottom right. It runs on the pilot
 art plus placeholders. These are the pieces still missing for a finished, icon-driven hotbar

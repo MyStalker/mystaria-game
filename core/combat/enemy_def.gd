@@ -6,6 +6,9 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String = ""
+## Initiative portrait asset id (res://assets/portraits/<id>.png). Empty uses the question-mark
+## fallback until the character has art.
+@export var portrait: StringName = &""
 @export var level: int = 1
 ## Horde / Minion / Elite / Boss.
 @export var role: StringName = &"Horde"

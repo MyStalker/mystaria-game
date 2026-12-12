@@ -10,9 +10,19 @@ const STATS := [
 	# stat, label, colour, bar height
 	[&"health", "Health", Color("c0443c"), 24.0],
 	[&"mana", "Mana", Color("4a78d8"), 24.0],
-	[&"food", "Food", Color("d39a3f"), 20.0],
-	[&"water", "Water", Color("3fb0c9"), 20.0],
+	[&"food", "Food", Color("d39a3f"), 24.0],
+	[&"water", "Water", Color("3fb0c9"), 24.0],
 ]
+## Small resource symbol per stat (assets/ui/icons/resources). The ordinary HUD shows the symbol
+## and the live number; the resource name lives in the tooltip / accessible name.
+const SYMBOLS := {
+	&"health": "icon_resource_health",
+	&"mana": "icon_resource_mana",
+	&"food": "icon_resource_nourishment",
+	&"water": "icon_resource_hydration",
+}
+const SHIMMER_SYMBOL := "icon_resource_shimmer"
+const SYMBOL_SIZE := Vector2(24, 24)
 ## Which painted fill each stat uses (assets/ui/bars).
 const BAR_KINDS := {
 	&"health": &"health",
@@ -27,10 +37,11 @@ var _rows := {}
 ## Tactical combat layout: bigger health and mana, food/water/sprint hidden (TACTICAL_COMBAT_DESIGN).
 var combat_layout := false
 const COMBAT_BAR_WIDTH := 400.0
-const COMBAT_BAR_HEIGHT := 30.0
+const COMBAT_BAR_HEIGHT := 24.0
 const SHIMMER_COLOR := Color("b48cff")
 var _health_fill: StyleBoxFlat
 var _health_label: Label
+var _health_symbol: TextureRect
 var _values := {}
 var _status: Label
 var _debug_row: HFlowContainer
@@ -52,25 +63,38 @@ func _init() -> void:
 	for s in STATS:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := _label(s[1], 80.0)
+		var label := _label(s[1], 0.0)
+		label.visible = false  # kept for the accessible name; the symbol is what shows
 		row.add_child(label)
+		var symbol := TextureRect.new()
+		symbol.name = "Symbol"
+		symbol.texture = UiTheme.tex(SYMBOLS[s[0]])
+		symbol.custom_minimum_size = SYMBOL_SIZE
+		symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		symbol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		symbol.tooltip_text = s[1]
+		symbol.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(symbol)
 		# UI pilot: painted track / fill / frame bars (UiResourceBar is a ProgressBar).
 		var bar := UiResourceBar.new()
 		bar.kind = BAR_KINDS[s[0]]
 		bar.custom_minimum_size = Vector2(BAR_WIDTH, s[3])
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.mouse_filter = Control.MOUSE_FILTER_PASS
+		bar.tooltip_text = s[1]
 		var fill := StyleBoxFlat.new()
 		fill.bg_color = s[2]
 		row.add_child(bar)
-		var value := _label("", 120.0)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var value := _label("", 110.0)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.add_child(value)
 		col.add_child(row)
 		_rows[s[0]] = row
 		if s[0] == &"health":
 			_health_fill = fill
 			_health_label = label
+			_health_symbol = symbol
 		_bars[s[0]] = bar
 		_values[s[0]] = value
 		if s[0] == &"mana":
@@ -83,7 +107,7 @@ func _init() -> void:
 
 	_debug_row = HFlowContainer.new()
 	_debug_row.add_theme_constant_override("h_separation", 3)
-	_debug_row.custom_minimum_size.x = BAR_WIDTH + 212.0
+	_debug_row.custom_minimum_size.x = BAR_WIDTH + 150.0
 	for pair in [["HP", &"health"], ["MP", &"mana"], ["Sprint", &"sprint"], ["Food", &"food"],
 			["Water", &"water"], ["All (F7)", &"all"]]:
 		var b := Button.new()
@@ -117,18 +141,15 @@ func set_combat_layout(on: bool) -> void:
 
 
 func _make_sprint_overlay() -> ProgressBar:
-	# The translucent sprint strip laid over the bottom of the mana bar (never a separate bar).
+	# The translucent sprint reserve overlay over the mana bar (never a separate bar): same canvas
+	# as the mana bar, clipped at the reserve.
 	var b := UiResourceBar.new()
 	b.name = "SprintReserve"
 	b.kind = &"sprint"
 	b.bare = true
 	b.custom_minimum_size = Vector2.ZERO
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	b.offset_top = -8.0
-	b.offset_bottom = -2.0
-	b.offset_left = 2.0
-	b.offset_right = -2.0
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.tooltip_text = "Sprint reserve"
 	return b
 
@@ -161,8 +182,11 @@ func _process(_delta: float) -> void:
 	# Shimmer: once the reserve is active the health bar shows Shimmer HP (purple).
 	var shimmer_active := st.shimmer_state == 2
 	_health_fill.bg_color = SHIMMER_COLOR if shimmer_active else STATS[0][2]
-	(_bars[&"health"] as UiResourceBar).kind = &"shimmer_guard" if shimmer_active else &"health"
+	(_bars[&"health"] as UiResourceBar).kind = &"shimmer" if shimmer_active else &"health"
 	_health_label.text = "Shimmer" if shimmer_active else "Health"
+	_health_symbol.texture = UiTheme.tex(SHIMMER_SYMBOL if shimmer_active else SYMBOLS[&"health"])
+	_health_symbol.tooltip_text = "Shimmer Guard" if shimmer_active else "Health"
+	_bars[&"health"].tooltip_text = _health_symbol.tooltip_text
 	if shimmer_active:
 		_bars[&"health"].max_value = st.max_shimmer()
 		_bars[&"health"].value = st.shimmer

@@ -77,7 +77,7 @@ static func tex(asset_id: String) -> Texture2D:
 	if _textures.has(asset_id):
 		return _textures[asset_id]
 	var found: Texture2D = null
-	for family in ["slots", "frames", "buttons", "bars", "icons", "ornaments", "effects"]:
+	for family in ["slots", "frames", "buttons", "bars", "hotbar", "initiative", "icons", "icons/actions", "icons/resources", "ornaments", "effects"]:
 		var path := "%s%s/%s.png" % [UiTokens.UI_DIR, family, asset_id]
 		if ResourceLoader.exists(path):
 			found = load(path)
@@ -104,6 +104,28 @@ static func tex_sized(asset_id: String, size: Vector2i) -> Texture2D:
 			out = ImageTexture.create_from_image(img)
 	_textures[key] = out
 	return out
+
+
+## Portrait texture for a character: res://assets/portraits/portrait_<id>.png. Characters
+## without art yet get a question-mark placeholder (Rascal's for the party, the runt's for
+## hostiles), so the slot is never empty. Final art replaces the PNG under the same id.
+const PORTRAIT_DIR := "res://assets/portraits/"
+const PORTRAIT_FALLBACK_PARTY := "portrait_rascal"
+const PORTRAIT_FALLBACK_HOSTILE := "portrait_kobold_runt"
+
+
+static func portrait(id: String, party: bool = true) -> Texture2D:
+	var key := "portrait:%s:%s" % [id, party]
+	if _textures.has(key):
+		return _textures[key]
+	var found: Texture2D = null
+	for candidate in [id, PORTRAIT_FALLBACK_PARTY if party else PORTRAIT_FALLBACK_HOSTILE]:
+		var path := "%s%s.png" % [PORTRAIT_DIR, candidate]
+		if candidate != "" and ResourceLoader.exists(path):
+			found = load(path)
+			break
+	_textures[key] = found
+	return found
 
 
 ## Icon art for an item, by convention res://assets/items/item_<id>.png (or _q1 for Quality I

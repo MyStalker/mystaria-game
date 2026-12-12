@@ -6,6 +6,27 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Final combined build with the combat UI pack
+
+Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into
+the pick head mould (27), the assembly step (28), playtest fixes (29), forgiving quenching (30) and
+the forging charge bar (31), with the combat UI + inventory pack 1.1 on top. Full write-up:
+`docs/combat_ui_pack/INTEGRATION_REPORT.md`.
+
+- Hotbar: icon action slots with live cost pips and names, Cancel slot, painted action / offensive
+  pips with a static preview state, round End Turn, divider textures.
+- Initiative row: layered portraits (question-mark placeholders under stable ids), party / enemy
+  frames, current-turn overlay, state badges. `EnemyDef.portrait` added (asset id).
+- Minimalist bars with symbols and live numbers; Shimmer fill for the Guard; sprint overlay over
+  mana. The pilot's mirrored-frame workaround is gone (the new frame is closed).
+- Eight item icons (rope, wooden support, sword, basic pickaxe, prospector, Trufula root, coal,
+  Adamantite) in the hotbar, pack, tooltips and prospector symbols.
+- d20 mark in the combat log; hit chance plate over targets.
+- Verified: new `test_combat_ui_pack.gd`; full suite (see PR); screenshots at 720p, 1080p, 1440p.
+  Untested: real hardware.
+- Merge notes: `docs/CRAFTING_TUNING.md` pickaxe row combines the casting route (27) with the
+  assembly par time (28); dev log entries from both sides kept.
+
 ## 2026-12-11: UI pilot integration (1920x1080, shared theme, pack window)
 
 Branch `claude/project-thread-xvl8ii`, on top of the combined build. Full write-up, asset findings

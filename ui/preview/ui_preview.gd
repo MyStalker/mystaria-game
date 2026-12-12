@@ -61,6 +61,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", UiTokens.SPACE_XL)
 	scroll.add_child(_content)
 
+	_content.add_child(_combat_section())
 	_content.add_child(_type_section())
 	_content.add_child(_button_section())
 	_content.add_child(_controls_section())
@@ -257,7 +258,7 @@ func _slot_section() -> Control:
 	add.call("Empty", func(_s: UiItemSlot) -> void: pass)
 	add.call("Pickaxe", func(s: UiItemSlot) -> void: s.item = pick; s.qty = 1)
 	add.call("Iron ore x17", func(s: UiItemSlot) -> void: s.item = ore; s.qty = 17)
-	add.call("No art yet", func(s: UiItemSlot) -> void: s.item = coal; s.qty = 6)
+	add.call("Coal x6", func(s: UiItemSlot) -> void: s.item = coal; s.qty = 6)
 	for g: StringName in [&"S", &"A", &"B", &"C", &"F"]:
 		add.call("Grade " + g, func(s: UiItemSlot) -> void: s.item = pick; s.qty = 1; s.grade = g)
 	add.call("Equipped", func(s: UiItemSlot) -> void: s.item = pick; s.qty = 1; s.grade = &"B"; s.equipped = true)
@@ -296,12 +297,18 @@ func _slot_section() -> Control:
 
 
 func _bar_section() -> Control:
-	var box := _section("Resource bars: track, clipped fill, frame (0%, 3%, 50%, 100%)")
+	var box := _section("Resource bars: track, clipped fill, frame (0%, 3%, 50%, 100%); symbol + live number")
 	for kind: StringName in [&"health", &"mana", &"nourishment", &"hydration", &"working_stamina", &"shimmer_guard"]:
 		var row := HBoxContainer.new()
 		var l := _dense(String(kind).replace("_", " ").capitalize())
 		l.custom_minimum_size.x = 160
 		row.add_child(l)
+		var sym := TextureRect.new()
+		sym.texture = UiTheme.tex(BAR_SYMBOLS.get(kind, ""))
+		sym.custom_minimum_size = Vector2(24, 24)
+		sym.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sym.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(sym)
 		for v in [0.0, 3.0, 50.0, 100.0]:
 			var bar := UiResourceBar.new()
 			bar.kind = kind
@@ -325,11 +332,7 @@ func _bar_section() -> Control:
 		sprint.bare = true
 		sprint.value = pair[1]
 		sprint.custom_minimum_size = Vector2.ZERO
-		sprint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		sprint.offset_top = -8
-		sprint.offset_bottom = -2
-		sprint.offset_left = 3
-		sprint.offset_right = -3
+		sprint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mana.add_child(sprint)
 		mana_row.add_child(mana)
 	box.add_child(mana_row)
@@ -364,6 +367,125 @@ func _bar_section() -> Control:
 	row2.add_child(guard)
 	box.add_child(row2)
 	return box
+
+
+const BAR_SYMBOLS := {
+	&"health": "icon_resource_health",
+	&"mana": "icon_resource_mana",
+	&"nourishment": "icon_resource_nourishment",
+	&"hydration": "icon_resource_hydration",
+	&"working_stamina": "icon_resource_working_stamina",
+	&"shimmer_guard": "icon_resource_shimmer",
+}
+const ACTION_ICON_IDS := ["icon_action_quick_attack", "icon_action_full_attack", "icon_action_dash",
+	"icon_action_double_dash", "icon_action_half_parry", "icon_action_full_parry",
+	"icon_action_support", "icon_action_capture", "icon_action_end_turn", "icon_action_cancel"]
+
+
+## Combat UI pack 1.1: every hotbar and initiative piece in every state.
+func _combat_section() -> Control:
+	var box := _section("Combat UI: action slots, pips, End Turn, initiative portraits, badges, log and hit chance")
+	# Slot states with the same symbol, then every symbol on a normal slot.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	for st: StringName in [&"normal", &"hover", &"pressed", &"selected", &"disabled", &"focused"]:
+		var slot := UiActionSlot.new()
+		slot.icon_id = "icon_action_full_attack"
+		slot.cost = 2
+		slot.preview_state = st
+		slot.tooltip_text = String(st)
+		row.add_child(_captioned(slot, String(st)))
+	box.add_child(row)
+	var icons := HBoxContainer.new()
+	icons.add_theme_constant_override("separation", UiTokens.SPACE_S)
+	for id: String in ACTION_ICON_IDS:
+		var slot := UiActionSlot.new()
+		slot.icon_id = id
+		slot.cost = 1
+		slot.toggle_mode = true
+		icons.add_child(_captioned(slot, id.trim_prefix("icon_action_").replace("_", " ")))
+	box.add_child(icons)
+	# Pips and End Turn.
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	for kind in ["action", "offensive"]:
+		for st in ["full", "preview", "empty"]:
+			row2.add_child(_captioned(_tex_rect("ui_pip_%s_%s" % [kind, st], Vector2(32, 32)), "%s %s" % [kind, st]))
+	for st in ["normal", "hover", "pressed", "disabled", "focused"]:
+		row2.add_child(_captioned(_tex_rect("ui_button_end_turn_" + st, Vector2(96, 96)), "End Turn " + st))
+	row2.add_child(_tex_rect("ui_hotbar_divider_vertical", Vector2(8, 96)))
+	box.add_child(row2)
+	# Initiative: every placeholder portrait, the missing-art fallback, both frames, the current-turn
+	# overlay and each badge.
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	var entries := [
+		["portrait_rascal", true, true, -1, "Rascal (current)"],
+		["portrait_kobold_runt", false, false, -1, "Runt"],
+		["portrait_kobold_miner", false, false, Combatant.State.INCAPACITATED, "Miner (incap.)"],
+		["portrait_kobold_hunter", false, false, Combatant.State.DEAD, "Hunter (dead)"],
+		["", false, true, -1, "Kharak (fallback)"],
+		["portrait_kobold_runt", false, false, Combatant.State.CAPTURED, "Runt (captured)"],
+		["portrait_rascal", true, false, Combatant.State.KNOCKED_OUT, "Rascal (KO)"],
+	]
+	for e: Array in entries:
+		var p := UiInitiativePortrait.new()
+		p.portrait_id = e[0]
+		p.party = e[1]
+		p.current = e[2]
+		p.badge_state = e[3]
+		row3.add_child(_captioned(p, e[4]))
+	box.add_child(row3)
+	# Log mark, hit chance plate, item icons.
+	var row4 := HBoxContainer.new()
+	row4.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	var log_line := RichTextLabel.new()
+	log_line.fit_content = true
+	log_line.custom_minimum_size = Vector2(360, 0)
+	log_line.add_image(UiTheme.tex("icon_log_d20"), 18, 18)
+	log_line.add_text(" Rascal attacks: d20 14 + 3 = 17 vs 12")
+	row4.add_child(log_line)
+	var plate := _tex_rect("ui_hit_chance_plate", Vector2(64, 32))
+	var pct := Label.new()
+	pct.text = "55%"
+	pct.add_theme_font_size_override("font_size", 14)
+	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pct.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pct.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plate.add_child(pct)
+	row4.add_child(plate)
+	for id in ["rope", "wooden_support", "sword", "basic_pickaxe", "prospector", "trufula_root", "coal", "adamantite_ore"]:
+		var slot := UiItemSlot.new()
+		slot.custom_minimum_size = Vector2(64, 64)
+		slot.item = _item(StringName(id), id.capitalize())
+		slot.qty = 3
+		row4.add_child(slot)
+	box.add_child(row4)
+	return box
+
+
+func _tex_rect(id: String, sz: Vector2) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = UiTheme.tex(id)
+	r.custom_minimum_size = sz
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.tooltip_text = id
+	return r
+
+
+func _captioned(c: Control, caption: String) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(c)
+	var l := _dense(caption)
+	l.add_theme_font_size_override("font_size", 13)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	return v
 
 
 # --- Helpers -------------------------------------------------------------------------------------

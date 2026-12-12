@@ -3,7 +3,8 @@ extends Node2D
 ## Small symbols over Rascal's head, one per ore type the last prospector scan picked up
 ## (up to MAX_SYMBOLS, in rows of ROW_LENGTH). They hold for a moment, then fade away.
 ##
-## Each symbol uses the ore item's `icon` if it has one; otherwise a placeholder badge in the
+## Each symbol uses the ore item's icon art (UiTheme.item_icon: `icon`, else assets/items) if it
+## has one; otherwise a placeholder badge in the
 ## item's colour with its initial. Adding an ore needs no change here.
 
 const MAX_SYMBOLS := 9
@@ -24,6 +25,7 @@ var _age := INF
 
 func _ready() -> void:
 	z_index = 20
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # 80 px icons drawn at 14 px
 
 
 ## Shows one symbol per type (replacing any shown). An empty list clears them.
@@ -73,9 +75,10 @@ func _draw() -> void:
 		var item := Defs.terrain(shown[i]).drop_item
 		var color := item.placeholder_color if item != null else Color.WHITE
 		draw_circle(p + Vector2(1, 2), RADIUS + 1.5, Color(0, 0, 0, 0.45 * a))
-		if item != null and item.icon != null:
+		var icon := UiTheme.item_icon(item) if item != null else null
+		if icon != null:
 			var size := Vector2(RADIUS, RADIUS) * 2.0
-			draw_texture_rect(item.icon, Rect2(p - size * 0.5, size), false, Color(1, 1, 1, a))
+			draw_texture_rect(icon, Rect2(p - size * 0.5, size), false, Color(1, 1, 1, a))
 			continue
 		draw_circle(p, RADIUS + 1.5, Color(1, 1, 1, 0.9 * a))
 		draw_circle(p, RADIUS, Color(color, a))

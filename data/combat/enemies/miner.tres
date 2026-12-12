@@ -6,6 +6,7 @@
 script = ExtResource("1_def")
 id = &"miner"
 display_name = "Kobold miner"
+portrait = &"portrait_kobold_miner"
 level = 2
 role = &"Minion"
 max_hp = 100
