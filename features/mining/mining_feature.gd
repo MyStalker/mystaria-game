@@ -178,7 +178,10 @@ func swing(pick: ToolInstance) -> Excavation.StrikeResult:
 				effects.broke(cell, result.terrain, result.drop_item, result.collected, result.overflow)
 				if result.overflow > 0:
 					ground_items.drop(result.drop_item, result.overflow, Grid.cell_to_world(cell))
-					_hint("Inventory full: %s dropped on the floor" % result.drop_item.display_name)
+					if context.inventory.too_heavy_to_collect(result.drop_item):
+						_hint("Too heavy to carry more: %s dropped on the floor" % result.drop_item.display_name)
+					else:
+						_hint("Inventory full: %s dropped on the floor" % result.drop_item.display_name)
 			if not pick.is_usable():
 				_hint("Pickaxe worn out. Repair it at the hub anvil (F8 for a debug repair).", 3.0)
 		Excavation.Status.TOOL_EXHAUSTED:
@@ -198,7 +201,7 @@ func _show_xp() -> void:
 
 ## Repair (debug key, hub anvil): every carried tool back to full durability.
 func repair_all() -> void:
-	for t in context.tools.tools:
+	for t in context.tools.tools + context.inventory.stowed_tools():
 		Excavation.repair(t)
 	_hint("Tools repaired", 1.5)
 

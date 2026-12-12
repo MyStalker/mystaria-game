@@ -5,7 +5,8 @@ extends RefCounted
 ## root's texture_filter to LINEAR (UiTheme.apply() does both); the world keeps its pixel filtering.
 ##
 ## Type variations (set Control.theme_type_variation):
-##   Labels   HeadingLabel, SectionLabel, DenseLabel, InkLabel, InkDenseLabel
+##   Labels   HeadingLabel, SectionLabel, DenseLabel, InkLabel, InkDenseLabel,
+##            DisplayTitle, DisplayLabel, DisplayInkLabel (the swappable display face)
 ##   Buttons  (default = primary), SecondaryButton, TabButton, IconButton
 ##   Panels   MainFrame (dark watercolor wash; UiFrame adds the gold border), HudFrame (the same,
 ##            compact, for HUD windows), IvoryPanel
@@ -56,11 +57,19 @@ static func heading_font(weight: int = WGHT_SEMIBOLD) -> Font:
 	return _font(UiTokens.FONT_HEADING, weight)
 
 
+## The display face (quest information, character stats). Swap it in UiTokens.FONT_DISPLAY.
+static func display_font(weight: int = UiTokens.FONT_DISPLAY_WEIGHT) -> Font:
+	return _font(UiTokens.FONT_DISPLAY, weight)
+
+
 static func _font(path: String, weight: int) -> Font:
 	var key := "%s@%d" % [path, weight]
 	if _textures.has(key):
 		return _textures[key]
-	var base: Font = load(path)
+	var base: Font = load(path) if ResourceLoader.exists(path) else null
+	if base == null:
+		# A missing display font must never break a screen: fall back to the heading face.
+		base = load(UiTokens.FONT_HEADING)
 	var fv := FontVariation.new()
 	fv.base_font = base
 	var tag := TextServerManager.get_primary_interface().name_to_tag("wght")
@@ -152,6 +161,41 @@ static func item_icon_by_id(id: String) -> Texture2D:
 	return found
 
 
+## Transparent padding around a texture's painted body (left, top, right, bottom), measured from
+## its alpha: pixels at least BODY_ALPHA opaque count as body. Empty when the image can't be read.
+const BODY_ALPHA := 0.78
+
+
+static func body_pad(asset_id: String) -> Array:
+	var key := "pad:" + asset_id
+	if _textures.has(key):
+		return _textures[key]
+	var out: Array = []
+	var texture := tex(asset_id)
+	var img: Image = texture.get_image() if texture != null else null
+	if img != null:
+		if img.is_compressed():
+			img = img.duplicate()
+			img.decompress()
+		var w := img.get_width()
+		var h := img.get_height()
+		var l := w
+		var r := -1
+		var top := h
+		var b := -1
+		for y in h:
+			for x in w:
+				if img.get_pixel(x, y).a >= BODY_ALPHA:
+					l = mini(l, x)
+					r = maxi(r, x)
+					top = mini(top, y)
+					b = maxi(b, y)
+		if r >= l and b >= top:
+			out = [l, top, w - 1 - r, h - 1 - b]
+	_textures[key] = out
+	return out
+
+
 ## A nine-slice style box from a texture. `pad` is the transparent glow padding around the painted
 ## body (left, top, right, bottom), drawn outside the control's rect. `cap` is how much of the body
 ## stays unstretched at each edge.
@@ -200,7 +244,11 @@ static func _labels(t: Theme) -> void:
 			["SectionLabel", heading_font(), UiTokens.FONT_SECTION, UiTokens.GOLD],
 			["DenseLabel", ui_font(), UiTokens.FONT_DENSE, UiTokens.TEXT_DIM],
 			["InkLabel", ui_font(WGHT_SEMIBOLD), UiTokens.FONT_BODY, UiTokens.TEXT_ON_IVORY],
-			["InkDenseLabel", ui_font(), UiTokens.FONT_DENSE, UiTokens.TEXT_ON_IVORY_DIM]]:
+			["InkDenseLabel", ui_font(), UiTokens.FONT_DENSE, UiTokens.TEXT_ON_IVORY_DIM],
+			# Display face: quest titles, character stats, level numbers.
+			["DisplayTitle", display_font(), UiTokens.FONT_TITLE, UiTokens.GOLD],
+			["DisplayLabel", display_font(), UiTokens.FONT_BODY, UiTokens.TEXT],
+			["DisplayInkLabel", display_font(), UiTokens.FONT_BODY, UiTokens.TEXT_ON_IVORY]]:
 		t.set_type_variation(v[0], "Label")
 		t.set_font("font", v[0], v[1])
 		t.set_font_size("font_size", v[0], v[2])
@@ -209,7 +257,14 @@ static func _labels(t: Theme) -> void:
 
 static func _button_states(t: Theme, type: String, family: String, pad: Array, cap: Array,
 		toggle_selected: bool) -> void:
-	var sb := func(state: String) -> StyleBox: return slice("%s_%s" % [family, state], pad, cap)
+	# Each state's art paints its body at slightly different bounds (the selected tab is a few
+	# pixels narrower than the normal one). Measuring every state's own body keeps the painted
+	# body on the control's rect, so a button never appears to change size when its state does.
+	# The hand-measured `pad` is only the fallback when a texture can't be read.
+	var sb := func(state: String) -> StyleBox:
+		var id := "%s_%s" % [family, state]
+		var body := body_pad(id)
+		return slice(id, body if not body.is_empty() else pad, cap)
 	t.set_stylebox("normal", type, sb.call("normal"))
 	t.set_stylebox("hover", type, sb.call("hover"))
 	t.set_stylebox("disabled", type, sb.call("disabled"))
@@ -266,6 +321,7 @@ static func _panels(t: Theme) -> void:
 	else:
 		main.set_texture_margin_all(32)
 		main.set_content_margin_all(UiTokens.SPACE_XXL + UiTokens.SPACE_S)
+		_inset_wash(main)
 		t.set_stylebox("panel", "MainFrame", main)
 	t.set_type_variation("MainFrame", "PanelContainer")
 
@@ -289,6 +345,20 @@ static func _panels(t: Theme) -> void:
 		t.set_stylebox("panel", "IvoryPanel", ivory)
 	t.set_type_variation("IvoryPanel", "PanelContainer")
 	t.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())
+
+
+## The gold ink line of ui_frame_main_border sits inside its canvas (about 2-6 px from the left
+## and right edges, 12-17 px from the top and 13-20 px from the bottom), but the wash fills its
+## whole canvas. Drawn at the same rect, the wash showed outside the line, worst at the top and
+## bottom. Negative expand margins pull the wash in so its edge hides under the middle of the line.
+const WASH_INSET := [4, 14, 4, 16]
+
+
+static func _inset_wash(sb: StyleBoxTexture) -> void:
+	sb.expand_margin_left = -WASH_INSET[0]
+	sb.expand_margin_top = -WASH_INSET[1]
+	sb.expand_margin_right = -WASH_INSET[2]
+	sb.expand_margin_bottom = -WASH_INSET[3]
 
 
 ## The gold border drawn over a MainFrame (UiFrame draws it after the wash).

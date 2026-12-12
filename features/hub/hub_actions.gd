@@ -17,7 +17,7 @@ static func restore_all(tree: SceneTree) -> String:
 
 ## Every carried tool back to full durability.
 static func repair_tools(context: WorldContext) -> String:
-	for t in context.tools.tools:
+	for t in context.tools.tools + context.inventory.stowed_tools():
 		Excavation.repair(t)
 	return "Tools repaired"
 

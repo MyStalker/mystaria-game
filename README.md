@@ -57,7 +57,10 @@ anywhere.
 | Left click (prospector) | Scan. In a cave it scans where the mouse points; on the surface it points to the nearest deposit |
 | Hold right mouse (in a cave) | Put a wooden support up on an open tile, or take one down |
 | E | Use what you're standing at (stations, bed, door, ladder, signpost) |
-| Tab or I | Open or close the pack, with the three Shimmer slots |
+| Tab or I | Open or close the pack (Pack and Character pages) |
+| Drag an item (pack open) | Move it to any slot: empty slots, the same item (tops up) or another item (swaps) |
+| Click an item (pack open) | Send it to the Shimmer and back. On the tool belt: take that tool in hand |
+| Right-click an item (pack open) | Take a tool in hand, or stow a carried tool in the pack |
 | Mouse wheel, `+` / `-` | Zoom |
 | F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values. Actions > Interface opens the **UI pilot preview** (every new UI component and state) |
 | E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |

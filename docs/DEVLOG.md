@@ -6,6 +6,43 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Inventory, weight and XP polish
+
+Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32).
+
+- Frames: the watercolor wash no longer shows outside the gold border (it was drawn to the canvas
+  edge while the gold line sits 2 to 20 px inside it). `UiTheme` pulls the wash in with negative
+  expand margins, so every MainFrame and HudFrame window is fixed at once.
+- Tabs and buttons: each state's art paints its body at slightly different bounds (the selected tab
+  is 7 px narrower). Padding is now measured per state from the texture's alpha
+  (`UiTheme.body_pad`), so a tab no longer changes size when selected.
+- Drag and drop: `UiItemSlot` is a drag source and drop target through Godot's own drag and drop,
+  with `ItemDragData` as the payload, a see-through drag ghost and valid / danger drop highlights.
+  `Inventory.transfer_to_slot` moves, tops up or swaps, honouring Shimmer stack limits. The hotbar
+  can accept the same drags (`ItemDragData.is_usable()` marks potions, food and placeables).
+- Equip and stow: right-click (or drag) takes a tool from the pack or Shimmer into Rascal's hands,
+  or stows a carried tool in the pack. Stowed tools keep their instance (durability, grade).
+  Crafted Boughsteel pickaxes are equipped the same way. Refused during combat. Repairs reach
+  stowed tools; combat no longer adds a second sword when the first is stowed.
+- Weight: `CarryLoad` totals the pack and carried tools (the Shimmer is weightless) against a
+  capacity from STR, END, DEX and INT, and gives the encumbrance tier. `InventoryFeature` applies
+  it: burdened sprinting costs more, overloaded is slower with no sprint, straining is slower
+  still, and above 150% mining and ground pickups stop (`Inventory.collect`). Unit weights now
+  follow `INVENTORY_DESIGN.md`.
+- `UiWeightBar`: tier name and colour, carried / capacity, ticks at 75 / 100 / 125%, a tooltip with
+  every tier, and a preview of the change while hovering or dragging (into the Shimmer is
+  weightless). In the pack window and, compact, in the HUD pack panel.
+- XP: `XpTracks` puts combat XP, mining and blacksmithing in one shape; `UiXpBar` shows any of them
+  (badge with level, bar, numbers). New Character page in the pack window; `HudXpFeed` pops a slim
+  bar up under the minimap whenever a track gains XP. Mining levels use a provisional curve.
+- Display font: Cinzel (OFL) as a placeholder in `UiTokens.FONT_DISPLAY`, one path to swap. Used for
+  the pack title, character stats, XP bars and the bounty (quest) panel.
+- Verified: new `tests/unit/test_inventory_ui.gd`; full suite (see the PR); screenshots with
+  `tests/capture_inventory.tscn` at 1080p. Untested: real hardware, real mouse drags by hand
+  (drags are tested through the drag API, not a physical mouse).
+- Open: off-hand gear and the other equipment slots don't exist yet (the off hand is an outline);
+  the water reservoir still shows kg; bag capacity and unlimited pack slots are not done.
+
 ## 2026-12-12: Final combined build with the combat UI pack
 
 Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into

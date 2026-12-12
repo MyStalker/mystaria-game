@@ -19,6 +19,9 @@ signal move_state_changed(state: MoveState)
 
 var sprint_permitted := true
 var speed_multiplier := 1.0
+## Set by InventoryFeature while Rascal carries too much to sprint (separate from survival's
+## sprint_permitted so the two systems never overwrite each other).
+var sprint_blocked_by_load := false
 ## When not null, a Vector2 used instead of WASD input. `sprint_override` likewise for Shift.
 var move_intent_override: Variant = null
 var sprint_override: Variant = null
@@ -56,7 +59,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_update_aim()
 	var intent := get_move_intent()
-	var wants_sprint := get_sprint_intent() and sprint_permitted and intent != Vector2.ZERO
+	var wants_sprint := get_sprint_intent() and sprint_permitted and not sprint_blocked_by_load and intent != Vector2.ZERO
 	var tile := float(Grid.TILE_SIZE)
 	var speed := config.walk_speed_tiles * tile * speed_multiplier
 	if wants_sprint:
