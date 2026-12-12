@@ -91,7 +91,8 @@ func setup(ctx: WorldContext) -> void:
 	config = load(CONFIG_PATH)
 	hero = HeroSheet.get_persistent()
 	ledger = BountyLedger.get_persistent()
-	if context.tools.find(&"sword") == null and Defs.has_item(&"sword"):
+	if context.tools.find(&"sword") == null and not context.inventory.has_stowed_tool(&"sword") \
+			and Defs.has_item(&"sword"):
 		context.tools.add(ToolInstance.new(Defs.item(&"sword")))
 	overlay = TacticalOverlay.new()
 	overlay.name = "TacticalOverlay"
@@ -675,6 +676,8 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 	if survival != null:
 		survival.set_combat_mode(true)
 	context.hud.set_tool_panels_hidden(true)
+	if context.hud.hotbar != null:
+		context.hud.hotbar.enter_combat(self)
 	if structure != null:
 		structure.turn_based = true
 		structure.collapse_handler = _on_tactical_collapse
@@ -714,6 +717,8 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 	if survival != null:
 		survival.set_combat_mode(false)
 	context.hud.set_tool_panels_hidden(false)
+	if context.hud.hotbar != null:
+		context.hud.hotbar.exit_combat()
 	if structure != null:
 		structure.turn_based = false
 		structure.collapse_handler = Callable()
@@ -861,14 +866,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				spawn_enemy(enemy_def(&"runt"), cell)
 			get_viewport().set_input_as_handled()
 		return
-	for i in 3:
-		if event.is_action_pressed(StringName("tool_%d" % (i + 1))):
-			get_viewport().set_input_as_handled()  # no tool swapping in tactical combat
-			return
-	if event.is_action_pressed(&"end_turn"):
-		end_turn_pressed()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"combat_cancel") or event.is_action_pressed(&"secondary_action"):
+	# Hotbar keys (actions, End Turn) are the hotbar's own (HudHotbar, rebindable).
+	if event.is_action_pressed(&"combat_cancel") or event.is_action_pressed(&"secondary_action"):
 		cancel_action()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"primary_action"):
@@ -911,18 +910,67 @@ func action_state(id: StringName) -> Dictionary:
 		var me := encounter.player()
 		var cost := action_cost(id)
 		if me.actions_left < cost:
-			return { "ok": false, "reason": "Needs %d actions (rope from the pack + tie)" % cost }
+			return { "ok": false, "reason": "Needs %d action%s%s" % [cost, "" if cost == 1 else "s",
+					" (rope from the pack + tie)" if rope_retrieval() > 0 else ""] }
 		if ropes() <= 0:
 			return { "ok": false, "reason": "No rope left" }
 		return { "ok": true, "reason": "" }
 	return encounter.can_use(encounter.player(), id)
 
 
-## Actions an action would cost Rascal now (Capture adds taking the rope out of the pack).
+## Actions an action would cost Rascal now (Capture adds taking the rope out of the pack,
+## unless a rope is in the Shimmer).
 func action_cost(id: StringName) -> int:
 	if id == Encounter.CAPTURE:
-		return Encounter.ACTION_COSTS[Encounter.CAPTURE] + config.restraint_retrieval_actions
+		return encounter_capture_cost()
 	return Encounter.ACTION_COSTS.get(id, 1)
+
+
+func encounter_capture_cost() -> int:
+	return Encounter.ACTION_COSTS[Encounter.CAPTURE] + rope_retrieval()
+
+
+## Extra actions to get a rope out: 0 when one is in the Shimmer (or bandolier), else the
+## configured retrieval cost.
+func rope_retrieval() -> int:
+	var rope := rope_item()
+	return HotbarItems.retrieval_cost(context.inventory, rope, config.restraint_retrieval_actions) if rope != null \
+			else config.restraint_retrieval_actions
+
+
+# --- Item buttons (hotbar) -----------------------------------------------------------------
+
+## Actions using `item` costs in combat: 1 to use it, +1 to take it out of the pack unless it is
+## in the Shimmer (or bandolier).
+func item_use_cost(item: ItemDef) -> int:
+	return 1 + HotbarItems.retrieval_cost(context.inventory, item, config.restraint_retrieval_actions)
+
+
+## Uses a potion or food from a hotbar item button on Rascal's turn. Returns what happened.
+func use_item(item: ItemDef) -> String:
+	if not is_player_turn() or is_busy():
+		return "busy"
+	if not HotbarItems.has_effect(item):
+		_flash_message("No combat use")
+		return "no use"
+	if HotbarItems.total(context.inventory, item) <= 0:
+		_flash_message("None left")
+		return "none"
+	var me := encounter.player()
+	var cost := item_use_cost(item)
+	var from_pack := not HotbarItems.quick_access(context.inventory, item)
+	var survival := get_tree().get_first_node_in_group(&"player_stats")
+	var stats: PlayerStats = survival.stats if survival != null else null
+	var r := encounter.spend_actions(me, cost, "uses %s%s" % [item.display_name.to_lower(),
+			" (from the pack: +1 action)" if from_pack else " (from the Shimmer)"])
+	if not r.ok:
+		_flash_message(r.reason)
+		return r.reason
+	var changed := HotbarItems.apply_effects(stats, item)
+	HotbarItems.consume_one(context.inventory, item, true)
+	if changed != "":
+		hud.add_log("%s: %s." % [item.display_name, changed])
+	return "used"
 
 
 ## Handles a left click on a cell during Rascal's turn: targeted action if one is selected, else
@@ -953,7 +1001,7 @@ func click_cell(cell: Vector2i) -> String:
 		Encounter.INTERACT:
 			return _support_action(cell)
 		Encounter.CAPTURE:
-			var cr := encounter.capture(me, who, ropes() > 0, config.restraint_retrieval_actions)
+			var cr := encounter.capture(me, who, ropes() > 0, rope_retrieval())
 			if not cr.ok:
 				_flash_message(cr.reason)
 				return cr.reason
@@ -1044,7 +1092,8 @@ func _on_encounter_captured(_by: Combatant, target: Combatant) -> void:
 func _register_capture(c: Combatant) -> void:
 	var item := rope_item()
 	if item != null:
-		context.inventory.remove(item, 1)
+		# The free one first in combat (the Shimmer rope is what made it cost less).
+		HotbarItems.consume_one(context.inventory, item, in_combat)
 	ledger.capture(c)
 	var a := actor_for(c)
 	var pos := a.global_position if a else Grid.cell_to_world(c.cell)
@@ -1253,7 +1302,7 @@ func _update_overlay() -> void:
 		for h in encounter.hostiles():
 			if h.state != Combatant.State.INCAPACITATED:
 				continue
-			var cc := encounter.can_capture(me, h, ropes() > 0, config.restraint_retrieval_actions)
+			var cc := encounter.can_capture(me, h, ropes() > 0, rope_retrieval())
 			overlay.target_labels.append({ "pos": _world_of(h) + Vector2(0, -30),
 				"text": "Capture" if cc.ok else cc.reason,
 				"color": Color(0.6, 0.9, 1.0) if cc.ok else Color(0.8, 0.8, 0.8) })

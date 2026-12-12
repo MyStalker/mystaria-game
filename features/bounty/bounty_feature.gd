@@ -46,7 +46,9 @@ func setup(ctx: WorldContext) -> void:
 			context.inventory.add(rope, ledger.config.starting_ropes)
 	panel = Label.new()
 	panel.name = "BountyPanel"
-	panel.add_theme_font_size_override("font_size", 12)
+	# Quest information uses the display face (UiTokens.FONT_DISPLAY, swappable in one place).
+	panel.add_theme_font_override("font", UiTheme.display_font())
+	panel.add_theme_font_size_override("font_size", 11)
 	panel.add_theme_color_override("font_color", Color("ffe7a6"))
 	panel.add_theme_color_override("font_outline_color", Color.BLACK)
 	panel.add_theme_constant_override("outline_size", 4)

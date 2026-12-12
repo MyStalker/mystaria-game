@@ -10,16 +10,20 @@ extends CanvasLayer
 ##   bottom centre show_hint()         short messages ("Inventory full", "Tools repaired")
 ##                 add_prompt()        "E: ..." prompts
 ##                 add_readout()       the selected tool's result line (prospector readings)
-##                 HudToolBar          carried tools, the selected one, pickaxe durability
 ##                 set_control_hint()  one line of controls for what is selected
+##                 HudHotbar           the one hotbar (native 1080p): tools out of combat, every
+##                                     action in combat, item buttons, hands, rebindable keys
 ##   bottom right  HudPackPanel        resource quantities, Shimmer slots, counters (mining XP)
-##   centre        HudInventoryWindow  the pack, Shimmer and tools in full (Tab or I)
+##   right edge    HudXpFeed           a slim XP bar for a moment when any track gains XP
+##   centre        HudInventoryWindow  the pack, Shimmer, tools and character page (Tab or I)
 ##
 ## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
 ## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
 ## doesn't also swing the pickaxe.
 
 const MARGIN := 12
+## The hotbar sits this far left of centre (the pack summary and combat log are on the right).
+const HOTBAR_SHIFT := 110.0
 const PANEL_COLOR := Color(0.08, 0.07, 0.1, 0.78)
 const TEXT_DIM := Color(0.78, 0.76, 0.72)
 const HINT_COLOR := Color(1.0, 0.82, 0.55)
@@ -31,9 +35,12 @@ var context: WorldContext:
 		context = v
 		_bind_context()
 
-var tool_bar: HudToolBar
+## The hotbar: overworld tools, combat actions, item buttons, keys (HudHotbar).
+var hotbar: HudHotbar
 var pack_panel: HudPackPanel
 var inventory_window: HudInventoryWindow
+## Pops up the XP bar of whichever track just gained experience (combat or a skill).
+var xp_feed: HudXpFeed
 
 ## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
 var legacy_root: LegacyUiRoot
@@ -51,6 +58,8 @@ var _readouts: VBoxContainer
 var _hint: Label
 var _hint_time := 0.0
 var _controls: Label
+## Keeps the legacy bottom column (prompts, readouts, controls line) above the hotbar.
+var _hotbar_spacer: Control
 var _control_hints: Dictionary = {}
 var _debug_label: Label
 var _seed_label: Label
@@ -90,18 +99,30 @@ func _ready() -> void:
 	_prompts.name = "Prompts"
 	_readouts = _column(_bottom)
 	_readouts.name = "Readouts"
-	tool_bar = HudToolBar.new()
-	tool_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_bottom.add_child(tool_bar)
 	_controls = make_label("", 12, TEXT_DIM)
 	_controls.name = "Controls"
 	_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bottom.add_child(_controls)
+	_hotbar_spacer = Control.new()
+	_hotbar_spacer.name = "HotbarSpace"
+	_hotbar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hotbar_spacer.custom_minimum_size = Vector2(0, 150)
+	_bottom.add_child(_hotbar_spacer)
 	set_control_hint(&"hud", "Tab: pack    F10: test and debug settings")
 
 	var right := _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)
 	pack_panel = HudPackPanel.new()
 	right.add_child(pack_panel)
+
+	hotbar = HudHotbar.new()
+	hotbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hotbar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hotbar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	native_root.add_child(hotbar)
+	hotbar.attach_overlays(native_root)
+
+	xp_feed = HudXpFeed.new()
+	native_root.add_child(xp_feed)
 
 	inventory_window = HudInventoryWindow.new()
 	inventory_window.visible = false
@@ -155,17 +176,32 @@ func add_vitals(control: Control) -> Control:
 	return control
 
 
-## Hides (or shows again) the overworld tool UI as a group during tactical combat: the tool bar,
-## the tool readouts (prospector), the structural alerts, the controls line and the pack summary
-## (the combat hotbar lists the carried items, and the combat log takes the bottom-right corner).
+## Hides (or shows again) the overworld tool UI as a group during tactical combat: the tool
+## readouts (prospector), the structural alerts, the controls line and the pack summary (the
+## combat log takes the bottom-right corner). The hotbar stays: combat switches its tabs.
 func set_tool_panels_hidden(hidden: bool) -> void:
-	for c: Control in [tool_bar, _readouts, _alerts, _controls, pack_panel]:
+	for c: Control in [_readouts, _alerts, _controls, pack_panel]:
 		if c != null:
 			c.visible = not hidden
 
 
+## True while the overworld tool UI is closed: in combat the hotbar's Tools tab gives way to the
+## Combat tab.
 func tool_panels_hidden() -> bool:
-	return tool_bar != null and not tool_bar.visible
+	return (_controls != null and not _controls.visible) or (hotbar != null and hotbar.in_combat_mode())
+
+
+## Keeps the hotbar centred in the room between the sound button and the pack summary / combat
+## log, a little above the bottom edge, and the legacy bottom column just above it.
+func _place_hotbar() -> void:
+	if hotbar == null:
+		return
+	var w := hotbar.get_combined_minimum_size().x
+	var area := native_root.size
+	hotbar.position = Vector2(roundf((area.x - w) * 0.5) - HOTBAR_SHIFT, area.y - hotbar.size.y - 14)
+	var scale := LegacyUiRoot.factor(get_viewport()) if is_inside_tree() else 1.5
+	var frame_h := hotbar.frame.size.y if hotbar.frame.size.y > 0 else 220.0
+	_hotbar_spacer.custom_minimum_size.y = (frame_h + 14 + 4) / maxf(scale, 0.01)
 
 
 ## Adds a widget to the top-right corner (the minimap), above the seed and debug text.
@@ -344,11 +380,13 @@ func _column(parent: Control) -> VBoxContainer:
 
 
 func _bind_context() -> void:
-	if context == null or tool_bar == null:
+	if context == null or hotbar == null:
 		return
-	tool_bar.tools = context.tools
-	pack_panel.bind(context.inventory)
-	inventory_window.bind(context.inventory, context.tools)
+	hotbar.context = context
+	if context.carry_load == null:
+		context.carry_load = CarryLoad.new(context.inventory, context.tools)
+	pack_panel.bind(context.inventory, context.carry_load)
+	inventory_window.bind(context.inventory, context.tools, context.carry_load)
 
 
 func _on_debug_flag(flag: StringName, enabled: bool) -> void:
@@ -365,6 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_place_hotbar()
 	if _hint_time > 0.0:
 		_hint_time -= delta
 		if _hint_time <= 0.0:

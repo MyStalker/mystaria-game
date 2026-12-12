@@ -64,11 +64,11 @@ func _ready() -> void:
 	await _frames(2)
 	await _wait_turn(f)
 	f.select_action(Encounter.CAPTURE)
-	f.hud._hover_cost = 2
+	f.context.hud.hotbar.hover_cost = 2
 	f.mouse_cell_override = r1.combatant.cell
 	await _frames(20)
 	await _shot(out.get_basename() + "_capture.png")
-	f.hud._hover_cost = 0
+	f.context.hud.hotbar.hover_cost = 0
 	f.click_cell(r1.combatant.cell)
 	f.encounter.finish(Encounter.Outcome.ENDED_MANUAL)
 	r2.combatant.pool.take_damage(45)

@@ -101,11 +101,9 @@ func test_ambush_entry_mode_switch_and_shared_hp() -> void:
 	check(surv.hud_panel.combat_layout, "combat HUD layout: bigger HP/MP, food/water hidden")
 	check(feature.hud.visible, "tactical HUD shown")
 	check(world.context.hud.tool_panels_hidden(), "overworld tool UI hidden")
+	check_eq(world.context.hud.hotbar.current_tab(), &"combat", "the hotbar switched to the Combat tab")
 	var before := world.context.tools.selected_index
-	var ev := InputEventAction.new()
-	ev.action = &"tool_1"
-	ev.pressed = true
-	Input.parse_input_event(ev)
+	Input.parse_input_event(Keybinds.event_for(KEY_2))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check_eq(world.context.tools.selected_index, before, "tool keys do nothing in combat")

@@ -11,6 +11,8 @@ const UNIT_DIR := "res://tests/unit/"
 func _ready() -> void:
 	# Older tests expect caves without wandering enemies; spawn tests switch this back on.
 	CombatFeature.natural_spawns = false
+	# Never read or write the player's saved hotbar layout and keys.
+	HotbarState.persist = false
 	var filter := ""
 	var only := ""
 	for arg in OS.get_cmdline_user_args():
@@ -35,6 +37,7 @@ func _ready() -> void:
 			var name: String = method.name
 			if not name.begins_with("test_") or (not only.is_empty() and not name.contains(only)):
 				continue
+			HotbarState.reset_persistent()
 			var test: TestCase = script.new()
 			add_child(test)
 			await test.call(name)

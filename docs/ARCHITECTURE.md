@@ -29,7 +29,8 @@ core/
   grid/grid.gd            Grid: TILE_SIZE (32 px), cell<->world conversions, neighbour lists
   grid/terrain_map.gd     TerrainMap: terrain + damage per cell, cell_changed/damage_changed
   data/*.gd               TerrainDef, ItemDef, ToolDef (Resource classes), ToolInstance
-  inventory/              Inventory (slots, stacks, capacity, Shimmer), InventoryConfig, ToolBelt
+  inventory/              Inventory (slots, stacks, Shimmer, weight, transfers, stowed tools),
+                          InventoryConfig, ToolBelt, CarryLoad (weight, capacity, encumbrance tier)
 data/
   terrain/*.tres          floor, soft_earth, stone, hard_rock, rubble, bedrock; mined terrain:
                           coal_ore_rock, trufula_root_rock, iron_ore_rock, adamantite_ore_rock
@@ -43,7 +44,7 @@ world/
   world_context.gd        WorldContext: what features receive in setup()
   terrain_view.gd         TileMapLayer mirroring TerrainMap (art + collision)
   hud.gd                  Hud: owns the screen layout; features add widgets to its regions
-  hud/                    HudToolBar, HudPackPanel, HudInventoryWindow (the HUD's own widgets)
+  hud/                    HudHotbar, HudPackPanel, HudInventoryWindow (the HUD's own widgets)
   aim_indicator.gd        hovered-cell outline; features may set .color each frame
   grid_overlay.gd         F2 debug grid
   sandbox_map.gd          hand-made practice room (every rock type), door back to the hub
@@ -118,11 +119,44 @@ centre (structural warnings) · `add_corner_panel()` top right (minimap) · `add
 prompts and `add_readout()` tool results (prospector), both above the tool bar · `add_footer()`
 bottom left (sound). Messages: `show_hint(text, seconds)` (one shared line above the tool bar),
 `set_control_hint(key, text)` (the controls line; "" removes), `set_counter(key, label, value)`
-(counters in the pack panel, e.g. mining XP). The HUD's own widgets: `HudToolBar` (tools, selection,
+(counters in the pack panel, e.g. mining XP). The HUD's own widgets: `HudHotbar` (tools, selection,
 durability), `HudPackPanel` (quantities, Shimmer, counters), `HudInventoryWindow` (Tab/I).
 `hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
 action then, so clicking the HUD never digs or places a support. Passive widgets set
 `MOUSE_FILTER_IGNORE` so they never block the world.
+
+### Inventory, weight and XP (`core/inventory/`, `features/inventory/`, `ui/components/`)
+- `WorldContext.carry_load` (`CarryLoad`) is the one source for hauled weight: pack + carried tools,
+  never the Shimmer (`Inventory.weightless`). `InventoryFeature` applies its tier every physics
+  frame (Rascal `speed_multiplier` / `sprint_blocked_by_load`, `PlayerStats.sprint_cost_scale`,
+  `Inventory.collect_weight_limit`). Pickups go through `Inventory.collect()`; deliberate transfers
+  (crafting, shop, refunds) use `add()` and never fail on weight.
+- A slot may carry `"tool": ToolInstance` (a stowed tool). It never stacks and moves whole.
+  `InventoryFeature.equip_from_slot` / `stow_belt_tool` are the shared equip rules.
+- Drag and drop: `UiItemSlot.drag_provider` / `drop_checker` / `drop_handler`, payload
+  `ItemDragData`. Any Control accepts item drags by checking `data is ItemDragData`.
+- `XpTracks` lists every experience track in one Dictionary shape; `UiXpBar` draws any of them,
+  `HudXpFeed` pops one up on a gain. A new skill is one entry in `XpTracks`.
+- Display face: `UiTokens.FONT_DISPLAY` + `UiTheme.display_font()` + Display* label variations.
+
+### Hotbar (`core/hotbar/`, `world/hud/hotbar.gd`, `ui/components/ui_hotbar_slot.gd`)
+- One hotbar for the overworld and combat (BG3 model): 2 rows x 12 slots per tab. `HotbarLayout`
+  holds what is in each slot per tab (entries `{kind: action|tool|item, id}`); `HotbarLayout.TABS`
+  is the tab list with the modes each shows in (Tools = overworld, Combat = combat, Wakecraft =
+  both). A new tab is one entry. Tool slots follow the belt (`sync_tools`); actions and tools can be
+  rearranged, never removed; item buttons come and go.
+- `Keybinds`: targets (`slot_N` by position, `end_turn`) -> keys (physical keycode | modifier
+  masks). Several keys per target; a key on two targets is allowed and reported (`conflicts()`).
+  Escape is reserved. Defaults: 1-9, 0 on slots 1-10, Space on End Turn. There are no `tool_N` or
+  `end_turn` input actions any more: `HudHotbar._unhandled_input` runs bound keys.
+- `HotbarState` keeps both between maps and saves them to `user://hotbar.cfg` (the test runner
+  sets `persist = false` and resets them before every test).
+- `HotbarItems`: which items can be buttons (consumables, placeables), `ItemDef.use_effects`,
+  quick access (the Shimmer; the bandolier plugs in at `quick_access()`), retrieval cost. Combat
+  uses `CombatFeature.item_use_cost()` / `use_item()` (1 + 1 from the pack) and Capture's rope cost
+  follows the same rule.
+- Combat calls `hud.hotbar.enter_combat(self)` / `exit_combat()`; the CombatHud keeps portraits,
+  banner, log and End Combat.
 
 ### Debug panel (`scenes/debug_panel.gd`)
 Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept

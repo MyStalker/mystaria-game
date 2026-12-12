@@ -80,6 +80,20 @@ const UI_DIR := "res://assets/ui/"
 const ITEM_DIR := "res://assets/items/"
 const FONT_HEADING := "res://assets/fonts/Alegreya-Variable.ttf"
 const FONT_UI := "res://assets/fonts/SourceSans3-Variable.ttf"
+## Display face for quest information, character stats and other "storybook" text. A free OFL
+## placeholder (Cinzel) until the final face exists: to swap it, drop the new .ttf/.otf in
+## res://assets/fonts/ and change this one path. Variable fonts get FONT_DISPLAY_WEIGHT; static
+## fonts ignore it.
+const FONT_DISPLAY := "res://assets/fonts/Cinzel-Variable.ttf"
+const FONT_DISPLAY_WEIGHT := 600
+
+# --- Weight and experience ----------------------------------------------------------------------
+## Encumbrance tier colours (comfortable, burdened, overloaded, straining, too heavy).
+const LOAD_COLORS := [Color("90c39c"), Color("e9c76a"), Color("f0a46c"), Color("d86b79"), Color("b8434f")]
+## Bar fill art per tier (UiResourceBar kinds) until dedicated weight fills are painted.
+const LOAD_FILLS := [&"working_stamina", &"nourishment", &"nourishment", &"health", &"health"]
+const XP_COMBAT := Color("e9c76a")
+const XP_SKILL := Color("8fd0c9")
 
 
 static func grade_color(grade: StringName) -> Color:

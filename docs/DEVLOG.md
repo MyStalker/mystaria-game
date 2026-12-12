@@ -6,6 +6,77 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Unified hotbar (BG3 model) with rebindable keys
+
+Branch `claude/project-thread-jbmi9o`, on top of the inventory polish (PR 34).
+
+- One hotbar for the overworld and combat (`HudHotbar`, native 1080p, bottom centre): hands panel
+  (main hand = the tool in hand, off hand empty for now), tabs, 2 rows x 12 slots. Out of combat
+  the Tools tab holds every carried tool (the old `HudToolBar` is gone). Combat closes the Tools
+  tab and opens the Combat tab with all eight actions, the pips, Cancel and End Turn; ending combat
+  switches back. Wakecraft is in both and empty. Tabs are data (`HotbarLayout.TABS`).
+- Rearranging: drag any slot onto another (swap). Usable items (consumables and placeables) dragged
+  from the pack or Shimmer become item buttons with the item's own art and count; dragging one off
+  the bar removes it. Actions and tools can't be removed, only moved.
+- Keys: slots own their keys by position. Defaults 1-9, 0 on the top row, Space on End Turn.
+  The Keys button opens the hotbar menu: Rebind keys (closes the menu; point at a button and press a
+  key to add it; several keys per button; Esc clears the pointed-at button; Esc with nothing
+  pointed at, or Done, finishes), Reset keys, Reset layout. A key on two buttons is warned about in
+  the banner, with orange key plates, and with a hint when pressed (the first button wins). Binding
+  a key that is also a game control (E, Tab...) adds a note. Saved to `user://hotbar.cfg`.
+- Item costs: using an item in combat costs 1 action, +1 unless it is in the Shimmer (or on the
+  bandolier, not designed yet). The +1 shows as a grey pip on the button and in the tooltip. Capture
+  now follows the same rule: a rope in the Shimmer makes it cost 1 instead of 2.
+- Tooltips: actions (cost, what it does, why it's unavailable, keys), tools (durability, in hand),
+  items (effect, count, where it is and what it costs to take out, keys), empty slots.
+- Placeholder items for testing: `trail_bread` (+35 food) and `healing_draught` (+40 health), with
+  `ItemDef.use_effects`. The hub pantry tops them up to 3 and 2.
+- Removed the `tool_1..3` and `end_turn` input actions: the hotbar runs bound keys itself.
+- Assumptions: the bandolier is a second quick-access set beside the Shimmer (hook:
+  `HotbarItems.quick_access`); keys belong to slot positions like BG3, so a key keeps its slot when
+  the slot's contents change tabs.
+- Verified: new `tests/unit/test_hotbar.gd` (9 tests); updated HUD / combat tests; full suite (see
+  the PR); screenshots with `tests/capture_hotbar.tscn`.
+
+---
+
+## 2026-12-12: Inventory, weight and XP polish
+
+Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32).
+
+- Frames: the watercolor wash no longer shows outside the gold border (it was drawn to the canvas
+  edge while the gold line sits 2 to 20 px inside it). `UiTheme` pulls the wash in with negative
+  expand margins, so every MainFrame and HudFrame window is fixed at once.
+- Tabs and buttons: each state's art paints its body at slightly different bounds (the selected tab
+  is 7 px narrower). Padding is now measured per state from the texture's alpha
+  (`UiTheme.body_pad`), so a tab no longer changes size when selected.
+- Drag and drop: `UiItemSlot` is a drag source and drop target through Godot's own drag and drop,
+  with `ItemDragData` as the payload, a see-through drag ghost and valid / danger drop highlights.
+  `Inventory.transfer_to_slot` moves, tops up or swaps, honouring Shimmer stack limits. The hotbar
+  can accept the same drags (`ItemDragData.is_usable()` marks potions, food and placeables).
+- Equip and stow: right-click (or drag) takes a tool from the pack or Shimmer into Rascal's hands,
+  or stows a carried tool in the pack. Stowed tools keep their instance (durability, grade).
+  Crafted Boughsteel pickaxes are equipped the same way. Refused during combat. Repairs reach
+  stowed tools; combat no longer adds a second sword when the first is stowed.
+- Weight: `CarryLoad` totals the pack and carried tools (the Shimmer is weightless) against a
+  capacity from STR, END, DEX and INT, and gives the encumbrance tier. `InventoryFeature` applies
+  it: burdened sprinting costs more, overloaded is slower with no sprint, straining is slower
+  still, and above 150% mining and ground pickups stop (`Inventory.collect`). Unit weights now
+  follow `INVENTORY_DESIGN.md`.
+- `UiWeightBar`: tier name and colour, carried / capacity, ticks at 75 / 100 / 125%, a tooltip with
+  every tier, and a preview of the change while hovering or dragging (into the Shimmer is
+  weightless). In the pack window and, compact, in the HUD pack panel.
+- XP: `XpTracks` puts combat XP, mining and blacksmithing in one shape; `UiXpBar` shows any of them
+  (badge with level, bar, numbers). New Character page in the pack window; `HudXpFeed` pops a slim
+  bar up under the minimap whenever a track gains XP. Mining levels use a provisional curve.
+- Display font: Cinzel (OFL) as a placeholder in `UiTokens.FONT_DISPLAY`, one path to swap. Used for
+  the pack title, character stats, XP bars and the bounty (quest) panel.
+- Verified: new `tests/unit/test_inventory_ui.gd`; full suite (see the PR); screenshots with
+  `tests/capture_inventory.tscn` at 1080p. Untested: real hardware, real mouse drags by hand
+  (drags are tested through the drag API, not a physical mouse).
+- Open: off-hand gear and the other equipment slots don't exist yet (the off hand is an outline);
+  the water reservoir still shows kg; bag capacity and unlimited pack slots are not done.
+
 ## 2026-12-12: Final combined build with the combat UI pack
 
 Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into

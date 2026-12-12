@@ -448,6 +448,18 @@ func spend_interact(c: Combatant, what: String) -> Dictionary:
 	return ok
 
 
+## Spends `n` actions on something resolved by the caller (using an item). {ok, reason}.
+func spend_actions(c: Combatant, n: int, what: String) -> Dictionary:
+	if c != current() or not active:
+		return { "ok": false, "reason": "Not this combatant's turn" }
+	if c.actions_left < n:
+		return { "ok": false, "reason": "Needs %d action%s" % [n, "" if n == 1 else "s"] }
+	c.actions_left -= n
+	_line("%s %s." % [c.display_name, what])
+	budget_changed.emit(c)
+	return { "ok": true, "reason": "" }
+
+
 ## Prepares Half/Full Parry with a trigger: the defender itself (next attack on it) or a hostile
 ## (next attack by that hostile). Parry only protects its user. {ok, reason}.
 func prepare_defense(c: Combatant, kind: StringName, trigger: Combatant) -> Dictionary:

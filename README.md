@@ -34,7 +34,7 @@ The game opens in a lit test room. Walk up to a station and press **E**:
 |---|---|
 | Cave entrance (right) | Start a new underground expedition: a brand-new cave every time |
 | Trail to the surface (left) | Go to a new surface mining area |
-| Pantry and well | Refill health, mana, food, water and the sprint reserve |
+| Pantry and well | Refill health, mana, food, water and the sprint reserve, and top up the placeholder trail bread (3) and healing draughts (2) for trying item buttons |
 | Anvil | Repair your tools |
 | Timber pile | Take 5 more wooden supports |
 | Test board | Open the test and debug settings (same as F10) |
@@ -52,12 +52,21 @@ anywhere.
 |---|---|
 | W A S D | Move (smooth, any direction) |
 | Shift | Sprint (uses the sprint reserve, the pale strip along the bottom of the mana bar) |
-| 1 / 2 | Select the pickaxe / the prospector |
+| 1 – 9, 0 | Press that hotbar slot (top row). Out of combat the Tools tab holds every carried tool: pressing one takes it in hand. In combat the Combat tab holds every action |
+| Click a hotbar slot | Same as its key |
+| Drag a hotbar slot | Rearrange: drop it on another slot (they swap). Item buttons dragged off the bar are removed |
+| Drag a potion, food, rope or support from the pack onto the hotbar | Make an item button (it uses the item's own art). In combat, using an item that isn't in the Shimmer costs +1 action |
+| Keys (on the hotbar) | Hotbar menu: **Rebind keys**, Reset keys, Reset layout |
+| Rebind mode | Point at any hotbar button (or End Turn) and press a key to add it; a button can have several keys. Esc clears the pointed-at button's keys; Esc with nothing pointed at, or Done, finishes. A key on two buttons is allowed but warned about (orange key plate) |
+| Space (combat) | End Turn (rebindable) |
 | Hold left mouse (pickaxe) | Dig toward the mouse: the first rock that way within reach (gold outline) |
 | Left click (prospector) | Scan. In a cave it scans where the mouse points; on the surface it points to the nearest deposit |
 | Hold right mouse (in a cave) | Put a wooden support up on an open tile, or take one down |
 | E | Use what you're standing at (stations, bed, door, ladder, signpost) |
-| Tab or I | Open or close the pack, with the three Shimmer slots |
+| Tab or I | Open or close the pack (Pack and Character pages) |
+| Drag an item (pack open) | Move it to any slot: empty slots, the same item (tops up) or another item (swaps) |
+| Click an item (pack open) | Send it to the Shimmer and back. On the tool belt: take that tool in hand |
+| Right-click an item (pack open) | Take a tool in hand, or stow a carried tool in the pack |
 | Mouse wheel, `+` / `-` | Zoom |
 | F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values. Actions > Interface opens the **UI pilot preview** (every new UI component and state) |
 | E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
@@ -93,9 +102,12 @@ Debug keys (all overlays start switched off; F10 has a switch for each):
   pulsing "CAVE-IN!" countdown when the roof above you is coming down, orange "Cave-in nearby"
   when it's elsewhere.
 - **Top right:** the minimap of what Rascal has seen (caves only).
-- **Bottom centre:** your tools (the selected one outlined in gold, the pickaxe with its durability
-  bar), the latest prospector reading just above them, prompts like "E: Repair tools", and one
-  line of controls for what's selected.
+- **Bottom centre:** the hotbar: what Rascal holds (main and off hand) on the left, the tabs
+  (Tools out of combat, Combat in a fight, Wakecraft in both) and two rows of twelve slots with
+  their keys in the corner. Tools show durability and the one in hand is outlined in gold. In
+  combat the action pips, Cancel and End Turn join it. Above it: the latest prospector reading,
+  prompts like "E: Repair tools", and one line of controls for what's selected. Hover anything for
+  a full tooltip.
 - **Bottom right:** what you carry (each item and how many), pack slots used, the Shimmer slots
   and the mining XP counter.
 

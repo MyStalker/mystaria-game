@@ -16,5 +16,8 @@ var hud: Hud
 var inventory: Inventory
 ## Carried tools and the current selection (keys 1-3).
 var tools: ToolBelt
+## Weight hauled (pack + carried tools), capacity and encumbrance tier. InventoryFeature applies
+## it to movement; the HUD's weight bars show it.
+var carry_load: CarryLoad
 ## Kind of map: &"sandbox", &"underground", &"surface", &"hub".
 var kind: StringName = &"sandbox"

@@ -14,6 +14,6 @@ id = &"wooden_handle"
 display_name = "Wooden handle"
 category = 0
 max_stack = 20
-weight = 1.0
+weight = 0.5
 placeholder_color = Color(0.7, 0.52, 0.3, 1)
 description = "Bought from the shop. Carpentry will make these later."
