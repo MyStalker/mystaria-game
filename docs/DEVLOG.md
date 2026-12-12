@@ -22,6 +22,25 @@ and processing decisions: `docs/ui_pilot/INTEGRATION_REPORT.md`.
 - Deviation: none from approved design. The pack grid still shows the prototype's slot capacity
   (the weight-limited inventory is not built yet); nothing in the art fixes a capacity.
 
+
+## 2026-12-11: Combined build, playtest fixes (Stalker)
+
+### Changed
+- **Overworld attacks that connect always hit** (`CombatConfig.overworld_attacks_always_hit`, on).
+  A sword swing that reaches an enemy, a hunter arrow that reaches Rascal and an arrow that touches
+  another creature hit regardless of the d20; the roll still decides a natural 20 critical. Tactical
+  attacks still roll normally.
+- **Mel's stall sells rope**: 2 silver each, never runs out, not bought back (price provisional;
+  restraint pricing is still open in the design). Same rope item that Capture uses.
+- **Incapacitated enemies stay upright and pulse red** (they can still attack) instead of lying down.
+  Dead enemies still lie with a red cross; captives stand bound.
+
+### Tested
+- Full suite (Linux, Godot 4.7.2 headless): **475 passed, 0 failed**, no script errors. New:
+  `test_overworld_swing_that_connects_always_hits` (natural 2 still hits),
+  `test_miss_does_not_start_combat_when_rolls_decide` (option off), `test_mel_sells_rope_for_captures`,
+  `test_incapacitated_enemy_pulses_red_upright`.
+
 ---
 
 ## 2026-12-11: Combined build (blacksmithing + combat Milestones 1 to 3)

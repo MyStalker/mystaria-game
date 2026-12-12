@@ -348,3 +348,19 @@ func test_mixed_group_battle_runs_to_completion() -> void:
 		await _cleanup()
 		await physics_frames(2)
 	Events.expedition_exit_requested.disconnect(count_exit)
+
+
+func test_incapacitated_enemy_pulses_red_upright() -> void:
+	_make_world()
+	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(10, 2))
+	check_eq(runt.incapacitated_pulse(), 0.0, "an active enemy does not pulse")
+	_down(runt)
+	var seen := {}
+	for i in 30:
+		await get_tree().process_frame
+		seen[snappedf(runt.incapacitated_pulse(), 0.05)] = true
+	check(seen.size() > 3, "the red pulse changes over time")
+	check(seen.keys().all(func(k: float) -> bool: return k >= 0.3), "always visibly red while incapacitated")
+	runt.combatant.state = Combatant.State.CAPTURED
+	check_eq(runt.incapacitated_pulse(), 0.0, "no pulse once captured")
+	await _cleanup()

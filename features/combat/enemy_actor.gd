@@ -20,6 +20,11 @@ var escorting := false
 
 var _shown_hp := 0.0
 var _flash := 0.0
+## Clock for the incapacitated red pulse.
+var _pulse_t := 0.0
+## Incapacitated enemies stay upright and pulse red (Stalker, 2026-12-11: they can still attack).
+const PULSE_COLOR := Color(0.95, 0.12, 0.1)
+const PULSE_SPEED := 6.0
 var _offset := Vector2.ZERO
 var _tween: Tween
 
@@ -84,6 +89,7 @@ func _process(delta: float) -> void:
 	stun_time = maxf(0.0, stun_time - delta)
 	alert_time = maxf(0.0, alert_time - delta)
 	_flash = maxf(0.0, _flash - delta * 5.0)
+	_pulse_t += delta
 	if combatant:
 		# Smooth HP bar.
 		_shown_hp = lerpf(_shown_hp, combatant.pool.get_hp(), minf(1.0, delta * 8.0))
@@ -99,6 +105,8 @@ func _draw() -> void:
 	var down := combatant.state != Combatant.State.ACTIVE
 	if combatant.state == Combatant.State.DEAD:
 		col = col.darkened(0.6)
+	elif combatant.state == Combatant.State.INCAPACITATED:
+		col = col.lerp(PULSE_COLOR, incapacitated_pulse())
 	elif down:
 		col = col.darkened(0.3)
 	col = col.lerp(Color.WHITE, _flash)
@@ -109,7 +117,10 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 9), 9, Color(0, 0, 0, 0.3))
 	var kind: StringName = combatant.def.id if combatant.def else &"runt"
 	var captured := combatant.state == Combatant.State.CAPTURED
-	if down and not (captured and escorting):
+	if combatant.state == Combatant.State.INCAPACITATED:
+		var k := incapacitated_pulse()
+		draw_circle(Vector2(0, 2), 13 + 2 * k, Color(PULSE_COLOR, 0.12 + 0.18 * k))
+	if combatant.state == Combatant.State.DEAD:
 		_draw_lying(col, captured)
 	else:
 		_draw_standing(kind, col, captured)
@@ -185,6 +196,13 @@ func _draw_lying(col: Color, captured: bool) -> void:
 		var rope := Color("cbb27a")
 		draw_line(Vector2(-6, -1), Vector2(-4, 9), rope, 2)
 		draw_line(Vector2(2, -1), Vector2(4, 9), rope, 2)
+
+
+## 0..1 strength of the red pulse on an incapacitated enemy (0 when not incapacitated).
+func incapacitated_pulse() -> float:
+	if combatant == null or combatant.state != Combatant.State.INCAPACITATED:
+		return 0.0
+	return 0.35 + 0.65 * (0.5 + 0.5 * sin(_pulse_t * PULSE_SPEED))
 
 
 func _draw_text(p: Vector2, t: String, c: Color) -> void:
