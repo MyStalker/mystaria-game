@@ -220,7 +220,7 @@ func test_a_part_left_too_long_in_open_air_can_no_longer_harden() -> void:
 
 ## Finishes a fresh game with the given hardness for every block (in order) and returns the verdict.
 func _grade_with(hardness: Array) -> Dictionary:
-	var ctx := _context(CraftGrade.S, &"high")
+	var ctx := _context(CraftGrade.S, &"a")
 	var game := CraftBench.open(DEF.scene, ctx, self) as QuenchingMinigame
 	for i in game.block_count():
 		game.blk_hard[i] = hardness[i % hardness.size()]
@@ -280,7 +280,7 @@ func test_mostly_green_is_never_an_f_and_grades_rise_with_it() -> void:
 	check(poor.result.failed, "half too soft is still an F")
 
 
-func test_shift_holds_the_head_still_and_stops_it_turning() -> void:
+func test_shift_locks_the_angle_but_the_head_still_moves() -> void:
 	var game := _open()
 	_hold_over_oil(game, game.block_world(23))  # an end grab: it wants to swing
 	game.set_steady(true)
@@ -290,16 +290,38 @@ func test_shift_holds_the_head_still_and_stops_it_turning() -> void:
 	game.set_turn(1)
 	_wait(game, 1.0)
 	game.set_turn(0)
-	check(game.pivot.distance_to(pivot) < 0.5, "the mouse does not move it while Shift is held")
+	check(game.pivot.distance_to(pivot) > 50.0, "the head still follows the mouse while Shift is held")
 	check_near(game.theta, angle, 0.001, "A and D do not turn it and it does not swing")
 	game.set_steady(false)
-	game.move_tongs(pivot + Vector2(100, 0))
-	_wait(game, 1.0)
-	check(game.pivot.distance_to(pivot) > 50.0, "let go of Shift and it follows the mouse again")
+	game.set_turn(1)
+	_wait(game, 0.5)
+	game.set_turn(0)
+	check(absf(game.theta - angle) > 0.05, "let go of Shift and A and D turn it again")
 	game.queue_free()
 
 
-# --- The head in the tongs ----------------------------------------------------------------------
+func test_all_green_is_needed_for_s_and_half_green_half_yellow_is_an_a() -> void:
+	var c: QuenchingConfig = DEF.config
+	var yellow := (c.acceptable_min + c.target_min) * 0.5
+	var all_green := _grade_with([c.target_min + 1.0, c.target_max - 1.0, c.target_centre])
+	check_eq(all_green.grade, CraftGrade.S, "every part in the green, even near the edges, is an S (%.1f)" % all_green.score)
+	var half := _grade_with([c.target_centre, yellow])
+	check_eq(half.grade, CraftGrade.A, "half green and half yellow is an A (%.1f)" % half.score)
+	var almost := _grade_with([c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_centre, c.target_max + 2.0])
+	check_eq(almost.grade, CraftGrade.A, "one part just out of the green caps it at A (%.1f)" % almost.score)
+
+
+func test_a_better_forge_widens_the_green_band() -> void:
+	var a := _open(CraftGrade.S, &"a")
+	var s := _open(CraftGrade.S, &"s")
+	var cc := _open(CraftGrade.S, &"c")
+	var wa := a.cfg.target_max - a.cfg.target_min
+	check(s.cfg.target_max - s.cfg.target_min > wa, "the S forge's green band is wider than the A forge's")
+	check(cc.cfg.target_max - cc.cfg.target_min < wa, "the C forge's green band is narrower")
+	check_eq(a.cfg.target_min, (DEF.config as QuenchingConfig).target_min, "the A forge plays as configured")
+	for g in [a, s, cc]:
+		g.queue_free()
+
 
 func test_grabbing_the_middle_balances_and_grabbing_an_end_sags() -> void:
 	var game := _open()

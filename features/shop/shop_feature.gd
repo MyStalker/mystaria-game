@@ -57,7 +57,7 @@ func setup(p_context: WorldContext) -> void:
 		queue_free()
 		return
 	context = p_context
-	shop = Shop.new(config, state(config), progress(), context.inventory)
+	shop = Shop.new(config, state(config), progress(), context.inventory, CraftingFeature.workshop())
 	shop.grant_starting_silver()
 	_prompt = Label.new()
 	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)

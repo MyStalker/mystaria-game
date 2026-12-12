@@ -245,7 +245,7 @@ func finish_manual(result: CraftMinigameResult) -> CraftStepReview:
 		review.fail_reason = result.fail_reason
 		review.fail_text = result.fail_text
 	else:
-		review.earned_grade = grades.grade_for_score(review.score)
+		review.earned_grade = grades.grade_for_result(result, review.score)
 		if review.earned_grade == CraftGrade.F:
 			review.fail_text = "The work was too rough to use."
 	_apply_cap(review, review.earned_grade)

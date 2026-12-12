@@ -79,6 +79,19 @@ func grade_for_score(p_score: float) -> int:
 	return CraftGrade.F
 
 
+## The grade a minigame result earns: F if it failed, otherwise the grade for its score, raised
+## to the result's grade_floor and lowered to its grade_cap when the minigame set them.
+func grade_for_result(result: CraftMinigameResult, p_score: float) -> int:
+	if result.failed:
+		return CraftGrade.F
+	var g := grade_for_score(p_score)
+	if result.grade_floor != CraftGrade.NONE:
+		g = maxi(g, result.grade_floor)
+	if result.grade_cap != CraftGrade.NONE:
+		g = mini(g, result.grade_cap)
+	return g
+
+
 func colour(grade: int) -> Color:
 	match grade:
 		CraftGrade.S: return colour_s

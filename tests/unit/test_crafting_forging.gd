@@ -72,6 +72,17 @@ func test_perfect_player_reaches_s_on_every_shape_with_the_worst_kit() -> void:
 		check(out.score >= 97.0, "%s with the C kit on Low stations: %.1f" % [recipe, out.score])
 
 
+func test_a_skilled_player_can_reach_s() -> void:
+	# Stalker asked to make sure S is really reachable, not only for a flawless script. A typical
+	# player (human aim error and half a second of thought per blow) with good tools on the A
+	# forge should get an S most of the time.
+	var s_count := 0
+	for i in 4:
+		if _play(&"boughsteel_pickaxe", CraftGrade.S, &"a", ForgingBots.typical(i + 1)).grade == CraftGrade.S:
+			s_count += 1
+	check(s_count >= 3, "a typical player with the S kit on the A forge gets an S in %d of 4 tries" % s_count)
+
+
 func test_typical_player_scores_clearly_lower_with_the_worse_kit() -> void:
 	var s_kit := _typical_average(CraftGrade.S, &"high")
 	var c_kit := _typical_average(CraftGrade.C, &"low")
@@ -144,8 +155,8 @@ func test_grade_changes_how_forgiving_the_tools_are() -> void:
 	var s_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	check_near(c_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow * 0.7, 0.001, "a grade C hammer moves 0.7 of a full blow")
 	check_near(s_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow, 0.001, "a grade S hammer moves a full blow")
-	check_near(c_game.hammer.sweet_half_width, CONFIG.sweet_half_width_worst, 0.001, "a Low anvil has the narrowest sweet spot")
-	check_near(s_game.hammer.sweet_half_width, CONFIG.sweet_half_width_best, 0.001, "a High anvil has the widest")
+	check_near(c_game.hammer.sweet_half_width, CONFIG.sweet_half_width_worst, 0.001, "the A forge's anvil has the configured narrow sweet spot")
+	check_near(s_game.hammer.sweet_half_width, CONFIG.sweet_half_width_best * 1.2, 0.001, "the S forge's anvil the widest (x1.2 room for error)")
 	check_near(c_game.sway_cells(), 1.2, 0.001, "a grade C hammer sways 1.2 cells: twice the old C")
 	check_near(s_game.sway_cells(), 0.0, 0.0001, "a grade S hammer does not sway at all")
 	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low"))

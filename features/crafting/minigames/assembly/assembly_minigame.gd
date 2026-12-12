@@ -9,6 +9,11 @@ extends CraftMinigame
 ## finish exactly home). Hold past the sweet spot and the hammer starts to shake: the blow lands
 ## off centre, cocks the handle and starts to split the wood.
 ##
+## Every blow bends the handle a little (less as it goes home). Move the hammer sideways (mouse,
+## or A and D) so it lands square on the top of the leaning handle: a square blow in the green
+## straightens it toward the centre. Land beyond the top and the blow pushes it back past
+## straight (overcorrected); land short of it and it leans further.
+##
 ## The step ends by itself the moment the head is home (within the fit's tolerance). Precision
 ## is lost for driving past home, for a leaning handle and for any split. A handle that splits
 ## through is an F.
@@ -43,6 +48,13 @@ var recover: float = 0.0
 var drive_full: float = 0.3
 ## Share of the lean a clean blow takes out on this workbench.
 var straighten: float = 0.6
+## Where the hammer is, in handle widths from the bench centre (positive is right).
+var aim: float = 0.0
+## Handle widths either side of the handle's top that still count as a square hit (wider with a
+## better forge).
+var square_tolerance: float = 0.08
+## Square blows (within square_tolerance of the handle's top).
+var square_blows: int = 0
 var message: String = ""
 
 var _message_time: float = 0.0
@@ -51,6 +63,14 @@ var _held_by_mouse: bool = false
 var _vis_time: float = 0.0
 var _impact: float = 0.0
 var _last_offset: float = 0.0
+var _aim_keys: int = 0
+var _keys_held := {}
+## 1 just after a blow, falling to 0 as the hammer swings down onto the handle (drawing only).
+var _swing: float = 0.0
+var _swing_raise: float = 0.0
+## Where the handle pivots and how long it is on screen (set while drawing; the mouse uses them).
+var _pivot := Vector2.ZERO
+var _top_len: float = 200.0
 
 
 # --- Contract ----------------------------------------------------------------------------------
@@ -68,7 +88,10 @@ func _start() -> void:
 	var hammer_imp := context.implement(&"hammer")
 	hammer.fill_seconds = hammer_imp.by_precision(cfg.charge_fill_seconds_best, cfg.charge_fill_seconds_worst)
 	hammer.sweet_centre = cfg.sweet_centre
-	hammer.sweet_half_width = hammer_imp.by_precision(cfg.sweet_half_width_best, cfg.sweet_half_width_worst)
+	# The forge tier's room for error widens (or narrows) the sweet spot and the square window.
+	hammer.sweet_half_width = hammer_imp.by_precision(cfg.sweet_half_width_best, cfg.sweet_half_width_worst) * context.tolerance()
+	square_tolerance = hammer_imp.by_precision(fit.square_tolerance_widths, fit.square_tolerance_widths_worst) * context.tolerance()
+	tilt = _random_bend(fit.start_bend_degrees)
 	hammer.shake_cells_max = cfg.shake_max_widths
 	hammer.shake_interval = cfg.shake_interval
 	drive_full = hammer_imp.by_power(fit.seat_per_blow_best, fit.seat_per_blow_worst)
@@ -81,6 +104,9 @@ func _start() -> void:
 
 func _tick(dt: float) -> void:
 	_vis_time += dt
+	if _aim_keys != 0:
+		set_aim(aim + _aim_keys * cfg.aim_keys_widths_per_second * dt)
+	_swing = maxf(0.0, _swing - dt / maxf(cfg.swing_seconds, 0.001))
 	hammer.tick(dt, _rng)
 	recover = maxf(0.0, recover - dt)
 	_impact = maxf(0.0, _impact - dt * 4.0)
@@ -94,7 +120,8 @@ func _tick(dt: float) -> void:
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"Hold the left mouse button (or Space) to charge the hammer. Let go to strike.",
-		"Let go in the green for a full, square blow. Clean blows also straighten the handle.",
+		"Let go in the green for a full blow.",
+		"Every blow bends the handle a little. Move the hammer (mouse, or A and D) over the top of the leaning handle so it lands square: that straightens it. Overshoot and it swings back past straight; fall short and it leans further. The bending eases off as it goes home.",
 		"Let go early for a lighter tap: finish with one so the head stops exactly home.",
 		"Hold too long and the hammer shakes: the blow lands off centre, cocks the handle and splits the wood.",
 		"The step ends by itself once the head is home.",
@@ -107,6 +134,16 @@ func _guide_lines() -> Array[String]:
 
 
 # --- Actions (scripted players call these) ------------------------------------------------------
+
+## Puts the hammer `widths` handle widths from the bench centre (positive is right).
+func set_aim(widths: float) -> void:
+	aim = clampf(widths, -cfg.aim_max_widths, cfg.aim_max_widths)
+
+
+## Where the top of the leaning handle is, in handle widths from the bench centre: where a square
+## blow has to land.
+func handle_top() -> float:
+	return tilt / maxf(fit.tilt_degrees_per_offset, 0.001)
 
 ## Starts raising the hammer. False if it cannot be raised now.
 func hold_hammer() -> bool:
@@ -134,29 +171,48 @@ func strike(r: Dictionary) -> Dictionary:
 		_say("Too tired to swing. Wait a moment for stamina to return.")
 		return {}
 	var offset: float = (r.shake as Vector2).x
-	var glance := clampf(absf(offset), 0.0, 1.0)
+	# Where the hammer lands against the top of the leaning handle.
+	var miss: float = aim + offset - handle_top()
+	var beyond := signf(miss) * maxf(0.0, absf(miss) - square_tolerance)
+	var square := is_zero_approx(beyond)
+	var glance := clampf(absf(beyond) / maxf(fit.glance_widths, 0.001), 0.0, 1.0)
 	var over := hammer.overcharge(r.charge)
 	var drive: float = drive_full * float(r.power) * (1.0 - glance * cfg.glance_drive_loss)
 	var before := _overshoot_beyond_tolerance()
+	var seat_before := seat
+	var overcorrected := false
 	seat += drive
 	var added_split := 0.0
 	if over > 0.0:
 		added_split += fit.split_per_overcharged_blow * over
-		tilt += offset * fit.tilt_degrees_per_offset
-	elif r.in_sweet:
-		tilt *= 1.0 - straighten
-		clean_blows += 1
+	if square:
+		square_blows += 1
+		if r.in_sweet and over <= 0.0:
+			tilt *= 1.0 - straighten
+			clean_blows += 1
+	else:
+		# Off square: the blow pushes the top away from the side it hit.
+		var tilt_before := tilt
+		tilt -= beyond * fit.push_degrees_per_width
+		overcorrected = signf(tilt) != signf(tilt_before) and absf(tilt) > fit.tilt_tolerance_degrees * 0.5
+	# Every blow bends the handle a little more, less as it goes home.
+	tilt += _random_bend(fit.bend_per_blow_degrees * (1.0 - fit.bend_fade_with_seat * clampf(seat_before, 0.0, 1.0)))
 	added_split += (_overshoot_beyond_tolerance() - before) * fit.split_per_overshoot
 	split = clampf(split + added_split, 0.0, 1.0)
 	blows += 1
 	recover = cfg.recover_seconds
 	_impact = 1.0
+	_swing = 1.0
+	_swing_raise = 20.0 + float(r.charge) * 120.0
 	_last_offset = offset
-	play_sound(&"craft_assemble")
+	play_sound(&"craft_assemble_hit")
 	var info := {"charge": r.charge, "in_sweet": r.in_sweet, "overcharge": over, "offset": offset,
-		"drive": drive, "seat": seat, "tilt": tilt, "split": split}
+		"drive": drive, "seat": seat, "tilt": tilt, "split": split, "square": square, "miss": miss,
+		"overcorrected": overcorrected}
 	if over > 0.0:
 		_say("The hammer shook: it landed off centre.")
+	elif not square:
+		_say("Overcorrected: it swung back past straight." if overcorrected else "Off square: the blow pushed the handle over.")
 	elif not r.in_sweet and float(r.charge) < hammer.sweet_low():
 		_say("A light tap.")
 	blow_struck.emit(info)
@@ -214,7 +270,7 @@ func _finish_seated() -> void:
 	add_note("Handle lean: %.1f degrees." % absf(tilt))
 	if split > 0.0:
 		add_note("Split in the handle: %d%%." % roundi(split * 100.0))
-	add_note("Blows: %d, %d of them clean." % [blows, clean_blows])
+	add_note("Blows: %d, %d of them clean, %d square on the handle." % [blows, clean_blows, square_blows])
 	play_sound(&"craft_assemble")
 	complete(precision_now())
 
@@ -224,9 +280,20 @@ func _say(text: String) -> void:
 	_message_time = 2.0
 
 
+## A random bend up to `degrees` either way (at least half of it), from the step's seed.
+func _random_bend(degrees: float) -> float:
+	if degrees <= 0.0:
+		return 0.0
+	var sign := -1.0 if _rng.randf() < 0.5 else 1.0
+	return sign * degrees * _rng.randf_range(0.5, 1.0)
+
+
 # --- Input ----------------------------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and accepting_input():
+		set_aim(_widths_at_x(event.position.x))
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if hold_hammer():
@@ -238,6 +305,14 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.echo:
+		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		if key in [KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT]:
+			_keys_held[key] = event.pressed
+			_aim_keys = (1 if _keys_held.get(KEY_D, false) or _keys_held.get(KEY_RIGHT, false) else 0) \
+					- (1 if _keys_held.get(KEY_A, false) or _keys_held.get(KEY_LEFT, false) else 0)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and (event.physical_keycode == KEY_SPACE or event.keycode == KEY_SPACE) and not event.echo:
 		if event.pressed:
 			if hold_hammer():
@@ -275,25 +350,25 @@ func _draw() -> void:
 		draw_rect(Rect2(x0, bench_y, width, 26), BENCH)
 		draw_rect(Rect2(x0, bench_y + 26, width, 10), BENCH.darkened(0.3))
 	var travel := 90.0
-	var top_y: float
+	var top: Vector2
 	if fit_name == &"tang":
-		top_y = _draw_tang(cx, bench_y, travel)
+		top = _draw_tang(cx, bench_y, travel)
 	else:
-		top_y = _draw_haft(cx, bench_y, travel)
-	_draw_hammer(cx, top_y)
+		top = _draw_haft(cx, bench_y, travel)
+	_draw_hammer(top)
 	_draw_charge_bar(Vector2(w * 0.78, h * 0.18), Vector2(46, h * 0.56), font)
 	_draw_gauges(Vector2(w * 0.86, h * 0.18), font)
 	var title := "Assembly: %s" % fit.display_name
 	draw_string(font, Vector2(24, 36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CraftUi.TEXT)
 	draw_string(font, Vector2(24, 62), fit.blurb, HORIZONTAL_ALIGNMENT_LEFT, w * 0.68, 14, CraftUi.MUTED)
-	draw_string(font, Vector2(24, h - 24), "Hold the left mouse button to charge the hammer, let go in the green to strike.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CraftUi.MUTED)
+	draw_string(font, Vector2(24, h - 24), "Move the mouse (or A / D) to put the hammer over the handle's top. Hold the left button to charge, let go in the green.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CraftUi.MUTED)
 	if message != "":
 		draw_string(font, Vector2(cx - 220, h * 0.14), message, HORIZONTAL_ALIGNMENT_CENTER, 440, 17, CraftUi.WARN)
 
 
 ## Haft: the head lies across two bench blocks; the handle hangs down through its eye and its
-## swell is driven into the eye. Returns the y of the handle's top end.
-func _draw_haft(cx: float, bench_y: float, travel: float) -> float:
+## swell is driven into the eye. Returns where the handle's top end is.
+func _draw_haft(cx: float, bench_y: float, travel: float) -> Vector2:
 	var head_y := bench_y - 70.0
 	# Bench blocks with a gap for the handle.
 	draw_rect(Rect2(cx - 150, head_y + 16, 110, bench_y - head_y - 16), BENCH.lightened(0.1))
@@ -319,12 +394,14 @@ func _draw_haft(cx: float, bench_y: float, travel: float) -> float:
 	draw_polyline(head + PackedVector2Array([head[0]]), STEEL_DARK, 2.0)
 	# Seat mark: where the swell shoulder must reach.
 	draw_line(Vector2(cx - 40, head_y - 14), Vector2(cx + 40, head_y - 14), Color(SWEET, 0.8), 2.0)
-	return eye.y + (handle_top) * cos(deg_to_rad(tilt))
+	_pivot = eye
+	_top_len = -handle_top
+	return eye + Vector2(0, handle_top).rotated(deg_to_rad(tilt))
 
 
 ## Tang: the blade stands in the vice, its tang pointing up; the handle with its ferrule is driven
-## down onto the tang until the ferrule meets the shoulder. Returns the y of the handle's top end.
-func _draw_tang(cx: float, bench_y: float, travel: float) -> float:
+## down onto the tang until the ferrule meets the shoulder. Returns where the handle's top end is.
+func _draw_tang(cx: float, bench_y: float, travel: float) -> Vector2:
 	# Vice jaws and the blade (a shovel blade, seen edge on as a plate).
 	draw_rect(Rect2(cx - 70, bench_y - 60, 40, 60), STEEL_DARK)
 	draw_rect(Rect2(cx + 30, bench_y - 60, 40, 60), STEEL_DARK)
@@ -344,27 +421,57 @@ func _draw_tang(cx: float, bench_y: float, travel: float) -> float:
 	if split > 0.0:
 		draw_line(Vector2(0, bottom - 22), Vector2(-3, bottom - 22 - 150.0 * split), WOOD_DARK.darkened(0.5), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	return shoulder.y + handle_top * cos(deg_to_rad(tilt))
+	_pivot = shoulder
+	_top_len = -handle_top
+	return shoulder + Vector2(0, handle_top).rotated(deg_to_rad(tilt))
 
 
-func _draw_hammer(cx: float, top_y: float) -> void:
-	var raise := 0.0
-	var offset := 0.0
+## The hammer hangs over where it is aimed (`aim`), at the height of the handle's top. After a
+## blow it swings down onto the handle in swing_seconds (a placeholder for real animation).
+func _draw_hammer(top: Vector2) -> void:
+	var raise := 20.0
+	var shake := 0.0
 	if hammer.charging:
 		raise = 20.0 + hammer.charge * 120.0
-		offset = hammer.shake_offset().x * 24.0
+		shake = hammer.shake_offset().x
+	elif _swing > 0.0:
+		raise = _swing_raise * _swing * _swing
+		shake = _last_offset
 	elif recover > 0.0:
 		raise = 0.0
-		offset = _last_offset * 24.0
-	else:
-		raise = 20.0
-	var face := Vector2(cx + offset, top_y - raise)
+		shake = _last_offset
+	var x := _x_at_widths(aim + shake)
+	var face := Vector2(x, top.y - raise)
+	# Where a square blow must land: a faint guide line down the handle's axis.
+	draw_line(Vector2(top.x, top.y - 4), Vector2(top.x, top.y - 160), Color(1, 1, 1, 0.08), 2.0)
 	# Head of the hammer, then its handle off to the right.
 	draw_rect(Rect2(face.x - 34, face.y - 30, 68, 30), STEEL_DARK)
 	draw_rect(Rect2(face.x - 34, face.y - 6, 68, 6), STEEL)
 	draw_line(face + Vector2(30, -15), face + Vector2(170, -60), WOOD, 8.0)
-	if _impact > 0.0:
-		draw_circle(Vector2(cx + _last_offset * 24.0, top_y), 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
+	# Motion streaks while it swings down.
+	if _swing > 0.05:
+		for k in 3:
+			var sx := face.x - 24 + k * 24
+			draw_line(Vector2(sx, face.y - 34), Vector2(sx, face.y - 34 - 40.0 * _swing), Color(1, 1, 1, 0.25 * _swing), 2.0)
+	# A small marker over the handle's top: green when the hammer would land square.
+	var square := absf(aim - handle_top()) <= square_tolerance
+	draw_circle(top + Vector2(0, -6), 5.0, Color(SWEET, 0.9) if square else Color(CraftUi.WARN, 0.9))
+	if _impact > 0.0 and _swing <= 0.0:
+		draw_circle(Vector2(_x_at_widths(aim + _last_offset), top.y), 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
+
+
+## Screen x of a hammer `widths` handle widths from the centre, matching how far the top of a
+## handle leaning that much is drawn (so a hammer over the handle's top hits square).
+func _x_at_widths(widths: float) -> float:
+	return _pivot.x + _top_len * sin(deg_to_rad(widths * fit.tilt_degrees_per_offset))
+
+
+## The reverse of _x_at_widths: handle widths for a screen x (the mouse).
+func _widths_at_x(x: float) -> float:
+	if fit == null or _top_len <= 0.0:
+		return aim
+	var s := clampf((x - _pivot.x) / _top_len, -1.0, 1.0)
+	return rad_to_deg(asin(s)) / maxf(fit.tilt_degrees_per_offset, 0.001)
 
 
 func _draw_charge_bar(origin: Vector2, bar: Vector2, font: Font) -> void:

@@ -60,4 +60,4 @@ static func play(game: CraftMinigame, player: Callable = Callable(), real_step: 
 ## Failed results are an F. Tool and station grades play no part.
 static func judge(rules: CraftRules, result: CraftMinigameResult) -> Dictionary:
 	var score := rules.grades.score(result.speed_score, result.precision_score, result.speed_weight, result.precision_weight)
-	return {"score": score, "grade": CraftGrade.F if result.failed else rules.grades.grade_for_score(score)}
+	return {"score": score, "grade": rules.grades.grade_for_result(result, score)}
