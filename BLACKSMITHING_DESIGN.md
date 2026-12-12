@@ -502,10 +502,12 @@ Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong 
   percentage is always visible. Press Done when satisfied.
 - **Speed:** time to Done against par. Par is fixed for the recipe and reachable with the standard
   hammer and chisel alone, at any grade.
-- **Aiming:** a ring closes on the cursor before each blow. Clicking as it closes gives a full
-  blow; clicking early or late moves less metal. Lower-grade tools sway the landing point along
-  a slow, steady figure 8 (same speed for every tool, wider for worse ones, none at grade S),
-  always drawn, so the player steers against it. Lower-grade anvils have a tighter ring.
+- **Aiming:** hold the left mouse button to charge the swing and let go to strike. Letting go in
+  the charge bar's sweet spot gives a full blow; too early carries less; holding past it makes
+  the hammer rattle at random, fast, off the aim. Lower-grade tools sway the landing point along
+  a slow, steady figure 8 (same speed for every tool: 1.2 cells at C, 0.6 at B, 0.3 at A, none at
+  S), always drawn, so the player steers against it. Lower-grade anvils have a narrower sweet
+  spot.
 - **Precision:** final shape match, minus metal cut away that the target needed.
 - **F:** too much metal removed to make the shape, the piece burned in the forge, or timeout.
 - **Implements:** hammer and chisel (metal moved per blow, landing scatter), anvil (how true
@@ -519,10 +521,10 @@ Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong 
 | `grid_size` | 14 × 8 | Workpiece resolution. |
 | `match_for_full_precision` / `match_for_zero_precision` | 97% / 70% | Shape match that scores precision 1 and 0. |
 | `metal_moved_per_blow` | 1.0 | At power 1.00; scaled by the tool's power, so a grade C hammer needs about 4 blows for every 3. |
-| `timing_ring_window` | 0.20 down to 0.14 s | How long the ring counts as "on time" as precision falls from 1.00 to 0.70. |
-| `sway_cells_worst` | 0.6 | How far a grade C tool sways along a steady figure 8 (grade S: no sway). A badly timed blow moves less metal (`mistimed_power_share` 0.5). |
+| `sweet_half_width` | 0.10 down to 0.06 | Half the charge bar's sweet spot (centre 0.75), High anvil down to Low. Past it the hammer rattles up to 0.6 cells. |
+| `sway_cells_c` / `_b` / `_a` | 1.2 / 0.6 / 0.3 | How far a tool sways along a steady figure 8 (grade S: no sway). |
 | `cool_seconds` | 15 | Time from full heat to the bottom of the working band. |
-| `reheat_seconds` | 2 | Time a reheat takes at a High forge. |
+| `reheat_seconds` | 1 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
 | `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
 | `tongs_seconds` | 1 | Hold Space: the tongs take this long to carry the piece in, and the same back out on release. |

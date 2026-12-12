@@ -121,9 +121,9 @@ func test_half_speed_gives_the_same_score() -> void:
 
 func test_config_values_change_behaviour_without_code() -> void:
 	var weak := CONFIG.duplicate() as ForgingConfig
-	weak.metal_moved_per_blow = 0.9
-	var normal := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.perfect())
-	var more := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.perfect(), {"config": weak})
+	weak.metal_moved_per_blow = 0.4
+	var normal := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect())
+	var more := _play(&"boughsteel_hammer", CraftGrade.S, &"high", ForgingBots.perfect(), {"config": weak})
 	check(more.blows > normal.blows, "less metal per blow needs more blows (%d against %d)" % [more.blows, normal.blows])
 	var slow := CONFIG.duplicate() as ForgingConfig
 	slow.burn_seconds_in_forge = 2.0
@@ -144,13 +144,16 @@ func test_grade_changes_how_forgiving_the_tools_are() -> void:
 	var s_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	check_near(c_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow * 0.7, 0.001, "a grade C hammer moves 0.7 of a full blow")
 	check_near(s_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow, 0.001, "a grade S hammer moves a full blow")
-	check_near(c_game.timing_window(), CONFIG.timing_window_worst, 0.001, "a Low anvil has the tightest ring")
-	check_near(s_game.timing_window(), CONFIG.timing_window_best, 0.001, "a High anvil has the widest ring")
-	check_near(c_game.sway_cells(), CONFIG.sway_cells_worst, 0.001, "a grade C hammer sways the furthest")
+	check_near(c_game.hammer.sweet_half_width, CONFIG.sweet_half_width_worst, 0.001, "a Low anvil has the narrowest sweet spot")
+	check_near(s_game.hammer.sweet_half_width, CONFIG.sweet_half_width_best, 0.001, "a High anvil has the widest")
+	check_near(c_game.sway_cells(), 1.2, 0.001, "a grade C hammer sways 1.2 cells: twice the old C")
 	check_near(s_game.sway_cells(), 0.0, 0.0001, "a grade S hammer does not sway at all")
 	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low"))
-	check(b_game.sway_cells() > 0.0 and b_game.sway_cells() < c_game.sway_cells(), "grade B sways less than C (%.2f cells)" % b_game.sway_cells())
+	check_near(b_game.sway_cells(), 0.6, 0.001, "grade B sways 0.6 cells: the old grade C")
 	b_game.queue_free()
+	var a_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.A, &"low"))
+	check_near(a_game.sway_cells(), 0.3, 0.001, "grade A sways 0.3 cells")
+	a_game.queue_free()
 	check(c_game.cooling_per_second() > s_game.cooling_per_second(), "a Low forge loses heat faster")
 	check(c_game.heating_per_second() < s_game.heating_per_second(), "a Low forge reheats slower")
 	check_eq(c_game.context.par_seconds, s_game.context.par_seconds, "par never changes with tools")
@@ -158,37 +161,71 @@ func test_grade_changes_how_forgiving_the_tools_are() -> void:
 	s_game.queue_free()
 
 
+## Holds the left button until the charge reaches `share`, steering against the sway as it goes
+## so that the aim stays on `target`.
+func _charge_to(game: ForgingMinigame, share: float, target: Vector2) -> void:
+	game.aim_at(target - game.sway_offset_now())
+	game.begin_charge()
+	while game.hammer.charge < share - 0.0001:
+		game.advance(1.0 / 60.0)
+		game.aim_at(target - game.sway_offset_now())
+
+
 func test_every_sway_is_drawn_where_the_blow_lands() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
 	var hits: Array[Dictionary] = []
 	game.blow_struck.connect(func(info: Dictionary) -> void: hits.append(info))
-	game.aim_at(Vector2(6.8, 3.5))
-	# Mistimed: struck straight after the previous ring reset.
-	game.advance(0.05)
+	var target := Vector2(6.8, 3.5)
+	# Let go in the sweet spot, steering against the sway: a full blow exactly on target.
+	_charge_to(game, game.hammer.sweet_centre, target)
 	var shown := game.landing_point_now()
-	check(shown.is_equal_approx(game.aim + game.sway_offset_now()), "the ring is drawn at the aim plus the sway")
-	game.strike()
-	check(hits.size() == 1 and (hits[0].landing as Vector2).is_equal_approx(shown), "the blow lands exactly where the ring showed")
-	check(not hits[0].on_time, "it counts as mistimed")
-	check(hits[0].timing_share < 1.0, "a mistimed blow moves less metal (%d%%)" % roundi(hits[0].timing_share * 100.0))
-	# On time: struck as the ring closes, steering against the sway.
-	while game.time_to_close() > 1.0 / 60.0:
-		game.advance(1.0 / 60.0)
-	game.aim_at(Vector2(6.8, 3.5) - game.sway_offset_now())
-	game.strike()
-	check(hits[1].on_time, "a blow as the ring closes is on time")
-	check_near(hits[1].timing_share, 1.0, 0.0001, "and moves a full blow")
-	check((hits[1].landing as Vector2).is_equal_approx(Vector2(6.8, 3.5)), "steering against the sway lands exactly on target, even with grade C tools")
+	check(shown.is_equal_approx(game.aim + game.sway_offset_now()), "the marker is drawn at the aim plus the sway")
+	game.release_charge()
+	check(hits.size() == 1 and (hits[0].landing as Vector2).is_equal_approx(shown), "the blow lands exactly where the marker showed")
+	check(hits[0].in_sweet, "let go in the sweet spot")
+	check_near(hits[0].charge_power, 1.0, 0.0001, "a full blow")
+	check((hits[0].landing as Vector2).is_equal_approx(target), "steering against the sway lands exactly on target, even with grade C tools")
+	# Let go early: the blow lands where shown but carries less.
+	_charge_to(game, game.hammer.sweet_low() * 0.5, target)
+	game.release_charge()
+	check(not hits[1].in_sweet, "too early is outside the sweet spot")
+	check(hits[1].charge_power < 0.6, "and moves less metal (%d%%)" % roundi(hits[1].charge_power * 100.0))
 	game.queue_free()
-	# Grade S: the ring never moves off the aim.
+	# Grade S: the marker never moves off the aim while charging normally.
 	var s_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
-	s_game.aim_at(Vector2(6.8, 3.5))
+	s_game.aim_at(target)
+	s_game.begin_charge()
 	var still := true
-	for i in 180:
+	while s_game.hammer.charge < s_game.hammer.sweet_high() - 0.02:
 		s_game.advance(1.0 / 60.0)
 		still = still and s_game.landing_point_now().is_equal_approx(s_game.aim)
-	check(still, "a grade S tool holds the ring dead on the aim")
+	check(still, "a grade S tool holds the marker dead on the aim up to the sweet spot")
 	s_game.queue_free()
+
+
+func test_overcharging_rattles_the_hammer() -> void:
+	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	var hits: Array[Dictionary] = []
+	game.blow_struck.connect(func(info: Dictionary) -> void: hits.append(info))
+	game.aim_at(Vector2(6.5, 3.5))
+	game.begin_charge()
+	for i in roundi(game.charge_seconds() * 60.0) + 10:
+		game.advance(1.0 / 60.0)
+	check_near(game.hammer.overcharge(), 1.0, 0.0001, "held to full: fully overcharged")
+	var spots := {}
+	var far := 0.0
+	for i in 30:
+		game.advance(1.0 / 60.0)
+		spots[game.landing_point_now()] = true
+		far = maxf(far, game.landing_point_now().distance_to(game.aim))
+	check(spots.size() >= 10, "the marker jumps about fast and at random (%d spots in half a second)" % spots.size())
+	check(far > CONFIG.overcharge_shake_cells * 0.3 and far <= CONFIG.overcharge_shake_cells + 0.001, "up to the rattle size, even with a grade S hammer (%.2f cells)" % far)
+	var shown := game.landing_point_now()
+	game.release_charge()
+	check((hits[0].landing as Vector2).is_equal_approx(shown), "the blow lands where the rattle had it")
+	check(hits[0].overcharged and not hits[0].in_sweet, "it counts as overcharged")
+	check_near(hits[0].charge_power, 1.0, 0.0001, "overcharging costs aim, not power")
+	game.queue_free()
 
 
 func test_sway_is_a_steady_figure_eight() -> void:
@@ -264,6 +301,52 @@ func test_blows_drive_metal_away_from_the_hammer() -> void:
 	game.queue_free()
 
 
+func _cast_ctx(kit: int, tier: StringName, cast_grade: int) -> CraftMinigameContext:
+	var ctx := _ctx(&"boughsteel_pickaxe", kit, tier)
+	ctx.inputs = [{"item_id": &"boughsteel_pick_head_casting", "qty": 1, "grade": cast_grade}]
+	return ctx
+
+
+func test_a_cast_pick_head_starts_in_the_shape() -> void:
+	var game := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.B))
+	check(game.starts_from_casting(), "a pick head casting input starts the forge from the casting")
+	var wp := game.wp
+	var outside := 0.0
+	var short := 0
+	for i in wp.metal.size():
+		if wp.target[i] == 1:
+			check(wp.metal[i] > 0.0, "every cell of the shape already holds metal (%s)" % wp.cell_of(i))
+			if wp.metal[i] < wp.flat - 0.01:
+				short += 1
+		else:
+			outside += wp.metal[i]
+	check_near(outside, 0.0, 0.0001, "nothing outside the mould's shape")
+	check(short > 0, "the thin edges start short, so there is forging to do (%d cells)" % short)
+	check_near(wp.total_mass(), wp.target_mass * (1.0 + CONFIG.billet_spare_share), 0.001, "the same metal as a billet")
+	var billet := ForgingWorkpiece.from_rows(CONFIG.shape_rows(&"pickaxe_head"), CONFIG.billet_spare_share)
+	check(wp.match_ratio() > billet.match_ratio() + 0.15, "a casting starts much closer to the shape than a billet (%.2f against %.2f)" % [wp.match_ratio(), billet.match_ratio()])
+	var good := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.S))
+	var poor := _open(_cast_ctx(CraftGrade.S, &"high", CraftGrade.C))
+	check(good.wp.match_ratio() > poor.wp.match_ratio(), "a better casting starts more even (%.2f against %.2f)" % [good.wp.match_ratio(), poor.wp.match_ratio()])
+	check(good.wp.match_ratio() < CONFIG.match_for_zero_precision, "even the best casting needs forging before Done can pass (%.2f)" % good.wp.match_ratio())
+	var hammer_game := _open(_ctx(&"boughsteel_hammer", CraftGrade.S, &"high"))
+	check(not hammer_game.starts_from_casting(), "recipes made from billets still start from the billet")
+	hammer_game.queue_free()
+	game.queue_free()
+	good.queue_free()
+	poor.queue_free()
+
+
+func test_perfect_player_reaches_s_from_a_casting_with_the_worst_kit() -> void:
+	for cast_grade in [CraftGrade.C, CraftGrade.S]:
+		var ctx := _cast_ctx(CraftGrade.C, &"low", cast_grade)
+		var game := _open(ctx)
+		var result := CraftBench.play(game, ForgingBots.perfect())
+		var verdict := CraftBench.judge(ctx.rules, result)
+		check(verdict.score >= 97.0, "a grade %s casting, C kit on Low stations: %.1f" % [CraftGrade.letter(cast_grade), verdict.score])
+		game.queue_free()
+
+
 func test_chisel_trims_excess_before_cutting_into_metal() -> void:
 	var wp := ForgingWorkpiece.from_rows(PackedStringArray(["B#"]), 0.3)
 	check_near(wp.at(Vector2i(0, 0)), 2.6, 0.001, "the billet holds the shape plus 30% spare")
@@ -293,6 +376,16 @@ func test_cold_metal_moves_less_and_reheating_restores_it() -> void:
 	check_near(game.heat_share(), 1.0, 0.001, "a reheat brings it back to working heat")
 	check(game.running, "a short reheat does not burn it")
 	game.queue_free()
+
+
+func test_heat_rises_twice_as_fast_as_before() -> void:
+	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	var span := game.band().y - game.band().x
+	check_near(game.heating_per_second(), span / 1.0, 0.01, "a High forge reheats through the band in 1 s (was 2)")
+	game.queue_free()
+	var low := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
+	check_near(low.heating_per_second(), span / 1.25, 0.01, "a Low forge in 1.25 s (was 2.5)")
+	low.queue_free()
 
 
 func test_heat_falls_half_as_fast_as_before() -> void:
@@ -434,7 +527,17 @@ func test_mouse_and_space_drive_the_same_actions() -> void:
 	click.pressed = true
 	click.position = target
 	game._gui_input(click)
-	check_eq(game.blows, 1, "a left click on the anvil strikes")
+	check(game.hammer.charging, "pressing the left button on the anvil starts the charge")
+	check_eq(game.blows, 0, "nothing is struck yet")
+	for i in roundi(game.hammer.seconds_to(game.hammer.sweet_centre) * 60.0):
+		game.advance(1.0 / 60.0)
+	var let_go := InputEventMouseButton.new()
+	let_go.button_index = MOUSE_BUTTON_LEFT
+	let_go.pressed = false
+	let_go.position = target
+	game._gui_input(let_go)
+	check_eq(game.blows, 1, "letting go strikes")
+	check(not game.hammer.charging, "and the charge empties")
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true

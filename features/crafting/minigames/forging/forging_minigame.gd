@@ -3,18 +3,19 @@ extends CraftMinigame
 ## Forging (BLACKSMITHING_DESIGN.md section 9.3): hammer and chisel a hot billet into the target
 ## shape drawn on the anvil, then press Done.
 ##
-## Controls (mouse and Space): hover the anvil to aim, left-click to strike as the ring closes.
-## A blow drives metal away from the hammer: hit the top of a lump to push its excess down, its
-## left side to push it right, its centre to spread it. Click a tool on the rack (or keys 1 to 6,
-## right-click swaps hammer and chisel) to change tools. Hold Space (or hold the mouse on the
-## forge) and the tongs carry the piece into the fire over a second; let go and they carry it
-## back out the same way.
+## Controls (mouse and Space): hover the anvil to aim, hold the left mouse button to charge the
+## swing and let go to strike. Letting go inside the charge bar's sweet spot gives a full blow;
+## too early carries less; holding past it makes the hammer rattle off the aim. A blow drives
+## metal away from the hammer: hit the top of a lump to push its excess down, its left side to
+## push it right, its centre to spread it. Click a tool on the rack (or keys 1 to 6, right-click
+## swaps hammer and chisel) to change tools. Hold Space (or hold the mouse on the forge) and the
+## tongs carry the piece into the fire over a second; let go and they carry it back out.
 ##
 ## Grade rules (MINIGAME_INTERFACE.md): grade never touches the score. A lower-grade hammer or
 ## chisel moves less metal per blow and sways further along a steady figure 8 (grade S does not
-## sway); a lower-grade anvil has a tighter timing window; a Low forge cools faster and reheats
-## slower. The ring's centre is always drawn exactly where the blow would land right now, so the
-## sway is always visible and can be steered against.
+## sway); a lower-grade anvil has a narrower sweet spot; a Low forge cools faster and reheats
+## slower. The landing marker is always drawn exactly where the blow would land right now, so the
+## sway and any rattle are always visible and can be steered against.
 ##
 ## Heat and strain: the fire raises strain as well as heat. Strain above the limit (75 %) eats
 ## precision quickly; out of the fire it falls twice as fast as the heat does.
@@ -50,9 +51,8 @@ var strain: float = 0.0
 ## Precision lost to strain so far.
 var strain_damage: float = 0.0
 
-var ring_phase: float = 0.0
-## True until the ring has closed once since the last blow (no "late" side yet).
-var ring_fresh: bool = true
+## The hold-to-charge swing (shared with other striking minigames).
+var hammer := CraftHammerCharge.new()
 
 var blows: int = 0
 var blows_on_time: int = 0
@@ -70,7 +70,7 @@ var _half_below: float = 800.0
 var _burn_above: float = 1250.0
 var _cool_rate: float = 25.0
 var _heat_rate: float = 125.0
-var _window: float = 0.2
+var _shake_rng := RandomNumberGenerator.new()
 
 # Placeholder effects, all advanced by the minigame clock.
 var _sparks: Array[Dictionary] = []
@@ -95,7 +95,12 @@ func _start() -> void:
 	shape_name = context.step.params.get("shape", cfg.fallback_shape) if context.step != null else cfg.fallback_shape
 	if not cfg.shapes.has(shape_name):
 		shape_name = cfg.fallback_shape
-	wp = ForgingWorkpiece.from_rows(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness)
+	if starts_from_casting():
+		wp = ForgingWorkpiece.from_casting(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness,
+				casting_evenness(), Vector2(cfg.cast_fill_thin_worst, cfg.cast_fill_thin_best),
+				Vector2(cfg.cast_fill_near_worst, cfg.cast_fill_near_best))
+	else:
+		wp = ForgingWorkpiece.from_rows(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness)
 
 	var mat := context.material
 	if mat != null:
@@ -107,7 +112,11 @@ func _start() -> void:
 	_cool_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
 	_heat_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.reheat_seconds_high, cfg.reheat_seconds_low))
 	_strain_fall = cfg.strain_fall_vs_heat / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
-	_window = context.implement(&"anvil").by_precision(cfg.timing_window_best, cfg.timing_window_worst)
+	_shake_rng.seed = context.rng_seed + 17
+	hammer.sweet_centre = cfg.sweet_centre
+	hammer.sweet_half_width = context.implement(&"anvil").by_precision(cfg.sweet_half_width_best, cfg.sweet_half_width_worst)
+	hammer.shake_cells_max = cfg.overcharge_shake_cells
+	hammer.shake_interval = cfg.overcharge_shake_interval
 	temperature = cfg.start_temperature if cfg.start_temperature > 0.0 else _band_max
 
 	_build_rack()
@@ -117,6 +126,7 @@ func _start() -> void:
 				current_slot = i
 	if current_slot < 0:
 		current_slot = 1
+	hammer.fill_seconds = charge_seconds()
 	_build_ui()
 	play_sound(&"forge_start")
 
@@ -126,6 +136,7 @@ func _tick(dt: float) -> void:
 	_sway_u += dt * cfg.sway_speed_cells_per_second / maxf(0.05, sway_cells())
 	var step := dt / maxf(0.01, cfg.tongs_seconds)
 	if forge_held:
+		hammer.cancel()
 		tongs = minf(1.0, tongs + step)
 		if tongs >= 1.0 and not in_forge:
 			in_forge = true
@@ -137,9 +148,6 @@ func _tick(dt: float) -> void:
 			in_forge = false
 			play_sound(&"forge_take_out")
 		tongs = maxf(0.0, tongs - step)
-		if tongs <= 0.0:
-			ring_phase = 0.0
-			ring_fresh = true
 	if in_forge:
 		temperature = minf(temperature + _heat_rate * dt, _burn_above + 150.0)
 		fire_seconds += dt
@@ -161,11 +169,7 @@ func _tick(dt: float) -> void:
 			strain_damage += cfg.strain_damage_per_second * minf(dt, above)
 		strain = maxf(0.0, strain - _strain_fall * dt)
 		if piece_on_anvil():
-			ring_phase += dt
-			var close := ring_close_seconds()
-			while ring_phase >= close:
-				ring_phase -= close
-				ring_fresh = false
+			hammer.tick(dt, _shake_rng)
 	_tick_effects(dt)
 	if _message_time > 0.0:
 		_message_time -= dt
@@ -177,8 +181,8 @@ func _tick(dt: float) -> void:
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"Forging: match the glowing outline. The match % is always shown; press Done when happy.",
-		"Hover the anvil to aim. Click as the ring closes for a full blow; mistimed blows move less metal.",
-		"Worse tools sway in a slow, steady figure 8 (grade S tools hold still). The ring shows where the blow lands: steer against the sway.",
+		"Hover the anvil to aim. Hold the left mouse button to charge the swing; let go in the green sweet spot for a full blow. Too early moves less metal; past the spot the hammer rattles off the aim.",
+		"Worse tools sway in a slow, steady figure 8 (grade S tools hold still). The marker shows where the blow lands: steer against the sway.",
 		"Hammer: metal moves away from the hammer. Hit the top of a thick lump to push its extra metal down, its left side to push it right; hit its centre to spread it four ways. Flat cells (1.0) do not move.",
 		"Chisel: cuts metal out of a cell. Push the spare metal off the end of the piece, then cut it away.",
 		"Working heat %d to %d. Below %d metal moves half as far. Hold Space (or hold the mouse on the forge) to reheat: the tongs take %s s each way. More than %d s in the fire burns the piece." % [
@@ -189,6 +193,31 @@ func _guide_lines() -> Array[String]:
 			roundi(cfg.min_mass_share * 100.0), roundi(cfg.match_for_zero_precision * 100.0)],
 	]
 	return lines
+
+
+## True when this step works a piece cast in the shape's own mould (a "..._casting" input, or the
+## step's "start" setting is "casting") rather than a billet.
+func starts_from_casting() -> bool:
+	if context.step != null:
+		if String(context.step.params.get("start", "")) == "casting":
+			return true
+		for id in context.step.inputs:
+			if String(id).ends_with("_casting"):
+				return true
+	for input in context.inputs:
+		if String(input.get("item_id", "")).ends_with("_casting"):
+			return true
+	return false
+
+
+## How evenly the casting filled out, from its grade (C 0.25 ... S 1.0; unknown: the config).
+func casting_evenness() -> float:
+	for input in context.inputs:
+		if String(input.get("item_id", "")).ends_with("_casting"):
+			var g: int = input.get("grade", CraftGrade.NONE)
+			if g >= CraftGrade.C:
+				return clampf(float(g) / float(CraftGrade.S), 0.0, 1.0)
+	return cfg.cast_evenness_unknown
 
 
 # --- Player actions (public so scripted players can call them) ---------------------------------
@@ -210,8 +239,8 @@ func select_slot(index: int) -> bool:
 		_say(slots[index].why if not slots[index].burnt else "That tool burned.")
 		return false
 	current_slot = index
-	ring_phase = 0.0
-	ring_fresh = true
+	hammer.cancel()
+	hammer.fill_seconds = charge_seconds()
 	play_sound(&"forge_tool_pick")
 	return true
 
@@ -271,9 +300,35 @@ func piece_on_anvil() -> bool:
 	return tongs <= 0.0
 
 
-## Strikes with the current tool at the ring's current landing point. Returns a dictionary
-## describing the blow (empty if no blow was struck).
+## Starts charging a swing (left mouse button down). Returns true if the hammer is now winding up.
+func begin_charge() -> bool:
+	if not accepting_input() or not piece_on_anvil() or forge_held:
+		if accepting_input() and not piece_on_anvil():
+			_say("Let go of Space: the piece is still in the tongs.")
+		return false
+	hammer.hold()
+	return true
+
+
+## Lets go of the swing (left mouse button up) and strikes with the charge built so far.
+func release_charge() -> Dictionary:
+	if not hammer.charging:
+		return {}
+	var r := hammer.release()
+	# The release point is where the marker was this instant, rattle included.
+	return _strike(r.power, r.in_sweet, r.charge, r.shake)
+
+
+## Strikes at once with a swing let go in the centre of the sweet spot (a full, steady blow).
+## For scripted players and tests; the mouse goes through begin_charge and release_charge.
 func strike() -> Dictionary:
+	hammer.cancel()
+	return _strike(1.0, true, hammer.sweet_centre, Vector2.ZERO)
+
+
+## Strikes with the current tool. Returns a dictionary describing the blow (empty if no blow was
+## struck).
+func _strike(charge_power: float, in_sweet: bool, charge: float, shake: Vector2) -> Dictionary:
 	if not accepting_input():
 		return {}
 	if not piece_on_anvil():
@@ -287,28 +342,24 @@ func strike() -> Dictionary:
 		_say("Out of breath: wait a moment for working stamina.")
 		play_sound(&"forge_tired")
 		return {}
-	var err := timing_error_now()
-	var on_time := err <= _window * 0.5
-	var land := landing_point_now()
+	var land := aim + sway_offset_now() + shake
 	var cell := Vector2i(floori(land.x), floori(land.y))
 	var dir := push_direction(land)
+	var on_time := in_sweet
 	var heat := heat_share()
 	var mat: CraftMaterialDef = slot.material
 	var imp: CraftImplement = slot.implement
 	var force := mat.force_per_action if mat != null else 1.0
 	if context.material != null and context.material.resistant_stock and mat != null:
 		force *= mat.force_on_resistant_stock
-	var timing := timing_power_share(err)
-	var power := (imp.power if imp != null else 1.0) * force * heat * timing
+	var power := (imp.power if imp != null else 1.0) * force * heat * charge_power
 	var wide := mat != null and mat.area >= cfg.wide_area_from
 	var info := {"design": slot.design, "weight": slot.weight, "cell": cell, "dir": dir,
-		"on_time": on_time, "timing_error": err, "timing_share": timing, "landing": land, "heat": heat, "moved": 0.0, "cut": 0.0}
+		"on_time": on_time, "in_sweet": in_sweet, "charge": charge, "charge_power": charge_power, "overcharged": hammer.overcharge(charge) > 0.0, "landing": land, "heat": heat, "moved": 0.0, "cut": 0.0}
 
 	blows += 1
 	if on_time:
 		blows_on_time += 1
-	ring_phase = 0.0
-	ring_fresh = true
 
 	if not wp.in_grid(cell):
 		play_sound(&"forge_miss")
@@ -335,7 +386,7 @@ func strike() -> Dictionary:
 		if r.cut > 0.0:
 			_flash[cell] = 0.25
 	if wp.in_grid(cell):
-		_popup("Clean!" if on_time else "Off", land, Color(1.0, 0.85, 0.35) if on_time else Color(0.85, 0.55, 0.45))
+		_popup("Clean!" if on_time else ("Wild!" if hammer.overcharge(charge) > 0.0 else "Weak"), land, Color(1.0, 0.85, 0.35) if on_time else Color(0.85, 0.55, 0.45))
 
 	_scorch(slot)
 	blow_struck.emit(info)
@@ -356,7 +407,7 @@ func finish() -> void:
 		return
 	var m := wp.match_ratio()
 	add_note("Shape match: %d%%" % roundi(m * 100.0))
-	add_note("Blows on time: %d of %d" % [blows_on_time, blows])
+	add_note("Blows in the sweet spot: %d of %d" % [blows_on_time, blows])
 	if wp.cut_needed > 0.01:
 		add_note("Metal cut that the shape needed: %d%%" % roundi(100.0 * wp.cut_needed / wp.target_mass))
 	if strain_damage > 0.005:
@@ -392,47 +443,29 @@ func blow_amount(design: StringName, weight: StringName = &"standard") -> float:
 	return per * (imp.power if imp != null else 1.0) * force * heat_share()
 
 
-func ring_close_seconds() -> float:
-	return cfg.ring_close_seconds(current().weight) if current_slot >= 0 else cfg.ring_close_seconds_standard
+## Seconds the current tool takes to charge from empty to full.
+func charge_seconds() -> float:
+	return cfg.charge_seconds(current().weight) if current_slot >= 0 else cfg.charge_seconds_standard
 
 
-## Seconds until the ring next closes.
-func time_to_close() -> float:
-	return ring_close_seconds() - ring_phase
+## Seconds of holding still needed to reach the sweet spot's centre from the current charge.
+func seconds_to_sweet() -> float:
+	return maxf(0.0, hammer.sweet_centre - hammer.charge) * hammer.fill_seconds
 
 
-## Seconds between now and the nearest ring closing (only the coming one right after a blow).
-func timing_error_now() -> float:
-	var to_close := time_to_close()
-	return to_close if ring_fresh else minf(to_close, ring_phase)
-
-
-## The timing window (seconds around the closing that count as on time).
-func timing_window() -> float:
-	return _window
-
-
-## Share of a full blow a click `err` seconds from the ring's closing moves (1 when on time).
-func timing_power_share(err: float = -1.0) -> float:
-	if err < 0.0:
-		err = timing_error_now()
-	var share := clampf((err - _window * 0.5) / maxf(0.001, cfg.mistimed_full_offset_seconds), 0.0, 1.0)
-	return lerpf(1.0, cfg.mistimed_power_share, share)
-
-
-## How far (in cells) the current tool sways at the widest point of its figure 8. Zero for a
-## grade S tool (unless a light tool is scorched); cfg.sway_cells_worst for grade C.
+## How far (in cells) the current tool sways at the widest point of its figure 8, by its grade
+## (cfg.sway_cells_c / _b / _a; none at grade S unless a light tool is scorched).
 func sway_cells() -> float:
 	if current_slot < 0:
 		return 0.0
 	var slot := current()
 	var imp: CraftImplement = slot.implement
-	var off := cfg.sway_cells_worst * (imp.sway if imp != null and not imp.missing else 0.0)
+	var off := cfg.sway_cells_for_grade(imp.grade) if imp != null and not imp.missing else 0.0
 	var mat: CraftMaterialDef = slot.material
 	if mat != null:
 		off *= sqrt(maxf(0.05, mat.fine_control))
 		if not mat.safe_on_hot_work and mat.ignite_seconds > 0.0:
-			off += cfg.sway_cells_worst * cfg.scorch_offset_growth * clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
+			off += cfg.scorch_sway_cells * clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
 	return off
 
 
@@ -444,10 +477,18 @@ func sway_offset_now() -> Vector2:
 	return figure_eight_at(_sway_u) * amp
 
 
-## Where a blow would land if struck now: the aim plus the sway. The ring is drawn centred here,
-## so the player always sees it.
+## Where the sway had the landing point `seconds` ago (what a player reacting that late sees).
+func sway_offset_ago(seconds: float) -> Vector2:
+	var amp := sway_cells()
+	if amp <= 0.0:
+		return Vector2.ZERO
+	return figure_eight_at(_sway_u - seconds * cfg.sway_speed_cells_per_second / maxf(0.05, amp)) * amp
+
+
+## Where a blow would land if let go now: the aim plus the sway plus any overcharge rattle. The
+## marker is drawn here, so the player always sees it.
 func landing_point_now() -> Vector2:
-	return aim + sway_offset_now()
+	return aim + sway_offset_now() + hammer.shake_offset()
 
 
 # A figure 8 one cell wide each side of the centre (half as tall), sampled so that equal steps
@@ -603,6 +644,11 @@ func _gui_input(event: InputEvent) -> void:
 		if _forge_by_mouse:
 			release_forge()
 			accept_event()
+		elif hammer.charging:
+			if _on_anvil(event.position):
+				aim_at(screen_to_grid(event.position))
+			release_charge()
+			accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		var pos: Vector2 = event.position
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -613,9 +659,10 @@ func _gui_input(event: InputEvent) -> void:
 				select_slot(_rack_slot_at(pos))
 			elif _on_anvil(pos):
 				aim_at(screen_to_grid(pos))
-				strike()
+				begin_charge()
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			hammer.cancel()
 			swap_design()
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -856,11 +903,9 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 	var land := landing_point_now()
 	var land_px := origin + land * cell
 	var aim_px := origin + aim * cell
-	var close := ring_close_seconds()
-	var share := clampf(time_to_close() / close, 0.0, 1.0)
-	var on_time := timing_error_now() <= _window * 0.5
-	var ring_col := Color(1.0, 0.85, 0.3) if on_time else Color(0.85, 0.88, 1.0, 0.85)
-	var radius := cell * (0.18 + 1.1 * share)
+	var over := hammer.overcharge()
+	var sweet := hammer.charging and hammer.in_sweet()
+	var mark_col := Color(1.0, 0.3, 0.2) if over > 0.0 else (Color(0.5, 1.0, 0.45) if sweet else Color(1.0, 0.85, 0.3))
 	# The figure 8 the landing point travels, faint, so its next move is never a surprise.
 	var amp := sway_cells()
 	if amp > 0.005:
@@ -870,15 +915,15 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 			path.append(aim_px + _eight_points[k] * amp * cell)
 		path.append(aim_px + _eight_points[0] * amp * cell)
 		draw_polyline(path, Color(0.85, 0.88, 1.0, 0.22), 1.5, true)
-	# The window: the ring is "on time" while inside this faint circle.
-	draw_arc(aim_px, cell * (0.18 + 1.1 * (_window * 0.5 / close)), 0, TAU, 32, Color(1.0, 0.85, 0.3, 0.35), 1.5)
-	draw_arc(land_px, radius, 0, TAU, 40, ring_col, 3.0 if on_time else 2.0)
-	# Aim cross, and a line to where the blow would land if struck now (the visible sway).
+	# Aim cross, and a line to where the blow would land now (the visible sway and rattle).
 	draw_line(aim_px - Vector2(6, 0), aim_px + Vector2(6, 0), Color(1, 1, 1, 0.8), 1.5)
 	draw_line(aim_px - Vector2(0, 6), aim_px + Vector2(0, 6), Color(1, 1, 1, 0.8), 1.5)
 	if land.distance_to(aim) > 0.02:
 		draw_line(aim_px, land_px, Color(1.0, 0.5, 0.4, 0.8), 1.5)
-	draw_circle(land_px, 3.5, ring_col)
+	# Landing marker: a hammer-face circle where the blow lands.
+	draw_arc(land_px, cell * 0.28, 0, TAU, 32, mark_col, 3.0)
+	draw_circle(land_px, 3.5, mark_col)
+	_draw_charge_bar(aim_px + Vector2(-cell, cell * 0.75), cell * 2.0)
 	# Preview: which cell(s) the metal goes to.
 	var c := Vector2i(floori(land.x), floori(land.y))
 	if not wp.in_grid(c):
@@ -897,6 +942,32 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 			_arrow(centre, centre + Vector2(d) * cell * 0.7, arrow_col)
 	else:
 		_arrow(centre, centre + Vector2(dir) * cell * 0.9, arrow_col)
+
+
+## The charge bar under the cursor: fills while the left button is held, green sweet spot, red
+## past it (the hammer rattles there).
+func _draw_charge_bar(at: Vector2, width: float) -> void:
+	var bar := Rect2(at, Vector2(maxf(width, 90.0), 10.0))
+	bar.position.x = at.x + (width - bar.size.x) * 0.5
+	draw_rect(bar.grow(2.0), Color(0.05, 0.05, 0.06, 0.85))
+	draw_rect(bar, Color(0.2, 0.2, 0.23))
+	var lo := bar.position.x + bar.size.x * hammer.sweet_low()
+	var hi := bar.position.x + bar.size.x * hammer.sweet_high()
+	draw_rect(Rect2(Vector2(lo, bar.position.y), Vector2(hi - lo, bar.size.y)), Color(0.3, 0.75, 0.3, 0.8))
+	draw_rect(Rect2(Vector2(hi, bar.position.y), Vector2(bar.end.x - hi, bar.size.y)), Color(0.6, 0.15, 0.1, 0.6))
+	if hammer.charging:
+		var over := hammer.overcharge()
+		var col := Color(1.0, 0.85, 0.3)
+		if hammer.in_sweet():
+			col = Color(0.6, 1.0, 0.5)
+		elif over > 0.0:
+			col = Color(1.0, 0.25, 0.2, 0.7 + 0.3 * sin(_vis_time * 40.0))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * hammer.charge, bar.size.y)), col)
+		var cx := bar.position.x + bar.size.x * hammer.charge
+		draw_line(Vector2(cx, bar.position.y - 3), Vector2(cx, bar.end.y + 3), Color.WHITE, 2.0)
+	else:
+		var font := get_theme_default_font()
+		draw_string(font, bar.position + Vector2(0, bar.size.y + 13), "Hold to charge", HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 11, Color(0.85, 0.85, 0.9, 0.7))
 
 
 func _arrow(a: Vector2, b: Vector2, col: Color) -> void:
@@ -1029,11 +1100,11 @@ func _draw_rack(font: Font) -> void:
 	var lines := PackedStringArray()
 	if imp != null:
 		lines.append("%s (%s)" % [imp.display_name, imp.grade_label])
-		lines.append("Moves %.2f per blow, ring %.2f s" % [cfg.metal_moved_per_blow * imp.power * ((cur.material as CraftMaterialDef).force_per_action if cur.material != null else 1.0), ring_close_seconds()])
-		lines.append("On-time window %.2f s (anvil)" % _window)
+		lines.append("Moves %.2f per blow, charges in %.2f s" % [cfg.metal_moved_per_blow * imp.power * ((cur.material as CraftMaterialDef).force_per_action if cur.material != null else 1.0), charge_seconds()])
+		lines.append("Sweet spot %d%% to %d%% (anvil)" % [roundi(hammer.sweet_low() * 100.0), roundi(hammer.sweet_high() * 100.0)])
 		var sway := sway_cells()
 		lines.append("Sway %.2f cells, steady figure 8" % sway if sway > 0.005 else "No sway (steady hand)")
-		lines.append("Mistimed blows move %d%%" % roundi(cfg.mistimed_power_share * 100.0))
+		lines.append("Past the sweet spot it rattles")
 	var y := r.position.y + 26.0 + 2.0 * 112.0 + 6.0
 	for line in lines:
 		draw_string(font, Vector2(r.position.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 12, Color(0.75, 0.75, 0.8))
