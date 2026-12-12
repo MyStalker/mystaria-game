@@ -61,6 +61,11 @@ extends Resource
 ## How far above the mould face (depth units) the metal can bulge before it spills over.
 @export var meniscus: float = 0.12
 
+## Share of a cell's depth that stays put: only metal above this level runs on into the
+## neighbours (0 = all of it can run off, 0.85 = the poured cell keeps 85 % of its depth to
+## itself). High values mean each cell has to be poured into directly.
+@export_range(0.0, 1.0) var spread_keep_share: float = 0.85
+
 @export_group("Moulds")
 ## Size of one mould cell on the bench, in pixels.
 @export var cell_px: float = 28.0
@@ -91,6 +96,10 @@ extends Resource
 @export var aim_follow_best: float = 14.0
 ## The same with the worst tongs: a cruder grip lags, so moves need leading.
 @export var aim_follow_worst: float = 5.0
+
+@export_group("Grading")
+## Precision (accuracy) needed for an S, on top of the S score. Below it the step is capped at A.
+@export_range(0.0, 1.0) var s_min_precision: float = 0.98
 
 @export_group("Finishing")
 ## Seconds every mould must sit inside its band with nothing pouring before the step ends by

@@ -121,7 +121,7 @@ class Perfect:
 		f = minf(f, sqrt(ramp * near_room(g, m, _cell) * room_allowance / cfg.pour_rate))
 		g.set_flow_goal(maxf(f, cfg.trickle_flow * 1.05) if near_room(g, m, _cell) > 0.25 else f)
 
-	## Room (depth units) in a cell and, at half weight, its neighbours: what the stream there can
+	## Room (depth units) in a cell and, at a small weight, its neighbours: what the stream there can
 	## still pour before it spills.
 	static func near_room(g: CastingMinigame, m: CastingMinigame.Mould, c: int) -> float:
 		var total := maxf(0.0, m.depth[c] + g.cfg.meniscus * 0.5 - m.metal[c])
@@ -134,7 +134,9 @@ class Perfect:
 				continue
 			var o := m.index(nx, ny)
 			if m.depth[o] > 0.0:
-				total += 0.5 * maxf(0.0, m.depth[o] - m.metal[o])
+				# Thick metal barely runs on: a neighbour only takes what rises above the poured
+				# cell's keep level, so count it for little.
+				total += 0.5 * (1.0 - g.cfg.spread_keep_share) * maxf(0.0, m.depth[o] - m.metal[o])
 		return total
 
 
@@ -187,26 +189,13 @@ class Spiller:
 		g.set_flow_goal(1.0)
 
 
-## Pours every mould fast (flow 0.8) onto its thinner rim instead of its thick middle: it finishes,
-## but much of the metal splashes out over the mould face and precision suffers.
+## Pours every mould fast (flow 0.8) wherever the perfect player would, careless of the thin
+## cells: it finishes (given spare metal), but much of it splashes out and precision suffers.
 class Splasher:
 	extends Perfect
 
 	func _init() -> void:
 		fixed_flow = 0.8
-
-	func pick_cell(g: CastingMinigame, i: int) -> int:
-		var m := g.moulds[i]
-		# The shallowest cell nearest the sprue.
-		var best := m.sprue
-		var best_rank := INF
-		var s := g.sprue_pos(i)
-		for c in m.cells:
-			var rank := m.depth[c] * 1000.0 + m.cell_centre(c, g.cfg.cell_px).distance_to(s)
-			if rank < best_rank:
-				best_rank = rank
-				best = c
-		return best
 
 
 ## Aims so that, after the tongs' lag, the stream lands on `target` despite the sway

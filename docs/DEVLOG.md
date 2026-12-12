@@ -6,6 +6,25 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Thick casting metal, 98 % accuracy for S, turning assembly hammer
+
+Branch `claude/project-thread-3uxs7u` (PR 40), from Stalker's next playtest.
+
+- **Cast.** `spread_rate` 10 → 5, and a new `spread_keep_share` 0.85: a cell only gives up the
+  metal above 85 % of its depth, so very little runs from the poured square into its neighbours.
+  Holding the crucible still now fills one square and spills. To keep cell-by-cell pouring
+  possible: `freeze_seconds` 40 → 75, cast par 28 → 60 s (two billets) and 14 → 24 s (pick head).
+  The perfect script still gets S with the C kit. The typical script with the C kit (swaying
+  crucible) runs dry nearly every time on two billets; with the S kit on the S forge it averages
+  91.
+- **S needs 98 % accuracy** (precision) in casting and quenching (`s_min_precision`), on top of
+  the S score; below it the step is capped at A. Quench: every part in the green now scores full
+  marks (`score_at_target_edge` 1.0), so accuracy is how much of the head is in the green: about
+  one part in the yellow is still allowed.
+- **Assembly.** The hammer rides an arc around the handle's pivot and tilts as you move it (its own
+  tilt is drawn 3× the angle, `hammer_tilt_visual`).
+- Verified: see PR 40 for the full-suite count.
+
 ## 2026-12-12: Casting flow, forge and quench speed
 
 Branch `claude/project-thread-3uxs7u`, on top of the combined build with the Lanternwood font (PR 37).

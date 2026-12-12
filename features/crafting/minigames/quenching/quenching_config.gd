@@ -66,9 +66,10 @@ extends Resource
 @export var acceptable_max: float = 92.0
 ## Within this many points of the centre counts as dead on.
 @export var centre_tolerance: float = 1.5
-## Score of a block at the edge of the target band (70 or 85). Every part in the green scores
-## close to full marks, so an all-green head can reach an S.
-@export_range(0.0, 1.0) var score_at_target_edge: float = 0.95
+## Score of a block at the edge of the target band (70 or 85). At 1.0 every part in the green
+## scores full marks, so accuracy is how much of the head is in the green: with the 98 % needed
+## for an S, about one part in the yellow is still allowed.
+@export_range(0.0, 1.0) var score_at_target_edge: float = 1.0
 ## Score of a block just outside the green band, in the yellow.
 @export_range(0.0, 1.0) var score_just_outside_target: float = 0.7
 ## Score of a block at the edge of the acceptable range (60 or 92).
@@ -93,6 +94,8 @@ extends Resource
 @export var s_needs_all_green: bool = true
 ## Share of the parts that may sit outside the green and still allow an S (0.1 = one part in ten).
 @export_range(0.0, 1.0) var s_off_green_share: float = 0.1
+## Precision (accuracy) needed for an S, on top of the S score. Below it the step is capped at A.
+@export_range(0.0, 1.0) var s_min_precision: float = 0.98
 ## With at least this share of parts in the green and every other part in the yellow (none too
 ## soft or brittle), the step is at least an A, whatever the clock says (a crack is still an F).
 ## 0 turns the rule off.

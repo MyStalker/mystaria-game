@@ -205,8 +205,8 @@ scrap), `work_units` (-1 uses the operation's value above), and the `tools` and 
 
 | Recipe | Inputs | Steps (par seconds) |
 |---|---|---|
-| Boughsteel billets | 6 iron ore, 3 coal (scrap may replace ore) | Smelt (30), Cast (28) → 2 billets |
-| Boughsteel pickaxe | 6 iron ore, 3 coal, 1 wooden handle | Smelt (30), Cast into the pickaxe head mould (14), Forge (52), Quench (26), Assemble (12) |
+| Boughsteel billets | 6 iron ore, 3 coal (scrap may replace ore) | Smelt (30), Cast (60) → 2 billets |
+| Boughsteel pickaxe | 6 iron ore, 3 coal, 1 wooden handle | Smelt (30), Cast into the pickaxe head mould (24), Forge (52), Quench (26), Assemble (12) |
 | Boughsteel hammer | 2 billets, 1 wooden handle | Forge (52), Quench (10.4), Assemble (12) |
 | Boughsteel chisel | 1 billet | Forge (52), Quench (26) |
 | Boughsteel shovel | 1 billet, 1 wooden handle | Forge (52), Assemble (12) |
