@@ -53,8 +53,10 @@ extends Resource
 @export_range(0.0, 1.0) var splash_share_max: float = 0.8
 
 @export_group("Metal spreading")
-## How quickly molten metal levels out between neighbouring cells (higher = runnier). A fast
-## pour piles up under the stream before it spreads; near the top that pile spills over.
+## How quickly molten metal levels out between neighbouring cells (higher = runnier). Kept low
+## (thick metal): a cell fills mainly when the stream is poured right into it, so the stream has
+## to be moved over the mould. A fast pour piles up under the stream before it spreads; near the
+## top that pile spills over.
 @export var spread_rate: float = 18.0
 ## How far above the mould face (depth units) the metal can bulge before it spills over.
 @export var meniscus: float = 0.12

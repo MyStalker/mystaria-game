@@ -54,7 +54,7 @@ func test_casting_is_registered_for_the_cast_operation() -> void:
 	check(def.config is CastingConfig, "its settings come from casting.tres")
 	check_eq(def.config.resource_path, "res://data/config/crafting/casting.tres", "settings live in data/config/crafting")
 	var ctx := _context(CraftGrade.C, &"low")
-	check_eq(ctx.par_seconds, 12.0, "par for two moulds is 12 s (recipe step)")
+	check_eq(ctx.par_seconds, 28.0, "par for two moulds is 28 s (recipe step; slow-spreading metal has to be poured cell by cell)")
 	for role in [&"tongs", &"crucible", &"mould"]:
 		check(ctx.has_implement(role), "the cast step hands over the %s" % role)
 	await _silence()
@@ -67,7 +67,7 @@ func test_perfect_player_is_never_capped_by_grade() -> void:
 	check(worst.verdict.score >= 97.0, "perfect play scores about 100 with the grade C kit on Low stations (got %.1f)" % worst.verdict.score)
 	check(best.verdict.score >= 97.0, "perfect play scores about 100 with the grade S kit on High stations (got %.1f)" % best.verdict.score)
 	check_eq(worst.verdict.grade, CraftGrade.S, "grade C tools do not cap the grade")
-	check(worst.result.seconds <= 12.0, "with the worst kit, clean brisk play still makes par (took %.1f s)" % worst.result.seconds)
+	check(worst.result.seconds <= 28.0, "with the worst kit, clean brisk play still makes par (took %.1f s)" % worst.result.seconds)
 	check_near(worst.landed, 1.0, 0.001, "every drop lands in a mould")
 	for f in worst.fills:
 		check_near(f, 1.0, 0.03, "each mould is filled to its line")
@@ -79,10 +79,24 @@ func test_typical_player_scores_clearly_lower_with_the_worst_kit() -> void:
 	var high := _typical_mean(CraftGrade.S, &"high")
 	print("        typical player over %d runs: grade C kit on Low %.1f, grade S kit on High %.1f" % [TYPICAL_RUNS, low, high])
 	check(low <= high - 10.0, "the C kit is clearly harder for a typical player (%.1f against %.1f)" % [low, high])
-	# The crucible holds exactly what the moulds need, so a sloppy pour with the starting kit
-	# often runs dry (an F): casting two billets is meant to be hard to do cleanly.
-	check(low < 55.0, "typical play with the C kit often runs the crucible dry (%.1f)" % low)
-	check(high >= 70.0 and high < 95.0, "typical play with the S kit on the S forge still averages an A (%.1f)" % high)
+	# Exact metal and slow-spreading metal: the starting kit lands around a B.
+	check(low >= 45.0 and low < 75.0, "typical play with the C kit averages around a B (%.1f)" % low)
+	check(high >= 75.0 and high < 95.0, "typical play with the S kit on the S forge averages an A (%.1f)" % high)
+
+
+func test_metal_spreads_slowly_so_the_stream_must_be_moved() -> void:
+	var game := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
+	var m := game.moulds[0]
+	var far := m.sprue
+	for c in m.cells:
+		if m.cell_centre(c, game.cfg.cell_px).distance_to(m.cell_centre(m.sprue, game.cfg.cell_px)) > m.cell_centre(far, game.cfg.cell_px).distance_to(m.cell_centre(m.sprue, game.cfg.cell_px)):
+			far = c
+	m.metal[m.sprue] = m.depth[m.sprue]
+	for i in 30:
+		game.advance(1.0 / 30.0)
+	check(m.metal[far] < m.depth[far] * 0.1, "a second after filling the sprue, the far end of the mould has barely any metal (%.2f of %.0f)" % [m.metal[far], m.depth[far]])
+	game.queue_free()
+	await _silence()
 
 
 func test_the_crucible_holds_only_what_the_moulds_need() -> void:
@@ -128,7 +142,7 @@ func test_pouring_fast_over_thin_cells_splashes_and_costs_precision() -> void:
 	# With the crucible holding exactly what the moulds need, give this test spare metal so the
 	# splashy pour can finish and its precision be compared.
 	var roomy: CastingConfig = (DEF.config as CastingConfig).duplicate()
-	roomy.spare_metal_share = 0.4
+	roomy.spare_metal_share = 3.0
 	var splashy := _play(CraftGrade.S, &"high", CastingBots.Splasher.new(), {"config": roomy})
 	check(not splashy.result.failed, "a splashy pour can still finish when there is spare metal")
 	check(splashy.landed < 0.85, "a fast pour over the thin rim splashes metal out (kept %.2f)" % splashy.landed)
