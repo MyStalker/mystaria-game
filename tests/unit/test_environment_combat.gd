@@ -166,7 +166,7 @@ func test_feature_clock_pauses_in_combat_and_tactical_moves_refill() -> void:
 	var ef := get_tree().get_first_node_in_group(&"environment") as EnvironmentFeature
 	var cf := get_tree().get_first_node_in_group(&"combat") as CombatFeature
 	check(ef != null and ef.env != null, "environment feature loaded")
-	check(ef.panel.visible, "reservoir line on the HUD")
+	check(world.hud.find_child("EnvironmentPanel", true, false) == null, "no reservoir line on the HUD")
 	ef.env.make_steam(Vector2i(10, 2), 1)
 	await physics_frames(30)
 	check(ef.env.steam_seconds(Vector2i(10, 2)) < 60.0, "overworld: steam ages in real time")
