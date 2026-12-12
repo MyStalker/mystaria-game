@@ -56,15 +56,6 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	Events.world_ready.emit(context)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if context == null:
-		return
-	for i in 3:
-		if event.is_action_pressed(StringName("tool_%d" % (i + 1))):
-			context.tools.select(i)
-			get_viewport().set_input_as_handled()
-
-
 static func _feature_scenes() -> Array[PackedScene]:
 	var out: Array[PackedScene] = []
 	var names := Array(ResourceLoader.list_directory(FEATURES_DIR))

@@ -6,6 +6,40 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Unified hotbar (BG3 model) with rebindable keys
+
+Branch `claude/project-thread-jbmi9o`, on top of the inventory polish (PR 34).
+
+- One hotbar for the overworld and combat (`HudHotbar`, native 1080p, bottom centre): hands panel
+  (main hand = the tool in hand, off hand empty for now), tabs, 2 rows x 12 slots. Out of combat
+  the Tools tab holds every carried tool (the old `HudToolBar` is gone). Combat closes the Tools
+  tab and opens the Combat tab with all eight actions, the pips, Cancel and End Turn; ending combat
+  switches back. Wakecraft is in both and empty. Tabs are data (`HotbarLayout.TABS`).
+- Rearranging: drag any slot onto another (swap). Usable items (consumables and placeables) dragged
+  from the pack or Shimmer become item buttons with the item's own art and count; dragging one off
+  the bar removes it. Actions and tools can't be removed, only moved.
+- Keys: slots own their keys by position. Defaults 1-9, 0 on the top row, Space on End Turn.
+  The Keys button opens the hotbar menu: Rebind keys (closes the menu; point at a button and press a
+  key to add it; several keys per button; Esc clears the pointed-at button; Esc with nothing
+  pointed at, or Done, finishes), Reset keys, Reset layout. A key on two buttons is warned about in
+  the banner, with orange key plates, and with a hint when pressed (the first button wins). Binding
+  a key that is also a game control (E, Tab...) adds a note. Saved to `user://hotbar.cfg`.
+- Item costs: using an item in combat costs 1 action, +1 unless it is in the Shimmer (or on the
+  bandolier, not designed yet). The +1 shows as a grey pip on the button and in the tooltip. Capture
+  now follows the same rule: a rope in the Shimmer makes it cost 1 instead of 2.
+- Tooltips: actions (cost, what it does, why it's unavailable, keys), tools (durability, in hand),
+  items (effect, count, where it is and what it costs to take out, keys), empty slots.
+- Placeholder items for testing: `trail_bread` (+35 food) and `healing_draught` (+40 health), with
+  `ItemDef.use_effects`. The hub pantry tops them up to 3 and 2.
+- Removed the `tool_1..3` and `end_turn` input actions: the hotbar runs bound keys itself.
+- Assumptions: the bandolier is a second quick-access set beside the Shimmer (hook:
+  `HotbarItems.quick_access`); keys belong to slot positions like BG3, so a key keeps its slot when
+  the slot's contents change tabs.
+- Verified: new `tests/unit/test_hotbar.gd` (9 tests); updated HUD / combat tests; full suite (see
+  the PR); screenshots with `tests/capture_hotbar.tscn`.
+
+---
+
 ## 2026-12-12: Inventory, weight and XP polish
 
 Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32).

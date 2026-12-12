@@ -43,11 +43,11 @@ func _ready() -> void:
 	await _shot(out.get_basename() + "_move.png")
 	f.mouse_cell_override = rc
 	f.select_action(Encounter.QUICK_ATTACK)
-	f.hud._hover_cost = 1
+	f.context.hud.hotbar.hover_cost = 1
 	f.highlight_combatant(runt.combatant)
 	await _frames(20)
 	await _shot(out.get_basename() + "_target.png")
-	f.hud._hover_cost = 0
+	f.context.hud.hotbar.hover_cost = 0
 	f.selected_action = &""
 	f.highlight_combatant(null)
 	f.end_turn_pressed()
@@ -58,7 +58,7 @@ func _ready() -> void:
 	await _frames(10)
 	await _shot(out.get_basename() + "_enemy.png")
 	f.select_action(Encounter.FULL_ATTACK)
-	f.hud._hover_cost = 2
+	f.context.hud.hotbar.hover_cost = 2
 	f.highlight_combatant(runt.combatant)
 	await _frames(10)
 	await _shot(out.get_basename() + "_target.png")

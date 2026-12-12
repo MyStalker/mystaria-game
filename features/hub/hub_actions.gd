@@ -15,6 +15,23 @@ static func restore_all(tree: SceneTree) -> String:
 	return "Health, mana, food and water restored"
 
 
+## Placeholder provisions for trying hotbar item buttons: tops trail bread up to 3 and healing
+## draughts up to 2 (pack + Shimmer). Returns "" when nothing was added.
+static func give_provisions(context: WorldContext) -> String:
+	var got := PackedStringArray()
+	for pair in [[&"trail_bread", 3], [&"healing_draught", 2]]:
+		if not Defs.has_item(pair[0]):
+			continue
+		var item := Defs.item(pair[0])
+		var missing: int = pair[1] - context.inventory.count(item)
+		if missing <= 0:
+			continue
+		var added := missing - context.inventory.add(item, missing)
+		if added > 0:
+			got.append("%d %s" % [added, item.display_name.to_lower()])
+	return "" if got.is_empty() else "Took " + " and ".join(got)
+
+
 ## Every carried tool back to full durability.
 static func repair_tools(context: WorldContext) -> String:
 	for t in context.tools.tools + context.inventory.stowed_tools():
