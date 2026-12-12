@@ -24,7 +24,7 @@ extends Resource
 ## step must follow straight away).
 @export var output_item: StringName = &""
 @export var output_quantity: int = 1
-## True for steps that need no play (assembly): they take the grade of their inputs.
+## True for steps that need no play: they take the grade of their inputs.
 @export var automatic: bool = false
 ## Par time in minigame seconds. Fixed per step; it never changes with tools.
 @export var par_seconds: float = 30.0
@@ -36,6 +36,9 @@ extends Resource
 @export var metal_units: int = 0
 ## The scrap item an F gives back (empty = nothing recoverable).
 @export var scrap_item: StringName = &""
+## Inputs handed back unharmed when the step is an F, at the grade they went in (assembly: a
+## split handle is lost, the head is not).
+@export var f_returns_inputs: Array[StringName] = []
 ## Free-form settings for the minigame (target shape, charge size...). Minigames should prefer
 ## their own config file; this is for values that truly belong to one recipe step.
 @export var params: Dictionary = {}

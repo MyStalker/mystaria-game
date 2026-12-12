@@ -55,8 +55,10 @@ func show_review(review: CraftStepReview, rules: CraftRules, run_over: bool) -> 
 		_box.add_child(CraftUi.label("The result cannot be stored. The next step follows straight away.", 14, CraftUi.MUTED, true))
 	if not review.scrap.is_empty():
 		_box.add_child(CraftUi.label("Recovered %d %s." % [review.scrap.qty, CraftItems.base_name(review.scrap.item_id)], 14, CraftUi.MUTED))
-	elif not review.passed():
+	elif not review.passed() and review.returned.is_empty():
 		_box.add_child(CraftUi.label("Nothing could be recovered.", 14, CraftUi.MUTED))
+	for back: Dictionary in review.returned:
+		_box.add_child(CraftUi.label("Kept %d %s." % [back.qty, CraftItems.base_name(back.item_id).to_lower()], 14, CraftUi.MUTED))
 
 	if review.xp_gained > 0:
 		_box.add_child(CraftUi.label("+%d blacksmithing XP (level %d)." % [review.xp_gained, review.level_after], 15, CraftUi.GOOD))

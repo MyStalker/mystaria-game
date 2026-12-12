@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/assembly/assembly_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/assembly.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"assemble"
+display_name = "Assembly"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "Hold the left mouse button to charge the hammer and let go in the green to drive the handle home. Finish with a light tap so the head stops exactly home. Overcharged blows shake, cock the handle and split the wood."
