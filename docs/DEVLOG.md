@@ -6,6 +6,25 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Lanternwood display font and combined build
+
+Branch `claude/project-thread-mcgoci`: PR 32 + PR 33 (facing) + PR 36 (hotbar, which includes
+PR 34) + PR 35 (blacksmithing tuning), merged together, plus the final display face.
+
+- Lanternwood (Stalker's approved artwork) replaces the Cinzel placeholder in
+  `UiTokens.FONT_DISPLAY`; Cinzel is removed. The .ttf was traced from the raster handoff with
+  `assets/fonts/tools/build_lanternwood.py` (upsample, smooth, potrace, normalise to cap 700 /
+  x-height 513 on a 1000 em). 193 glyphs: A-Z, a-z, tabular 0-9 (one 600-unit advance),
+  punctuation, symbols, the accented Latin set (accents composed onto the main letters where they
+  separate cleanly; ÅÆÇØŒ æçøœ traced whole), constructed straight quotes, degree, middle dot,
+  .notdef, and the silver mark at U+E000 (`UiTokens.SILVER_GLYPH`, not wired to prices yet).
+  Basic kerning (AV, LT, To, Y., ...) in GPOS.
+- The display face falls back to Alegreya for anything it lacks (`$`, backtick, other scripts).
+- Licence: the face is the project's own (`assets/fonts/Lanternwood-LICENSE.txt`), not OFL.
+- Merge: only `docs/DEVLOG.md` conflicted (both entries kept).
+- Open: spacing and kerning are a first pass from heuristics; the source letters are about 45 px
+  tall, so outlines are smoothed rather than redrawn.
+
 ## 2026-12-12: Unified hotbar (BG3 model) with rebindable keys
 
 Branch `claude/project-thread-jbmi9o`, on top of the inventory polish (PR 34).

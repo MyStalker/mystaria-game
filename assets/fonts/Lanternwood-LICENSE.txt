@@ -1,0 +1,8 @@
+Lanternwood Regular
+Copyright 2026 Stalker / Mystaria. All rights reserved.
+
+Lanternwood is Mystaria's own display typeface. The letterforms were designed for the game and
+approved by Stalker (artwork handoff "lanternwood_artwork_handoff", 2026-12-12); the font file was
+traced from that artwork with assets/fonts/tools/build_lanternwood.py. It is not released under an
+open licence: it ships inside Mystaria builds only and may not be reused outside the game without
+permission.

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b81kb05ak0eiy"
-path="res://.godot/imported/Cinzel-Variable.ttf-cb8b22c0ce69aee9b0769de96b701b82.fontdata"
+uid="uid://dsrkh1how6cvt"
+path="res://.godot/imported/Lanternwood-Regular.ttf-4046a31718daed86d2eb03d2ff72dff3.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Cinzel-Variable.ttf"
-dest_files=["res://.godot/imported/Cinzel-Variable.ttf-cb8b22c0ce69aee9b0769de96b701b82.fontdata"]
+source_file="res://assets/fonts/Lanternwood-Regular.ttf"
+dest_files=["res://.godot/imported/Lanternwood-Regular.ttf-4046a31718daed86d2eb03d2ff72dff3.fontdata"]
 
 [params]
 

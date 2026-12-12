@@ -80,11 +80,14 @@ const UI_DIR := "res://assets/ui/"
 const ITEM_DIR := "res://assets/items/"
 const FONT_HEADING := "res://assets/fonts/Alegreya-Variable.ttf"
 const FONT_UI := "res://assets/fonts/SourceSans3-Variable.ttf"
-## Display face for quest information, character stats and other "storybook" text. A free OFL
-## placeholder (Cinzel) until the final face exists: to swap it, drop the new .ttf/.otf in
-## res://assets/fonts/ and change this one path. Variable fonts get FONT_DISPLAY_WEIGHT; static
-## fonts ignore it.
-const FONT_DISPLAY := "res://assets/fonts/Cinzel-Variable.ttf"
+## Display face for quest information, character stats and other "storybook" text: Lanternwood,
+## Mystaria's own face (see assets/fonts/Lanternwood-LICENSE.txt). To swap it, drop the new
+## .ttf/.otf in res://assets/fonts/ and change this one path. Variable fonts get
+## FONT_DISPLAY_WEIGHT; static fonts (Lanternwood is one) ignore it. Characters the face lacks
+## (such as $) fall back to the heading face.
+const FONT_DISPLAY := "res://assets/fonts/Lanternwood-Regular.ttf"
+## Lanternwood's silver currency mark, in the Private Use Area. Only the display face has it.
+const SILVER_GLYPH := "\uE000"
 const FONT_DISPLAY_WEIGHT := 600
 
 # --- Weight and experience ----------------------------------------------------------------------

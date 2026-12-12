@@ -366,6 +366,23 @@ func test_display_font_is_swappable_and_used() -> void:
 	check(t.has_font("font", "DisplayLabel"), "DisplayLabel too")
 
 
+func test_display_font_is_lanternwood_with_tabular_digits() -> void:
+	check(UiTokens.FONT_DISPLAY.ends_with("Lanternwood-Regular.ttf"), "Lanternwood is the display face")
+	var base: Font = load(UiTokens.FONT_DISPLAY)
+	var text := "The Lantern Below the Mill STR 12 END 9 DEX 14 INT 7 SKL 11 0123456789 !?.,:;'\"()[]{}-+%&"
+	var missing := ""
+	for i in text.length():
+		if not base.has_char(text.unicode_at(i)):
+			missing += text[i]
+	check(missing == "", "every character of the acceptance strings is in Lanternwood (missing: '%s')" % missing)
+	check(base.has_char(UiTokens.SILVER_GLYPH.unicode_at(0)), "the silver mark is in the face")
+	var w1 := base.get_string_size("11111", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var w8 := base.get_string_size("88888", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	check(is_equal_approx(w1, w8), "digits share one advance (11111 %.1f vs 88888 %.1f)" % [w1, w8])
+	var fv := UiTheme.display_font() as FontVariation
+	check(fv.fallbacks.size() > 0, "characters Lanternwood lacks fall back to the heading face")
+
+
 func test_frame_wash_sits_inside_the_border() -> void:
 	var sb := UiTheme.build().get_stylebox("panel", "MainFrame") as StyleBoxTexture
 	if sb == null:

@@ -72,6 +72,9 @@ static func _font(path: String, weight: int) -> Font:
 		base = load(UiTokens.FONT_HEADING)
 	var fv := FontVariation.new()
 	fv.base_font = base
+	if path == UiTokens.FONT_DISPLAY and ResourceLoader.exists(UiTokens.FONT_HEADING):
+		# The display face covers English UI text; anything else it lacks comes from Alegreya.
+		fv.fallbacks = [load(UiTokens.FONT_HEADING)]
 	var tag := TextServerManager.get_primary_interface().name_to_tag("wght")
 	fv.variation_opentype = { tag: weight }
 	_textures[key] = fv
