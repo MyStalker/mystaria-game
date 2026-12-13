@@ -250,12 +250,12 @@ func test_the_pickaxe_is_cast_in_the_shape_it_is_forged_to() -> void:
 	check(pick.depth_at(pick.width() / 2, 1) == 3, "the body (where the forge's billet sits) is thick")
 	check(pick.depth_at(0, pick.height() - 1) == 1, "the tips are thin")
 
-	# The pickaxe recipe smelts, casts into that mould, then forges the casting.
+	# The pickaxe recipe alloys, smelts, casts into that mould, then forges the casting.
 	var recipe := CraftCatalog.load_default().recipe(&"boughsteel_pickaxe")
 	var ids: Array[StringName] = []
 	for st in recipe.steps:
 		ids.append(st.id)
-	check_eq(ids.slice(0, 3), [&"smelt", &"cast", &"forge"] as Array[StringName], "smelt, cast, then forge")
+	check_eq(ids.slice(0, 4), [&"alloy", &"smelt", &"cast", &"forge"] as Array[StringName], "alloy, smelt, cast, then forge")
 	var cast := recipe.step(&"cast")
 	check_eq(String(cast.params.get("mould", "")), "pickaxe_head", "the cast step pours the pickaxe head mould")
 	check_eq(cast.output_item, &"boughsteel_pick_head_casting", "it makes a pick head casting")

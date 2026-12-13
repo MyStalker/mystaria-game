@@ -15,6 +15,8 @@ extends RefCounted
 signal step_started(entry: CraftChainEntry, how: StringName)
 signal step_resolved(review: CraftStepReview)
 signal finished(outcome: StringName)
+## The step in play was put down part-way and kept as unfinished work.
+signal suspended(workpiece: CraftWorkpiece)
 
 enum State { READY, PLAYING, FINISHED }
 
@@ -33,7 +35,7 @@ var entries: Array[CraftChainEntry] = []
 ## Index of the step to do next (-1 once the run is over).
 var index: int = -1
 var state: State = State.READY
-## &"completed", &"failed" or &"stopped" once finished.
+## &"completed", &"failed", &"stopped" or &"suspended" (work put down part-way) once finished.
 var outcome: StringName = &""
 ## True while the last step left nothing storable (molten metal): the next step must follow.
 var carry_active: bool = false
@@ -56,14 +58,26 @@ var use_best_inputs: bool = false:
 			_refresh_held()
 
 var _open: Dictionary = {}
+## Unfinished work this run picks up (null for a fresh run). Its step is resumed without
+## consuming inputs again; the steps before it count as already done.
+var resume_workpiece: CraftWorkpiece
+## The workpiece that suspend put down in this run, if any.
+var suspended_workpiece: CraftWorkpiece
 
 
-func _init(p_session: CraftSession, p_recipe: CraftRecipe) -> void:
+func _init(p_session: CraftSession, p_recipe: CraftRecipe, p_resume: CraftWorkpiece = null) -> void:
 	session = p_session
 	recipe = p_recipe
-	_plan(recipe, 0)
+	resume_workpiece = p_resume
+	var forced := recipe.step_index(p_resume.step_id) if p_resume != null else -1
+	_plan(recipe, 0, forced)
 	index = _next_pending(0)
 
+
+## True if the current step resumes unfinished work.
+func resuming_current() -> bool:
+	var e := current()
+	return resume_workpiece != null and e != null and e.recipe == recipe and e.step.id == resume_workpiece.step_id
 
 ## True if the current step could use more than one grade of some input, so the choice between
 ## the lowest that will do and the best held matters.
@@ -183,9 +197,11 @@ func manual_option() -> Dictionary:
 	if e.step.automatic:
 		return {"ok": false, "reason": "This step needs no play."}
 	var missing: Array[String] = []
-	CraftImplements.for_step(session.rules, session.workshop, session.inventory, e.step, missing)
+	CraftImplements.for_step(session.rules, session.workshop, session.inventory, e.step, missing, session.rules.materials.find(e.recipe.material))
 	if not missing.is_empty():
 		return {"ok": false, "reason": " ".join(missing)}
+	if resuming_current():
+		return {"ok": true, "reason": ""}
 	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
 	if not prep.missing.is_empty():
 		return {"ok": false, "reason": "Missing: %s." % ", ".join(prep.missing)}
@@ -202,12 +218,21 @@ func begin_manual() -> CraftMinigameContext:
 		last_error = option.reason
 		return null
 	var e := current()
-	var prep := _prepare(e, use_best_inputs, CraftGrade.NONE)
-	var units := session.work_units(e.step)
-	_consume(prep)
-	session.vitals.try_spend_work(units)
+	var prep: Dictionary
+	var units: float
+	var w: CraftWorkpiece = resume_workpiece if resuming_current() else null
+	if w != null:
+		# Resuming: the inputs and work units were paid when the step first began.
+		prep = {"missing": [] as Array[String], "takes": [] as Array[Dictionary], "inputs": w.inputs.duplicate(true), "cap": w.input_cap, "cap_reason": w.cap_reason}
+		units = 0.0
+	else:
+		prep = _prepare(e, use_best_inputs, CraftGrade.NONE)
+		units = session.work_units(e.step)
+		_consume(prep)
+		session.vitals.try_spend_work(units)
 	var ctx := session.build_context(e.recipe, e.step, prep.inputs, prep.cap, false)
-	_open = {"entry": e, "prep": prep, "units": units, "implements": ctx.implements}
+	ctx.workpiece = w
+	_open = {"entry": e, "prep": prep, "units": units, "implements": ctx.implements, "workpiece": w}
 	e.status = CraftChainEntry.Status.ACTIVE
 	state = State.PLAYING
 	step_started.emit(e, HOW_MANUAL)
@@ -222,6 +247,22 @@ func finish_manual(result: CraftMinigameResult) -> CraftStepReview:
 	var e: CraftChainEntry = _open.entry
 	var prep: Dictionary = _open.prep
 	var grades := session.rules.grades
+	var w: CraftWorkpiece = _open.get("workpiece")
+	if result.suspended and not result.failed:
+		_suspend(e, prep, result, w)
+		return null
+	if w != null:
+		# Finishing resumed work: count what earlier sittings paid, once.
+		result.stamina_spent += w.stamina_spent
+		result.mana_spent += w.mana_spent
+		for item_id in w.consumables:
+			result.consumables[item_id] = result.consumables.get(item_id, 0) + w.consumables[item_id]
+		for m in w.mistakes:
+			result.notes.append(m)
+		_open.units = w.work_units
+		if session.workshop != null:
+			session.workshop.remove_workpiece(w)
+		resume_workpiece = null
 	var review := _new_review(e, HOW_MANUAL, prep)
 	review.speed_score = result.speed_score
 	review.precision_score = result.precision_score
@@ -532,11 +573,17 @@ static func _no(reason: String) -> Dictionary:
 
 ## Builds the chain for `p_recipe`: the recipes that make its missing inputs first, then its own
 ## steps. Steps whose result Rascal already holds are marked HELD.
-func _plan(p_recipe: CraftRecipe, depth: int) -> void:
+func _plan(p_recipe: CraftRecipe, depth: int, forced_start: int = -1) -> void:
 	var steps := p_recipe.steps
 	var start := 0
 	var held_grade := CraftGrade.NONE
+	if forced_start >= 0:
+		# Resuming unfinished work: everything before its step is already in the workpiece.
+		start = forced_start
+		held_grade = resume_workpiece.input_cap if resume_workpiece != null else CraftGrade.NONE
 	for k in range(steps.size() - 1, 0, -1):
+		if forced_start >= 0:
+			break
 		var prev := steps[k - 1]
 		if not prev.has_storable_output():
 			continue
@@ -548,6 +595,8 @@ func _plan(p_recipe: CraftRecipe, depth: int) -> void:
 				held_grade = plan.lowest_grade
 				break
 	for k in range(start, steps.size()):
+		if k == forced_start:
+			continue
 		for item_id: StringName in steps[k].inputs:
 			if k > 0 and item_id == steps[k - 1].output_item:
 				continue
@@ -569,8 +618,9 @@ func _plan(p_recipe: CraftRecipe, depth: int) -> void:
 	for k in steps.size():
 		if k < start:
 			var held := CraftChainEntry.new(p_recipe, steps[k], CraftChainEntry.Status.HELD, held_grade)
-			held.held_item = steps[start - 1].output_item
-			held.held_qty = steps[start].inputs.get(held.held_item, 0)
+			if forced_start < 0:
+				held.held_item = steps[start - 1].output_item
+				held.held_qty = steps[start].inputs.get(held.held_item, 0)
 			entries.append(held)
 		else:
 			entries.append(CraftChainEntry.new(p_recipe, steps[k]))
@@ -757,6 +807,43 @@ func _close(e: CraftChainEntry, review: CraftStepReview) -> void:
 	else:
 		index = _next_pending(entries.find(e) + 1)
 		state = State.READY
+
+
+## Keeps the step in play as unfinished work and ends the run at a safe point.
+func _suspend(e: CraftChainEntry, prep: Dictionary, result: CraftMinigameResult, w: CraftWorkpiece) -> void:
+	if w == null:
+		w = CraftWorkpiece.new()
+		w.recipe_id = e.recipe.id
+		w.step_id = e.step.id
+		w.operation = e.step.operation
+		w.material = e.recipe.material
+		w.component = e.step.output_item
+		w.quantity = e.step.output_quantity
+		w.inputs.assign(prep.inputs)
+		w.input_cap = prep.cap
+		w.cap_reason = prep.cap_reason
+		w.work_units = _open.units
+	w.state = result.state
+	w.stage = result.stage
+	w.progress = result.progress
+	w.precision_so_far = result.precision_so_far
+	w.seconds = result.seconds
+	w.stamina_spent += result.stamina_spent
+	w.mana_spent += result.mana_spent
+	for item_id in result.consumables:
+		w.consumables[item_id] = w.consumables.get(item_id, 0) + result.consumables[item_id]
+	for m in result.mistakes:
+		if not w.mistakes.has(m):
+			w.mistakes.append(m)
+	if session.workshop != null:
+		session.workshop.add_workpiece(w)
+	_open = {}
+	e.status = CraftChainEntry.Status.PENDING
+	suspended_workpiece = w
+	resume_workpiece = null
+	state = State.READY
+	suspended.emit(w)
+	_finish(&"suspended")
 
 
 func _finish(p_outcome: StringName) -> void:

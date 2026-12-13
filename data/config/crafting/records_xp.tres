@@ -15,5 +15,6 @@ levels_per_tier = 20
 max_level = 300
 tier_order = Array[StringName]([&"boughsteel_basics"])
 tier_names = Dictionary[StringName, String]({
-&"boughsteel_basics": "Boughsteel basics"
+&"boughsteel_basics": "Boughsteel basics",
+&"adamantite_and_trufula": "Adamantite and Trufula"
 })

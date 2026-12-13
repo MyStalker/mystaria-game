@@ -42,32 +42,36 @@ func test_step_bar_colours_and_letters() -> void:
 	await get_tree().process_frame
 	screen._start_run(&"boughsteel_pickaxe")
 	var chips := screen._step_bar.chip_states()
-	check_eq(chips.map(func(c: Dictionary) -> String: return c.name), ["Smelt", "Cast", "Forge", "Quench", "Assemble"], "one chip per step, in order")
-	check(chips[0].current, "the first chip has the bright outline")
-	check_eq(chips[0].letter, "", "pending chips show no letter")
-	check_eq(chips[0].colour, screen.session.rules.grades.colour_pending.darkened(0.45), "pending chips are grey")
+	check_eq(chips[0].name, "Alloy", "alloying comes first from raw ore")
+	await _play_step(screen, 1.0, 1.0)  # alloy S
+	screen._enter_step()
+	chips = screen._step_bar.chip_states()
+	check_eq(chips.map(func(c: Dictionary) -> String: return c.name), ["Alloy", "Smelt", "Cast", "Forge", "Quench", "Assemble"], "one chip per step, in order")
+	check(chips[1].current, "the smelting chip has the bright outline")
+	check_eq(chips[1].letter, "", "pending chips show no letter")
+	check_eq(chips[1].colour, screen.session.rules.grades.colour_pending.darkened(0.45), "pending chips are grey")
 	await _play_step(screen, 1.0, 1.0)  # S
 	chips = screen._step_bar.chip_states()
-	check_eq(chips[0].letter, "S", "a finished chip shows its letter")
-	check_eq(chips[0].colour.to_html(false), "e8b923", "S fills gold")
-	check(chips[1].current, "the outline moves to the next step")
+	check_eq(chips[1].letter, "S", "a finished chip shows its letter")
+	check_eq(chips[1].colour.to_html(false), "e8b923", "S fills gold")
+	check(chips[2].current, "the outline moves to the next step")
 	check_eq(screen.mode, CraftScreen.Mode.REVIEW, "every step ends with a quality review")
 	screen._enter_step()
 	await _play_step(screen, 0.8, 0.8)  # A
-	check_eq(screen._step_bar.chip_states()[1].colour.to_html(false), "3fa34d", "A fills green")
+	check_eq(screen._step_bar.chip_states()[2].colour.to_html(false), "3fa34d", "A fills green")
 	screen._enter_step()
 	await _play_step(screen, 0.6, 0.6)  # B
-	check_eq(screen._step_bar.chip_states()[2].colour.to_html(false), "f2e24b", "B fills yellow")
-	var pip: Dictionary = screen._step_bar.chip_states()[3]
+	check_eq(screen._step_bar.chip_states()[3].colour.to_html(false), "f2e24b", "B fills yellow")
+	var pip: Dictionary = screen._step_bar.chip_states()[4]
 	check_eq(pip.pip, CraftGrade.B, "the next chip's pip shows the best grade still possible")
 	check(String(pip.tooltip).begins_with("Best possible: B."), "with the reason on hover: %s" % pip.tooltip)
 	screen._enter_step()
 	await _play_step(screen, 0.4, 0.4)  # C
-	check_eq(screen._step_bar.chip_states()[3].colour.to_html(false), "d64541", "C fills red")
+	check_eq(screen._step_bar.chip_states()[4].colour.to_html(false), "d64541", "C fills red")
 	screen._enter_step()
 	check(not screen._assembling, "assembly is played, not automatic")
 	await _play_step(screen, 1.0, 1.0)  # a perfect fit, but the head is C
-	check_eq(screen._step_bar.chip_states()[4].letter, "C", "assembly is capped by the head's grade")
+	check_eq(screen._step_bar.chip_states()[5].letter, "C", "assembly is capped by the head's grade")
 	check_eq(CraftItems.count(screen.session.inventory, &"boughsteel_pickaxe", CraftGrade.C), 1, "a grade C pickaxe was made")
 	_cleanup(screen)
 
@@ -114,9 +118,10 @@ func test_home_offers_repeat_whole_item_after_a_first_craft() -> void:
 	var screen := _screen()
 	await get_tree().process_frame
 	screen._start_run(&"boughsteel_billets")
-	await _play_step(screen, 1.0, 1.0)
-	screen._enter_step()
-	await _play_step(screen, 1.0, 1.0)
+	for i in 3:  # alloy, smelt, cast
+		if i > 0:
+			screen._enter_step()
+		await _play_step(screen, 1.0, 1.0)
 	check(screen.run.is_finished(), "the billets are made")
 	screen._go_home()
 	var preview := screen.session.start_run(&"boughsteel_billets")

@@ -40,6 +40,12 @@ var rng_seed: int = 0
 ## True in practice mode and on the bench: nothing is consumed, recorded or paid.
 var practice: bool = false
 
+## The workshop (tool wear, unfinished work) and Rascal's pack. May be null in bare tests.
+var workshop: CraftWorkshop
+var carried: Inventory
+## Set when this step resumes unfinished work: the workpiece, whose `state` the minigame
+## restores in _restore_state(). Null for a fresh start.
+var workpiece: CraftWorkpiece
 ## role -> CraftImplement. Roles are the step's tool designs (&"hammer"), the station kind
 ## (&"furnace") and the station's part slots (&"bellows").
 var implements: Dictionary = {}
@@ -89,3 +95,85 @@ func tolerance() -> float:
 		if tier != null:
 			return maxf(tier.tolerance, 0.05)
 	return 1.0
+
+
+# --- Workpiece handling ---------------------------------------------------------------------------
+
+## How the workpiece's material handles (speed, mass, impact pitch). See CraftHandling.
+func handling() -> CraftHandling:
+	return CraftHandling.for_material(material)
+
+
+# --- Tools: speed on this material, wear and replacement ------------------------------------------
+
+## Share of full work speed the tool in `role` gets on this workpiece (Boughsteel on Trufula 0.5).
+func tool_speed(role: StringName) -> float:
+	if material == null:
+		return 1.0
+	return material.speed_for_tool(implement(role).material)
+
+
+## Wear multiplier for the tool in `role` on this workpiece (Boughsteel on Trufula 4).
+func tool_wear_factor(role: StringName) -> float:
+	if material == null:
+		return 1.0
+	return material.wear_for_tool(implement(role).material)
+
+
+## Durability of the copy in `role`: {"durability", "max"}. max 0 = never wears.
+func tool_condition(role: StringName) -> Dictionary:
+	var imp := implement(role)
+	if workshop == null or imp.kind != CraftImplement.Kind.TOOL or imp.missing:
+		return {"durability": 0.0, "max": 0.0}
+	var mx := workshop.wear.max_for(imp.item_id)
+	return {"durability": workshop.wear.durability(imp.item_id, imp.grade, imp.copy_index) if mx > 0.0 else 0.0, "max": mx}
+
+
+## Charges wear to the copy in `role`. `units` is in wear units BEFORE the workpiece's table:
+## this applies tool_wear_factor(). Returns {"durability", "broken", "just_broke"}.
+## CraftMinigame.wear_tool() wraps this with the break sound and signal.
+func charge_wear(role: StringName, units: float) -> Dictionary:
+	var imp := implement(role)
+	if workshop == null or imp.kind != CraftImplement.Kind.TOOL or imp.missing or units <= 0.0:
+		return {"durability": INF, "broken": false, "just_broke": false}
+	return workshop.wear.charge(imp.item_id, imp.grade, imp.copy_index, units * tool_wear_factor(role))
+
+
+## True if the copy in `role` is broken.
+func tool_broken(role: StringName) -> bool:
+	var imp := implement(role)
+	return workshop != null and imp.kind == CraftImplement.Kind.TOOL and not imp.missing \
+			and workshop.wear.is_broken(imp.item_id, imp.grade, imp.copy_index)
+
+
+## Every copy of the tool design in `role` that Rascal has (for a tool tray), with which one is
+## in hand: [{item_id, grade, index, durability, max, broken, material, equipped}].
+func tool_copies(role: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if workshop == null:
+		return out
+	var imp := implement(role)
+	for c in workshop.wear.copies_for_design(role, [workshop.rack, carried]):
+		c["equipped"] = c.item_id == imp.item_id and c.grade == imp.grade and c.index == imp.copy_index
+		out.append(c)
+	return out
+
+
+## Takes another copy in hand for `role`. Refuses broken copies. Returns true on success.
+func swap_tool(role: StringName, item_id: StringName, grade: int, index: int) -> bool:
+	if workshop == null or workshop.wear.is_broken(item_id, grade, index):
+		return false
+	var imp := CraftImplements.tool(rules, role, item_id, grade, index)
+	implements[role] = imp
+	return true
+
+
+## Swaps to the first working copy for `role` (preferring the fastest on this material).
+## Returns false if none is left.
+func swap_to_spare(role: StringName) -> bool:
+	if workshop == null:
+		return false
+	var best := workshop.best_tool(role, carried, material)
+	if best.is_empty():
+		return false
+	return swap_tool(role, best.item_id, best.grade, best.index)

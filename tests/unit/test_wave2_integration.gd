@@ -91,7 +91,7 @@ func test_cave_expedition_loads_every_feature() -> void:
 
 
 func test_every_mined_material_mines_like_ore() -> void:
-	for pair in [[&"coal_ore_rock", &"coal"], [&"trufula_root_rock", &"trufula_root"], [&"iron_ore_rock", &"iron_ore"], [&"adamantite_ore_rock", &"adamantite_ore"]]:
+	for pair in [[&"coal_ore_rock", &"coal"], [&"trufula_root_rock", &"trufula_root"], [&"iron_ore_rock", &"iron_ore"], [&"tungsten_ore_rock", &"tungsten_ore"]]:
 		_make_world()
 		world.context.terrain.set_terrain(WALL, pair[0])
 		var mining := world.features.get_node(^"Mining") as MiningFeature

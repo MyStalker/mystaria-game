@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"tungsten_ore"
+display_name = "Tungsten ore"
+category = 0
+max_stack = 20
+weight = 2.5
+placeholder_color = Color(0.36, 0.38, 0.44, 1)
+description = "Rare, very dense ore found near the end of a cave. Crushed, pressed and sintered, then alloyed with iron to make Adamantite. Values are placeholders."

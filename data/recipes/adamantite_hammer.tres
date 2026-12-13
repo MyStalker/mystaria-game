@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_forge"]
+script = ExtResource("2_step")
+id = &"forge"
+display_name = "Forge"
+operation = &"forge"
+station = &"forge"
+tools = Array[StringName]([&"hammer", &"chisel"])
+inputs = Dictionary[StringName, int]({
+&"adamantite_billet": 2
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"adamantite_hammer_head"
+output_quantity = 1
+automatic = false
+par_seconds = 60.0
+work_units = -1.0
+xp_value = 90
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+params = {
+"shape": &"hammer_head"
+}
+
+[sub_resource type="Resource" id="Step_quench"]
+script = ExtResource("2_step")
+id = &"quench"
+display_name = "Quench"
+operation = &"quench"
+station = &"forge"
+tools = Array[StringName]([&"tongs"])
+inputs = Dictionary[StringName, int]({
+&"adamantite_hammer_head": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"adamantite_hammer_head_hardened"
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 50
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+params = {}
+
+[sub_resource type="Resource" id="Step_assemble"]
+script = ExtResource("2_step")
+id = &"assemble"
+display_name = "Assemble"
+operation = &"assemble"
+station = &"workbench"
+tools = Array[StringName]([&"hammer"])
+inputs = Dictionary[StringName, int]({
+&"adamantite_hammer_head_hardened": 1,
+&"trufula_haft": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"adamantite_hammer"
+output_quantity = 1
+automatic = false
+par_seconds = 14.0
+work_units = -1.0
+xp_value = 0
+metal_units = 6
+scrap_item = &""
+f_returns_inputs = Array[StringName]([&"adamantite_hammer_head_hardened"])
+params = {
+"fit": &"haft"
+}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"adamantite_hammer"
+display_name = "Adamantite hammer"
+profession = &"blacksmithing"
+tier = &"adamantite_and_trufula"
+material = &"adamantite"
+sort_order = 70
+listed = true
+description = "Two Adamantite billets forged into a heavy hammer head, quenched and fitted to a carved Trufula haft. The head is twice as heavy and moves at half speed."
+steps = Array[ExtResource("2_step")]([SubResource("Step_forge"), SubResource("Step_quench"), SubResource("Step_assemble")])

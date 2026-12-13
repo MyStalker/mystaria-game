@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_carve"]
+script = ExtResource("2_step")
+id = &"carve"
+display_name = "Carve"
+operation = &"carve"
+station = &"workbench"
+tools = Array[StringName]([&"carving_saw", &"carving_chisel", &"file", &"hammer"])
+inputs = Dictionary[StringName, int]({
+&"trufula_root": 2
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"trufula_haft"
+output_quantity = 1
+automatic = false
+par_seconds = 90.0
+work_units = -1.0
+xp_value = 60
+metal_units = 0
+scrap_item = &""
+params = {
+"shape": &"haft"
+}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"trufula_haft"
+display_name = "Trufula haft"
+profession = &"blacksmithing"
+tier = &"adamantite_and_trufula"
+material = &"trufula"
+sort_order = 50
+listed = true
+description = "A Trufula root carved into a haft with saw, chisel and file. No fire: Trufula burns. Boughsteel tools cut it at half speed and wear four times as fast as Adamantite ones."
+steps = Array[ExtResource("2_step")]([SubResource("Step_carve")])

@@ -17,7 +17,22 @@ safe_on_hot_work = false
 safe_temperature = 200.0
 ignite_seconds = 1.0
 wear = 0.0
+processing_efficiency = 1.0
+durability_multiplier = 1.0
 resistant_stock = false
+mass_multiplier = 0.4
+manipulation_speed = 1.0
+impact_pitch = 1.2
+wear_multiplier = 1.0
+allowed_operations = Array[StringName]([&"carve", &"assemble"])
+tool_speed_on = Dictionary[StringName, float]({
+&"adamantite": 1.0,
+&"boughsteel": 0.5
+})
+tool_wear_on = Dictionary[StringName, float]({
+&"adamantite": 1.0,
+&"boughsteel": 4.0
+})
 working_values = Dictionary[StringName, float]({})
 quench_medium = &""
 
@@ -35,7 +50,13 @@ safe_on_hot_work = true
 safe_temperature = 200.0
 ignite_seconds = 1.0
 wear = 1.0
+processing_efficiency = 1.0
+durability_multiplier = 1.0
 resistant_stock = false
+mass_multiplier = 1.0
+manipulation_speed = 1.0
+impact_pitch = 1.0
+wear_multiplier = 1.0
 working_values = Dictionary[StringName, float]({
 &"smelt_band_min": 1250.0,
 &"smelt_band_max": 1400.0,
@@ -64,13 +85,26 @@ safe_on_hot_work = true
 safe_temperature = 200.0
 ignite_seconds = 1.0
 wear = 0.0
+processing_efficiency = 1.0
+durability_multiplier = 3.0
 resistant_stock = true
+mass_multiplier = 2.0
+manipulation_speed = 0.5
+impact_pitch = 0.7
+wear_multiplier = 1.0
 working_values = Dictionary[StringName, float]({
 &"smelt_band_min": 1700.0,
 &"smelt_band_max": 1800.0,
-&"smelt_ideal": 1750.0
+&"smelt_ideal": 1750.0,
+&"pour_max": 1800.0,
+&"pour_min": 1650.0,
+&"forge_band_min": 1050.0,
+&"forge_band_max": 1300.0,
+&"forge_half_below": 950.0,
+&"forge_burn_above": 1400.0,
+&"quench_min_temperature": 950.0
 })
-quench_medium = &""
+quench_medium = &"oil"
 
 [resource]
 script = ExtResource("1_cfg")

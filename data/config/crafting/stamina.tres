@@ -15,13 +15,26 @@ action_costs = Dictionary[StringName, float]({
 &"blow_light": 0.75,
 &"blow_standard": 1.5,
 &"blow_heavy": 3.0,
-&"quench_per_second": 0.5
+&"quench_per_second": 0.5,
+&"alloy_load": 0.25,
+&"alloy_stir": 0.2,
+&"crush_strike": 1.0,
+&"brush_stroke": 0.25,
+&"press_compress": 2.0,
+&"sinter_per_second": 0.3,
+&"saw_stroke": 0.3,
+&"chisel_strike": 1.0,
+&"file_stroke": 0.15
 })
 work_units_by_operation = Dictionary[StringName, float]({
 &"smelt": 4.0,
 &"cast": 2.0,
 &"forge": 6.0,
 &"quench": 1.0,
-&"assemble": 1.0
+&"assemble": 1.0,
+&"alloy": 1.0,
+&"press": 3.0,
+&"sinter": 2.0,
+&"carve": 4.0
 })
 work_units_default = 1.0

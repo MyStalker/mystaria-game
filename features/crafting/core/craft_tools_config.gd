@@ -25,6 +25,30 @@ extends Resource
 ]
 ## Grade of the starting kit: 1 = C, 2 = B, 3 = A, 4 = S.
 @export_range(1, 4) var starting_kit_grade: int = 1
+## Copies of a kit tool hanging in the workshop at the start (item id -> copies). Tools not
+## listed get one. The four carving tools of each kind are a demo allowance so a broken tool
+## can be swapped for a spare; they are not a rule that replacements are free.
+@export var starting_kit_copies: Dictionary[StringName, int] = {}
+
+@export_group("Crafting tool durability")
+## Durability of a fresh crafting tool by design, in wear units, before the tool material's
+## durability_multiplier (materials.tres). A minigame charges wear through
+## CraftMinigameContext.wear(): one unit per ordinary action (a forging blow), or one unit per
+## unit of material removed for carving (see carving.tres). Designs not listed never wear out.
+@export var crafting_tool_durability: Dictionary[StringName, float] = {}
+## Wear per ordinary action by design for the existing minigames (hammer blow, chisel cut,
+## shovel scoop, tongs grip). 0 turns wear off for that design.
+@export var wear_per_action: Dictionary[StringName, float] = {}
+
+
+## Fresh durability of a tool of `design` made of `material` (0 = never wears out).
+func max_durability(design: StringName, material: CraftMaterialDef) -> float:
+	var base: float = crafting_tool_durability.get(design, 0.0)
+	return base * (material.durability_multiplier if material != null else 1.0)
+
+
+func kit_copies(item_id: StringName) -> int:
+	return maxi(1, starting_kit_copies.get(item_id, 1))
 
 
 func pickaxe_power(grade: int) -> float:

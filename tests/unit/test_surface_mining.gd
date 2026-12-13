@@ -5,10 +5,10 @@ extends TestCase
 const WORLD := preload("res://world/world.tscn")
 const MAIN := preload("res://scenes/main.tscn")
 const CONFIG := preload("res://data/config/surface_mining.tres")
-const NODE_TERRAIN := [&"coal_node", &"trufula_root_node", &"iron_node", &"adamantite_node"]
+const NODE_TERRAIN := [&"coal_node", &"trufula_root_node", &"iron_node", &"tungsten_node"]
 const UNDERGROUND_OF := {
 	&"coal_node": &"coal_ore_rock", &"trufula_root_node": &"trufula_root_rock",
-	&"iron_node": &"iron_ore_rock", &"adamantite_node": &"adamantite_ore_rock",
+	&"iron_node": &"iron_ore_rock", &"tungsten_node": &"tungsten_ore_rock",
 }
 
 const LEGEND := { ".": &"grass", "#": &"rock_outcrop", "S": &"grass", "c": &"coal_node", "o": &"iron_node" }
@@ -121,7 +121,7 @@ func test_surface_node_rules_match_the_approved_materials() -> void:
 	check_eq([i.nodes_min, i.nodes_max, i.tiles_min, i.tiles_max, i.min_tiles_from_arrival, i.prefer_far],
 			[t.nodes_min, t.nodes_max, t.tiles_min, t.tiles_max, t.min_tiles_from_arrival, t.prefer_far],
 			"iron is as rare as Trufula root on the surface")
-	var a: SurfaceNodeRule = by_id[&"adamantite_node"]
+	var a: SurfaceNodeRule = by_id[&"tungsten_node"]
 	check(a.nodes_max < t.nodes_min and a.tiles_max == 1, "adamantite is the rarest: fewer nodes, one tile each")
 	check(a.min_tiles_from_arrival > t.min_tiles_from_arrival, "adamantite sits furthest out")
 
