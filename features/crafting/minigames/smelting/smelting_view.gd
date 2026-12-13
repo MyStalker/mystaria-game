@@ -1,10 +1,17 @@
 class_name SmeltingView
 extends Control
-## Placeholder art for the smelting minigame, drawn with shapes: bellows, furnace with crucible
-## and the fire bed under it (coal pieces, ash and powder grains, the brush), draught needle on
-## the chimney, coal pile, the shovel at the mouse, a big thermometer with the band and ideal
-## zone, and the gauges. Reads everything from `game`; changes nothing. Layout is relative to
-## `size` (the stage is at least 1280 x 620).
+## The smelting minigame's picture: bellows, furnace with crucible and the fire bed under it
+## (coal pieces, ash and powder grains, the brush), draught needle on the chimney, coal pile, the
+## shovel at the mouse, a big thermometer with the band and ideal zone, and the gauges. Reads
+## everything from `game`; changes nothing. Layout is relative to `size` (the stage is at least
+## 1280 x 620).
+##
+## The furnace body is the approved painted pack (SmeltingFurnaceArt, drawn behind this node and
+## lit by the fire); the fire bed and the crucible chamber map onto the pack's two gameplay
+## regions, so the simulation is unchanged, only where it is drawn. The divider and the lower lip
+## are drawn over the coal and ash, the interface over everything. Bellows, crucible, coal, ash,
+## flames, shovel and brush stay drawn with shapes until their art exists. Without the pack (or
+## with `furnace_art_enabled` off) the old all-shapes furnace is drawn.
 
 const BRICK := Color("6b3a2a")
 const BRICK_DARK := Color("3d2119")
@@ -19,6 +26,10 @@ const HOVER := Color(1.0, 0.95, 0.7, 0.9)
 const ASH_COLOUR := Color("9a9590")
 const POWDER_COLOUR := Color("3c3434")
 const COAL := Color("1e1c1e")
+const BACKDROP := Color("161114")
+
+## Off: the all-shapes furnace (comparison captures, a missing pack).
+static var furnace_art_enabled := true
 
 var game: SmeltingMinigame
 ## &"coal", &"firebox", &"bellows" or &"" under the mouse (set by the minigame).
@@ -30,6 +41,43 @@ var hover: StringName = &"":
 ## Last mouse position (set by the minigame); the shovel is drawn there.
 var pointer := Vector2(-1000, -1000)
 
+var _art: SmeltingFurnaceArt
+var _backdrop: ColorRect
+
+
+func _ready() -> void:
+	if furnace_art_enabled and SmeltingFurnaceArt.available():
+		# Behind this node's own drawing: the backdrop first, then the furnace.
+		_backdrop = ColorRect.new()
+		_backdrop.color = BACKDROP
+		_backdrop.show_behind_parent = true
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_backdrop)
+		_art = SmeltingFurnaceArt.new()
+		add_child(_art)
+		resized.connect(_place_art)
+		_place_art()
+
+
+func has_art() -> bool:
+	return _art != null
+
+
+func _place_art() -> void:
+	if _art != null:
+		_art.place(art_rect())
+
+
+## Where the painted furnace's master canvas sits: as tall as the old furnace and chimney,
+## centred where the old furnace was.
+func art_rect() -> Rect2:
+	var area := _r(0.23, 0.02, 0.59, 0.97)
+	var aspect := SmeltingFurnaceArt.MASTER.x / SmeltingFurnaceArt.MASTER.y
+	var h := minf(area.size.y, area.size.x / aspect)
+	var w := h * aspect
+	return Rect2(size.x * 0.41 - w * 0.5, area.end.y - h, w, h)
+
 
 # --- Layout ------------------------------------------------------------------------------------
 
@@ -37,10 +85,40 @@ func _r(x0: float, y0: float, x1: float, y1: float) -> Rect2:
 	return Rect2(size.x * x0, size.y * y0, size.x * (x1 - x0), size.y * (y1 - y0))
 
 
-func bellows_rect() -> Rect2: return _r(0.05, 0.40, 0.20, 0.64)
 func coal_rect() -> Rect2: return _r(0.03, 0.72, 0.22, 0.96)
-func furnace_rect() -> Rect2: return _r(0.25, 0.10, 0.57, 0.97)
-func chimney_rect() -> Rect2: return _r(0.38, 0.02, 0.44, 0.10)
+
+
+func bellows_rect() -> Rect2:
+	var r := _r(0.05, 0.40, 0.20, 0.64)
+	if _art == null:
+		return r
+	# The nozzle (right end, middle) meets the painted inlet; the pipe covers the gap.
+	var inlet := _art.to_view(SmeltingFurnaceArt.BELLOWS_INLET)
+	r.position.y = inlet.y - r.size.y * 0.5
+	r.position.x = minf(r.position.x, inlet.x - r.size.x - 12.0)
+	return r
+
+
+func furnace_rect() -> Rect2:
+	return art_rect() if _art != null else _r(0.25, 0.10, 0.57, 0.97)
+
+
+func chimney_rect() -> Rect2:
+	if _art == null:
+		return _r(0.38, 0.02, 0.44, 0.10)
+	var c := _art.to_view(SmeltingFurnaceArt.CHIMNEY)
+	var w := size.x * 0.06
+	var h := size.y * 0.08
+	return Rect2(c.x - w * 0.5, c.y - h * 0.5, w, h)
+
+
+## The upper chamber the crucible sits in.
+func chamber_rect() -> Rect2:
+	if _art != null:
+		return _art.to_view_rect(SmeltingFurnaceArt.UPPER)
+	var f := furnace_rect()
+	var fb := firebox_rect()
+	return Rect2(fb.position.x, f.position.y + f.size.y * 0.12, fb.size.x, fb.position.y - f.position.y - f.size.y * 0.12)
 func thermo_rect() -> Rect2: return _r(0.62, 0.05, 0.655, 0.88)
 func panel_rect() -> Rect2: return _r(0.71, 0.04, 0.985, 0.96)
 
@@ -48,6 +126,15 @@ func panel_rect() -> Rect2: return _r(0.71, 0.04, 0.985, 0.96)
 ## The fire bed on screen: as wide as the furnace allows, keeping the firebox's proportions,
 ## sitting on the furnace floor.
 func firebox_rect() -> Rect2:
+	if _art != null:
+		# The painted fuel bed: the firebox's proportions fitted inside it, on its floor.
+		var bed := _art.to_view_rect(SmeltingFurnaceArt.LOWER)
+		var bw := bed.size.x
+		var bh := bw * game.firebox.height / game.firebox.width
+		if bh > bed.size.y:
+			bh = bed.size.y
+			bw = bh * game.firebox.width / game.firebox.height
+		return Rect2(bed.get_center().x - bw * 0.5, bed.end.y - bh, bw, bh)
 	var f := furnace_rect()
 	var w := f.size.x - 24.0
 	var h := w * game.firebox.height / game.firebox.width
@@ -110,7 +197,8 @@ static func fire_colour(t: float) -> Color:
 func _draw() -> void:
 	if game == null or game.cfg == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("161114"))
+	if _art == null:
+		draw_rect(Rect2(Vector2.ZERO, size), BACKDROP)
 	_draw_title()
 	_draw_bellows()
 	_draw_furnace()
@@ -156,10 +244,11 @@ func _draw_bellows() -> void:
 	draw_line(back_top + Vector2(-r.size.x * 0.05, 0), back_top, Color("a07040"), 5.0)
 	# Pipe into the furnace.
 	var f := furnace_rect()
-	draw_line(nozzle + Vector2(-r.size.x * 0.12, 0), Vector2(f.position.x, nozzle.y), Color("555055"), 10.0)
+	var pipe_end := _art.to_view(SmeltingFurnaceArt.BELLOWS_INLET).x if _art != null else f.position.x
+	draw_line(nozzle + Vector2(-r.size.x * 0.12, 0), Vector2(pipe_end, nozzle.y), Color("555055"), 10.0)
 	if game.stroke_left > 0.0:
 		for i in 3:
-			var x := lerpf(nozzle.x, f.position.x, fposmod(game.elapsed() * 4.0 + i / 3.0, 1.0))
+			var x := lerpf(nozzle.x, pipe_end, fposmod(game.elapsed() * 4.0 + i / 3.0, 1.0))
 			draw_circle(Vector2(x, nozzle.y), 3.0, Color(1, 1, 1, 0.5 * squeeze))
 	if hover == &"bellows":
 		draw_rect(r, HOVER, false, 2.0)
@@ -169,31 +258,39 @@ func _draw_bellows() -> void:
 
 func _draw_furnace() -> void:
 	var f := furnace_rect()
-	var c := chimney_rect()
-	draw_rect(c, BRICK_DARK)
-	draw_rect(f, BRICK)
-	# Bricks.
-	var rows := 14
-	for i in rows:
-		var y := f.position.y + f.size.y * i / rows
-		draw_line(Vector2(f.position.x, y), Vector2(f.end.x, y), BRICK_DARK, 1.0)
-		var off := 0.5 if i % 2 == 0 else 0.0
-		for j in 6:
-			var x := f.position.x + f.size.x * (j + off) / 6.0
-			if x > f.position.x and x < f.end.x:
-				draw_line(Vector2(x, y), Vector2(x, y + f.size.y / rows), BRICK_DARK, 1.0)
+	if _art == null:
+		var c := chimney_rect()
+		draw_rect(c, BRICK_DARK)
+		draw_rect(f, BRICK)
+		# Bricks.
+		var rows := 14
+		for i in rows:
+			var y := f.position.y + f.size.y * i / rows
+			draw_line(Vector2(f.position.x, y), Vector2(f.end.x, y), BRICK_DARK, 1.0)
+			var off := 0.5 if i % 2 == 0 else 0.0
+			for j in 6:
+				var x := f.position.x + f.size.x * (j + off) / 6.0
+				if x > f.position.x and x < f.end.x:
+					draw_line(Vector2(x, y), Vector2(x, y + f.size.y / rows), BRICK_DARK, 1.0)
 	_draw_draught_dial()
 
 	var fb := firebox_rect()
 	var t := game.temperature
 	var glow := fire_colour(t)
 	var strength := game.fire_strength()
-	# Chamber above the grate, lit by the fire.
-	var chamber := Rect2(fb.position.x, f.position.y + f.size.y * 0.12, fb.size.x, fb.position.y - f.position.y - f.size.y * 0.12)
-	draw_rect(chamber, SOOT)
-	draw_rect(chamber.grow(-3), glow.darkened(0.75 - 0.3 * strength))
+	var chamber := chamber_rect()
+	if _art != null:
+		_light_art(glow, strength)
+		# The painted chamber back is lit by the shader; a faint wash keeps the colour cue.
+		draw_rect(chamber, Color(glow, 0.06 + 0.1 * strength))
+	else:
+		# Chamber above the grate, lit by the fire.
+		draw_rect(chamber, SOOT)
+		draw_rect(chamber.grow(-3), glow.darkened(0.75 - 0.3 * strength))
 	_draw_crucible(chamber, glow)
 	_draw_firebox(fb, glow, strength)
+	if _art != null:
+		_draw_front_pieces()
 	if game.message_left > 0.0:
 		_text(Vector2(f.position.x - 40, chamber.position.y - 8), game.message, 14, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, f.size.x + 80)
 
@@ -232,13 +329,14 @@ func _draw_crucible(chamber: Rect2, glow: Color) -> void:
 func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 	var box := game.firebox
 	var k := box_scale()
-	draw_rect(fb, Color("120c0a"))
+	if _art == null:
+		draw_rect(fb, Color("120c0a"))
 	# Heat across the bed: a glow strip along the grate where the coal is.
 	var strips := box.heat_strips(24)
 	var sw := fb.size.x / strips.size()
 	for i in strips.size():
 		var a := strips[i] * (0.25 + 0.45 * strength)
-		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y, sw + 1.0, fb.size.y), Color(glow, a * 0.35))
+		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y, sw + 1.0, fb.size.y), Color(glow, a * (0.22 if _art != null else 0.35)))
 		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y - 6.0, sw + 1.0, 6.0), Color(glow, a))
 	# Settled dust: ash (grey) and powder (black), grain by grain.
 	var cw := box.column_width()
@@ -277,13 +375,41 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 	# The brush.
 	if game.brushing:
 		_draw_brush()
-	# Walls and grate.
-	draw_rect(fb, Color("2d2622"), false, 3.0)
-	for i in 9:
-		var gx := fb.position.x + fb.size.x * (i + 0.5) / 9.0
-		draw_line(Vector2(gx - 8, fb.position.y), Vector2(gx + 8, fb.position.y), Color("4a4448"), 3.0)
+	# Walls and grate (the painted furnace has its own).
+	if _art == null:
+		draw_rect(fb, Color("2d2622"), false, 3.0)
+		for i in 9:
+			var gx := fb.position.x + fb.size.x * (i + 0.5) / 9.0
+			draw_line(Vector2(gx - 8, fb.position.y), Vector2(gx + 8, fb.position.y), Color("4a4448"), 3.0)
 	if hover == &"firebox":
 		draw_rect(fb.grow(3), HOVER, false, 1.5)
+
+
+## Firelight on the painted furnace: colour and strength from the fire, each half of the bed by
+## how much heat it holds.
+func _light_art(glow: Color, strength: float) -> void:
+	var strips := game.firebox.heat_strips(24)
+	var left := 0.0
+	var right := 0.0
+	var half := strips.size() / 2
+	for i in strips.size():
+		if i < half:
+			left += strips[i]
+		else:
+			right += strips[i]
+	left /= maxf(half, 1)
+	right /= maxf(strips.size() - half, 1)
+	_art.set_fire(glow, strength, clampf(left, 0.0, 1.0), clampf(right, 0.0, 1.0), clampf(0.3 + 0.7 * game.melt, 0.0, 1.0) * strength)
+
+
+## The divider and the lower lip, over the coal and ash (art pack layering), lit like the frame.
+func _draw_front_pieces() -> void:
+	var k := _art.scale.x
+	for piece: Array in [[_art.divider, SmeltingFurnaceArt.DIVIDER_ORIGIN], [_art.lip, SmeltingFurnaceArt.LIP_ORIGIN]]:
+		var tex: Texture2D = piece[0]
+		var origin: Vector2 = piece[1]
+		var rect := Rect2(_art.to_view(origin), tex.get_size() * k)
+		draw_texture_rect(tex, rect, false, _art.modulate_at(origin + tex.get_size() * 0.5))
 
 
 func _draw_brush() -> void:
@@ -313,8 +439,12 @@ func _draw_brush() -> void:
 ## The draught: a needle on the chimney showing which way it is pushing the heat right now.
 func _draw_draught_dial() -> void:
 	var c := chimney_rect()
-	var centre := Vector2(c.end.x + size.x * 0.05, c.get_center().y + 4)
 	var rad := minf(size.y * 0.055, 34.0)
+	var centre := Vector2(c.end.x + size.x * 0.05, c.get_center().y + 4)
+	if _art != null:
+		# Clear of the painted cornice: up and to the right of the chimney cap.
+		var art := art_rect()
+		centre = Vector2(art.end.x - rad - 4.0, art.position.y + rad + 18.0)
 	draw_circle(centre, rad, Color("2a2328"))
 	draw_arc(centre, rad, 0, TAU, 32, Color("8a8078"), 2.0)
 	_text(centre + Vector2(-rad, -rad - 6), "Draught", 13, TEXT_DIM)

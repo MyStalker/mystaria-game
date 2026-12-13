@@ -197,6 +197,20 @@ func set_tool_panels_hidden(hidden: bool) -> void:
 			c.visible = not hidden
 
 
+## Inside an illustrated interior (the attic): only the vitals, the pack window, tutorials and
+## alerts stay over the painted room; the hotbar, minimap, quest tracker, side panels, hints and
+## controls line give way so nothing world-only covers the art or its clickable objects.
+func set_interior_mode(on: bool) -> void:
+	for c: Control in [hotbar, _corner, _panels, _bottom, xp_feed]:
+		if c != null:
+			c.visible = not on
+
+
+## True while an illustrated interior has the world HUD folded away.
+func interior_mode() -> bool:
+	return hotbar != null and not hotbar.visible
+
+
 ## True while the overworld tool UI is closed: in combat the hotbar's Tools tab gives way to the
 ## Combat tab.
 func tool_panels_hidden() -> bool:

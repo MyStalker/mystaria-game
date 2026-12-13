@@ -6,6 +6,51 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-13: Rascal's attic (illustrated smithy) and the painted smelting furnace
+
+Branch `claude/project-thread-ur66rk`, on the smithing expansion base (`claude/project-thread-ydjqln`).
+Art: Quill's attic interaction pack and smelting furnace pilot (approved). Mechanics unchanged.
+
+- **Reusable illustrated interiors** (`features/interiors/`, README there). An `InteriorDef`
+  (`data/interiors/*.tres`) names the art per variant, the usable objects (mask + signed distance
+  map per variant), environmental lights and the glow settings. `InteriorView` shows it: one
+  transform for art, masks and cursor (cover within 8 % of the art's shape, else letterbox);
+  `InteriorHitMap` picks at most one object (direct hit wins, else the nearest outline within
+  100 px; past the distance map's 64 px range an exact outline distance; hysteresis 14 px between
+  neighbours); `interior_glow.gdshader` draws a rim and soft halo round the outline, times a
+  140 px spotlight on the cursor (widened by the depth when the cursor is deep inside a big
+  object, so its nearest edge lights), plus a faint warm wash on the object. Fades 120 / 180 ms;
+  click: 200 ms flare of the whole silhouette, then a 300 ms fade into the destination, once;
+  right click / Esc / B cancels during either. Keyboard and controller: arrows or d-pad move focus
+  spatially, Enter / Space / E / A use it (Tab stays the pack key). Environmental lights
+  (`InteriorLightLayer`) are separate from the cursor glow. `lighting/lit_art.gdshader` lights
+  painted layers through a light-response map (the furnace).
+- **Reduced effects** (new pause-menu switch, `AccessibilitySettings`, saved to
+  `user://accessibility.cfg`): static thin outline, near-instant fades, short flare.
+- **Rascal's attic.** E at the workshop now climbs into the attic (layer 9, under the HUD; the
+  hotbar, minimap, quest tracker and hints fold away, vitals stay). Furnace and bellows, casting
+  table, anvil and quench barrel open the existing crafting screen; closing it returns to the
+  attic. Bed: the home rest. Chest: Rascal's pack (opens over the room). Trapdoor or Esc: back
+  down. Mirror and lantern are decoration. Day / night art with matching masks; no game clock
+  exists yet, so N switches it (test). The night lantern's light is painted in, so its
+  environmental light is defined but off (no double lighting).
+- **Smelting furnace art.** The painted pack replaces the shape-drawn furnace body: chamber and
+  fuel-bed backs and the frame behind the simulation, divider and lip over the coal and ash, the
+  interface on top. The fire bed keeps its proportions inside the painted fuel bed, on its floor;
+  the crucible sits in the painted upper chamber; the bellows nozzle meets the painted inlet.
+  Firelight: four lights through the pack's response map, tinted by the fire colour, scaled by
+  its strength, the two bed lights by how much heat each half of the bed holds. Bellows,
+  crucible, coal, ash, flames, shovel and brush stay shape-drawn until their art exists.
+  `SmeltingView.furnace_art_enabled = false` restores the old furnace.
+- Captures: `tests/capture_attic.tscn` (`--at`, `--focus`, `--flare`, `--reduced`, `--overlay`,
+  `--variant`), `tests/capture_attic_world.tscn`.
+- Verified: new `test_interiors.gd` (18) and `test_smelting_furnace_art.gd` (4, including the
+  same bot scoring identically with and without the art); full suite in the PR.
+- Known limits: masks are the pack's hand traces (checked by overlay at 1080p, day and night;
+  no glow spill onto unrelated surfaces seen); the quench barrel reads
+  empty (no water layer); bed upgrades need separate furniture art; the painted attic furnace is
+  not a simulation asset (the minigame uses the front-facing pack).
+
 ## 2026-12-12: Thick casting metal, 98 % accuracy for S, turning assembly hammer
 
 Branch `claude/project-thread-3uxs7u` (PR 40), from Stalker's next playtest.
