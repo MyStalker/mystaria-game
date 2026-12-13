@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="PressingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/pressing/pressing_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/minigames/smelting/smelting_config.gd" id="2_tray"]
+
+[sub_resource type="Resource" id="Tray"]
+script = ExtResource("2_tray")
+dust_columns = 40
+grain_height = 1.5
+powder_fuel_per_grain = 0.01
+dust_fall_speed = 90.0
+coal_radius_per_lump = 7.0
+box_gravity = 240.0
+coal_damping = 1.5
+coal_floor_friction = 14.0
+coal_max_speed = 120.0
+coal_max_side_speed = 20.0
+coal_grip_speed = 25.0
+coal_grip = 0.8
+solver_iterations = 4
+brush_shove = 0.15
+brush_jam_overlap = 2.0
+
+[resource]
+script = ExtResource("1_cfg")
+tray = SubResource("Tray")
+slide_step_grains = 4
+die_width = 100.0
+die_headroom = 26.0
+physics_steps_per_second = 60.0
+lumps_per_ore = 2
+lump_size_min = 0.5
+lump_size_max = 1.5
+ore_per_batch_unit = 1.0
+strike_work = 0.5
+toughness_per_unit = 2.0
+toughness_exponent = 0.85
+strike_radius = 4.0
+glancing_share = 0.5
+chip_min_size = 0.25
+chip_share = 0.2
+chip_powder_share = 0.3
+shatter_powder_share = 0.4
+min_fragment = 0.05
+scatter_speed = 30.0
+charge_fill_seconds = 0.6
+sweet_centre = 0.75
+sweet_half_width = 0.1
+shake_max = 6.0
+hammer_sway_max = 5.0
+hammer_sway_period_seconds = 1.1
+brush_width = 10.0
+brush_height = 3.0
+brush_reach = 12.0
+brush_carry_grains = 14.0
+brush_stroke_seconds = 0.35
+brush_forward_share = 0.7
+brush_push_max_size = 0.2
+brush_deposit_columns = 1.5
+brush_bob_max = 4.5
+brush_bob_period_seconds = 0.9
+compress_seconds = 1.2
+compress_down_share = 0.45
+even_tolerance_grains = 1.0
+unevenness_for_zero = 0.25
+coarse_penalty = 2.5
+par_seconds_per_unit = 10.0
+speed_weight = 0.3
+precision_weight = 0.7
+bot_reaction_seconds = 0.35
+bot_aim_error = 2.0
+bot_timing_error = 0.1
+bot_level_error = 0.7
+bot_brush_speed = 40.0
+bot_sway_follow = 0.5
+bot_accept_evenness = 0.85
+bot_max_passes = 4
