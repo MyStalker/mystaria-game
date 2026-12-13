@@ -133,6 +133,16 @@ func _build() -> void:
 	volume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(volume)
 	col.add_child(_rule())
+	var reduced := CheckButton.new()
+	reduced.name = "ReducedEffects"
+	reduced.text = "Reduced effects"
+	reduced.tooltip_text = "Interiors show a still outline instead of the moving glow, with near-instant fades."
+	reduced.focus_mode = Control.FOCUS_NONE
+	reduced.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	reduced.button_pressed = AccessibilitySettings.reduced_effects()
+	reduced.toggled.connect(AccessibilitySettings.set_reduced_effects)
+	col.add_child(reduced)
+	col.add_child(_rule())
 
 	_quit = Button.new()
 	_quit.name = "QuitGame"

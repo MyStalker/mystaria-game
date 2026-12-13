@@ -13,6 +13,7 @@ func _ready() -> void:
 	CombatFeature.natural_spawns = false
 	# Never read or write the player's saved hotbar layout and keys.
 	HotbarState.persist = false
+	AccessibilitySettings.persist = false
 	var filter := ""
 	var only := ""
 	for arg in OS.get_cmdline_user_args():

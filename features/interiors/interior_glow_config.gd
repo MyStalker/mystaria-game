@@ -1,0 +1,45 @@
+class_name InteriorGlowConfig
+extends Resource
+## How the cursor-reactive glow behaves in an illustrated interior. Distances are logical pixels
+## (the game's 1920 x 1080 canvas units), so the look holds at every window size. Defaults are
+## the art handoff's approved starting values; tune per interior in its .tres.
+
+@export_group("Reach")
+## How far outside an object's outline the cursor may be and still light it up.
+@export var activation_px: float = 100.0
+## When the cursor sits near two objects, the lit one stays lit until the other is this much
+## closer (stops flicker between neighbours such as the casting table and the barrel).
+@export var hysteresis_px: float = 14.0
+
+@export_group("Look")
+## Radius of the soft spotlight around the cursor that the glow is multiplied by: the edge
+## nearest the cursor is brightest, the far side fades out.
+@export var falloff_px: float = 140.0
+## Thin bright line hugging the outline.
+@export var rim_px: float = 2.5
+## Soft halo outside the outline.
+@export var glow_px: float = 24.0
+@export var colour := Color(1.0, 0.86, 0.52)
+@export_range(0.0, 2.0) var rim_strength: float = 1.3
+@export_range(0.0, 2.0) var glow_strength: float = 1.0
+## Subtle warm wash on the object itself (never a flat tint).
+@export_range(0.0, 0.5) var wash_strength: float = 0.07
+
+@export_group("Timing")
+@export var fade_in_seconds: float = 0.12
+@export var fade_out_seconds: float = 0.18
+## On a valid click: the whole silhouette flares for this long...
+@export var flare_seconds: float = 0.2
+## ...then the screen fades over this long into the destination.
+@export var transition_seconds: float = 0.3
+@export_range(0.0, 3.0) var flare_boost: float = 0.9
+
+@export_group("Keyboard focus")
+## With keyboard / controller focus the light sits at the object's centre with this radius, so
+## the whole object reads as selected.
+@export var focus_falloff_px: float = 420.0
+
+@export_group("Reduced effects")
+## Static thin outline instead of the moving light; fades this fast.
+@export var reduced_fade_seconds: float = 0.05
+@export var reduced_rim_strength: float = 0.75
