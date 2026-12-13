@@ -29,8 +29,8 @@ All entries initially pending audit/production; reuse existing suitable assets r
 
 ### B — Interactive controls
 - [x] B01 Navigation tabs: approved paired active crimson/inactive charcoal tabs with restrained bronze edging; source image generated 2026-12-12 (gen ID 343fe8ad-45d0-4553-854b-75cd31a542b3; file two_matching_horizontal_ui_tab_panels_on_a_transp.png). Alpha/transparency and crop still require verification.
-- [ ] B02 Recipe row backing
-- [ ] B03 Selection highlight
+- [x] B02 Recipe row backing: approved dark charcoal watercolor stone strip with subtle rust-red undertones, no frame/text/icons; source image generated 2026-12-12 (gen ID 48466684-b995-43eb-a10f-c5ed99fab7b3; file a_single_horizontal_rounded_rectangle_bar_a_dark.png). Use as a subtle row backing; runtime opacity may be adjusted. Alpha/crop verification remains pending.
+- [ ] B03 Selection highlight (in progress): latest candidate gen ID dc5d4f4c-a57e-4983-8907-c6a3abd9fa87 is NOT approved. Next revision should be a muted deep-crimson watercolor wash with irregular soft edges, no pill/button silhouette, no continuous perimeter glow, no metal frame, very restrained ember-gold accents, and enough translucency to keep recipe text dominant. Conceptually layer over B02 rather than making a second button.
 - [ ] B04 Collapsible category header
 - [ ] B05 Dropdown
 - [ ] B06 Search field
@@ -98,8 +98,8 @@ Author requests foundational backdrop first in the originating chat, then split 
 - A01 approved reference: first compact-anvil backdrop, generated image ID 74eb1e6e-c3ed-44b2-873e-530ab2fbc7e4; source filename a_high_detail_watercolor_dark_stone_background_lik.png. Later duplicate is not the production reference.
 - Approved full-interface reference: generated image ID 3fb9e83f-e9f4-4c4c-a734-7db5520ccad1; source filename identical_scene_as_before_but_with_one_change_ev.png. Reference only, not a baked UI.
 - Component reference v2: generated image ID 60f6c549-b13a-47df-b8b6-cacdc55e7303; supplementary, not approved production assets. Supply images to new chats explicitly; these identifiers are provenance, not guaranteed retrievable links.
-- A02–A08 approved at concept/source-art level, except A04 is a rotated reuse of A03. B01 navigation tabs now approved as paired active/inactive source artwork. Alpha integrity, cropping, export dimensions, asset paths and in-engine fit remain unverified and require cleanup/integration.
-- Foundational phase complete at approval level. Next production phase: B — Interactive controls, beginning with B01 navigation tabs. Parallel chats may now take ownership of B–F.
+- A02–A08 approved at concept/source-art level, except A04 is a rotated reuse of A03. B01 navigation tabs and B02 recipe-row backing approved as source artwork. B03 remains in progress; latest candidate rejected pending a subtler revision. Alpha integrity, cropping, export dimensions, asset paths and in-engine fit remain unverified and require cleanup/integration.
+- Foundational phase complete at approval level. B01 and B02 approved; B03 selection highlight is the immediate next asset and remains unapproved. After B03, continue B04–B11. Parallel chats may take ownership of C–F.
 
 ## Approved visual revision and production corrections
 The traditional framed window is superseded by a full-screen watercolor page. Blacksmithing uses charcoal-black stone, red/ember highlights, fire and metal peripheral motifs instead of lunar foliage. Retain shared painterly UI language and restrained gold brushstroke dividers, ivory parchment slots/title strokes, open recipe rows, and large independently rendered item preview on the right. Other professions may use their own thematic backdrops; universal resource and grade semantics do not change.
@@ -111,4 +111,5 @@ The traditional framed window is superseded by a full-screen watercolor page. Bl
 - Production artwork is isolated and text-free with transparency where needed; use independently rendered bar frames/fills and dynamic labels. Mockups and labeled sheets are not game-ready assets.
 - Existing asset coverage: not yet audited.
 - A02–A08 approval status updated 2026-12-12; none of these assets are yet verified as integrated/game-ready.
+- B01 and B02 source artwork approved 2026-12-12; alpha integrity, cropping, export dimensions, asset paths and in-engine fit remain unverified. B03 latest generation was reviewed and rejected; regenerate per notes above.
 - No binary assets committed by this planning record.
