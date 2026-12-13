@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="CarvingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/carving/carving_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+blank_cells_long = 120
+blank_cells_high = 30
+shapes = Dictionary[StringName, PackedVector2Array]({
+&"haft": PackedVector2Array(0.05, 0.62, 0.1, 0.7, 0.16, 0.58, 0.24, 0.46, 0.62, 0.42, 0.86, 0.52, 0.95, 0.56)
+})
+shape_names = Dictionary[StringName, String]({
+&"haft": "Trufula haft"
+})
+default_shape = &"haft"
+sever_min_share = 0.05
+handle_trail_cells = 9.0
+rotate_step_degrees = 4.0
+stroke_speed_max = 90.0
+saw_kerf_half_width_best = 0.75
+saw_kerf_half_width_worst = 1.05
+saw_bite_best = 0.42
+saw_bite_worst = 0.28
+saw_blade_cells = 16.0
+saw_wear_per_cell = 0.07
+saw_stroke_cells = 24.0
+chip_length_best = 12.0
+chip_length_worst = 9.0
+chip_half_width = 2.5
+charge_fill_seconds_best = 0.7
+charge_fill_seconds_worst = 0.55
+sweet_centre = 0.72
+sweet_half_width_best = 0.1
+sweet_half_width_worst = 0.07
+shake_max_cells = 2.5
+shake_interval = 0.04
+chisel_recover_seconds = 0.25
+chisel_wear_per_cell = 0.06
+file_length_cells = 10.0
+file_thickness_cells = 3.0
+file_bite_best = 0.065
+file_bite_worst = 0.042
+file_wear_per_cell = 0.07
+file_stroke_cells = 20.0
+excess_tolerance_depth = 0.12
+excess_depth_for_zero = 2.0
+overcut_tolerance_depth = 0.04
+overcut_depth_for_zero = 0.9
+overcut_fail_depth = 1.2
+speed_weight = 0.3
+precision_weight = 0.7
+bot_saw_margin_cells = 1.1
+bot_move_seconds = 0.25
+typical_offset_error_cells = 0.45
+typical_angle_error_degrees = 1.5
+typical_extra_margin_cells = 1.6
+typical_think_seconds = 0.7
+typical_file_give_up = 0.85
+typical_chip_gap_cells = 0.6
+typical_chip_spacing = 0.9
+typical_release_error_seconds = 0.06
