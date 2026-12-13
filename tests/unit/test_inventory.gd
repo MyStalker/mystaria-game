@@ -61,11 +61,7 @@ func test_stacks_move_into_the_shimmer_and_back() -> void:
 
 
 func test_shimmer_holds_three_stacks_only() -> void:
-	var items := _items()
-	if items.size() < 2:
-		check(false, "at least two materials defined")
-		return
-	var a: ItemDef = items[0]
+	var a: ItemDef = Defs.item(&"coal")
 	var pack := Inventory.starting_pack()
 	for i in 4:
 		pack.slots[i] = { "item": a, "qty": 20 }

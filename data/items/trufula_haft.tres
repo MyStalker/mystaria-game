@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &""
+material = &"trufula"
+metal_units = 0
+scrap_item = &""
+value_class = &""
+id = &"trufula_haft"
+display_name = "Trufula haft"
+category = 0
+max_stack = 5
+weight = 0.4
+placeholder_color = Color(0.78, 0.62, 0.40, 1)
+description = "A handle carved from Trufula root without fire. Fits wherever a wooden handle does."

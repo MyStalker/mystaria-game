@@ -44,9 +44,9 @@ size_at_exit = Vector2i(6, 10)
 exposed_share = 0.25
 elongation = 1.5
 
-[sub_resource type="Resource" id="Rule_adamantite"]
+[sub_resource type="Resource" id="Rule_tungsten"]
 script = ExtResource("2_rule")
-terrain_id = &"adamantite_ore_rock"
+terrain_id = &"tungsten_ore_rock"
 veins_per_screen = 0.4
 min_veins = 1
 appears_from = 0.75
@@ -85,7 +85,7 @@ hardness_noise_amount = 0.45
 hardness_noise_frequency = 0.09
 soft_threshold = 0.6
 hard_threshold = 1.8
-vein_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_adamantite")])
+vein_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_tungsten")])
 min_accessible_veins = 2
 accessible_dig_tiles = 3
 starter_vein_radius = 10.0

@@ -12,12 +12,20 @@ var stations: Dictionary = {}
 ## Crafting tools kept in the workshop (hammers, chisels, tongs, shovels), as graded items.
 ## Tools Rascal carries in his own inventory count too.
 var rack: Inventory = Inventory.new(RACK_CAPACITY)
+## Durability of every crafting tool copy (on the rack and in Rascal's pack).
+var wear: CraftToolWear
+## Unfinished components: steps left part-way (CraftWorkpiece), each with its own progress.
+var workpieces: Array[CraftWorkpiece] = []
+
+
+func _init(rules: CraftRules = null) -> void:
+	wear = CraftToolWear.new(rules)
 
 
 ## The slice workshop: one of every station in the catalogue at the starting tier, and the
 ## starting tool kit on the rack.
 static func build_default(rules: CraftRules, catalog: CraftCatalog) -> CraftWorkshop:
-	var w := CraftWorkshop.new()
+	var w := CraftWorkshop.new(rules)
 	for station_def: CraftStationDef in catalog.station_list():
 		w.stations[station_def.id] = CraftStation.new(station_def, rules.stations.starting_tier)
 	w.set_kit(rules, rules.tools.starting_kit_grade)
@@ -71,7 +79,8 @@ func set_kit(rules: CraftRules, grade: int) -> void:
 	for item_id in rules.tools.starting_kit:
 		for s in CraftItems.stacks(rack, item_id):
 			CraftItems.remove(rack, item_id, s.qty, s.grade)
-		CraftItems.add(rack, item_id, 1, grade)
+		CraftItems.add(rack, item_id, rules.tools.kit_copies(item_id), grade)
+	wear.sync([rack])
 	changed.emit()
 
 
@@ -83,16 +92,58 @@ func kit_grade(rules: CraftRules) -> int:
 	return g
 
 
-## Rascal's best tool of a design, looking on the rack and in `carried` (his inventory).
-## Returns {"item_id", "grade"} or an empty dictionary.
-func best_tool(design: StringName, carried: Inventory = null) -> Dictionary:
+## Rascal's best working tool of a design, looking on the rack and in `carried` (his
+## inventory). Broken copies are skipped. With `workpiece` given, a tool that works that
+## material faster wins over a higher grade (an Adamantite file beats a grade S Boughsteel file
+## on Trufula). Returns {"item_id", "grade", "index"} or an empty dictionary.
+func best_tool(design: StringName, carried: Inventory = null, workpiece: CraftMaterialDef = null) -> Dictionary:
 	var best := {}
+	var best_speed := -1.0
+	wear.sync([rack, carried])
 	for inv: Inventory in [rack, carried]:
 		if inv == null:
 			continue
 		for s in CraftItems.all_stacks(inv):
 			var d := CraftItems.def(s.id)
-			if d is CraftItemDef and d.tool_design == design and s.grade >= CraftGrade.C \
-					and (best.is_empty() or s.grade > best.grade):
-				best = {"item_id": s.id, "grade": s.grade}
+			if not (d is CraftItemDef) or d.tool_design != design or s.grade < CraftGrade.C:
+				continue
+			var index := wear.pick(s.id, s.grade)
+			if index < 0:
+				continue
+			var spd := 1.0
+			if workpiece != null:
+				spd = workpiece.speed_for_tool(wear.rules.materials.find(d.material))
+			if best.is_empty() or spd > best_speed + 0.0001 \
+					or (is_equal_approx(spd, best_speed) and s.grade > best.grade):
+				best = {"item_id": s.id, "grade": s.grade, "index": index}
+				best_speed = spd
 	return best
+
+
+# --- Unfinished work ----------------------------------------------------------------------------
+
+func add_workpiece(w: CraftWorkpiece) -> void:
+	if not workpieces.has(w):
+		workpieces.append(w)
+	changed.emit()
+
+
+func remove_workpiece(w: CraftWorkpiece) -> void:
+	workpieces.erase(w)
+	changed.emit()
+
+
+## Unfinished work for one recipe step (all of it when step_id is empty), oldest first.
+func workpieces_for(recipe_id: StringName, step_id: StringName = &"") -> Array[CraftWorkpiece]:
+	var out: Array[CraftWorkpiece] = []
+	for w in workpieces:
+		if w.recipe_id == recipe_id and (step_id == &"" or w.step_id == step_id):
+			out.append(w)
+	return out
+
+
+func workpiece(id: int) -> CraftWorkpiece:
+	for w in workpieces:
+		if w.id == id:
+			return w
+	return null

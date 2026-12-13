@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &""
+material = &"adamantite"
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+value_class = &""
+id = &"adamantite_hammer_head"
+display_name = "Adamantite hammer head"
+category = 0
+max_stack = 1
+weight = 4.0
+placeholder_color = Color(0.45, 0.35, 0.80, 1)
+description = "Forged, not yet hardened."

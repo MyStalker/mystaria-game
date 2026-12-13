@@ -22,6 +22,8 @@ var kind: Kind = Kind.TOOL
 var display_name: String = ""
 ## Item id of a tool or installed part; empty for stations and built-in parts.
 var item_id: StringName = &""
+## Which copy of a stacked tool this is (CraftToolWear keeps durability per copy).
+var copy_index: int = 0
 ## 1 = C ... 4 = S. Stations and built-in parts report the grade their tier is like.
 var grade: int = CraftGrade.C
 ## Label shown in reviews: the grade letter for tools, the tier name for stations.

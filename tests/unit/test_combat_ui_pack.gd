@@ -35,7 +35,7 @@ const UI_IDS := [
 	"icon_resource_hydration", "icon_resource_nourishment", "icon_resource_working_stamina",
 ]
 const PORTRAITS := ["portrait_rascal", "portrait_kobold_runt", "portrait_kobold_miner", "portrait_kobold_hunter"]
-const ITEMS := ["rope", "wooden_support", "sword", "basic_pickaxe", "prospector", "trufula_root", "coal", "adamantite_ore"]
+const ITEMS := ["rope", "wooden_support", "sword", "basic_pickaxe", "prospector", "trufula_root", "coal", "tungsten_ore"]
 
 var world: World
 var feature: CombatFeature

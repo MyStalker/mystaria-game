@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjcvwr2vy5r32"
-path="res://.godot/imported/item_adamantite_ore.png-6e9f5eb3b03af820eb1b65cbfb1a52e2.ctex"
+uid="uid://b18lye4xy3ppf"
+path="res://.godot/imported/item_tungsten_ore.png-93523756d7a737b00db8d9d39d120568.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/items/item_adamantite_ore.png"
-dest_files=["res://.godot/imported/item_adamantite_ore.png-6e9f5eb3b03af820eb1b65cbfb1a52e2.ctex"]
+source_file="res://assets/items/item_tungsten_ore.png"
+dest_files=["res://.godot/imported/item_tungsten_ore.png-93523756d7a737b00db8d9d39d120568.ctex"]
 
 [params]
 

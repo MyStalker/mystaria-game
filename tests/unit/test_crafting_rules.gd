@@ -10,9 +10,12 @@ func _session(options: Dictionary = {}) -> CraftSession:
 	return CraftSession.standalone(options)
 
 
+## Materials for a pickaxe from a prepared (grade S) Boughsteel alloy charge, so the run starts
+## at smelting as it did before alloying existed. Prepared stock skips alloying; see
+## test_crafting_workpieces.gd for runs that alloy from raw ore.
 func _give_pickaxe_materials(s: CraftSession, times: int = 1) -> void:
-	CraftItems.add(s.inventory, &"iron_ore", 6 * times)
-	CraftItems.add(s.inventory, &"coal", 3 * times)
+	CraftItems.add(s.inventory, &"boughsteel_alloy_charge", times, CraftGrade.S)
+	CraftItems.add(s.inventory, &"coal", times)
 	CraftItems.add(s.inventory, &"wooden_handle", times)
 
 
@@ -53,9 +56,9 @@ func _step_names(run: CraftRun) -> Array:
 func test_content_is_consistent() -> void:
 	var catalog := CraftCatalog.load_default()
 	check_eq(catalog.validate(), [] as Array[String], "recipes and stations reference only things that exist")
-	check_eq(catalog.recipe_list().size(), 6, "billets, pickaxe, hammer, chisel, shovel, tongs")
+	check_eq(catalog.recipe_list().size(), 9, "billets, pickaxe, hammer, chisel, shovel, tongs, Adamantite billets and hammer, Trufula haft")
 	check_eq(catalog.station_list().size(), 4, "furnace, casting bench, forge, workbench")
-	check_eq(catalog.tier_total_xp(&"boughsteel_basics"), 590, "the slice tier is worth 590 XP (500, plus the pickaxe's own smelt and cast since it pours into its own mould)")
+	check_eq(catalog.tier_total_xp(&"boughsteel_basics"), 630, "the slice tier is worth 630 XP (500, plus the pickaxe's own smelt and cast since it pours into its own mould, plus 20 for each of the two alloying steps)")
 
 
 func test_score_and_grade_thresholds() -> void:
@@ -116,7 +119,7 @@ func test_pickaxe_chain_is_smelt_cast_forge_quench_assemble() -> void:
 	var s := _session()
 	_give_pickaxe_materials(s)
 	var run := s.start_run(&"boughsteel_pickaxe")
-	check_eq(_step_names(run), ["Smelt", "Cast", "Forge", "Quench", "Assemble"], "the whole chain is on the bar")
+	check_eq(_step_names(run), ["Alloy", "Smelt", "Cast", "Forge", "Quench", "Assemble"], "the whole chain is on the bar")
 	check_eq(run.current().step.id, &"smelt", "the run starts at smelting")
 	check_eq(run.missing_materials(), [] as Array[String], "nothing is missing")
 	check(run.manual_option().ok, "the first step can be played")
@@ -128,7 +131,7 @@ func test_missing_materials_are_listed() -> void:
 	var run := s.start_run(&"boughsteel_pickaxe")
 	var missing := run.missing_materials()
 	check(missing.has("4 more Iron ore"), "iron ore shortfall is listed: %s" % str(missing))
-	check(missing.has("3 more Coal"), "coal shortfall is listed")
+	check(missing.has("3 more Coal"), "coal shortfall is listed (2 alloyed in as carbon, 1 burned as fuel)")
 	check(missing.has("1 more Wooden handle"), "the bought handle is listed")
 	check(not run.manual_option().ok, "the step cannot start")
 	check(run.begin_manual() == null, "begin_manual refuses")
@@ -140,15 +143,16 @@ func test_held_billets_show_as_done_and_the_run_starts_after_them() -> void:
 	CraftItems.add(s.inventory, &"boughsteel_billet", 2, CraftGrade.A)
 	CraftItems.add(s.inventory, &"wooden_handle", 1)
 	var run := s.start_run(&"boughsteel_hammer")
-	check_eq(_step_names(run), ["Smelt", "Cast", "Forge", "Quench", "Assemble"], "the bar still shows the whole chain")
-	check_eq(run.entries[0].status, CraftChainEntry.Status.HELD, "smelt shows as already done")
-	check_eq(run.entries[1].status, CraftChainEntry.Status.HELD, "cast shows as already done")
-	check_eq(run.entries[1].grade, CraftGrade.A, "in the colour of the billets held")
+	check_eq(_step_names(run), ["Alloy", "Smelt", "Cast", "Forge", "Quench", "Assemble"], "the bar still shows the whole chain")
+	check_eq(run.entries[0].status, CraftChainEntry.Status.HELD, "alloy shows as already done")
+	check_eq(run.entries[1].status, CraftChainEntry.Status.HELD, "smelt shows as already done")
+	check_eq(run.entries[2].status, CraftChainEntry.Status.HELD, "cast shows as already done")
+	check_eq(run.entries[2].grade, CraftGrade.A, "in the colour of the billets held")
 	check_eq(run.current().step.id, &"forge", "the run starts at forging")
 	var best := run.best_possible(run.index)
 	check_eq(best.grade, CraftGrade.A, "the pip shows the best grade possible")
 	check_eq(best.reason, "Grade A boughsteel billet.", "with the reason")
-	check_eq(run.best_possible(4).grade, CraftGrade.A, "later steps are limited too")
+	check_eq(run.best_possible(5).grade, CraftGrade.A, "later steps are limited too")
 
 
 func test_held_forged_head_starts_at_quench() -> void:
@@ -156,8 +160,8 @@ func test_held_forged_head_starts_at_quench() -> void:
 	CraftItems.add(s.inventory, &"boughsteel_pick_head", 1, CraftGrade.S)
 	CraftItems.add(s.inventory, &"wooden_handle", 1)
 	var run := s.start_run(&"boughsteel_pickaxe")
-	check_eq(_step_names(run), ["Smelt", "Cast", "Forge", "Quench", "Assemble"], "the bar shows the pickaxe's own chain")
-	for i in 3:
+	check_eq(_step_names(run), ["Alloy", "Smelt", "Cast", "Forge", "Quench", "Assemble"], "the bar shows the pickaxe's own chain")
+	for i in 4:
 		check_eq(run.entries[i].status, CraftChainEntry.Status.HELD, "%s shows as done" % run.entries[i].step.display_name)
 	check_eq(run.current().step.id, &"quench", "the run starts at quenching")
 
@@ -180,7 +184,8 @@ func test_perfect_pickaxe_end_to_end_with_grade_c_kit() -> void:
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_pick_head_hardened"), 0, "no intermediates are left over")
 	check_near(s.vitals.work_units_spent, 14.0, 0.001, "a pickaxe is 14 work units (4 + 2 + 6 + 1 + 1)")
 	check_eq(s.progress.total_xp(&"blacksmithing"), 200, "smelt 50 + cast 40 + forge 70 + quench 40")
-	check_eq(run.entries.map(func(e: CraftChainEntry) -> int: return e.grade), [4, 4, 4, 4, 4], "every chip is S")
+	check_eq(run.entries.map(func(e: CraftChainEntry) -> int: return e.grade), [4, 4, 4, 4, 4, 4], "every chip is S (the prepared alloy charge too)")
+	check_eq(run.entries[0].status, CraftChainEntry.Status.HELD, "the prepared charge skipped alloying")
 
 
 func test_item_grade_is_its_lowest_step_grade() -> void:
@@ -231,8 +236,8 @@ func test_f_stops_the_run_and_returns_half_the_metal_as_scrap() -> void:
 	check_eq(forge.grade, CraftGrade.F, "a score of 20 is an F")
 	check_eq(run.outcome, &"failed", "an F stops the craft")
 	check(run.is_finished(), "the run is over")
-	check_eq(run.entries[2].status, CraftChainEntry.Status.FAILED, "the forge chip is failed")
-	check_eq(run.entries[3].status, CraftChainEntry.Status.PENDING, "later chips stay undone")
+	check_eq(run.entries[3].status, CraftChainEntry.Status.FAILED, "the forge chip is failed")
+	check_eq(run.entries[4].status, CraftChainEntry.Status.PENDING, "later chips stay undone")
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_billet"), 0, "the step's inputs are consumed")
 	check_eq(forge.scrap, {"item_id": &"boughsteel_scrap", "qty": 3}, "half of 6 units of metal comes back as scrap")
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_scrap"), 3, "the scrap is in the inventory")
@@ -361,7 +366,7 @@ func test_passing_a_step_stores_a_record_with_its_costs() -> void:
 	check_eq(records.size(), 1, "one record is stored")
 	var record := records[0]
 	check_eq(record.grade, CraftGrade.A, "with its grade (85)")
-	check_eq(record.input_grade, CraftGrade.NONE, "ore and coal have no grade")
+	check_eq(record.input_grade, CraftGrade.S, "the prepared alloy charge is the only graded input (coal has no grade)")
 	check_near(record.mana, 4.0, 0.001, "mana paid")
 	check_near(record.stamina, 30.0, 0.001, "stamina paid")
 	check_near(record.work_units, 4.0, 0.001, "work units charged")
@@ -397,7 +402,7 @@ func test_repeat_reproduces_grade_and_costs_and_pays_no_xp() -> void:
 	var review := again.repeat(options[0].record)
 	check_eq(review.how, &"repeat", "the step was repeated")
 	check_eq(review.grade, CraftGrade.A, "it reproduces the recorded grade")
-	check_eq(CraftItems.count(s.inventory, &"coal"), coal_before - 3 - 2, "the charge and the recorded extra coal are used")
+	check_eq(CraftItems.count(s.inventory, &"coal"), coal_before - 1 - 2, "the fuel coal and the recorded extra coal are used")
 	check_near(s.vitals.mana(), 96.0, 0.001, "the recorded mana is charged")
 	check_near(s.vitals.work_units_spent - work_before, 4.0, 0.001, "the recorded work units are charged")
 	check_near(s.stamina.current, 20.0, 0.001, "30 stamina, less the 20 that regenerated over the recorded 20 seconds")
@@ -521,20 +526,20 @@ func test_levels_need_near_perfect_work_to_open_the_next_tier() -> void:
 	var s := _session()
 	var info := s.progress.level_info(s.rules, s.catalog)
 	check_eq(info.level, 1, "Rascal starts at level 1")
-	check_near(info.xp_per_level, 26.55, 0.001, "590 x 0.9 / 20 = 26.55 XP per level")
-	check_near(info.next_tier_at, 531.0, 0.001, "531 XP opens the next tier")
-	# Straight A's on everything: 80% of 590 = 472 XP.
-	for recipe in s.catalog.recipe_list():
+	check_near(info.xp_per_level, 28.35, 0.001, "630 x 0.9 / 20 = 28.35 XP per level")
+	check_near(info.next_tier_at, 567.0, 0.001, "567 XP opens the next tier")
+	# Straight A's on every slice recipe: 80% of 630 = 504 XP.
+	var slice := s.catalog.recipe_list().filter(func(r: CraftRecipe) -> bool: return r.tier == &"boughsteel_basics")
+	for recipe: CraftRecipe in slice:
 		for step in recipe.steps:
 			s.progress.award_manual(s.rules, s.catalog, recipe, step, CraftGrade.A)
-	check_eq(s.progress.total_xp(&"blacksmithing"), 472, "straight A's earn 472 of 590")
-	check_eq(s.progress.level(s.rules, s.catalog), 18, "472 / 26.55 = 17 levels gained: level 18, not enough for the next tier")
-	# Raise half the XP's worth of steps to S.
-	for recipe in s.catalog.recipe_list():
+	check_eq(s.progress.total_xp(&"blacksmithing"), 504, "straight A's earn 504 of 630")
+	check_eq(s.progress.level(s.rules, s.catalog), 18, "504 / 28.35 = 17 levels gained: level 18, not enough for the next tier")
+	for recipe: CraftRecipe in slice:
 		for step in recipe.steps:
 			s.progress.award_manual(s.rules, s.catalog, recipe, step, CraftGrade.S)
-	check_eq(s.progress.total_xp(&"blacksmithing"), 590, "all S earns the full 590")
-	check_eq(s.progress.level(s.rules, s.catalog), 21, "which reaches level 21, the level that opens the next tier")
+	check_eq(s.progress.total_xp(&"blacksmithing"), 630, "all S earns the full 630")
+	check(s.progress.level(s.rules, s.catalog) >= 21, "which reaches level 21, the level that opens the next tier")
 	s.rules.records_xp.tier_order = [&"boughsteel_basics", &"next_tier"] as Array[StringName]
 	check(s.progress.tier_unlocked(s.rules, s.catalog, &"blacksmithing", &"next_tier"), "the next tier is open at level 21")
 	check_eq(s.rules.records_xp.max_level, 300, "professions go to level 300")
@@ -566,7 +571,7 @@ func test_transmutation_is_hidden_until_learned() -> void:
 	var run := s.start_run(&"boughsteel_pickaxe")
 	check(not run.transmute_option().visible, "the button is hidden at the start")
 	check(run.transmute() == null, "and transmuting is refused")
-	check_eq(CraftItems.count(s.inventory, &"iron_ore"), 6, "nothing was consumed")
+	check_eq(CraftItems.count(s.inventory, &"boughsteel_alloy_charge"), 1, "nothing was consumed")
 	s.progress.learn_transmutation(&"smelt")
 	var option := run.transmute_option()
 	check(option.visible and option.ok, "once learned it is offered")

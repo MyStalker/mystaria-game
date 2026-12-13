@@ -46,7 +46,7 @@ func test_unit_weights_follow_the_inventory_design() -> void:
 	check_near(Defs.item(&"iron_ore").weight, 1.0, 0.001, "iron ore 1 lb")
 	check_near(Defs.item(&"coal").weight, 0.4, 0.001, "coal 0.4 lb")
 	check_near(Defs.item(&"trufula_root").weight, 0.5, 0.001, "Trufula root 0.5 lb")
-	check_near(Defs.item(&"adamantite_ore").weight, 2.5, 0.001, "Adamantite ore 2.5 lb")
+	check_near(Defs.item(&"tungsten_ore").weight, 2.5, 0.001, "Tungsten ore 2.5 lb")
 	check_near(Defs.item(&"wooden_support").weight, 1.0, 0.001, "support 1 lb")
 
 

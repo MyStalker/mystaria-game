@@ -27,10 +27,13 @@ static func register_cues(dir: String) -> void:
 			Audio.cues[StringName(file.get_basename())] = cue
 
 
-## Plays a cue if it exists; silently does nothing otherwise.
-static func play(cue_id: StringName) -> void:
+## Plays a cue if it exists; silently does nothing otherwise. `pitch` scales the cue's own pitch
+## (below 1 is deeper: heavy Adamantite work).
+static func play(cue_id: StringName, pitch: float = 1.0) -> void:
 	if not play_in_headless and DisplayServer.get_name() == "headless":
 		return
 	var cue: SoundCue = Audio.cues.get(cue_id)
 	if cue != null and not cue.streams.is_empty():
-		Audio.play(cue_id)
+		var player := Audio.play(cue_id)
+		if player != null and not is_equal_approx(pitch, 1.0):
+			player.pitch_scale *= pitch

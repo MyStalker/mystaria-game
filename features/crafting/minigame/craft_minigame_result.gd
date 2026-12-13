@@ -32,3 +32,16 @@ var notes: Array[String] = []
 ## just outside it is still an A). CraftGrade.NONE = no limit. Never applied to a failed step.
 var grade_floor: int = CraftGrade.NONE
 var grade_cap: int = CraftGrade.NONE
+
+## True when the minigame put the work down part-way (suspend()): no grade, the workpiece and
+## its consumed inputs are kept for later (CraftWorkpiece). Never set together with `failed`.
+var suspended: bool = false
+## The minigame's snapshot for resuming (from _save_state()).
+var state: Dictionary = {}
+## Stage label and 0-1 progress for the unfinished-work list.
+var stage: String = ""
+var progress: float = 0.0
+## Precision measured so far, for the unfinished-work list (-1 = not measured).
+var precision_so_far: float = -1.0
+## Irreversible mistakes so far, carried with the workpiece.
+var mistakes: Array[String] = []

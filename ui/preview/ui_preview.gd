@@ -454,7 +454,7 @@ func _combat_section() -> Control:
 	pct.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	plate.add_child(pct)
 	row4.add_child(plate)
-	for id in ["rope", "wooden_support", "sword", "basic_pickaxe", "prospector", "trufula_root", "coal", "adamantite_ore"]:
+	for id in ["rope", "wooden_support", "sword", "basic_pickaxe", "prospector", "trufula_root", "coal", "tungsten_ore"]:
 		var slot := UiItemSlot.new()
 		slot.custom_minimum_size = Vector2(64, 64)
 		slot.item = _item(StringName(id), id.capitalize())

@@ -317,7 +317,7 @@ func test_ore_types_rarity_and_depth() -> void:
 				st.near += Vector2(size, 1)
 			elif along > 0.66:
 				st.far += Vector2(size, 1)
-	for id in [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"adamantite_ore_rock"]:
+	for id in [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"tungsten_ore_rock"]:
 		var st: Dictionary = stats.get(id, { "count": 0, "size": 0, "near": Vector2.ZERO, "far": Vector2.ZERO, "min_along": 1.0, "max_size": 0 })
 		print("    %s: %.1f veins per cave, mean size %.1f, largest %d; near the entrance %.1f, near the exit %.1f; earliest at %.2f along" % [
 			id, st.count / 60.0, float(st.size) / maxi(1, st.count), st.max_size,
@@ -325,7 +325,7 @@ func test_ore_types_rarity_and_depth() -> void:
 	var coal: Dictionary = stats[&"coal_ore_rock"]
 	var trufula: Dictionary = stats[&"trufula_root_rock"]
 	var iron: Dictionary = stats[&"iron_ore_rock"]
-	var adamantite: Dictionary = stats[&"adamantite_ore_rock"]
+	var adamantite: Dictionary = stats[&"tungsten_ore_rock"]
 	for st in [trufula, iron]:
 		check(coal.count > st.count and st.count > adamantite.count, "coal commonest, then Trufula root and iron, then adamantite")
 		check(float(coal.size) / coal.count > float(st.size) / st.count, "Trufula root and iron veins smaller than coal")
@@ -353,7 +353,7 @@ func test_cave_ore_rules_match_the_approved_materials() -> void:
 	for r: OreVeinRule in config.vein_rules:
 		ids.append(r.terrain_id)
 		by_id[r.terrain_id] = r
-	check_eq(ids, [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"adamantite_ore_rock"] as Array[StringName], "vein rules")
+	check_eq(ids, [&"coal_ore_rock", &"trufula_root_rock", &"iron_ore_rock", &"tungsten_ore_rock"] as Array[StringName], "vein rules")
 	var t: OreVeinRule = by_id[&"trufula_root_rock"]
 	var i: OreVeinRule = by_id[&"iron_ore_rock"]
 	check_eq([i.veins_per_screen, i.min_veins, i.appears_from, i.appears_until, i.max_tiles_from_path, i.size_at_entrance, i.size_at_exit, i.exposed_share],

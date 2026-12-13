@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lc0x4oofvc71"
-path="res://.godot/imported/adamantite_node.png-d5f22edcfac8fe4914ac31a05ee98e71.ctex"
+uid="uid://bbky846e0wvcd"
+path="res://.godot/imported/tungsten_node.png-fa0d3101b2e95c9a34a67662bbb89a4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://features/surface/art/adamantite_node.png"
-dest_files=["res://.godot/imported/adamantite_node.png-d5f22edcfac8fe4914ac31a05ee98e71.ctex"]
+source_file="res://features/surface/art/tungsten_node.png"
+dest_files=["res://.godot/imported/tungsten_node.png-fa0d3101b2e95c9a34a67662bbb89a4a.ctex"]
 
 [params]
 

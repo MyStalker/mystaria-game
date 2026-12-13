@@ -36,7 +36,7 @@ func test_commerce_price_table() -> void:
 		[&"iron_ore", 25.0, 1.0, 99],
 		[&"coal", 10.0, 1.0, 99],
 		[&"trufula_root", NT, 2.0, 0],
-		[&"adamantite_ore", NT, 10.0, 0],
+		[&"tungsten_ore", NT, 10.0, 0],
 		[&"wooden_handle", 4.0, NT, 99],
 		[&"crucible", 10.0, NT, 99],
 		[&"billet_mould", 6.0, NT, 99],

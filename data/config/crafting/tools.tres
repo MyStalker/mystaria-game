@@ -14,5 +14,27 @@ pickaxe_durability_a = 340
 pickaxe_durability_s = 400
 pickaxe_swing_interval = 0.35
 pickaxe_reach_tiles = 1.0
-starting_kit = Array[StringName]([&"boughsteel_hammer", &"boughsteel_chisel", &"boughsteel_tongs", &"boughsteel_shovel"])
+starting_kit = Array[StringName]([&"boughsteel_hammer", &"boughsteel_chisel", &"boughsteel_tongs", &"boughsteel_shovel", &"bristle_brush", &"boughsteel_carving_saw", &"boughsteel_carving_chisel", &"boughsteel_file"])
 starting_kit_grade = 1
+starting_kit_copies = Dictionary[StringName, int]({
+&"boughsteel_carving_saw": 4,
+&"boughsteel_carving_chisel": 4,
+&"boughsteel_file": 4
+})
+crafting_tool_durability = Dictionary[StringName, float]({
+&"hammer": 600.0,
+&"chisel": 400.0,
+&"tongs": 600.0,
+&"shovel": 600.0,
+&"brush": 400.0,
+&"carving_saw": 100.0,
+&"carving_chisel": 100.0,
+&"file": 100.0
+})
+wear_per_action = Dictionary[StringName, float]({
+&"hammer": 1.0,
+&"chisel": 1.0,
+&"tongs": 0.0,
+&"shovel": 0.5,
+&"brush": 0.25
+})

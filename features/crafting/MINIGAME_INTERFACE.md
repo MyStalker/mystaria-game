@@ -146,6 +146,48 @@ var draught := cfg.draught_sway_max * context.sway(&"bellows")               # 0
 var window := context.implement(&"anvil").by_precision(0.20, 0.14)           # seconds
 ```
 
+## Smithing expansion additions (December 2026)
+
+Design and thread split: `SMITHING_EXPANSION.md` at the repository root.
+
+### Material handling: `context.handling()`
+
+A `CraftHandling` built from the workpiece's material (`materials.tres`): `speed` (share of
+normal manipulation speed, Adamantite 0.5), `mass` (Adamantite 2.0), `impact_pitch`. Use
+`scale_speed()` on move and turn limits, `steer()`/`accel()` for acceleration (heavier pieces get
+going more slowly and keep their momentum, see `damping()`), `impact()` for collisions, and
+`play_impact(cue)` for impact sounds pitched to the material. Never halve gravity; never rely on
+mass alone for the speed.
+
+### Tool wear and replacement
+
+Every crafting tool copy has durability (`CraftToolWear`, on the workshop; maximums in
+`tools.tres` `crafting_tool_durability` x the tool material's `durability_multiplier`).
+
+| Call | What it does |
+|---|---|
+| `wear_tool(role, units)` | Charges wear (times the workpiece's `tool_wear_on` table: Boughsteel on Trufula 4x). On breaking it plays `craft_tool_break`, adds a review note, emits `tool_broken(role)` and returns true. Stop that tool's interaction; keep the workpiece. Charge wear by material removed, not time, so a slower tool does not also wear faster. |
+| `wear_action(role)` | One ordinary action's wear (`wear_per_action`). For minigames that cannot stop (hot metal): a spare is taken in hand automatically. |
+| `context.tool_speed(role)` | Work speed of the tool on this workpiece (Boughsteel on Trufula 0.5). |
+| `context.tool_copies(role)`, `swap_tool(role, item_id, grade, index)`, `context.swap_to_spare(role)` | List copies (equipped, durability, broken) and take another in hand. |
+| `CraftToolTray` (`ui/craft_tool_tray.gd`) | Ready-made strip showing each role's copy in hand, its durability and every spare/broken copy; click to swap; `role_selected` for choosing the active tool. |
+
+### Unfinished work: `suspend()`
+
+Override `_supports_suspend()` (true), `_save_state() -> Dictionary` and
+`_restore_state(state)`. Call `suspend(stage, progress, precision_so_far)` to put the work down
+(for example when the last copy of a tool breaks, or from a "Put it down" button). The run keeps
+the consumed inputs and your state as a `CraftWorkpiece` on the workshop; resuming hands it back in
+`context.workpiece` and calls `_restore_state()` right after `_start()`. `elapsed()` includes the
+earlier sittings, so the speed score covers the whole step. Several workpieces can wait at once.
+
+### New operations
+
+`alloy`, `press`, `sinter` and `carve` steps exist in the recipes and play the stand-in until a
+minigame registers for them (see the thread split in `SMITHING_EXPANSION.md`). Step params:
+`alloy` has `{"alloy": &"boughsteel" | &"adamantite"}`; `press` has `{"batch_units": 4}`;
+`carve` has `{"shape": &"haft"}`.
+
 ## What you report: `CraftMinigameResult`
 
 Filled in for you by the helpers; you rarely touch it directly.
