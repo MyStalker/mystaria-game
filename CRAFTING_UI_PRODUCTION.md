@@ -28,7 +28,7 @@ All entries initially pending audit/production; reuse existing suitable assets r
 - [x] A08 Compact ember-crystal scrollbar handle approved as source art; trim residual halo, scale to roughly 20–25% of usable track length, fit within recessed channel; runtime resizing/positioning required.
 
 ### B — Interactive controls
-- [ ] B01 Navigation tabs
+- [x] B01 Navigation tabs: approved paired active crimson/inactive charcoal tabs with restrained bronze edging; source image generated 2026-12-12 (gen ID 343fe8ad-45d0-4553-854b-75cd31a542b3; file two_matching_horizontal_ui_tab_panels_on_a_transp.png). Alpha/transparency and crop still require verification.
 - [ ] B02 Recipe row backing
 - [ ] B03 Selection highlight
 - [ ] B04 Collapsible category header
@@ -98,7 +98,7 @@ Author requests foundational backdrop first in the originating chat, then split 
 - A01 approved reference: first compact-anvil backdrop, generated image ID 74eb1e6e-c3ed-44b2-873e-530ab2fbc7e4; source filename a_high_detail_watercolor_dark_stone_background_lik.png. Later duplicate is not the production reference.
 - Approved full-interface reference: generated image ID 3fb9e83f-e9f4-4c4c-a734-7db5520ccad1; source filename identical_scene_as_before_but_with_one_change_ev.png. Reference only, not a baked UI.
 - Component reference v2: generated image ID 60f6c549-b13a-47df-b8b6-cacdc55e7303; supplementary, not approved production assets. Supply images to new chats explicitly; these identifiers are provenance, not guaranteed retrievable links.
-- A02–A08 approved at concept/source-art level, except A04 is a rotated reuse of A03. Alpha integrity, cropping, export dimensions, asset paths and in-engine fit remain unverified and require cleanup/integration.
+- A02–A08 approved at concept/source-art level, except A04 is a rotated reuse of A03. B01 navigation tabs now approved as paired active/inactive source artwork. Alpha integrity, cropping, export dimensions, asset paths and in-engine fit remain unverified and require cleanup/integration.
 - Foundational phase complete at approval level. Next production phase: B — Interactive controls, beginning with B01 navigation tabs. Parallel chats may now take ownership of B–F.
 
 ## Approved visual revision and production corrections
