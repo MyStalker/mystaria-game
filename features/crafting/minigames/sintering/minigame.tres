@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/sintering/sintering_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/sintering.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"sinter"
+display_name = "Sintering"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "Sintering fuses the pressed powder below its melting point. Space (or click the bellows) pumps. Keep the furnace in the gold zone of the thermometer: the soak bar fills only inside the band, fastest in the gold. The fire works as in smelting: hold left click on the coal pile to fill the shovel, left click over the fire bed to drop it, keep the coal even, hold right click to brush ash away, Shift + left click smacks big lumps. Above the band the slump meter fills."

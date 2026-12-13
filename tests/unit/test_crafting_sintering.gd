@@ -1,0 +1,107 @@
+extends TestCase
+## The sintering minigame (smithing expansion section 7): the smelting furnace reused to soak the
+## pressed compacts in a band below melting. Played by the smelting scripted players through
+## CraftBench; the checks every minigame owes are in features/crafting/MINIGAME_INTERFACE.md.
+
+const DEF := preload("res://features/crafting/minigames/sintering/minigame.tres")
+const TYPICAL_SEEDS := [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+func _open(options: Dictionary) -> SinteringMinigame:
+	var opts := {"seed": 7}
+	opts.merge(options, true)
+	var ctx := CraftBench.context(&"adamantite_billets", &"sinter", opts)
+	return CraftBench.open(DEF.scene, ctx, self) as SinteringMinigame
+
+
+func _play(options: Dictionary, player: Callable) -> Dictionary:
+	var game := _open(options)
+	var result := CraftBench.play(game, player)
+	var out := {"result": result, "verdict": CraftBench.judge(game.context.rules, result)}
+	game.queue_free()
+	return out
+
+
+func _kit(grade: int, tier: StringName, extra: Dictionary = {}) -> Dictionary:
+	var o := {"kit_grade": grade, "station_tier": tier}
+	o.merge(extra, true)
+	return o
+
+
+func _typical_mean(options: Dictionary) -> float:
+	var total := 0.0
+	for s in TYPICAL_SEEDS:
+		var opts := options.duplicate()
+		opts["seed"] = s
+		total += _play(opts, SmeltingBots.typical(s)).verdict.score
+	return total / TYPICAL_SEEDS.size()
+
+
+func test_sintering_is_registered_and_reuses_the_smelting_furnace() -> void:
+	var def := CraftMinigames.find(&"sinter")
+	check(def != CraftMinigames.stand_in(), "sinter steps no longer use the stand-in")
+	check_eq(def.operation, &"sinter", "registered for sinter")
+	check(def.config is SinteringConfig, "its settings come from sintering.tres")
+	check(def.config is SmeltingConfig, "which is a smelting furnace config, tuned apart")
+	var game := _open({})
+	check(game is SmeltingMinigame, "the scene is the smelting minigame with a sintering goal")
+	check(game.cfg == def.config, "the minigame plays by the registered config")
+	var cfg := def.config as SinteringConfig
+	check_near(game.ideal, cfg.sinter_ideal, 0.01, "the ideal is the sintering one, not the material's smelting heat")
+	check(game.band_max < game.context.material.value(&"smelt_band_min", 9999.0), "the band is below melting")
+	check_eq(game.compacts, 2, "two compacts from the recipe's inputs")
+	check_near(game.melt_seconds, cfg.soak_seconds_per_compact * 2.0, 0.01, "soak time scales with the compacts")
+	check(not game.supports_suspend(), "hot work is not put down part-way")
+	check(not game.guide_lines().is_empty(), "the Guide gets controls and the band")
+	game.queue_free()
+
+
+func test_perfect_player_is_never_capped_by_grade() -> void:
+	for tier: StringName in [&"high", &"low"]:
+		for grade in [CraftGrade.S, CraftGrade.C]:
+			var out := _play(_kit(grade, tier), SmeltingBots.perfect)
+			var label := "kit %s, %s stations" % [CraftGrade.letter(grade), tier]
+			check(not out.result.failed, "perfect play does not fail (%s): %s" % [label, out.result.fail_text])
+			check(out.verdict.score >= 95.0, "perfect play scores about 100 (%s, got %.1f)" % [label, out.verdict.score])
+			check_eq(out.verdict.grade, CraftGrade.S, "perfect play is an S (%s)" % label)
+
+
+func test_typical_player_scores_lower_with_the_worst_kit() -> void:
+	var best := _typical_mean(_kit(CraftGrade.S, &"high"))
+	var worst := _typical_mean(_kit(CraftGrade.C, &"low"))
+	check(best >= 80.0, "typical play with the S kit on High stations is an A (mean %.1f)" % best)
+	check(worst >= 50.0, "typical play with the C kit on Low stations passes (mean %.1f)" % worst)
+	check(best - worst >= 8.0, "the kit makes a clear difference (S/High %.1f vs C/Low %.1f)" % [best, worst])
+
+
+func test_overheating_slumps_the_compacts() -> void:
+	var out := _play(_kit(CraftGrade.C, &"low"), SmeltingBots.burner)
+	check(out.result.failed, "pumping without stopping fails")
+	check_eq(out.result.fail_reason, &"slumped", "the compacts slump")
+	check(out.result.fail_text.contains("slumped"), "the review card says so: %s" % out.result.fail_text)
+	check_eq(out.verdict.grade, CraftGrade.F, "an F")
+
+
+func test_the_fire_still_needs_feeding() -> void:
+	var out := _play(_kit(CraftGrade.C, &"low"), SmeltingBots.coal_forgetter)
+	check(out.result.failed and out.result.fail_reason == &"fire_out", "never adding coal lets the fire die")
+
+
+func test_speed_slider_does_not_change_the_score() -> void:
+	var scores := []
+	for speed in [1.0, 0.5]:
+		scores.append(_play(_kit(CraftGrade.C, &"low", {"speed": speed, "seed": 3}), SmeltingBots.perfect).verdict.score)
+	check_near(scores[1], scores[0], 1.5, "perfect play scores the same at 50% speed")
+
+
+func test_config_changes_behaviour_without_code() -> void:
+	var cfg := (DEF.config as SinteringConfig).duplicate() as SinteringConfig
+	var base := _play(_kit(CraftGrade.S, &"high"), SmeltingBots.perfect)
+	cfg.soak_seconds_per_compact *= 2.0
+	var long := _play(_kit(CraftGrade.S, &"high", {"config": cfg}), SmeltingBots.perfect)
+	check(long.result.seconds > base.result.seconds + 10.0, "a longer soak takes longer (%.1f s vs %.1f s)" % [long.result.seconds, base.result.seconds])
+	cfg = (DEF.config as SinteringConfig).duplicate() as SinteringConfig
+	cfg.sinter_ideal = 1350.0
+	var g := _open({"config": cfg})
+	check_near(g.ideal, 1350.0, 0.01, "the ideal comes from the config")
+	g.queue_free()

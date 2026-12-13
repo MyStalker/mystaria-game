@@ -1,0 +1,76 @@
+# Powder pressing tuning
+
+All values are in `data/config/crafting/pressing.tres` (every field has an Inspector tooltip).
+Design source: the Smithing Expansion spec, section 7. These are first guesses, expected to move
+once Stalker has played it.
+
+## How a run goes
+
+The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compacts
+(`batch_units` 4 on the recipe step).
+
+- **Loading.** Each ore is tipped from the bin as `lumps_per_ore` (2) lumps of random size (0.5x
+  to 1.5x an even split). Click the bin, then the die where the lump should go. The amount of ore
+  follows the batch: an armour-sized batch of 12 units is 24 lumps.
+- **Crushing.** Shift + hold left click charges the hammer (the shared `CraftHammerCharge`: 0.6 s
+  to full, sweet spot at 0.75). Each lump has a toughness of `toughness_per_unit` x size^0.85
+  (2.0 for a whole ore). A full strike does `strike_work` (0.5) x hammer power. When a lump's
+  cracks reach its toughness it shatters: 40% powder, the rest 2 or 3 smaller pieces. Until then
+  every strike on a lump of 0.25 ore or more chips 20% of it away (30% of the chip as powder, the
+  rest a small fragment that lands beside it). Pieces under 0.1 ore crush straight to powder. So
+  small pieces take one strike and big lumps several, shedding fragments as they go.
+- **Powder.** The powder is the smelting fire bed's dust (`SmeltingFirebox`, reused by
+  `PressingTray`): 40 columns of grains, one grain per 0.01 ore, so 4 ore make 400 grains, about
+  10 per column. It holds a steeper heap than ash (`slide_step_grains` 4 against the fire bed's
+  2), so crushed ore stays where it fell until it is brushed. Ore is counted exactly: every unit
+  is always in a lump or in grains.
+- **Brushing.** Hold left click in the die (or right click anywhere in it). The head sweeps the
+  way the mouse last moved and pushes the powder it touches ahead of it (it does not destroy it,
+  unlike the fire bed's brush). Powder below the head stays, so holding the head at the average
+  level (scribed on the die wall) screeds the surface flat and drops the excess into the low
+  places ahead. One stroke carries at most `brush_carry_grains` (14) x brush power. Lumps over
+  0.2 ore stop the brush.
+- **Pressing.** Space brings the punch down (1.2 s). At the bottom it reads the powder: each column
+  against the average, red above, blue below, and every lump left is circled. Crush, brush and
+  press again as often as needed. "Take out the compact" ends the step, graded on the last press,
+  and only while nothing has changed since it. "Put it down" keeps everything as unfinished work.
+
+## Score
+
+- **Precision** = evenness of the last press: 1 minus (average distance of each column from the
+  average, past a 1-grain tolerance, as a share of the average height) / `unevenness_for_zero`
+  (0.25), minus `coarse_penalty` (2.5) x the share of ore still in lumps. Normalised to the batch:
+  the share of the average height is the same whatever the batch size.
+- **Speed** = (`par_seconds_per_unit` 10 x batch units) / time. 4 units: par 40 s.
+- **Weights**: 0.3 speed, 0.7 precision (evenness is the main thing).
+
+## How grade enters (never as a cap)
+
+| Implement | Effect |
+|---|---|
+| Hammer power | work per strike (S 0.5, C 0.35): more strikes per lump |
+| Hammer precision | sweet spot half width (S 0.10, C 0.07) |
+| Hammer sway | the head drifts side to side up to 5 units (drawn), so the player leads the target |
+| Brush power | reach per stroke and powder carried per stroke (S 14 grains, C 9.8) |
+| Brush sway | the bristles bob up and down up to 4.5 units (drawn) |
+
+The workbench tier does not change pressing.
+
+## Calibration (scripted players, 8 seeds)
+
+| Player | S kit | C kit |
+|---|---|---|
+| Perfect | 100 (about 32 s) | 100 (about 35 s) |
+| Typical | about 85 (A) | about 72 (B) |
+| Never crushes | F | F |
+| Never brushes | about 89 | |
+| Never presses | F (timeout) | F (timeout) |
+
+An armour-sized batch (12 units) takes about three times the strikes and time, and perfect play
+still scores about 100.
+
+## Recipe note
+
+The recipe step's `par_seconds` (60 on `adamantite_billets`) is only used for the timeout (par x 3)
+and the crafting screen. Pressing measures speed against its own batch par above. Keep the two in
+step: 40 for the 4-unit batch.
