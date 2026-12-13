@@ -78,8 +78,7 @@ Every thread: placeholder art drawn in code or simple PNGs in its own folder; so
 - Boughsteel: 6 iron ore + 2 coal into the alloy charge, 1 coal as smelting fuel (recipe data).
 - Ore per batch for pressing scales with the output item's `metal_units`; scoring normalises by it.
 - Carving tool durability: calibrated so 4 Boughsteel copies of each finish one Trufula haft with room to spare.
-- Canon: the codex is not edited. The game's Adamantite route (tungsten + iron) diverges from `07_Centaurs_and_Smithcraft.md` (Hearthiron is the iron/tungsten alloy there, Adamantite natural); this is recorded in `BLACKSMITHING_DESIGN.md` as a game-only divergence for the creator to reconcile.
-- Canon: the codex is not edited. The game's Adamantite route (tungsten + iron) diverges from `07_Centaurs_and_Smithcraft.md` (Hearthiron is the iron/tungsten alloy there, Adamantite natural); this is recorded in `BLACKSMITHING_DESIGN.md` as a game-only divergence for the creator to reconcile.
+- Canon: the codex is not edited. The game's Adamantite route (tungsten + iron) diverges from `07_Centaurs_and_Smithcraft.md` (Hearthiron is the iron/tungsten alloy there, Adamantite natural); see "Canon divergence" below.
 
 ## Canon divergence (game only)
 
