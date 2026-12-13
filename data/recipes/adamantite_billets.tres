@@ -17,7 +17,7 @@ input_substitutes = Dictionary[StringName, StringName]({})
 output_item = &"tungsten_compact"
 output_quantity = 2
 automatic = false
-par_seconds = 60.0
+par_seconds = 40.0
 work_units = -1.0
 xp_value = 50
 metal_units = 4
@@ -32,7 +32,7 @@ id = &"sinter"
 display_name = "Sinter"
 operation = &"sinter"
 station = &"furnace"
-tools = Array[StringName]([&"tongs"])
+tools = Array[StringName]([&"tongs", &"shovel"])
 inputs = Dictionary[StringName, int]({
 &"tungsten_compact": 2,
 &"coal": 1
