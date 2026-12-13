@@ -10,6 +10,7 @@ December 12, 2026. Spec: "Mystaria: Smithing Expansion" (thread root).
   1. **Contract push (first, small):** every new item, operation name, recipe skeleton and core API signature below. The new operations run on the existing stand-in minigame until a thread registers the real one, so every chain is craftable end to end from day one.
   2. **Foundations push:** the real tool-wear ledger, workpiece suspend/resume, the adamantite weight in the four existing minigames, tungsten swap everywhere.
 - Parallel threads branch from the **contract push** and merge the foundations push in when it lands (their folders don't overlap with it).
+- **Contract push is up:** commit `c9736be` on `claude/project-thread-ydjqln`. Full suite 583/583 (the 572 existing tests, with crafting tests adapted to the alloy step, plus 11 new in `tests/unit/test_crafting_expansion.gd`). API reference for minigame threads: "Smithing expansion additions" in `features/crafting/MINIGAME_INTERFACE.md`.
 
 ## What the audit found (and what it means)
 
@@ -77,7 +78,7 @@ Every thread: placeholder art drawn in code or simple PNGs in its own folder; so
 - Boughsteel: 6 iron ore + 2 coal into the alloy charge, 1 coal as smelting fuel (recipe data).
 - Ore per batch for pressing scales with the output item's `metal_units`; scoring normalises by it.
 - Carving tool durability: calibrated so 4 Boughsteel copies of each finish one Trufula haft with room to spare.
-- Canon: the codex is not edited. The game's Adamantite route (tungsten + iron) diverges from `07_Centaurs_and_Smithcraft.md` (Hearthiron is the iron/tungsten alloy there, Adamantite natural); this is recorded in `BLACKSMITHING_DESIGN.md` as a game-only divergence for the creator to reconcile.
+- Canon: the codex is not edited. The game's Adamantite route (tungsten + iron) diverges from `07_Centaurs_and_Smithcraft.md` (Hearthiron is the iron/tungsten alloy there, Adamantite natural); see "Canon divergence" below.
 
 ## Canon divergence (game only)
 

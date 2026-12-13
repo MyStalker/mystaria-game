@@ -151,6 +151,10 @@ extends Resource
 ## Fastest the hand can accelerate a head of mass 1, in world units per second squared.
 ## Heavier heads accelerate more slowly.
 @export var hand_max_accel: float = 3000.0
+## Fastest the hand carries a head, in world units per second, for materials that handle
+## differently from Boughsteel (it is multiplied by their manipulation_speed: Adamantite 0.5).
+## Boughsteel itself is not capped, so its feel is unchanged.
+@export var hand_max_speed: float = 1400.0
 ## Degrees per second A and D turn the head while it is held.
 @export var turn_degrees_per_second: float = 120.0
 ## When A or D is let go, the angle settles on the next multiple of this many degrees.

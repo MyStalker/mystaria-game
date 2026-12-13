@@ -71,6 +71,8 @@ var _burn_above: float = 1250.0
 var _cool_rate: float = 25.0
 var _heat_rate: float = 125.0
 var _shake_rng := RandomNumberGenerator.new()
+## How the workpiece material handles (Adamantite: half speed, double mass).
+var handling := CraftHandling.new()
 
 # Placeholder effects, all advanced by the minigame clock.
 var _sparks: Array[Dictionary] = []
@@ -103,6 +105,7 @@ func _start() -> void:
 		wp = ForgingWorkpiece.from_rows(cfg.shape_rows(shape_name), cfg.billet_spare_share, cfg.flat_thickness)
 
 	var mat := context.material
+	handling = context.handling()
 	if mat != null:
 		_band_min = mat.value(&"forge_band_min", _band_min)
 		_band_max = mat.value(&"forge_band_max", _band_max)
@@ -134,8 +137,8 @@ func _start() -> void:
 
 func _tick(dt: float) -> void:
 	_vis_time += dt
-	_sway_u += dt * cfg.sway_speed_cells_per_second / maxf(0.05, sway_cells())
-	var step := dt / maxf(0.01, cfg.tongs_seconds)
+	_sway_u += dt * sway_speed() / maxf(0.05, sway_cells())
+	var step := dt / maxf(0.01, tongs_seconds())
 	if forge_held:
 		hammer.cancel()
 		tongs = minf(1.0, tongs + step)
@@ -187,7 +190,7 @@ func _guide_lines() -> Array[String]:
 		"Hammer: metal moves away from the hammer. Hit the top of a thick lump to push its extra metal down, its left side to push it right; hit its centre to spread it four ways. Flat cells (1.0) do not move.",
 		"Chisel: cuts metal out of a cell. Push the spare metal off the end of the piece, then cut it away.",
 		"Working heat %d to %d. Below %d metal moves half as far. Hold Space (or hold the mouse on the forge) to reheat: the tongs take %s s each way. More than %d s in the fire burns the piece." % [
-			roundi(_band_min), roundi(_band_max), roundi(_half_below), str(snappedf(cfg.tongs_seconds, 0.1)), roundi(cfg.burn_seconds_in_forge)],
+			roundi(_band_min), roundi(_band_max), roundi(_half_below), str(snappedf(tongs_seconds(), 0.1)), roundi(cfg.burn_seconds_in_forge)],
 		"Strain rises while the piece is in the fire and falls twice as fast as heat outside it. Above %d%% it quickly costs precision: reheat in short visits." % roundi(cfg.strain_limit * 100.0),
 		"Tools: keys 1 to 6 or click the rack; right-click swaps hammer and chisel. Light tools are precise but weak and burn on hot work; heavy tools move three cells at once.",
 		"Cutting below %d%% of the metal the shape needs is an F. Done below %d%% match is an F." % [
@@ -269,7 +272,18 @@ func current() -> Dictionary:
 	return slots[current_slot]
 
 
-## Starts holding Space: the tongs carry the piece into the fire (cfg.tongs_seconds).
+## Seconds the tongs take to carry the piece into the fire: slower with a heavy piece.
+func tongs_seconds() -> float:
+	return cfg.tongs_seconds / handling.speed
+
+
+## Speed of the piece's sway in the tongs: a heavy piece swings slower (it has more momentum to
+## turn round).
+func sway_speed() -> float:
+	return cfg.sway_speed_cells_per_second * handling.speed
+
+
+## Starts holding Space: the tongs carry the piece into the fire (tongs_seconds()).
 func hold_forge() -> void:
 	if not accepting_input():
 		return
@@ -363,33 +377,35 @@ func _strike(charge_power: float, in_sweet: bool, charge: float, shake: Vector2)
 		blows_on_time += 1
 
 	if not wp.in_grid(cell):
-		play_sound(&"forge_miss")
+		play_impact(&"forge_miss")
 		_popup("Missed", land, Color(0.75, 0.75, 0.8))
 	elif slot.design == &"hammer":
 		var r := wp.hammer(cell, dir, cfg.metal_moved_per_blow * power, wide)
 		info.moved = r.moved
 		info.to = r.to
 		if r.moved > 0.0:
-			play_sound(&"forge_ring_bright" if on_time and heat >= 0.999 else &"forge_ring_dull")
+			play_impact(&"forge_ring_bright" if on_time and heat >= 0.999 else &"forge_ring_dull")
 			for c in r.to:
 				_flash[c] = 0.25
 		else:
-			play_sound(&"forge_thud")
+			play_impact(&"forge_thud")
 		_sparks_at(land, 6 + roundi(10.0 * power) if r.moved > 0.0 else 3, heat)
-		_shake = maxf(_shake, 3.0 + 5.0 * force)
+		_shake = maxf(_shake, (3.0 + 5.0 * force) * handling.mass)
 	else:
 		var r := wp.chisel(cell, cfg.metal_cut_per_blow * power, wide)
 		info.cut = r.cut
 		info.needed = r.needed
-		play_sound(&"forge_chisel" if r.cut > 0.0 else &"forge_thud")
+		play_impact(&"forge_chisel" if r.cut > 0.0 else &"forge_thud")
 		_sparks_at(land, 4 if r.cut > 0.0 else 2, heat)
-		_shake = maxf(_shake, 2.0 + 2.0 * force)
+		_shake = maxf(_shake, (2.0 + 2.0 * force) * handling.mass)
 		if r.cut > 0.0:
 			_flash[cell] = 0.25
 	if wp.in_grid(cell):
 		_popup("Clean!" if on_time else ("Wild!" if hammer.overcharge(charge) > 0.0 else "Weak"), land, Color(1.0, 0.85, 0.35) if on_time else Color(0.85, 0.55, 0.45))
 
 	_scorch(slot)
+	if wp.in_grid(cell):
+		wear_action(slot.design)
 	blow_struck.emit(info)
 	if wp.total_mass() < cfg.min_mass_share * wp.target_mass - ForgingWorkpiece.EPS:
 		play_sound(&"forge_fail")
@@ -483,7 +499,7 @@ func sway_offset_ago(seconds: float) -> Vector2:
 	var amp := sway_cells()
 	if amp <= 0.0:
 		return Vector2.ZERO
-	return figure_eight_at(_sway_u - seconds * cfg.sway_speed_cells_per_second / maxf(0.05, amp)) * amp
+	return figure_eight_at(_sway_u - seconds * sway_speed() / maxf(0.05, amp)) * amp
 
 
 ## Where a blow would land if let go now: the aim plus the sway plus any overcharge rattle. The

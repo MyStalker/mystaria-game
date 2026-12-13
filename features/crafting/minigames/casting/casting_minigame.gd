@@ -81,6 +81,10 @@ var splashing: bool = false
 var tolerance: float = 0.05
 var sway_reach: float = 0.0
 var aim_follow: float = 14.0
+## How the metal in the crucible handles (Adamantite: half speed, double mass). A heavy charge
+## makes the crucible slow to start and slow to stop (it has momentum), and slow to tilt.
+var handling := CraftHandling.new()
+var crucible_vel := Vector2.ZERO
 var flow_ramp: float = 2.0
 
 var _faster: bool = false
@@ -121,6 +125,8 @@ func _start() -> void:
 	var tongs := context.implement(&"tongs")
 	aim_follow = tongs.by_precision(cfg.aim_follow_best, cfg.aim_follow_worst)
 	flow_ramp = tongs.by_power(cfg.flow_ramp_best, cfg.flow_ramp_worst)
+	handling = context.handling()
+	flow_ramp *= handling.speed
 
 	if context.material != null:
 		heat_max = context.material.value(&"pour_max", 1400.0)
@@ -372,7 +378,14 @@ func line_score(fill: float) -> float:
 # --- Simulation -------------------------------------------------------------------------------
 
 func _tick(dt: float) -> void:
-	crucible_pos += (aim_pos - crucible_pos) * (1.0 - exp(-aim_follow * dt))
+	if handling.is_reference():
+		crucible_pos += (aim_pos - crucible_pos) * (1.0 - exp(-aim_follow * dt))
+	else:
+		# Heavy metal: the hand asks for the same follow, at the material's speed, but the crucible
+		# can only change speed at heavy_aim_accel / mass, so it lags and overshoots a little.
+		var want: Vector2 = (aim_pos - crucible_pos) * aim_follow * handling.speed
+		crucible_vel = handling.steer(crucible_vel, want, cfg.heavy_aim_accel, dt)
+		crucible_pos += crucible_vel * dt
 	_ramp_flow(dt)
 	var f := flow()
 	chilling = false

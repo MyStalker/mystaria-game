@@ -362,6 +362,7 @@ func smack(pos: Vector2) -> bool:
 	var hit := firebox.smack(pos, cfg.smack_radius)
 	if hit.broken == 0:
 		return false
+	wear_action(&"shovel")
 	smacks += 1
 	powder_fuel += hit.powder_fuel
 	play_sound(&"smelt_coal")
