@@ -92,6 +92,7 @@ func test_typical_player_scores_lower_with_the_c_kit() -> void:
 	var c := _typical_average(CraftGrade.C, &"low")
 	var s := _typical_average(CraftGrade.S, &"high")
 	check(c < s, "typical C kit %.1f is lower than S kit %.1f" % [c, s])
+	check(s - c >= 10.0, "clearly lower: about a B against an A, from the cruder tools' visible sway (%.1f vs %.1f)" % [c, s])
 	check(s < 95.0, "a typical player is clearly short of perfect (%.1f)" % s)
 	check(c >= 35.0, "but still passes (%.1f)" % c)
 

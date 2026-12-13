@@ -81,3 +81,9 @@ Par is 15 s for both alloy steps. Bad players fail by each route: only one ingre
 
 "Put it down for later" suspends the step: the crucible's cells, what was poured and the time
 spent are kept and restored exactly when the run is resumed.
+
+## Integration calibration (December 13)
+
+- Pouring now runs at the material's manipulation speed too (`pour_cells_per_second` x 0.5 for
+  Adamantite), as well as the paddle. A perfect Adamantite alloy with the C kit now takes about
+  14.8 s against 10.5 s for Boughsteel (it was 11.8 s), inside the 15 s par.

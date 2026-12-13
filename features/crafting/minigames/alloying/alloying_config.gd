@@ -39,6 +39,7 @@ extends Resource
 
 @export_group("Loading")
 ## Cells of powder a bin pours per second while it is held.
+## Multiplied by the material's manipulation_speed (Adamantite 0.5): a heavy charge pours slower.
 @export var pour_cells_per_second: float = 240.0
 ## Seconds a poured grain takes to fall from the spout into the crucible. Grains in the air are
 ## drawn but not yet counted on the gauge, so a player who lets go on the line overshoots by

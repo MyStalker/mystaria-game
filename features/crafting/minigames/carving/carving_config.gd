@@ -34,6 +34,11 @@ extends Resource
 @export var rotate_step_degrees: float = 4.0
 ## The fastest stroke that counts, for saw and file (cells per second). Faster jiggling does
 ## nothing more: the wood can only be cut so fast.
+## Visible sway of the tool in hand while it is placed, in cells, with the crudest tool (scaled by
+## the tool's sway: 0 with the best). Counter it by timing the grab or steering against it.
+@export var tool_sway_cells_worst: float = 1.2
+## Seconds for one figure eight of the sway.
+@export var tool_sway_cycle_seconds: float = 2.4
 @export var stroke_speed_max: float = 90.0
 
 @export_group("Saw (carving knife-saw)")
@@ -122,6 +127,9 @@ extends Resource
 @export var typical_chip_spacing: float = 0.9
 ## Typical player: error in its hammer release (seconds).
 @export var typical_release_error_seconds: float = 0.06
+## Typical player: how late (seconds) it reacts to the tool's sway when placing it, so it is off
+## by however far the sway moved in that time.
+@export var typical_sway_lag_seconds: float = 0.3
 
 
 func shape(name: StringName) -> PackedVector2Array:

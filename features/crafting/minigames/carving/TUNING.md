@@ -65,3 +65,12 @@ Art is drawn in code (blank, outline, clamp, tools, shavings, falling lumps). So
 `tools/generate_carving_audio.py` into `cues/` (`carve_saw`, `carve_chisel`, `carve_file`, `carve_chunk`,
 `carve_select`); a breaking tool plays the shared `craft_tool_break`. Chisel blows are pitched by the
 workpiece material (`play_impact`).
+
+## Integration calibration (December 13)
+
+- `tool_sway_cells_worst` 1.2, `tool_sway_cycle_seconds` 2.4: a tool in hand wobbles in a slow,
+  drawn figure eight while it is placed, up to 1.2 cells with the crudest (grade C) tool and not
+  at all with grade S. The saw and file land where the wobble is when grabbed, the chisel where it
+  is when struck. A perfect player steers exactly against it; the typical player reacts
+  `typical_sway_lag_seconds` (0.3 s) late. Result: perfect still 100 with either kit; typical
+  about 63 (B) with the C kit against 80 (A) with the S kit, where it was 77 against 80.

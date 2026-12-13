@@ -112,7 +112,7 @@ static func chip_spots(block: CarvingBlock, chip_len: float, half_width: float, 
 
 ## A player that works through `ops` in order: [{"kind": "saw"|"file"|"chip"|"finish", ...}].
 ## `noise` (optional) is called as noise.call(op) once per op before it starts and may change it.
-static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable = Callable()) -> Callable:
+static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable = Callable(), lag: float = 0.0) -> Callable:
 	var st := {"ops": [], "i": 0, "phase": "start", "wait": 0.0, "built": false, "t": 0.0, "start_waste": 0.0, "dir": 1.0}
 	return func(game: CarvingMinigame, dt: float) -> void:
 		if not st.built:
@@ -145,7 +145,7 @@ static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable 
 					if done >= total - 0.01:
 						next.call()
 						return
-					game.set_pose(op.from + dir * done, dir.angle())
+					game.set_pose(op.from + dir * done - _counter(game, lag), dir.angle())
 					game.saw_grab()
 					op["base"] = done
 					return
@@ -169,7 +169,7 @@ static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable 
 					game.take_spare(CarvingMinigame.FILE)
 					return
 				if not game.engaged:
-					game.set_pose(op.centre, op.angle)
+					game.set_pose(op.centre - _counter(game, lag), op.angle)
 					var m: Dictionary = game.file_face_material()
 					if m.waste <= 0.05 and not op.has("min_time"):
 						next.call()
@@ -197,9 +197,11 @@ static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable 
 					if st.phase == "struck":
 						next.call()
 						return
-					game.set_pose(op.edge, op.angle)
+					game.set_pose(op.edge - _counter(game, lag), op.angle)
 					game.hold_hammer()
 					return
+				# Keep steering against the sway while the hammer winds up.
+				game.set_pose(op.edge - _counter(game, lag), op.angle)
 				var target: float = op.get("charge", game.hammer.sweet_centre)
 				if game.hammer.charge + dt / maxf(0.01, game.hammer.fill_seconds) > target:
 					game.release_hammer()
@@ -286,7 +288,7 @@ static func typical(seed_value: int = 1) -> Callable:
 			op.angle = float(op.angle) + deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
 		ops.append_array(files)
 		ops.append({"kind": "finish"})
-		return ops, cfg.typical_file_give_up, think)
+		return ops, cfg.typical_file_give_up, think, cfg.typical_sway_lag_seconds)
 
 
 ## Saws straight across the middle: the haft is cut in two.
@@ -310,3 +312,8 @@ static func gouger() -> Callable:
 static func idler() -> Callable:
 	return func(_game: CarvingMinigame, _dt: float) -> void:
 		pass
+
+
+## The sway a player steers against: exactly now (lag 0), or as it was `lag` seconds ago.
+static func _counter(game: CarvingMinigame, lag: float) -> Vector2:
+	return game.sway_at(game._sway_time - lag)

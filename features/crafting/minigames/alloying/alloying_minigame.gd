@@ -295,7 +295,8 @@ func _find_mix() -> AlloyingMixDef:
 func _step_pour(dt: float) -> void:
 	if pouring < 0:
 		return
-	_pour_acc += cfg.pour_cells_per_second * dt
+	# Tipping a scoop of heavy powder in is manipulation too: half speed for Adamantite.
+	_pour_acc += handling.scale_speed(cfg.pour_cells_per_second) * dt
 	while _pour_acc >= 1.0:
 		if bed.filled() + bed.falling.size() >= cfg.capacity_cells():
 			_warn("The crucible is full to the brim.")

@@ -89,6 +89,8 @@ var _saw_sound_run: float = 0.0
 var _file_sound_run: float = 0.0
 ## Back-and-forth of the blade or file along its line (drawing only).
 var _stroke_visual: float = 0.0
+## Clock for the hand-tool sway (minigame seconds).
+var _sway_time: float = 0.0
 var _swing: float = 0.0
 var _last_mouse := Vector2.INF
 var _held_by_mouse: bool = false
@@ -165,6 +167,7 @@ func _restore_state(state: Dictionary) -> void:
 
 
 func _tick(dt: float) -> void:
+	_sway_time += dt
 	hammer.tick(dt, _rng)
 	recover = maxf(0.0, recover - dt)
 	_swing = maxf(0.0, _swing - dt * 5.0)
@@ -241,6 +244,30 @@ func take_spare(r: StringName) -> bool:
 	return false
 
 
+## Visible wobble of the tool in hand while it is being placed (cells). A cruder tool (lower
+## precision) wobbles further; the best tools hold still. It traces a slow figure eight that is
+## drawn on screen, so the player can time or steer against it (MINIGAME_INTERFACE rule 2).
+## Once the tool bites (saw or file grabbed, chisel struck) it is fixed where it landed.
+func sway_now(r: StringName = &"") -> Vector2:
+	return sway_at(_sway_time, r)
+
+
+func sway_at(t: float, r: StringName = &"") -> Vector2:
+	var use := r if r != &"" else role
+	if context == null or not context.has_implement(use):
+		return Vector2.ZERO
+	var amp := cfg.tool_sway_cells_worst * context.sway(use)
+	if amp <= 0.0:
+		return Vector2.ZERO
+	var w := TAU / maxf(0.1, cfg.tool_sway_cycle_seconds)
+	return Vector2(sin(w * t), sin(2.0 * w * t) * 0.5) * amp
+
+
+## Where the tool would land right now: the hand's point plus the sway (the tip once engaged).
+func work_point() -> Vector2:
+	return tip if engaged else tip + sway_now()
+
+
 func direction() -> Vector2:
 	return Vector2.from_angle(angle)
 
@@ -299,6 +326,7 @@ func saw_grab() -> bool:
 	if not tool_ready(SAW):
 		_say_broken(SAW)
 		return false
+	tip = work_point()
 	engaged = true
 	saw_origin = tip
 	kerf_length = 0.0
@@ -381,7 +409,7 @@ func strike(b: Dictionary) -> Dictionary:
 	recover = cfg.chisel_recover_seconds
 	_swing = 1.0
 	var shake: Vector2 = b.get("shake", Vector2.ZERO)
-	var edge := tip + shake
+	var edge := work_point() + shake
 	var length := chip_length() * float(b.power)
 	var r := block.chip(edge, direction(), length, cfg.chip_half_width)
 	play_impact(&"carve_chisel")
@@ -406,7 +434,7 @@ func file_bite() -> float:
 func file_centre() -> Vector2:
 	if engaged and role == FILE:
 		return file_origin + direction().orthogonal() * file_offset
-	return tip
+	return work_point()
 
 
 ## Presses the file onto the work where it lies.
@@ -416,6 +444,7 @@ func file_grab() -> bool:
 	if not tool_ready(FILE):
 		_say_broken(FILE)
 		return false
+	tip = work_point()
 	engaged = true
 	file_origin = tip
 	file_offset = 0.0
@@ -859,7 +888,7 @@ func _draw_preview() -> void:
 	var hits := PackedVector2Array()
 	match role:
 		SAW:
-			var from := saw_front() if engaged else tip
+			var from := saw_front() if engaged else work_point()
 			var to := from + dir * _distance_to_exit(from, dir)
 			var hw := saw_half_width()
 			draw_dashed_line(to_screen(from), to_screen(to), Color(1, 1, 1, 0.75), 1.5, 8.0)
@@ -874,12 +903,12 @@ func _draw_preview() -> void:
 				var u := float(k) / 24.0
 				var along := u * length
 				var across := cfg.chip_half_width * sin(u * PI)
-				pts.append(to_screen(tip + dir * along + dir.orthogonal() * across))
+				pts.append(to_screen(work_point() + dir * along + dir.orthogonal() * across))
 			for k in range(24, -1, -1):
 				var u := float(k) / 24.0
-				pts.append(to_screen(tip + dir * u * length - dir.orthogonal() * cfg.chip_half_width * sin(u * PI)))
+				pts.append(to_screen(work_point() + dir * u * length - dir.orthogonal() * cfg.chip_half_width * sin(u * PI)))
 			draw_polyline(pts, Color(1, 1, 1, 0.6), 1.5)
-			hits = block.chip_target_cells(tip, dir, length, cfg.chip_half_width)
+			hits = block.chip_target_cells(work_point(), dir, length, cfg.chip_half_width)
 		FILE:
 			var c := file_centre()
 			var a := c - dir * cfg.file_length_cells * 0.5
@@ -925,7 +954,7 @@ func _draw_tool() -> void:
 		SAW:
 			# Blade from the cutting front back toward the handle, sliding with each stroke.
 			var slide := sin(_stroke_visual * 0.35) * 3.0 if engaged else 0.0
-			var front := tip + dir * slide
+			var front := work_point() + dir * slide
 			var back := front - dir * cfg.saw_blade_cells
 			var w := 1.4
 			var blade := PackedVector2Array([to_screen(front + n * w * 0.5), to_screen(front - n * w * 0.5),
@@ -941,7 +970,7 @@ func _draw_tool() -> void:
 		CHISEL:
 			var raise := 0.0
 			var shake := hammer.shake_offset()
-			var edge := tip + shake
+			var edge := work_point() + shake
 			var shank_end := edge - dir * 9.0
 			draw_line(to_screen(edge), to_screen(shank_end), _tool_colour(CHISEL).darkened(0.4 if broken else 0.0), maxf(3.0, px * 1.3))
 			draw_line(to_screen(edge - n * 0.7), to_screen(edge + n * 0.7), Color(0.95, 0.95, 1.0), 2.0)
