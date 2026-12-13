@@ -463,6 +463,8 @@ func test_bench_opens_the_smelting_minigame() -> void:
 	var bench: Node = load("res://features/crafting/bench/minigame_bench.tscn").instantiate()
 	add_child(bench)
 	await get_tree().process_frame
-	check(bench._game is SmeltingMinigame, "with no arguments the bench plays smelting, the first real minigame")
+	# Alloying comes before smelting in every Boughsteel chain now, so it is the first real
+	# minigame the bench finds with no arguments (--operation=smelt opens smelting).
+	check(bench._game is AlloyingMinigame, "with no arguments the bench plays the first real minigame, alloying")
 	bench.queue_free()
 	await get_tree().process_frame
