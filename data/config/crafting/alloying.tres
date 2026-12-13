@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AlloyingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigames/alloying/alloying_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/crafting/minigames/alloying/alloying_mix_def.gd" id="2_mix"]
+
+[sub_resource type="Resource" id="Mix_boughsteel"]
+script = ExtResource("2_mix")
+alloy = &"boughsteel"
+display_name = "Boughsteel"
+ingredients = Array[StringName]([&"iron_ore", &"coal"])
+labels = Array[String](["Iron ore", "Coal"])
+colours = Array[Color]([Color(0.62, 0.36, 0.24, 1), Color(0.16, 0.16, 0.18, 1)])
+parts = PackedFloat32Array(3, 1)
+
+[sub_resource type="Resource" id="Mix_adamantite"]
+script = ExtResource("2_mix")
+alloy = &"adamantite"
+display_name = "Adamantite"
+ingredients = Array[StringName]([&"sintered_tungsten", &"iron_ore"])
+labels = Array[String](["Sintered tungsten", "Iron ore"])
+colours = Array[Color]([Color(0.55, 0.6, 0.7, 1), Color(0.62, 0.36, 0.24, 1)])
+parts = PackedFloat32Array(2, 1)
+
+[resource]
+script = ExtResource("1_cfg")
+mixes = Array[ExtResource("2_mix")]([SubResource("Mix_boughsteel"), SubResource("Mix_adamantite")])
