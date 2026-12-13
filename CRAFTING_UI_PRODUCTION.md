@@ -1,5 +1,5 @@
 # Crafting UI production
-2026-12-12. Author-approved layout direction and production planning; no assets or implementation verified by this record. Read CREATIVE_STUDIO_GUIDE.md, UI_REFERENCE_DIRECTION.md and BLACKSMITHING_DESIGN.md alongside this document. Existing approved mechanics and Living Shimmer visual direction remain authoritative; exact new asset styling awaits review.
+2026-12-12. Author-approved layout direction and production planning; no assets or implementation verified by this record. Read CREATIVE_STUDIO_GUIDE.md, UI_REFERENCE_DIRECTION.md and BLACKSMITHING_DESIGN.md alongside this document. Existing approved mechanics and Living Shimmer visual direction remain authoritative; blacksmithing-specific styling approved below.
 
 ## Layout
 Reusable across blacksmithing, carpentry, cooking and other professions. Replace the temporary testing workshop presentation, not its underlying mechanics. Reference influences: RuneScape recipe browsing/progression; Monster Hunter item presentation; FFXIV recipe catalogue/actions; Valheim ingredient readability; Guild Wars 2 filtering.
@@ -7,7 +7,7 @@ Reusable across blacksmithing, carpentry, cooking and other professions. Replace
 - Header: profession icon/name, level, XP progress bar.
 - Navigation: Crafting, Unfinished Projects, Records.
 - Left catalogue: material tier dropdown, search, collapsible recipe categories, icon/name rows and selection highlight.
-- Main details: large finished item preview and information; required materials with recognizable icons, names, owned/required counts and missing/insufficient/available indicators; dynamic manufacturing process; quantity selector, primary crafting action, Guide and Practice.
+- Main details: large high-detail finished item illustration in the right third, with recipe information in the center; required materials with recognizable icons, names, owned/required counts and missing/insufficient/available indicators; dynamic manufacturing process; quantity selector, primary crafting action, Guide and Practice.
 - Footer: separately labeled mana and working stamina bars with numerical current/max values; leave control. Resource bars remain visible throughout crafting interface.
 - Developer testing controls: separate collapsible drawer, plain functional styling, no permanently reserved player-facing space.
 - Material icons remain visible even at zero owned; never replace missing ingredients with empty slots. Use count and status indicator (not color alone). Hover information and future recipe navigation should follow existing inspection conventions.
@@ -17,13 +17,13 @@ Reusable across blacksmithing, carpentry, cooking and other professions. Replace
 ## Production queue
 All entries initially pending audit/production; reuse existing suitable assets rather than regenerate. Status vocabulary: pending, in production, candidate, approved, integrated, verified. Keep approved asset references/filenames and chat handoffs here. No asset approved merely by inclusion.
 
-### A — Foundation (main window first; blocking shared reference)
-- [ ] A01 Main crafting window: landscape, most of 16:9 viewport; transparent exterior, spacious quiet interior; no baked text, icons, bars, buttons, internal columns or dividers; profession-neutral; scalable/nine-slice compatible where practical.
-- [ ] A02 Recipe catalogue panel
-- [ ] A03 Recipe details panel
-- [ ] A04 Section divider
-- [ ] A05 Header
-- [ ] A06 Footer
+### A — Foundation (borderless full-screen composition)
+- [x] A01 Full-screen blacksmithing backdrop: approved first compact-anvil version, charcoal stone watercolor, red cloth upper left, chain upper right, fire and forge lower right, bare rocks lower left. No baked controls, text or item art. Not yet integrated.
+- [ ] A02 Ivory parchment title brushstroke, subtle warm edging, isolated transparent PNG, no text or icon.
+- [ ] A03 Horizontal gold/ember brushstroke divider
+- [ ] A04 Vertical gold/ember brushstroke divider
+- [ ] A05 Subtle borderless section wash (optional; avoid unnecessary panels)
+- [ ] A06 Dark watercolor footer backing, restrained gold accents
 - [ ] A07 Scrollbar track
 - [ ] A08 Scrollbar handle
 
@@ -92,10 +92,22 @@ Provisional inventory pending existing asset and actual recipe audit; high-resol
 - [ ] F15 Boughsteel tongs
 
 ## Parallel chat workflow
-Author requests main window first in the originating chat, then split remaining production across multiple chats for efficiency. Suggested split after A01 approval: A02–A08 foundations; B controls; C bars; D crafting-specific components; E operation icons; F item art. Group or subdivide as desired. Each chat retrieves this document and current studio/UI guidance, receives the approved A01 image as a shared visual reference, owns its assigned IDs, audits existing assets, and obtains author approval before marking assets approved. Do not independently redesign the window or change shared style. Keep text and dynamic data out of baked art; transparent exterior where needed; independent movable/fill elements. Record exact asset references and unresolved issues. Re-fetch latest queue before edits to avoid overwriting other chats' progress. Claude handles integration and functional validation.
+Author requests foundational backdrop first in the originating chat, then split remaining production across multiple chats for efficiency. Suggested split after A01 approval: A02–A08 foundations; B controls; C bars; D crafting-specific components; E operation icons; F item art. Group or subdivide as desired. Each chat retrieves this document and current studio/UI guidance, receives the approved A01 image as a shared visual reference, owns its assigned IDs, audits existing assets, and obtains author approval before marking assets approved. Do not independently redesign the approved backdrop or change shared style. Keep text and dynamic data out of baked art; transparent exterior where needed; independent movable/fill elements. Record exact asset references and unresolved issues. Re-fetch latest queue before edits to avoid overwriting other chats' progress. Claude handles integration and functional validation.
 
 ## Shared reference and progress
-- A01 approved reference: pending.
-- Exact dimensions, edge insets, final palette/style application and asset export paths: pending A01 review.
+- A01 approved reference: first compact-anvil backdrop, generated image ID 74eb1e6e-c3ed-44b2-873e-530ab2fbc7e4; source filename a_high_detail_watercolor_dark_stone_background_lik.png. Later duplicate is not the production reference.
+- Approved full-interface reference: generated image ID 3fb9e83f-e9f4-4c4c-a734-7db5520ccad1; source filename identical_scene_as_before_but_with_one_change_ev.png. Reference only, not a baked UI.
+- Component reference v2: generated image ID 60f6c549-b13a-47df-b8b6-cacdc55e7303; supplementary, not approved production assets. Supply images to new chats explicitly; these identifiers are provenance, not guaranteed retrievable links.
+- Exact edge insets, export dimensions and repository asset paths remain pending integration. 
+- Next asset: A02, then remaining foundation elements in originating chat; parallel chats may start from approved shared references.
+
+## Approved visual revision and production corrections
+The traditional framed window is superseded by a full-screen watercolor page. Blacksmithing uses charcoal-black stone, red/ember highlights, fire and metal peripheral motifs instead of lunar foliage. Retain shared painterly UI language and restrained gold brushstroke dividers, ivory parchment slots/title strokes, open recipe rows, and large independently rendered item preview on the right. Other professions may use their own thematic backdrops; universal resource and grade semantics do not change.
+- Component reference corrections: S gold, A green, B distinctly yellow, C red, F dark with cross; favor compact legible letter badges without oversized ribbons.
+- Mana uses existing spiral symbol and blue resource color; working stamina distinct from red profession XP (amber candidate, verify against existing universal HUD assets).
+- Reduce selected-state glow; normal recipe rows and category labels have no enclosing frame or heavy parchment backing. Categories use simple arrows and fine dividers.
+- Distinguish interactive manufacturing nodes from ingredient slots; disabled controls are muted versions of the same design.
+- Eliminate redundant bordered panels; section washes only where readability demands them. Keep preview art separate from its optional atmospheric backing.
+- Production artwork is isolated and text-free with transparency where needed; use independently rendered bar frames/fills and dynamic labels. Mockups and labeled sheets are not game-ready assets.
 - Existing asset coverage: not yet audited.
 - No binary assets committed by this planning record.
