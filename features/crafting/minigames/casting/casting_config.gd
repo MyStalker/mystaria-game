@@ -96,6 +96,9 @@ extends Resource
 @export var aim_follow_best: float = 14.0
 ## The same with the worst tongs: a cruder grip lags, so moves need leading.
 @export var aim_follow_worst: float = 5.0
+## For materials heavier than Boughsteel: the crucible's top acceleration (px per second squared,
+## divided by the material's mass multiplier). Boughsteel follows the mouse as before.
+@export var heavy_aim_accel: float = 2600.0
 
 @export_group("Grading")
 ## Precision (accuracy) needed for an S, on top of the S score. Below it the step is capped at A.
