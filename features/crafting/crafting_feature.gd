@@ -1,7 +1,10 @@
 class_name CraftingFeature
 extends Node
 ## Crafting in the running world (BLACKSMITHING_DESIGN.md section 15): the workshop's four
-## stations stand beside Rascal's home, and pressing E at any of them opens the crafting screen.
+## stations stand beside Rascal's home. Pressing E at any of them climbs into Rascal's attic
+## (AtticScreen, the illustrated smithy); the furnace, casting table, anvil and quench barrel
+## there open the crafting screen, and closing it returns to the attic. The trapdoor (or Esc)
+## leaves. open_screen() still opens the crafting screen directly (tests, debug).
 ##
 ## The workshop and Rascal's crafting progress (records, XP, level, learned transmutations,
 ## silver) outlive a single World, like survival's stats: they live in static vars here.
@@ -12,6 +15,8 @@ extends Node
 ## res://data/config/crafting/ (docs/CRAFTING_TUNING.md).
 
 const PANEL_LAYER := 20
+## The attic sits below the HUD (layer 10), so vitals and the pack window stay on top of it.
+const ATTIC_LAYER := 9
 ## How close (tiles) Rascal must be to a station to use the workshop.
 const USE_RANGE_TILES := 1.4
 
@@ -23,6 +28,8 @@ var session: CraftSession
 var props: Array[CraftStationProp] = []
 var screen: CraftScreen
 var layer: CanvasLayer
+var attic: AtticScreen
+var attic_layer: CanvasLayer
 
 var _prompt: Label
 
@@ -65,8 +72,10 @@ func setup(p_context: WorldContext) -> void:
 
 
 func _exit_tree() -> void:
-	if context != null and context.rascal != null and screen != null and screen.visible:
+	if context != null and context.rascal != null and ((screen != null and screen.visible) or in_attic()):
 		context.rascal.input_enabled = true
+	if in_attic() and context.hud != null and is_instance_valid(context.hud):
+		context.hud.set_interior_mode(false)
 	if _prompt != null and is_instance_valid(_prompt):
 		_prompt.queue_free()
 	for p in props:
@@ -206,8 +215,66 @@ func close_screen() -> void:
 	if screen == null or screen.is_busy():
 		return
 	screen.visible = false
+	_refresh_props()
+	if in_attic():
+		# Back to the attic it was opened from.
+		attic.view.input_locked = false
+		return
+	context.rascal.input_enabled = true
+
+
+# --- The attic --------------------------------------------------------------------------------
+
+func in_attic() -> bool:
+	return attic != null and is_instance_valid(attic) and attic.visible
+
+
+## Climbs into the attic: the illustrated smithy over the world, below the HUD.
+func open_attic() -> void:
+	if context == null:
+		return
+	if attic == null:
+		attic_layer = CanvasLayer.new()
+		attic_layer.layer = ATTIC_LAYER
+		add_child(attic_layer)
+		attic = AtticScreen.new()
+		attic.name = "Attic"
+		attic.destination_chosen.connect(_on_attic_destination)
+		attic.leave_requested.connect(close_attic)
+		attic_layer.add_child(attic)
+	attic.visible = true
+	attic.view.input_locked = false
+	context.hud.set_interior_mode(true)
+	context.rascal.input_enabled = false
+	_prompt.visible = false
+	CraftAudio.play(&"craft_open")
+
+
+## Back down to the world.
+func close_attic() -> void:
+	if not in_attic() or is_open():
+		return
+	attic.visible = false
+	context.hud.set_interior_mode(false)
 	context.rascal.input_enabled = true
 	_refresh_props()
+
+
+func _on_attic_destination(id: StringName) -> void:
+	match id:
+		&"smelting", &"casting", &"forging", &"quenching":
+			attic.view.input_locked = true
+			open_screen()
+		&"bed":
+			var survival := get_tree().get_first_node_in_group(&"player_stats")
+			if survival != null and survival.has_method(&"rest_at_home"):
+				survival.rest_at_home()
+				context.hud.show_hint(survival.rest_message, 4.0)
+		&"storage":
+			if context.hud != null and context.hud.inventory_window != null:
+				context.hud.inventory_window.visible = true
+		&"exit":
+			close_attic()
 
 
 func _refresh_props() -> void:
@@ -220,6 +287,11 @@ func _refresh_props() -> void:
 func _process(_delta: float) -> void:
 	if context == null or is_open():
 		return
+	if in_attic():
+		# The pack window opens over the attic; the room waits until it is closed.
+		var pack_open: bool = context.hud != null and context.hud.inventory_window != null and context.hud.inventory_window.visible
+		attic.view.input_locked = pack_open
+		return
 	var near := station_in_range()
 	_prompt.visible = near
 	for p in props:
@@ -229,12 +301,15 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if context == null:
 		return
-	if is_open():
+	if is_open() or in_attic():
 		# The world must not react to keys or clicks while the workshop is open (tool keys,
 		# zoom, the bed's E...). The screen and its minigame have already had their turn.
+		# In the attic the pack key and Esc still reach the HUD (the chest opens the pack).
+		if not is_open() and (event.is_action(&"toggle_inventory") or event.is_action(&"ui_cancel")):
+			return
 		if event is InputEventKey or event is InputEventMouseButton:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"interact") and station_in_range():
-		open_screen()
+		open_attic()
 		get_viewport().set_input_as_handled()

@@ -90,11 +90,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
+		# Anything else (mid-minigame) falls through to the pause menu, which freezes the minigame.
 		if _guide_layer.visible:
 			_close_guide()
+			get_viewport().set_input_as_handled()
 		elif mode == Mode.HOME and closable:
 			close_requested.emit()
-		get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 
 
 # --- Frame ------------------------------------------------------------------------------------
@@ -251,7 +253,38 @@ func _build_recipe_list() -> Control:
 		b.disabled = not unlocked
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(b)
+	_build_unfinished_list(box)
 	return col[0]
+
+
+## Steps put down part-way (a half-carved haft, a half-pressed compact): each keeps its own
+## progress and can be picked up again, in any order.
+func _build_unfinished_list(box: VBoxContainer) -> void:
+	if session.workshop == null or session.workshop.workpieces.is_empty():
+		return
+	box.add_child(CraftUi.label("Unfinished work", 17))
+	for w in session.workshop.workpieces:
+		var tip := "Picks up where it was put down. Its materials were used when it was started."
+		if not w.mistakes.is_empty():
+			tip += "\n" + "\n".join(w.mistakes)
+		var b := CraftUi.button(w.describe(), _resume_workpiece.bind(w.id), Vector2(0, 34), tip)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		box.add_child(b)
+
+
+func _resume_workpiece(workpiece_id: int) -> void:
+	var w := session.workshop.workpiece(workpiece_id)
+	if w == null:
+		_go_home()
+		return
+	selected_recipe = w.recipe_id
+	run = session.resume_run(w)
+	if run == null:
+		_go_home()
+		return
+	_step_bar.bind(run, session.rules.grades)
+	_say("Picked up: %s." % w.describe())
+	_enter_step()
 
 
 func _select_recipe(recipe_id: StringName) -> void:
@@ -392,7 +425,7 @@ func _build_test_panel() -> Control:
 		b.tooltip_text = "%s: %d%% room for error" % [tier.display_name, roundi(tier.tolerance * 100.0)]
 		forge_row.add_child(b)
 
-	box.add_child(CraftUi.label("Tool kit (hammer, chisel, tongs, shovel)", 15))
+	box.add_child(CraftUi.label("Tool kit (hammer, chisel, tongs, shovel, brush, carving tools)", 15))
 	var kit_row := CraftUi.hbox(6)
 	box.add_child(kit_row)
 	var kit := session.workshop.kit_grade(rules)
@@ -427,6 +460,9 @@ func _build_test_panel() -> Control:
 	box.add_child(stand_in)
 
 	box.add_child(CraftUi.button("Give materials for one pickaxe", _give_materials, Vector2(0, 32), "6 iron ore, 3 coal and 1 wooden handle."))
+	box.add_child(CraftUi.button("Give expansion materials", _give_expansion_materials, Vector2(0, 32), "4 tungsten ore, 3 iron ore, 6 coal and 4 Trufula roots, for the Adamantite and Trufula recipes."))
+	box.add_child(CraftUi.button("Give Adamantite carving tools", _give_adamantite_carving_tools, Vector2(0, 32), "One Adamantite carving saw, chisel and file (grade C): full speed and baseline wear on Trufula."))
+	box.add_child(CraftUi.button("Repair every tool", _repair_tools, Vector2(0, 32), "Test switch: every crafting tool copy back to full durability. Real repairs come later."))
 	box.add_child(CraftUi.button("Refill mana and working stamina", _refill, Vector2(0, 32)))
 	box.add_child(CraftUi.button("Forget all records and XP", _reset_progress, Vector2(0, 32)))
 
@@ -485,6 +521,27 @@ func _give_materials() -> void:
 	for item in [[&"iron_ore", 6], [&"coal", 3], [&"wooden_handle", 1]]:
 		session.store.add(item[0], item[1])
 	_say("")
+	_go_home()
+
+
+func _give_expansion_materials() -> void:
+	for item in [[&"tungsten_ore", 4], [&"iron_ore", 3], [&"coal", 6], [&"trufula_root", 4]]:
+		session.store.add(item[0], item[1])
+	_say("Added 4 tungsten ore, 3 iron ore, 6 coal and 4 Trufula roots.")
+	_go_home()
+
+
+func _give_adamantite_carving_tools() -> void:
+	for id in [&"adamantite_carving_saw", &"adamantite_carving_chisel", &"adamantite_file"]:
+		CraftItems.add(session.workshop.rack, id, 1, CraftGrade.C)
+	session.workshop.wear.sync([session.workshop.rack, session.inventory])
+	_say("Hung an Adamantite carving saw, chisel and file on the rack.")
+	_go_home()
+
+
+func _repair_tools() -> void:
+	session.workshop.wear.repair_all()
+	_say("Every tool is back to full durability.")
 	_go_home()
 
 
@@ -647,6 +704,11 @@ func _open_minigame(ctx: CraftMinigameContext, on_finished: Callable) -> void:
 
 func _on_minigame_finished(result: CraftMinigameResult) -> void:
 	var review := run.finish_manual(result)
+	if review == null and result.suspended:
+		var w := run.suspended_workpiece
+		_go_home()
+		_say("Put down: %s. Pick it up again under Unfinished work." % (w.describe() if w != null else "the work"))
+		return
 	_show_review(review)
 
 

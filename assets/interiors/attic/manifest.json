@@ -1,0 +1,306 @@
+{
+  "status": "approved background art; provisional hand-traced masks, not engine validated",
+  "source_size": [
+    1670,
+    942
+  ],
+  "display_target": [
+    1920,
+    1080
+  ],
+  "coordinate_system": "top left origin; masks full source canvas, no trim, grayscale 0 outside 255 inside",
+  "assets": [
+    {
+      "variant": "day",
+      "path": "day/attic_mask_smelting.png",
+      "bounds_xyxy": [
+        181,
+        178,
+        710,
+        651
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_casting.png",
+      "bounds_xyxy": [
+        1148,
+        365,
+        1470,
+        618
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_forging.png",
+      "bounds_xyxy": [
+        1257,
+        578,
+        1573,
+        913
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_quenching.png",
+      "bounds_xyxy": [
+        1342,
+        449,
+        1585,
+        687
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_bed.png",
+      "bounds_xyxy": [
+        704,
+        315,
+        1158,
+        613
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_storage.png",
+      "bounds_xyxy": [
+        17,
+        593,
+        431,
+        908
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_exit.png",
+      "bounds_xyxy": [
+        601,
+        718,
+        959,
+        857
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "day",
+      "path": "day/attic_mask_lantern.png",
+      "bounds_xyxy": [
+        767,
+        37,
+        833,
+        217
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "light source location only",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_smelting.png",
+      "bounds_xyxy": [
+        181,
+        178,
+        710,
+        651
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_casting.png",
+      "bounds_xyxy": [
+        1148,
+        365,
+        1470,
+        618
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_forging.png",
+      "bounds_xyxy": [
+        1257,
+        579,
+        1573,
+        914
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_quenching.png",
+      "bounds_xyxy": [
+        1342,
+        450,
+        1585,
+        688
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_bed.png",
+      "bounds_xyxy": [
+        704,
+        317,
+        1158,
+        615
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_storage.png",
+      "bounds_xyxy": [
+        17,
+        593,
+        431,
+        908
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_exit.png",
+      "bounds_xyxy": [
+        601,
+        719,
+        959,
+        858
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "interaction silhouette",
+      "status": "draft trace"
+    },
+    {
+      "variant": "night",
+      "path": "night/attic_mask_lantern.png",
+      "bounds_xyxy": [
+        767,
+        38,
+        833,
+        218
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "pivot": null,
+      "quality_grade_reuse": "all",
+      "purpose": "light source location only",
+      "status": "draft trace"
+    }
+  ],
+  "sdf": {
+    "encoding": "8-bit grayscale, 128 at boundary, 127 levels per 64 source pixels, positive inside, negative outside; full canvas; linear data, no sRGB gamma decode",
+    "status": "derived from draft masks"
+  }
+}

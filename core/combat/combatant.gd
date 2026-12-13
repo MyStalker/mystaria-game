@@ -49,6 +49,10 @@ var dash_level := 0
 var moves_this_turn := 0
 ## Prepared defense: {kind, bonus, trigger: StringName} or empty.
 var prepared: Dictionary = {}
+## Name before combat numbering ("Kobold runt"), and this fight's number (0 = not numbered).
+## Encounter.number_duplicates() sets both; Encounter.finish() puts display_name back.
+var base_name := ""
+var name_number := 0
 
 
 static func from_enemy(p_def: EnemyDef, p_id: StringName) -> Combatant:

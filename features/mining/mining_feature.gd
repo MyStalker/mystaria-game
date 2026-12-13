@@ -49,8 +49,6 @@ static func reset_persistent_xp() -> void:
 
 
 func setup(ctx: WorldContext) -> void:
-	# The counter shows everywhere, including maps without mining (the hub).
-	ctx.hud.set_counter(&"mining_xp", "Mining XP", persistent_xp)
 	if ctx.kind in config.excluded_kinds:
 		queue_free()
 		return
@@ -195,8 +193,10 @@ func _hint(text: String, seconds: float = 2.0) -> void:
 	context.hud.show_hint(text, seconds)
 
 
+## Mining XP has no HUD counter of its own any more: the XP feed pops its bar when it changes
+## (HudXpFeed) and the Character page lists it.
 func _show_xp() -> void:
-	context.hud.set_counter(&"mining_xp", "Mining XP", persistent_xp)
+	pass
 
 
 ## Repair (debug key, hub anvil): every carried tool back to full durability.

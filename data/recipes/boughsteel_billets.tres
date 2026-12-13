@@ -3,6 +3,32 @@
 [ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
 [ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
 
+[sub_resource type="Resource" id="Step_alloy"]
+script = ExtResource("2_step")
+id = &"alloy"
+display_name = "Alloy"
+operation = &"alloy"
+station = &"furnace"
+tools = Array[StringName]([])
+inputs = Dictionary[StringName, int]({
+&"iron_ore": 6,
+&"coal": 2
+})
+input_substitutes = Dictionary[StringName, StringName]({
+&"iron_ore": &"boughsteel_scrap"
+})
+output_item = &"boughsteel_alloy_charge"
+output_quantity = 1
+automatic = false
+par_seconds = 15.0
+work_units = -1.0
+xp_value = 20
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+params = {
+"alloy": &"boughsteel"
+}
+
 [sub_resource type="Resource" id="Step_smelt"]
 script = ExtResource("2_step")
 id = &"smelt"
@@ -11,12 +37,10 @@ operation = &"smelt"
 station = &"furnace"
 tools = Array[StringName]([&"shovel"])
 inputs = Dictionary[StringName, int]({
-&"iron_ore": 6,
-&"coal": 3
+&"boughsteel_alloy_charge": 1,
+&"coal": 1
 })
-input_substitutes = Dictionary[StringName, StringName]({
-&"iron_ore": &"boughsteel_scrap"
-})
+input_substitutes = Dictionary[StringName, StringName]({})
 output_item = &""
 output_quantity = 1
 automatic = false
@@ -60,5 +84,5 @@ tier = &"boughsteel_basics"
 material = &"boughsteel"
 sort_order = 10
 listed = true
-description = "6 iron ore and 3 coal make 2 billets. The coal is both the fuel and the carbon."
-steps = Array[ExtResource("2_step")]([SubResource("Step_smelt"), SubResource("Step_cast")])
+description = "6 iron ore and 2 coal are alloyed into a charge (the coal is the carbon), then smelted with 1 more coal as fuel and cast into 2 billets."
+steps = Array[ExtResource("2_step")]([SubResource("Step_alloy"), SubResource("Step_smelt"), SubResource("Step_cast")])

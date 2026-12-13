@@ -30,6 +30,10 @@ extends Resource
 @export_group("Incapacitation")
 @export var incapacitated_attack_penalty: int = -4
 @export var incapacitated_damage_factor: float = 0.5
+## Stalker, 2026-12-12: incapacitated targets (enemies, and Rascal should he ever be incapacitated
+## rather than knocked out) are 20% easier to hit. On a d20 each point is 5%, so the defense target
+## drops by 4 points: +20 percentage points of hit chance, still bounded by natural 1 / natural 20.
+@export var incapacitated_defense_penalty: int = -4
 
 @export_group("Ranged and capture (Milestone 2)")
 ## PROVISIONAL: a missed arrow flies on and the first creature in its path gets a fresh attack roll.

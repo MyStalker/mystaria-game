@@ -2,8 +2,9 @@ class_name CraftImplements
 ## Builds the implements a step hands to its minigame: Rascal's best tool of each design the
 ## step uses, the station, and each of the station's parts.
 
-static func tool(rules: CraftRules, design: StringName, item_id: StringName, grade: int) -> CraftImplement:
+static func tool(rules: CraftRules, design: StringName, item_id: StringName, grade: int, copy_index: int = 0) -> CraftImplement:
 	var imp := CraftImplement.new()
+	imp.copy_index = copy_index
 	imp.role = design
 	imp.kind = CraftImplement.Kind.TOOL
 	imp.item_id = item_id
@@ -66,15 +67,15 @@ static func stand_in(rules: CraftRules, role: StringName) -> CraftImplement:
 
 ## Every implement for a step: {role -> CraftImplement}. `missing` receives a plain-language
 ## line for each tool or station the step needs and Rascal lacks.
-static func for_step(rules: CraftRules, workshop: CraftWorkshop, carried: Inventory, step: CraftStepDef, missing: Array[String] = []) -> Dictionary:
+static func for_step(rules: CraftRules, workshop: CraftWorkshop, carried: Inventory, step: CraftStepDef, missing: Array[String] = [], workpiece: CraftMaterialDef = null) -> Dictionary:
 	var out := {}
 	for design in step.tools:
-		var best := workshop.best_tool(design, carried) if workshop != null else {}
+		var best := workshop.best_tool(design, carried, workpiece) if workshop != null else {}
 		if best.is_empty():
 			missing.append("Needs a %s." % String(design).replace("_", " "))
 			out[design] = stand_in(rules, design)
 		else:
-			out[design] = tool(rules, design, best.item_id, best.grade)
+			out[design] = tool(rules, design, best.item_id, best.grade, best.get("index", 0))
 	if step.station != &"":
 		var st := workshop.station(step.station) if workshop != null else null
 		if st == null:

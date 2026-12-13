@@ -121,18 +121,18 @@ func test_strength_spread_in_generated_caves() -> void:
 func test_cone_reports_ore_types() -> void:
 	var map := TerrainMap.new(Vector2i(30, 21), &"stone")
 	var origin := Grid.cell_to_world(Vector2i(2, 10))
-	map.set_terrain(Vector2i(9, 10), &"adamantite_ore_rock")
+	map.set_terrain(Vector2i(9, 10), &"tungsten_ore_rock")
 	map.set_terrain(Vector2i(11, 10), &"coal_ore_rock")
 	map.set_terrain(Vector2i(10, 11), &"trufula_root_rock")
 	map.set_terrain(Vector2i(2, 2), &"iron_ore_rock")  # outside the cone
 	var r := ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0)
-	check_eq(r.found, [&"coal_ore_rock", &"adamantite_ore_rock", &"trufula_root_rock"] as Array[StringName], "coal, adamantite and Trufula root found (softest first), iron not")
+	check_eq(r.found, [&"coal_ore_rock", &"tungsten_ore_rock", &"trufula_root_rock"] as Array[StringName], "coal, tungsten and Trufula root found (softest first), iron not")
 	r = ProspectorScan.scan_cone(map, origin, Vector2.UP, 12.0, 30.0)
 	check_eq(r.found, [&"iron_ore_rock"] as Array[StringName], "iron found to the north")
 	check(ProspectorScan.scan_cone(map, origin, Vector2.LEFT, 12.0, 30.0).found.is_empty(), "nothing to the west")
 	var text: String = load("res://features/prospector/prospector_feature.gd").hud_text(
 			ProspectorScan.scan_cone(map, origin, Vector2.RIGHT, 12.0, 30.0), ProspectorScan.Mode.UNDERGROUND)
-	check(text.contains("coal") and text.contains("trufula root") and text.contains("adamantite ore"), "HUD names the types: '%s'" % text)
+	check(text.contains("coal") and text.contains("trufula root") and text.contains("tungsten ore"), "HUD names the types: '%s'" % text)
 	check(not text.contains("iron"), "HUD leaves out types outside the cone: '%s'" % text)
 
 

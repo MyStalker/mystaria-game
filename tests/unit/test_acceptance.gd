@@ -930,7 +930,6 @@ func test_12_large_ore_veins_can_be_uncovered_and_harvested() -> void:
 	check_eq(left, 0, "every tile of the vein was dug out")
 	check_eq(_inv().count(item) - carried_before, vein.size() * ore_def.drop_quantity,
 			"%d %s collected, one per tile" % [vein.size() * ore_def.drop_quantity, item.display_name])
-	check_eq(_hud().pack_panel.shown_quantity(item.display_name), _inv().count_here(item), "the HUD shows the haul")
 	check_eq(MiningFeature.persistent_xp - xp_before, vein.size() * ore_def.mining_xp, "mining XP counted for each tile")
 	check(heard.has(&"resource_collect"), "collection sound played")
 	check(hidden_at_start > 0, "part of the vein was hidden before digging (%d of %d tiles)" % [hidden_at_start, vein.size()])

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &""
+material = &"adamantite"
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+value_class = &""
+id = &"adamantite_alloy_charge"
+display_name = "Adamantite alloy charge"
+category = 0
+max_stack = 10
+weight = 8.0
+placeholder_color = Color(0.38, 0.36, 0.52, 1)
+description = "Sintered tungsten and iron mixed for the furnace. Holding one skips alloying."

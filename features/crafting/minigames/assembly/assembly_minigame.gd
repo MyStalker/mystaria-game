@@ -30,6 +30,8 @@ signal blow_struck(info: Dictionary)
 const CUES_DIR := "res://features/crafting/audio/cues/"
 
 var cfg: AssemblyConfig
+## How the head's material handles (Adamantite: double mass, deeper blows).
+var handling := CraftHandling.new()
 var fit: AssemblyFit
 var fit_name: StringName = &"haft"
 var hammer := CraftHammerCharge.new()
@@ -95,6 +97,9 @@ func _start() -> void:
 	hammer.shake_cells_max = cfg.shake_max_widths
 	hammer.shake_interval = cfg.shake_interval
 	drive_full = hammer_imp.by_power(fit.seat_per_blow_best, fit.seat_per_blow_worst)
+	# A heavier head takes more blows to drive home: each blow's push is shared by more mass.
+	handling = context.handling()
+	drive_full /= handling.mass
 	var bench_role: StringName = context.step.station if context.step != null and context.step.station != &"" else &"workbench"
 	straighten = context.implement(bench_role).by_precision(fit.straighten_best, fit.straighten_worst)
 	set_score_weights(cfg.speed_weight, cfg.precision_weight)
@@ -205,7 +210,8 @@ func strike(r: Dictionary) -> Dictionary:
 	_swing = 1.0
 	_swing_raise = 20.0 + float(r.charge) * 120.0
 	_last_offset = offset
-	play_sound(&"craft_assemble_hit")
+	play_impact(&"craft_assemble_hit")
+	wear_action(&"hammer")
 	var info := {"charge": r.charge, "in_sweet": r.in_sweet, "overcharge": over, "offset": offset,
 		"drive": drive, "seat": seat, "tilt": tilt, "split": split, "square": square, "miss": miss,
 		"overcorrected": overcorrected}

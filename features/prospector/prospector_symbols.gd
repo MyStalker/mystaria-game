@@ -8,6 +8,9 @@ extends Node2D
 ## item's colour with its initial. Adding an ore needs no change here.
 
 const MAX_SYMBOLS := 9
+## Badge letters that would otherwise clash (Trufula and Tungsten both start with T). W is
+## tungsten's chemical symbol (wolfram).
+const LETTER_OVERRIDES := {&"tungsten_ore": "W"}
 const ROW_LENGTH := 5
 ## Seconds fully visible, then seconds to fade out.
 const HOLD_TIME := 2.5
@@ -82,8 +85,15 @@ func _draw() -> void:
 			continue
 		draw_circle(p, RADIUS + 1.5, Color(1, 1, 1, 0.9 * a))
 		draw_circle(p, RADIUS, Color(color, a))
-		var letter := (item.display_name if item != null else String(shown[i])).substr(0, 1).to_upper()
+		var letter := badge_letter(item, shown[i])
 		var ink := Color.BLACK if color.get_luminance() > 0.5 else Color.WHITE
 		var fs := 10
 		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(font, p + Vector2(-w * 0.5, fs * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(ink, a))
+
+
+## The placeholder badge letter for an ore item (first letter of its name unless overridden).
+static func badge_letter(item: ItemDef, fallback_id: Variant = "") -> String:
+	if item != null and LETTER_OVERRIDES.has(item.id):
+		return LETTER_OVERRIDES[item.id]
+	return (item.display_name if item != null else String(fallback_id)).substr(0, 1).to_upper()

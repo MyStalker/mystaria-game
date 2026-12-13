@@ -68,6 +68,7 @@ anywhere.
 | Click an item (pack open) | Send it to the Shimmer and back. On the tool belt: take that tool in hand |
 | Right-click an item (pack open) | Take a tool in hand, or stow a carried tool in the pack |
 | Mouse wheel, `+` / `-` | Zoom |
+| Esc | Pause menu: freezes the whole game (minigames and combat too), sound sliders, Quit game. Esc closes an open window first (pack, tutorial, shop, Keys menu, debug panel) and, in rebind mode, belongs to the hotbar |
 | F10 | Test and debug settings: travel, refills, repairs, every overlay, balance values. Actions > Interface opens the **UI pilot preview** (every new UI component and state) |
 | E (at the workshop station in the hub) | Open the workshop: craft, repeat records, test switches. Esc or the button closes it |
 | E (beside an incapacitated enemy, out of combat) | Capture her with a rope (she then follows Rascal) |
@@ -97,19 +98,23 @@ Debug keys (all overlays start switched off; F10 has a switch for each):
 
 ### The screen
 
-- **Top left:** health, mana (with the sprint reserve as a pale strip along its bottom), food and water.
+- **Bottom left:** health, mana (with the sprint reserve as a pale strip along its bottom), food
+  and water, with the numbers in bold on each bar. When combat starts, food and water fade away
+  over about a second and a half while health and mana slide down into their place; they come back
+  the same way afterwards.
 - **Top centre:** structural warnings: amber "Unstable roof" when you're near unsafe ground, a red
   pulsing "CAVE-IN!" countdown when the roof above you is coming down, orange "Cave-in nearby"
   when it's elsewhere.
-- **Top right:** the minimap of what Rascal has seen (caves only).
+- **Top right:** the round minimap of what Rascal has seen (caves only) and, under it, the active
+  bounty with its progress and your ropes, captives, silver and XP.
 - **Bottom centre:** the hotbar: what Rascal holds (main and off hand) on the left, the tabs
   (Tools out of combat, Combat in a fight, Wakecraft in both) and two rows of twelve slots with
   their keys in the corner. Tools show durability and the one in hand is outlined in gold. In
   combat the action pips, Cancel and End Turn join it. Above it: the latest prospector reading,
   prompts like "E: Repair tools", and one line of controls for what's selected. Hover anything for
   a full tooltip.
-- **Bottom right:** what you carry (each item and how many), pack slots used, the Shimmer slots
-  and the mining XP counter.
+- **Tutorials** open in their own window at the top centre; **Got it** or Esc closes them.
+- What you carry, the Shimmer slots, load and XP are in the pack (Tab or I).
 
 ### Starting at a particular place
 

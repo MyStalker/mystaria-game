@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/carving/carving_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/carving.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"carve"
+display_name = "Carving"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "No fire: carve the Trufula blank down to the dashed outline. 1 Saw for big pieces (hold the left button and stroke along the line; Shift moves it without turning), 2 Chisel struck with the hammer for quick chips, 3 File for the finish. Red shows where a tool would cut into the shape. Broken tools: click a spare in the tool tray."

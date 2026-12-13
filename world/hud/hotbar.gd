@@ -855,6 +855,11 @@ func target_name(target: StringName) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if rebind_mode or context == null or not is_visible_in_tree():
 		return
+	if menu.visible and event.is_action_pressed(&"ui_cancel"):
+		# Escape closes the Keys menu before it can reach the pause menu.
+		close_menu()
+		get_viewport().set_input_as_handled()
+		return
 	var key := Keybinds.key_from_event(event)
 	if key < 0:
 		return

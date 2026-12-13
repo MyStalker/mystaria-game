@@ -65,7 +65,7 @@ func _ready() -> void:
 	await _frames(6)
 
 	# Heavy: lots of adamantite pushes the load into the overloaded tier.
-	inv.add(Defs.item(&"adamantite_ore"), 220)
+	inv.add(Defs.item(&"tungsten_ore"), 220)
 	# A weaker hero (only for this shot) so the same load reads as overloaded.
 	HeroSheet.get_persistent().str_attr = 3.0
 	ctx.carry_load.refresh_capacity()

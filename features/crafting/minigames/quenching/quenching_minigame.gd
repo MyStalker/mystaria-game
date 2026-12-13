@@ -105,6 +105,10 @@ var blk_missed := PackedByteArray()
 ## Touching blocks, as index pairs (flat: i0, j0, i1, j1, ...).
 var pairs := PackedInt32Array()
 var mass: float = 1.0
+## How the workpiece material handles (Adamantite: half speed, double mass). Mass goes into the
+## blocks (so a heavy head is slower to get moving, keeps swinging and sinks harder against the
+## liquid's lift); speed caps how fast the hand can carry and turn it. Gravity is untouched.
+var handling := CraftHandling.new()
 var inertia: float = 1.0
 
 var hold: Hold = Hold.RESTING
@@ -266,10 +270,11 @@ func _build_head() -> void:
 			if index.has(c + d):
 				pairs.append(index[c])
 				pairs.append(index[c + d])
-	mass = cfg.block_mass * cells.size()
+	handling = context.handling()
+	mass = block_mass() * cells.size()
 	inertia = 0.0
 	for p in blk_local:
-		inertia += cfg.block_mass * (p.length_squared() + cs * cs / 6.0)
+		inertia += block_mass() * (p.length_squared() + cs * cs / 6.0)
 	# Lying on the shelf, level, toward its left end.
 	var lowest := 0.0
 	var left := 0.0
@@ -605,6 +610,11 @@ func _step(h: float) -> void:
 	_step_sounds(h)
 
 
+## Mass of one block of this workpiece (block_mass x the material's mass multiplier).
+func block_mass() -> float:
+	return cfg.block_mass * handling.mass
+
+
 func _step_rail(h: float) -> void:
 	var before := rail_vel
 	var dir := scroll_input if hold != Hold.HELD else 0
@@ -625,7 +635,7 @@ func _step_rail(h: float) -> void:
 func _step_turn(h: float) -> void:
 	if hold != Hold.HELD or turn_input == 0 or steady:
 		return
-	theta_target += turn_input * deg_to_rad(cfg.turn_degrees_per_second) * h
+	theta_target += turn_input * deg_to_rad(cfg.turn_degrees_per_second * handling.speed) * h
 
 
 func _snap_turn() -> void:
@@ -654,6 +664,8 @@ func _step_held(h: float) -> void:
 		torque += r.cross(f + drag)
 	a += drag_total / mass
 	pivot_vel += a * h
+	if not handling.is_reference():
+		pivot_vel = pivot_vel.limit_length(cfg.hand_max_speed * handling.speed)
 	pivot += pivot_vel * h
 	if steady:
 		# Shift locks the angle: the head moves with the hand but does not turn or swing.

@@ -35,9 +35,9 @@ tiles_max = 2
 min_tiles_from_arrival = 10.0
 prefer_far = 0.3
 
-[sub_resource type="Resource" id="Rule_adamantite"]
+[sub_resource type="Resource" id="Rule_tungsten"]
 script = ExtResource("2_rule")
-terrain_id = &"adamantite_node"
+terrain_id = &"tungsten_node"
 nodes_min = 1
 nodes_max = 2
 tiles_min = 1
@@ -57,6 +57,6 @@ arrival_clearing_tiles = 4.0
 trees = 45
 outcrops = 7
 outcrop_size = Vector2i(3, 8)
-node_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_adamantite")])
+node_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_tungsten")])
 node_gap_tiles = 2
 node_clearance_tiles = 1

@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_recipe.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://features/crafting/core/craft_step_def.gd" id="2_step"]
+
+[sub_resource type="Resource" id="Step_press"]
+script = ExtResource("2_step")
+id = &"press"
+display_name = "Crush and press"
+operation = &"press"
+station = &"workbench"
+tools = Array[StringName]([&"hammer", &"brush"])
+inputs = Dictionary[StringName, int]({
+&"tungsten_ore": 4
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"tungsten_compact"
+output_quantity = 2
+automatic = false
+par_seconds = 40.0
+work_units = -1.0
+xp_value = 50
+metal_units = 4
+scrap_item = &"adamantite_scrap"
+params = {
+"batch_units": 4
+}
+
+[sub_resource type="Resource" id="Step_sinter"]
+script = ExtResource("2_step")
+id = &"sinter"
+display_name = "Sinter"
+operation = &"sinter"
+station = &"furnace"
+tools = Array[StringName]([&"tongs", &"shovel"])
+inputs = Dictionary[StringName, int]({
+&"tungsten_compact": 2,
+&"coal": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"sintered_tungsten"
+output_quantity = 2
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 30
+metal_units = 4
+scrap_item = &"adamantite_scrap"
+params = {}
+
+[sub_resource type="Resource" id="Step_alloy"]
+script = ExtResource("2_step")
+id = &"alloy"
+display_name = "Alloy"
+operation = &"alloy"
+station = &"furnace"
+tools = Array[StringName]([])
+inputs = Dictionary[StringName, int]({
+&"sintered_tungsten": 2,
+&"iron_ore": 1
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"adamantite_alloy_charge"
+output_quantity = 1
+automatic = false
+par_seconds = 15.0
+work_units = -1.0
+xp_value = 30
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+params = {
+"alloy": &"adamantite"
+}
+
+[sub_resource type="Resource" id="Step_smelt"]
+script = ExtResource("2_step")
+id = &"smelt"
+display_name = "Smelt"
+operation = &"smelt"
+station = &"furnace"
+tools = Array[StringName]([&"shovel"])
+inputs = Dictionary[StringName, int]({
+&"adamantite_alloy_charge": 1,
+&"coal": 2
+})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &""
+output_quantity = 1
+automatic = false
+par_seconds = 30.0
+work_units = -1.0
+xp_value = 60
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+params = {
+"charge_billets": 2
+}
+
+[sub_resource type="Resource" id="Step_cast"]
+script = ExtResource("2_step")
+id = &"cast"
+display_name = "Cast"
+operation = &"cast"
+station = &"casting_bench"
+tools = Array[StringName]([&"tongs"])
+inputs = Dictionary[StringName, int]({})
+input_substitutes = Dictionary[StringName, StringName]({})
+output_item = &"adamantite_billet"
+output_quantity = 2
+automatic = false
+par_seconds = 60.0
+work_units = -1.0
+xp_value = 40
+metal_units = 6
+scrap_item = &"adamantite_scrap"
+params = {
+"mould": "billet",
+"moulds": 2
+}
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"adamantite_billets"
+display_name = "Adamantite billets"
+profession = &"blacksmithing"
+tier = &"adamantite_and_trufula"
+material = &"adamantite"
+sort_order = 60
+listed = true
+description = "Tungsten ore crushed, spread and pressed into compacts, sintered, alloyed with iron ore, smelted and cast into 2 heavy billets. The ratio of tungsten to iron is set in alloying.tres."
+steps = Array[ExtResource("2_step")]([SubResource("Step_press"), SubResource("Step_sinter"), SubResource("Step_alloy"), SubResource("Step_smelt"), SubResource("Step_cast")])

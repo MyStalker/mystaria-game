@@ -10,12 +10,12 @@ func test_terrain_registry_loads_all_types() -> void:
 
 ## The four mined materials (2026-12-11): coal, Trufula root, iron ore and Adamantite ore, with
 ## the item ids the blacksmithing design uses. Copper and ruby are gone.
-func test_mined_materials_are_coal_trufula_iron_adamantite() -> void:
+func test_mined_materials_are_coal_trufula_iron_tungsten() -> void:
 	var expected := {
 		&"coal_ore_rock": &"coal", &"trufula_root_rock": &"trufula_root",
-		&"iron_ore_rock": &"iron_ore", &"adamantite_ore_rock": &"adamantite_ore",
+		&"iron_ore_rock": &"iron_ore", &"tungsten_ore_rock": &"tungsten_ore",
 		&"coal_node": &"coal", &"trufula_root_node": &"trufula_root",
-		&"iron_node": &"iron_ore", &"adamantite_node": &"adamantite_ore",
+		&"iron_node": &"iron_ore", &"tungsten_node": &"tungsten_ore",
 	}
 	var minerals := {}
 	for t in Defs.all_terrain():
@@ -27,10 +27,10 @@ func test_mined_materials_are_coal_trufula_iron_adamantite() -> void:
 	# Each material has its own placeholder colour and its own prospector badge letter.
 	var colors := {}
 	var letters := {}
-	for id in [&"coal", &"trufula_root", &"iron_ore", &"adamantite_ore"]:
+	for id in [&"coal", &"trufula_root", &"iron_ore", &"tungsten_ore"]:
 		var item := Defs.item(id)
 		colors[item.placeholder_color] = true
-		letters[item.display_name.substr(0, 1)] = true
+		letters[ProspectorSymbols.badge_letter(item)] = true
 	check_eq(colors.size(), 4, "four different placeholder colours")
 	check_eq(letters.size(), 4, "four different badge letters")
 	# Trufula is a wood (worked cold), so its seam is drawn as roots, not as ore flecks.

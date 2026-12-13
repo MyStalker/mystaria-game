@@ -684,6 +684,12 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 	_armed.clear()
 	hud.visible = true
 	overlay.active = true
+	# Number namesakes now so the opening attack line already names the right one.
+	var opener: Combatant = initial[0].combatant if not initial.is_empty() else null
+	var opener_name := opener.display_name if opener != null else ""
+	enc.number_duplicates()
+	if opener != null and opener.display_name != opener_name and _last_log_line != "":
+		_last_log_line = _last_log_line.replace(opener_name, opener.display_name)
 	hud.add_log(_last_log_line)  # the opening attack line, if any
 	enc.start(opening)
 	# Snap bodies onto the grid (encounter snapped the cells).
@@ -737,7 +743,7 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 		_knocked_out = true
 		_flash_message("Rascal was knocked out. Dragged back to the start...")
 		r.input_enabled = false
-		get_tree().create_timer(2.0).timeout.connect(_after_defeat)
+		get_tree().create_timer(2.0, false).timeout.connect(_after_defeat)
 
 
 func _after_defeat() -> void:

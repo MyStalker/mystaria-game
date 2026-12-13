@@ -1,0 +1,169 @@
+{
+  "master_size": [
+    1086,
+    1448
+  ],
+  "coordinate_convention": "top-left origin, half-open source rectangles; do not infer display positions from screenshot pixels",
+  "display_size": null,
+  "status": "master artwork approved; extracted assets and lighting texture candidates, no engine verification",
+  "reuse": "all furnace grades use same art; no grade indicator baked",
+  "attachment_points": {
+    "bellows_inlet_center_approx": [
+      75,
+      746
+    ],
+    "chimney_center_approx": [
+      550,
+      100
+    ]
+  },
+  "gameplay_regions_source": {
+    "upper": [
+      154,
+      333,
+      933,
+      780
+    ],
+    "lower": [
+      137,
+      826,
+      947,
+      1347
+    ]
+  },
+  "assets": [
+    {
+      "asset_id": "smelt_chamber_back",
+      "file": "smelt_chamber_back.png",
+      "source_size": [
+        779,
+        447
+      ],
+      "origin_in_master": [
+        154,
+        333
+      ],
+      "source_rect": [
+        154,
+        333,
+        933,
+        780
+      ],
+      "display_size": null,
+      "alpha": "straight RGBA",
+      "neutral_orientation": "front-facing upright",
+      "pivot": "none; static",
+      "status": "extracted from approved master; pending integration validation"
+    },
+    {
+      "asset_id": "smelt_fuelbed_back",
+      "file": "smelt_fuelbed_back.png",
+      "source_size": [
+        810,
+        521
+      ],
+      "origin_in_master": [
+        137,
+        826
+      ],
+      "source_rect": [
+        137,
+        826,
+        947,
+        1347
+      ],
+      "display_size": null,
+      "alpha": "straight RGBA",
+      "neutral_orientation": "front-facing upright",
+      "pivot": "none; static",
+      "status": "extracted from approved master; pending integration validation"
+    },
+    {
+      "asset_id": "smelt_fuelbed_lip",
+      "file": "smelt_fuelbed_lip.png",
+      "source_size": [
+        861,
+        49
+      ],
+      "origin_in_master": [
+        113,
+        1347
+      ],
+      "source_rect": [
+        113,
+        1347,
+        974,
+        1396
+      ],
+      "display_size": null,
+      "alpha": "straight RGBA",
+      "neutral_orientation": "front-facing upright",
+      "pivot": "none; static",
+      "status": "extracted from approved master; pending integration validation"
+    },
+    {
+      "asset_id": "smelt_furnace_divider",
+      "file": "smelt_furnace_divider.png",
+      "source_size": [
+        883,
+        46
+      ],
+      "origin_in_master": [
+        99,
+        780
+      ],
+      "source_rect": [
+        99,
+        780,
+        982,
+        826
+      ],
+      "display_size": null,
+      "alpha": "straight RGBA",
+      "neutral_orientation": "front-facing upright",
+      "pivot": "none; static",
+      "status": "extracted from approved master; pending integration validation"
+    },
+    {
+      "asset_id": "smelt_furnace_frame",
+      "file": "smelt_furnace_frame.png",
+      "source_size": [
+        1086,
+        1448
+      ],
+      "origin_in_master": [
+        0,
+        0
+      ],
+      "display_size": null,
+      "alpha": "straight RGBA",
+      "neutral_orientation": "front-facing upright",
+      "pivot": "none; static",
+      "status": "extracted from approved master; pending integration validation"
+    }
+  ],
+  "lighting": {
+    "smelt_furnace_light_mask.png": {
+      "source_size": [
+        1086,
+        1448
+      ],
+      "mode": "L grayscale data, not an alpha mask",
+      "status": "procedural candidate",
+      "note": "sample using master coordinates, modulate local illumination; no separate soot mask needed for pilot"
+    },
+    "fx_firelight_soft.png": {
+      "source_size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "pivot": [
+        256,
+        256
+      ],
+      "status": "procedural candidate",
+      "note": "white radial alpha falloff, runtime tint and intensity; not a baked illumination layer"
+    }
+  }
+}

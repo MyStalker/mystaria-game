@@ -10,8 +10,10 @@ extends Node
 ## - Delivery is to Dame Vespera only: a placeholder guard post in the start area. E there delivers
 ##   every captive, completes the active contract when it is satisfied (contract XP once) and
 ##   accepts the next one.
-## - The capture tutorial appears the first time an enemy becomes eligible for capture.
-## - A small HUD panel tracks the active contract, ropes, captives, silver and XP.
+## - The capture tutorial (a HUD tutorial window) appears the first time an enemy becomes eligible
+##   for capture.
+## - The quest tracker under the minimap (Hud.quest_tracker) follows the active contract, with
+##   ropes, captives, silver and XP on its supplies line.
 
 const GROUP := &"bounty"
 ## How close Rascal must be to Vespera to talk to her (tiles).
@@ -24,10 +26,11 @@ var context: WorldContext
 var ledger: BountyLedger
 var combat: Node
 var post: VesperaPost
-var panel: Label
 var prompt: Label
-var tutorial: PanelContainer
-var _tutorial_t := 0.0
+## The capture tutorial window while it is open (Hud.show_tutorial), else null.
+var tutorial: HudTutorialWindow
+## How long the capture tutorial stays up by itself (seconds).
+const TUTORIAL_SECONDS := 20.0
 var _message := ""
 var _message_t := 0.0
 ## Rascal's recent positions, newest first.
@@ -44,16 +47,6 @@ func setup(ctx: WorldContext) -> void:
 		var rope := _rope()
 		if rope != null and ledger.config.starting_ropes > 0:
 			context.inventory.add(rope, ledger.config.starting_ropes)
-	panel = Label.new()
-	panel.name = "BountyPanel"
-	# Quest information uses the display face (UiTokens.FONT_DISPLAY, swappable in one place).
-	panel.add_theme_font_override("font", UiTheme.display_font())
-	panel.add_theme_font_size_override("font_size", 11)
-	panel.add_theme_color_override("font_color", Color("ffe7a6"))
-	panel.add_theme_color_override("font_outline_color", Color.BLACK)
-	panel.add_theme_constant_override("outline_size", 4)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	context.hud.add_panel(panel)
 	prompt = Label.new()
 	prompt.name = "BountyPrompt"
 	prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -66,8 +59,6 @@ func setup(ctx: WorldContext) -> void:
 	prompt.add_theme_constant_override("outline_size", 4)
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	context.hud.add_layer_child(prompt)
-	tutorial = _make_tutorial()
-	context.hud.add_layer_child(tutorial)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 	Events.enemy_incapacitated.connect(_on_enemy_incapacitated)
 	Events.enemy_captured.connect(_on_enemy_captured)
@@ -77,7 +68,7 @@ func _exit_tree() -> void:
 	for sig in [[Events.enemy_incapacitated, _on_enemy_incapacitated], [Events.enemy_captured, _on_enemy_captured]]:
 		if sig[0].is_connected(sig[1]):
 			sig[0].disconnect(sig[1])
-	for n in [panel, prompt, tutorial, post]:
+	for n in [prompt, post]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -270,16 +261,24 @@ func _process(delta: float) -> void:
 	var in_combat: bool = combat != null and combat.in_combat
 	var c := ledger.active()
 	var lvl := ledger.progression.level()
-	var lines: PackedStringArray = []
+	var title := ""
+	var goals := PackedStringArray()
 	if c != null:
-		lines.append("Bounty: %s  %d/%d delivered, %d with you" % [c.title, ledger.progress(c), c.required, ledger.escorted_of(c.target_enemy)])
+		title = c.title
+		var done := ledger.progress(c)
+		goals.append(("✓ " if done >= c.required else "") + "%d/%d delivered to Dame Vespera" % [done, c.required])
+		var escorted := ledger.escorted_of(c.target_enemy)
+		if escorted > 0:
+			goals.append("%d with you" % escorted)
 	elif ledger.next_offer() != null:
-		lines.append("Bounty: report to Dame Vespera for the next contract")
+		title = "Next bounty"
+		goals.append("Report to Dame Vespera")
 	else:
-		lines.append("Bounty: all contracts complete")
-	lines.append("Ropes %d   Captives %d   Silver %d   XP %d (level %d, %d to next)" % [ropes(), ledger.captives.size(),
-		ledger.silver_earned, ledger.progression.xp, lvl, CombatRules.xp_for_level(lvl + 1) - ledger.progression.xp])
-	panel.text = "\n".join(lines)
+		title = "Bounties"
+		goals.append("✓ All contracts complete")
+	var footer := "Ropes %d · Captives %d · Silver %d · XP %d (Lv %d, %d to next)" % [ropes(), ledger.captives.size(),
+		ledger.silver_earned, ledger.progression.xp, lvl, CombatRules.xp_for_level(lvl + 1) - ledger.progression.xp]
+	context.hud.quest_tracker.set_quest(title, goals, footer)
 	if post != null:
 		post.highlighted = post_in_range()
 	var p := ""
@@ -291,9 +290,6 @@ func _process(delta: float) -> void:
 		p = "E: Capture (%d rope%s)" % [ropes(), "" if ropes() == 1 else "s"] if ropes() > 0 else "No rope left to capture her"
 	prompt.text = p
 	prompt.visible = p != ""
-	if _tutorial_t > 0.0:
-		_tutorial_t -= delta
-		tutorial.visible = _tutorial_t > 0.0
 
 
 func _flash(t: String) -> void:
@@ -309,39 +305,24 @@ func _on_enemy_incapacitated(_pos: Vector2) -> void:
 
 func show_capture_tutorial() -> void:
 	ledger.capture_tutorial_shown = true
-	tutorial.visible = true
-	_tutorial_t = 12.0
+	tutorial = context.hud.show_tutorial("Capture", CAPTURE_TUTORIAL, TUTORIAL_SECONDS)
+
+
+## True while the capture tutorial window is open.
+func tutorial_visible() -> bool:
+	return tutorial != null and is_instance_valid(tutorial) and tutorial.visible
+
+
+const CAPTURE_TUTORIAL := "This kobold is [b]incapacitated[/b] and can be taken alive for Dame Vespera's bounty.\n\n" \
+	+ "[b]In combat:[/b] stand next to her and choose [b]Capture[/b]. Taking the rope from your pack costs 1 action; tying her costs 1 more.\n" \
+	+ "[b]Out of combat:[/b] press [b]E[/b] beside her.\n\n" \
+	+ "Captives follow you until you deliver them to Vespera in the start area. Hitting her again may kill her."
 
 
 func _on_enemy_captured(id: StringName, _archetype: StringName) -> void:
-	_tutorial_t = minf(_tutorial_t, 0.01)
+	if tutorial_visible():
+		tutorial.dismiss()
 	if combat != null:
 		for a in combat.enemies:
 			if a.combatant.id == id:
 				a.escorting = not combat.in_combat
-
-
-func _make_tutorial() -> PanelContainer:
-	var p := PanelContainer.new()
-	p.name = "CaptureTutorial"
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.position.y += 110
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.07, 0.12, 0.9)
-	bg.border_color = Color("cbb27a")
-	bg.set_border_width_all(2)
-	bg.set_corner_radius_all(4)
-	bg.set_content_margin_all(10)
-	p.add_theme_stylebox_override("panel", bg)
-	var l := Label.new()
-	l.text = "Capture\nThis kobold is incapacitated and can be taken alive for Dame Vespera's bounty.\n" \
-		+ "In combat: stand next to her and choose Capture (taking the rope from your pack costs 1 action,\n" \
-		+ "tying her costs 1 more). Out of combat: press E beside her. Captives follow you until you deliver\n" \
-		+ "them to Vespera in the start area. Hitting her again may kill her."
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color("f2ead6"))
-	p.add_child(l)
-	p.visible = false
-	return p

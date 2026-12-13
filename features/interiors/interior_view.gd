@@ -1,0 +1,484 @@
+class_name InteriorView
+extends Control
+## An illustrated interior you use with the mouse, keyboard, controller or touch: one painted
+## background (per variant: day, night...), clickable objects traced by masks (no button boxes),
+## a soft gold glow that surrounds the object the cursor means, environmental lights, and the
+## click -> flare -> transition into the object's destination. Reusable for any building: give
+## it an InteriorDef (data/interiors/*.tres) and route `activated(id)` to destinations.
+##
+## Layers, bottom to top: art, environmental lights (InteriorLightLayer), cursor glow
+## (interior_glow.gdshader), caption, transition fade. The HUD sits above this view's layer.
+##
+## Input:
+##   mouse / touch   hover lights the meant object; click (or tap) uses it
+##   arrows / d-pad  move focus spatially; Shift+Tab / ui_focus_next cycle (unless Tab is the
+##                   game's pack key, which it is: the HUD keeps it)
+##   Enter / Space / E / controller A uses the focused object
+##   Esc / right click / controller B during the flare or fade cancels it; otherwise Esc
+##                   emits back_requested
+## The view never acts on its own: the owner decides what each id opens.
+
+## The lit object changed (&"" = none).
+signal target_changed(id: StringName)
+## A valid click or accept on `id`: the flare has begun.
+signal activation_started(id: StringName)
+## The flare and transition finished: open `id`'s destination now. Emitted once per activation.
+signal activated(id: StringName)
+## The flare or transition was cancelled before it finished.
+signal activation_cancelled(id: StringName)
+## Esc with nothing in flight.
+signal back_requested
+
+enum State { IDLE, FLARE, TRANSITION, REVEAL }
+## FADE: the screen fades to dark before the destination opens (a full-screen destination).
+## NONE: only the glow fades (the destination opens over the interior: a pack window, a rest).
+enum Transition { FADE, NONE }
+
+const GLOW_SHADER := preload("res://features/interiors/interior_glow.gdshader")
+const REVEAL_SECONDS := 0.16
+
+var def: InteriorDef
+var variant: StringName = &""
+var hit: InteriorHitMap
+## Objects that may respond; empty = all. Ineligible objects never light or activate.
+var eligible: Array[StringName] = []
+## id -> Transition. Unlisted ids fade.
+var transitions := {}
+## While true (a destination screen is open over the interior) the view ignores input.
+var input_locked := false:
+	set(value):
+		input_locked = value
+		if value:
+			_set_target(&"")
+## -1 follows AccessibilitySettings; 0 / 1 force it off / on (tests, previews).
+var reduced_override := -1
+
+var state: State = State.IDLE
+var target: StringName = &""
+## True while keyboard / controller focus drives the light (centred on the object).
+var keyboard_focus := false
+
+var _pending: StringName = &""
+var _timer := 0.0
+var _pointer := Vector2(-10000, -10000)  # local
+var _art: Texture2D
+var _sdf_tex := {}
+var _maps := {}
+var _slot_a := {"id": &"", "amount": 0.0, "cursor": Vector2(-10000, -10000), "falloff": 140.0, "flare": 0.0}
+var _slot_b := {"id": &"", "amount": 0.0, "cursor": Vector2(-10000, -10000), "falloff": 140.0, "flare": 0.0}
+var _lights: InteriorLightLayer
+var _glow: ColorRect
+var _glow_mat: ShaderMaterial
+var _caption: Label
+var _caption_hint: Label
+var _caption_box: VBoxContainer
+var _fade: ColorRect
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+	clip_contents = true
+	_lights = InteriorLightLayer.new()
+	add_child(_lights)
+	_glow = ColorRect.new()
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow_mat = ShaderMaterial.new()
+	_glow_mat.shader = GLOW_SHADER
+	_glow.material = _glow_mat
+	add_child(_glow)
+	_caption_box = VBoxContainer.new()
+	_caption_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caption_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_caption_box.add_theme_constant_override("separation", 0)
+	add_child(_caption_box)
+	_caption = Label.new()
+	_caption.theme_type_variation = &"DisplayTitle"
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.add_theme_font_size_override("font_size", 38)
+	_caption.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.05, 0.9))
+	_caption.add_theme_constant_override("outline_size", 8)
+	_caption_box.add_child(_caption)
+	_caption_hint = Label.new()
+	_caption_hint.theme_type_variation = &"DenseLabel"
+	_caption_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption_hint.add_theme_font_size_override("font_size", 20)
+	_caption_hint.add_theme_color_override("font_color", UiTokens.IVORY)
+	_caption_hint.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.05, 0.9))
+	_caption_hint.add_theme_constant_override("outline_size", 6)
+	_caption_box.add_child(_caption_hint)
+	_caption_box.modulate.a = 0.0
+	_fade = ColorRect.new()
+	_fade.color = Color(0.02, 0.015, 0.02, 1.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.modulate.a = 0.0
+	add_child(_fade)
+
+
+func _ready() -> void:
+	UiTheme.apply(self)
+	resized.connect(_layout)
+	_layout()
+
+
+## Shows `p_def` in `p_variant` (default: its first variant).
+func setup(p_def: InteriorDef, p_variant: StringName = &"") -> void:
+	def = p_def
+	_maps.clear()
+	_lights.lights = def.lights
+	_lights.source_size = Vector2(def.source_size)
+	set_variant(p_variant if p_variant != &"" else def.default_variant())
+
+
+## Switches art, masks and distance maps together (day / night).
+func set_variant(p_variant: StringName) -> void:
+	if def == null:
+		return
+	if not def.art.has(p_variant):
+		p_variant = def.default_variant()
+	variant = p_variant
+	_art = load(def.art[variant]) as Texture2D
+	if not _maps.has(variant):
+		_maps[variant] = InteriorHitMap.load_variant(def, variant)
+	hit = _maps[variant]
+	_sdf_tex.clear()
+	for h in def.hotspots:
+		var path := h.sdf_path(variant)
+		if ResourceLoader.exists(path):
+			_sdf_tex[h.id] = load(path)
+	_lights.variant = variant
+	_bind_slot_textures()
+	_layout()
+	queue_redraw()
+
+
+## Where the art sits in this view (local px).
+func art_rect() -> Rect2:
+	return def.art_rect(size) if def != null else Rect2(Vector2.ZERO, size)
+
+
+## Logical px per source px.
+func art_scale() -> float:
+	return art_rect().size.x / float(def.source_size.x) if def != null else 1.0
+
+
+func to_source(local: Vector2) -> Vector2:
+	var r := art_rect()
+	return (local - r.position) / art_scale()
+
+
+func to_local_point(src: Vector2) -> Vector2:
+	return art_rect().position + src * art_scale()
+
+
+func reduced_effects() -> bool:
+	if reduced_override >= 0:
+		return reduced_override == 1
+	return AccessibilitySettings.reduced_effects()
+
+
+func is_eligible(id: StringName) -> bool:
+	return id != &"" and hit != null and hit.has(id) and (eligible.is_empty() or eligible.has(id))
+
+
+## The object the pointer at `local` means right now (hysteresis against the lit one).
+func pick_at(local: Vector2) -> StringName:
+	if hit == null:
+		return &""
+	var cfg := def.glow_config()
+	var k := art_scale()
+	return hit.pick(to_source(local), cfg.activation_px / k, target, cfg.hysteresis_px / k, eligible)
+
+
+## Starts using `id`: flare, then transition, then `activated`. False when something is already
+## in flight, input is locked, or `id` is not eligible (no double activation).
+func activate(id: StringName) -> bool:
+	if state != State.IDLE or input_locked or not is_eligible(id):
+		return false
+	_set_target(id)
+	# Suppress every other hover effect: the chosen one at full strength, the old one gone.
+	_slot_a.amount = 1.0
+	_slot_b.amount = 0.0
+	_slot_b.id = &""
+	_pending = id
+	state = State.FLARE
+	_timer = 0.0
+	activation_started.emit(id)
+	return true
+
+
+## Cancels a flare or transition in flight. True when there was one.
+func cancel_activation() -> bool:
+	if state != State.FLARE and state != State.TRANSITION:
+		return false
+	var id := _pending
+	_pending = &""
+	state = State.REVEAL
+	_timer = 0.0
+	activation_cancelled.emit(id)
+	return true
+
+
+## The pending activation, or &"".
+func pending() -> StringName:
+	return _pending
+
+
+## Moves keyboard focus to `id` (lights it from its centre).
+func focus_object(id: StringName) -> void:
+	if not is_eligible(id) or state != State.IDLE:
+		return
+	keyboard_focus = true
+	_set_target(id)
+
+
+## Keyboard order: hotspots sorted by focus_order.
+func focus_order() -> Array[StringName]:
+	var list: Array[InteriorHotspotDef] = def.hotspots.duplicate()
+	list.sort_custom(func(a: InteriorHotspotDef, b: InteriorHotspotDef) -> bool: return a.focus_order < b.focus_order)
+	var out: Array[StringName] = []
+	for h in list:
+		if hit != null and hit.has(h.id):
+			out.append(h.id)
+	return out
+
+
+## The object whose centre lies best in direction `dir` from the focused one.
+func neighbour(from: StringName, dir: Vector2) -> StringName:
+	if hit == null:
+		return &""
+	if from == &"":
+		return InteriorHitMap.cycle(focus_order(), &"", 1, eligible)
+	var origin := hit.centre(from)
+	var best := &""
+	var best_score := INF
+	for id in focus_order():
+		if id == from or not is_eligible(id):
+			continue
+		var v := hit.centre(id) - origin
+		var along := v.dot(dir)
+		if along <= 1.0:
+			continue
+		var across := absf(v.dot(Vector2(-dir.y, dir.x)))
+		var score := along + across * 2.0
+		if score < best_score:
+			best_score = score
+			best = id
+	return best if best != &"" else from
+
+
+# --- Frame ---------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if def == null:
+		return
+	var cfg := def.glow_config()
+	var reduced := reduced_effects()
+	var fade_in := cfg.reduced_fade_seconds if reduced else cfg.fade_in_seconds
+	var fade_out := cfg.reduced_fade_seconds if reduced else cfg.fade_out_seconds
+	_lights.animate = not reduced
+	match state:
+		State.FLARE:
+			_timer += delta
+			_slot_a.flare = 1.0 if reduced else clampf(1.0 - absf(_timer / maxf(cfg.flare_seconds, 0.001) * 2.0 - 1.0) * 0.35, 0.65, 1.0)
+			if _timer >= (0.05 if reduced else cfg.flare_seconds):
+				state = State.TRANSITION
+				_timer = 0.0
+		State.TRANSITION:
+			_timer += delta
+			var length := minf(cfg.transition_seconds, 0.12) if reduced else cfg.transition_seconds
+			var k := clampf(_timer / maxf(length, 0.001), 0.0, 1.0)
+			if transitions.get(_pending, Transition.FADE) == Transition.FADE:
+				_fade.modulate.a = k
+			_slot_a.amount = 1.0 - k * (0.0 if transitions.get(_pending, Transition.FADE) == Transition.FADE else 1.0)
+			if _timer >= length:
+				var id := _pending
+				_pending = &""
+				state = State.REVEAL
+				_timer = 0.0
+				_set_target(&"")
+				_slot_a.amount = 0.0
+				_slot_b.amount = 0.0
+				activated.emit(id)
+		State.REVEAL:
+			_timer += delta
+			_fade.modulate.a = maxf(0.0, _fade.modulate.a - delta / REVEAL_SECONDS)
+			_slot_a.flare = maxf(0.0, _slot_a.flare - delta / REVEAL_SECONDS)
+			if _fade.modulate.a <= 0.0:
+				state = State.IDLE
+				_slot_a.flare = 0.0
+				if not keyboard_focus and not input_locked and get_global_rect().has_point(get_global_mouse_position()):
+					_set_target(pick_at(_pointer))
+		State.IDLE:
+			_slot_a.flare = 0.0
+	# Hover fades.
+	if state == State.IDLE or state == State.REVEAL:
+		var want := 1.0 if _slot_a.id != &"" and _slot_a.id == target else 0.0
+		_slot_a.amount = move_toward(_slot_a.amount, want, delta / maxf(fade_in if want > 0.0 else fade_out, 0.001))
+	_slot_b.amount = move_toward(_slot_b.amount, 0.0, delta / maxf(fade_out, 0.001))
+	# Where the light sits.
+	if _slot_a.id != &"":
+		if keyboard_focus:
+			_slot_a.cursor = hit.centre(_slot_a.id)
+			_slot_a.falloff = cfg.focus_falloff_px
+			if state == State.IDLE:
+				_slot_a.flare = 0.25
+		elif state == State.IDLE:
+			_slot_a.cursor = to_source(_pointer)
+			# Deep inside a big object (the furnace) the outline can be further than the
+			# spotlight reaches: widen it by the depth so the nearest edge always lights.
+			var depth := maxf(hit.signed_distance(_slot_a.id, _slot_a.cursor), 0.0) * art_scale()
+			_slot_a.falloff = cfg.falloff_px + depth
+	_caption_box.modulate.a = _slot_a.amount if state != State.TRANSITION else _slot_a.amount * (1.0 - _fade.modulate.a)
+	_push_uniforms(reduced)
+
+
+func _push_uniforms(reduced: bool) -> void:
+	var cfg := def.glow_config()
+	var m := _glow_mat
+	m.set_shader_parameter("amount_a", _slot_a.amount)
+	m.set_shader_parameter("amount_b", _slot_b.amount)
+	m.set_shader_parameter("cursor_a", _slot_a.cursor)
+	m.set_shader_parameter("cursor_b", _slot_b.cursor)
+	m.set_shader_parameter("falloff_a", _slot_a.falloff)
+	m.set_shader_parameter("falloff_b", _slot_b.falloff)
+	m.set_shader_parameter("flare_a", _slot_a.flare)
+	m.set_shader_parameter("flare_b", _slot_b.flare)
+	m.set_shader_parameter("source_size", Vector2(def.source_size))
+	m.set_shader_parameter("sdf_range", def.sdf_range_px)
+	m.set_shader_parameter("px_per_src", art_scale())
+	m.set_shader_parameter("rim_px", cfg.rim_px)
+	m.set_shader_parameter("glow_px", cfg.glow_px)
+	m.set_shader_parameter("rim_strength", cfg.rim_strength)
+	m.set_shader_parameter("glow_strength", cfg.glow_strength)
+	m.set_shader_parameter("wash_strength", cfg.wash_strength)
+	m.set_shader_parameter("flare_boost", cfg.flare_boost)
+	m.set_shader_parameter("glow_colour", cfg.colour)
+	m.set_shader_parameter("reduced", reduced)
+	m.set_shader_parameter("reduced_rim_strength", cfg.reduced_rim_strength)
+
+
+func _set_target(id: StringName) -> void:
+	if id == target:
+		return
+	if id == &"":
+		keyboard_focus = false
+	# The old one fades out from where it was; the new one fades in.
+	if _slot_a.id != &"" and _slot_a.id != id:
+		_slot_b = _slot_a.duplicate()
+	if _slot_b.id == id and id != &"":
+		var amount: float = _slot_b.amount
+		_slot_a = _slot_b.duplicate()
+		_slot_a.amount = amount
+		_slot_b.amount = 0.0
+		_slot_b.id = &""
+	elif id != &"":
+		_slot_a = {"id": id, "amount": 0.0, "cursor": to_source(_pointer), "falloff": def.glow_config().falloff_px, "flare": 0.0}
+	else:
+		_slot_a = {"id": &"", "amount": 0.0, "cursor": _slot_a.cursor, "falloff": _slot_a.falloff, "flare": 0.0}
+	target = id
+	_bind_slot_textures()
+	var h := def.hotspot(id) if id != &"" else null
+	if h != null:
+		_caption.text = h.label
+		_caption_hint.text = h.hint
+		_caption_hint.visible = not h.hint.is_empty()
+	target_changed.emit(id)
+
+
+func _bind_slot_textures() -> void:
+	_glow_mat.set_shader_parameter("sdf_a", _sdf_tex.get(_slot_a.id))
+	_glow_mat.set_shader_parameter("sdf_b", _sdf_tex.get(_slot_b.id))
+
+
+func _layout() -> void:
+	if def == null:
+		return
+	var r := art_rect()
+	for c: Control in [_lights, _glow]:
+		c.position = r.position
+		c.size = r.size
+	_caption_box.position = Vector2(0, size.y * 0.035)
+	_caption_box.size = Vector2(size.x, 0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if def == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), def.letterbox_colour)
+	if _art != null:
+		draw_texture_rect(_art, art_rect(), false)
+
+
+# --- Input ---------------------------------------------------------------------------------------
+
+func _gui_input(event: InputEvent) -> void:
+	if def == null:
+		return
+	if event is InputEventMouseMotion:
+		_pointer = event.position
+		if keyboard_focus and event.relative.length() < 0.5:
+			return
+		keyboard_focus = false
+		if state == State.IDLE and not input_locked:
+			_set_target(pick_at(_pointer))
+		accept_event()
+	elif event is InputEventMouseButton and event.pressed:
+		_pointer = event.position
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if state == State.IDLE and not input_locked:
+				keyboard_focus = false
+				var id := pick_at(_pointer)
+				if id != &"":
+					activate(id)
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			cancel_activation()
+			accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if def == null or not is_visible_in_tree() or input_locked:
+		return
+	if event is InputEventMouse:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		if not cancel_activation():
+			back_requested.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if state != State.IDLE:
+		if event.is_pressed():
+			get_viewport().set_input_as_handled()
+		return
+	var next := &""
+	var handled := true
+	# Tab opens the pack everywhere in the game (toggle_inventory); leave it to the HUD.
+	if InputMap.has_action(&"toggle_inventory") and event.is_action(&"toggle_inventory"):
+		return
+	if event.is_action_pressed(&"ui_focus_next"):
+		next = InteriorHitMap.cycle(focus_order(), target, 1, eligible)
+	elif event.is_action_pressed(&"ui_focus_prev"):
+		next = InteriorHitMap.cycle(focus_order(), target, -1, eligible)
+	elif event.is_action_pressed(&"ui_right"):
+		next = neighbour(target, Vector2.RIGHT)
+	elif event.is_action_pressed(&"ui_left"):
+		next = neighbour(target, Vector2.LEFT)
+	elif event.is_action_pressed(&"ui_up"):
+		next = neighbour(target, Vector2.UP)
+	elif event.is_action_pressed(&"ui_down"):
+		next = neighbour(target, Vector2.DOWN)
+	elif event.is_action_pressed(&"ui_accept") or (InputMap.has_action(&"interact") and event.is_action_pressed(&"interact")):
+		if target != &"":
+			activate(target)
+		else:
+			next = InteriorHitMap.cycle(focus_order(), target, 1, eligible)
+	else:
+		handled = false
+	if next != &"":
+		focus_object(next)
+	if handled:
+		get_viewport().set_input_as_handled()

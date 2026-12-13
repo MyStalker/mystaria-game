@@ -73,7 +73,9 @@ func build_context(recipe: CraftRecipe, step: CraftStepDef, inputs: Array[Dictio
 	ctx.rules = rules
 	ctx.rng_seed = hash("%s/%s/%d" % [recipe.id, step.id, Time.get_ticks_usec()]) if not practice else 12345
 	ctx.practice = practice
-	ctx.implements = CraftImplements.for_step(rules, workshop, inventory, step)
+	ctx.workshop = workshop
+	ctx.carried = inventory
+	ctx.implements = CraftImplements.for_step(rules, workshop, inventory, step, [], ctx.material)
 	return ctx
 
 
@@ -84,3 +86,12 @@ func start_run(recipe_id: StringName) -> CraftRun:
 		push_error("CraftSession: unknown recipe '%s'" % recipe_id)
 		return null
 	return CraftRun.new(self, recipe)
+
+
+## Starts a run that picks up unfinished work where it was put down.
+func resume_run(w: CraftWorkpiece) -> CraftRun:
+	var recipe := catalog.recipe(w.recipe_id)
+	if recipe == null or recipe.step(w.step_id) == null:
+		push_error("CraftSession: unfinished work for unknown recipe step '%s/%s'" % [w.recipe_id, w.step_id])
+		return null
+	return CraftRun.new(self, recipe, w)
