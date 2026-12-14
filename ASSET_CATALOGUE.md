@@ -1,0 +1,53 @@
+# Mystaria Game Asset Catalogue
+
+This is the authoritative catalogue of approved game assets and their source records. Keep original artwork in the ChatGPT Library; the game repository records stable asset IDs, exact Library filenames and persistent identifiers, intended use, approval state, and technical requirements. Do not infer that a catalogue entry means the asset has been integrated into the game.
+
+## Dialogue UI component family
+
+**Family status:** Approved artwork; ready for implementation handoff. Godot import, runtime scaling, and in-engine visual validation remain pending.
+
+**Visual source:** `Ornate Indigo Dialogue Panel Set.png`  
+**Source Library path:** `/Mystaria Development Studio/Ornate Indigo Dialogue Panel Set.png`  
+**Source Library file ID:** `libfile_49fe3661bea08191b77aee98cf56aacf`  
+**Source status:** Preserved original generation. It is RGB with a checkerboard baked into the pixels and must not be used as a runtime texture.
+
+### Approved assets
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | Approval status |
+|---|---|---|---|---|---|
+| UI-DLG-001 | `ui_dialogue_panel_master.png` | `libfile_ea4cfdbca4dc8191acda6ef08d071dc0` | Preservation master with complete panel frame, header divider, and central star. | PNG, 1255×937, RGBA, 4px transparent safety padding. Reference/preservation use; modular parts are preferred at runtime. | Approved reference |
+| UI-DLG-002 | `ui_dialogue_panel_base_nineslice.png` | `libfile_5bf35a0a87f88191b7b9666c8fdc268d` | Divider-free panel base for scalable dialogue windows. | PNG, 1255×937, RGBA, 4px transparent safety padding. Nine-slice margins: left 100px, right 100px, top 180px, bottom 100px. | Approved art; runtime validation pending |
+| UI-DLG-003 | `ui_dialogue_divider_left.png` | `libfile_fef22844aab48191baf276dad435a349` | Left horizontal header-divider rail. | PNG, 586×22, RGBA, 4px transparent safety padding. Horizontal stretch only. | Approved |
+| UI-DLG-004 | `ui_dialogue_divider_right.png` | `libfile_27372bcab7f88191a14cc0d5197bb2b9` | Right horizontal header-divider rail. | PNG, 571×22, RGBA, 4px transparent safety padding. Horizontal stretch only. | Approved |
+| UI-DLG-005 | `ui_dialogue_divider_star.png` | `libfile_8e57a5ad1ec08191bf82e54c782ab351` | Fixed central header ornament. | PNG, 86×81, RGBA, 4px transparent safety padding. Do not stretch. | Approved |
+| UI-DLG-006 | `ui_dialogue_tail_left.png` | `libfile_fa5fb285625c8191b72f87b798e4f543` | Optional left-pointing dialogue/speaker attachment. | PNG, 185×150, RGBA, 4px transparent safety padding. Draw behind the panel; overlap approximately 12px. | Approved |
+| UI-DLG-007 | `ui_dialogue_tail_bottom.png` | `libfile_c9a965dc78a88191b083cd5a6625babf` | Optional upward-pointing dialogue/speaker attachment at the bottom edge. | PNG, 196×162, RGBA, 4px transparent safety padding. Draw behind the panel; overlap approximately 12px. | Approved |
+
+### Assembly specification
+
+- Use UI-DLG-002 as the nine-slice base with the margins listed above.
+- Place UI-DLG-003 at (14, 153) relative to the panel's top-left; stretch horizontally only.
+- Place UI-DLG-005 at `x = floor((panel_width - star_width) / 2) + 12`, `y = 124`; preserve native size.
+- Place UI-DLG-004 at `x = star_x + star_width - 8`, `y = 153`; stretch horizontally only.
+- Render a speech tail first, then the panel above it so the joining edge is concealed. Allow the tail to move along its corresponding panel edge.
+- Do not bake text, portraits, speaker names, or dialogue into these textures.
+
+Static compositing previews were checked at 1247×929, 1000×700, and 1600×900. Tail attachment previews were also assembled. These checks do not verify Godot's nine-slice behavior, import settings, renderer output, or hit-area behavior.
+
+### Supporting Library records
+
+- Preview: `preview_dialogue_panel_sizes.png` — `libfile_dd64ecf3f95881919031f127a6f0d354`
+- Preview: `preview_dialogue_tail_attachments.png` — `libfile_1d42fc46ef8c8191a5e0103f81ac493f`
+- Machine-readable manifest: `asset_manifest.json` — `libfile_be39b48936e481918d45ca8e533b9eec`
+- Production README: `README.md` — `libfile_8c83b1f52eb88191b67fb7987a093e33`
+- ZIP package: `Mystaria_Dialogue_UI_Approved_Asset_Package.zip` — `libfile_9b1755131d8c8191b34804e15dce57a6`
+
+All records above are stored in `/Mystaria Development Studio/Dialogue UI Production/Approved Components/`, except the preserved source artwork, which remains in the parent Mystaria Development Studio folder.
+
+## Catalogue maintenance
+
+- Assign every approved asset a unique, stable asset ID.
+- Record the exact Library filename and persistent Library file ID, purpose, approval state, and relevant technical requirements.
+- Preserve original generations and useful experimental versions; do not overwrite approved originals without explicit authorization.
+- Distinguish approved artwork, implementation-ready assets, implemented assets, and verified runtime behavior.
+- Keep game-specific assets and records in `mystaria-game`. Do not update shared tabletop canon for game-only UI work.
