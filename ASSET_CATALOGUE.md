@@ -4,7 +4,7 @@ This is the authoritative catalogue of approved game assets and their source rec
 
 ## Dialogue UI component family
 
-**Family status:** Approved artwork; implementation handoff prepared. Godot import, runtime scaling, and in-engine visual validation remain pending. See [`docs/DIALOGUE_UI_IMPLEMENTATION_HANDOFF.md`](docs/DIALOGUE_UI_IMPLEMENTATION_HANDOFF.md) for Claude's implementation brief.
+**Family status:** Approved artwork; ready for implementation handoff. Godot import, runtime scaling, and in-engine visual validation remain pending.
 
 **Visual source:** `Ornate Indigo Dialogue Panel Set.png`  
 **Source Library path:** `/Mystaria Development Studio/Ornate Indigo Dialogue Panel Set.png`  
