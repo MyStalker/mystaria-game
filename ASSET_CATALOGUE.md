@@ -383,3 +383,11 @@ Suggested visual duration approximately 0.3 seconds; translate left to right, ex
 | SMELT-FIRE-001 | `Fire_Band_Spritesheet_Approved.png` | `libfile_754cbeb080f8819195f6c4f0398d69f0` | Nine-frame horizontal flame band; preserved for alternate use, not the primary coal effect. | Approved source art; fringe cleanup, alpha, frame extraction and runtime validation pending. |
 
 Stalker clarified that each individual coal must have its own upward-facing flame, which billows in response to bellows airflow. Use independently anchored flame instances driven by fuel state and pump feedback, not a continuous fire strip. Final alternate use of the approved band is undecided.
+
+### Smelting — procedural flame particle
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-FIRE-002 | `Flame_Particle_Approved.png` | `libfile_2cc740e8d5148191b76f492a04c9fe9d` | Single tapered watercolor flame particle for independent coal emitters; upward motion and rightward airflow response. | Approved source art; halo reduction, alpha and dimensions verification, runtime testing pending. |
+
+Procedural particles are the approved direction for per-coal fire. Ember, heat glow and smoke textures remain pending.
