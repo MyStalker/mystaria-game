@@ -391,3 +391,11 @@ Stalker clarified that each individual coal must have its own upward-facing flam
 | SMELT-FIRE-002 | `Flame_Particle_Approved.png` | `libfile_2cc740e8d5148191b76f492a04c9fe9d` | Single tapered watercolor flame particle for independent coal emitters; upward motion and rightward airflow response. | Approved source art; halo reduction, alpha and dimensions verification, runtime testing pending. |
 
 Procedural particles are the approved direction for per-coal fire. Ember, heat glow and smoke textures remain pending.
+
+### Smelting forge — procedural flame particle
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-FIRE-002 | `Forge_Flame_Particle_Approved.png` | `libfile_639da24ccde48191868534a47fa9a114` | Individual tapered watercolor flame particle for per-coal procedural emitters. | Approved source art; reduce halo, inspect alpha and dimensions, test overlapping particles in Godot. |
+
+Each burning coal emits upward flame particles independently, with intensity driven by simulation state and temporary rightward airflow during pumping. Ember, heat glow and smoke textures pending.
