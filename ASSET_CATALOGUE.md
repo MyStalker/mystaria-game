@@ -375,3 +375,11 @@ Expanded and compressed leather endpoints approved. Air gust and fire effects re
 | SMELT-GUST-001 | `Forge_Air_Gust_Approved.png` | `libfile_0cc0bcae98f08191913dfe86512fb1b6` | Separate horizontal ivory watercolor airflow streaks triggered by pumping the bellows. | Approved source art; colored/white fringe cleanup, alpha and dimensions inspection, runtime validation pending. |
 
 Suggested visual duration approximately 0.3 seconds; translate left to right, expand slightly and fade with restrained opacity. Do not obscure coal interaction targets. Timing is provisional.
+
+### Fire band — approved alternate effect
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-FIRE-001 | `Fire_Band_Spritesheet_Approved.png` | `libfile_754cbeb080f8819195f6c4f0398d69f0` | Nine-frame horizontal flame band; preserved for alternate use, not the primary coal effect. | Approved source art; fringe cleanup, alpha, frame extraction and runtime validation pending. |
+
+Stalker clarified that each individual coal must have its own upward-facing flame, which billows in response to bellows airflow. Use independently anchored flame instances driven by fuel state and pump feedback, not a continuous fire strip. Final alternate use of the approved band is undecided.
