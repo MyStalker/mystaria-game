@@ -426,3 +426,20 @@ Each burning coal emits upward flame particles independently, with intensity dri
 | SMELT-FIRE-003 | `Forge_Overarching_Flame_Shapes_Approved.png` | `libfile_24bbb743d7308191ba90f79b155e5c9f` | Three larger shared flame shapes: tall, broad/short, and windswept/right-leaning. Used between coal groups to visually connect individual coal flames. | PNG, 1774×887, RGBA with alpha channel; SHA-256: `be004bd67809f2a6996ab98f23259b7a03c566140a580d84c0a29cd8e3985817`. Separate component crops, padding, edge/fringe cleanup and engine-scale checks remain pending. | Approved source artwork; technical preparation and Godot validation pending |
 
 **Approved behavior:** Use a restrained number of larger shared flames (initial target: 2–3 across the coal bed) in addition to each coal's individual upward flame emitter. Vary shape, scale, timing and deformation so they do not move in unison. They should emerge from gaps between coal groups without obscuring individual coals. During bellows pumping, the shared flames briefly surge and lean right, then recover to their upward motion. Treat this as an approved visual direction; exact implementation and tuning remain Claude's responsibility.
+
+
+### Smelting forge — overarching flame source sheet
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | Approval status |
+|---|---|---|---|---|---|
+| SMELT-FIRE-003 | `Forge_Overarching_Flame_Shapes_Approved.png` | `libfile_24bbb743d7308191ba90f79b155e5c9f` | Preserved source sheet containing tall, broad/short, and windswept/right-leaning shared flame shapes. | PNG, 1774×887, RGBA, genuine alpha. SHA-256: `be004bd67809f2a6996ab98f23259b7a03c566140a580d84c0a29cd8e3985817`. Source master is preserved; three individual component crops are archived below. | Approved source artwork/reference |
+
+### Smelting forge — shared flame components
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | Approval status |
+|---|---|---|---|---|---|
+| SMELT-FIRE-004A | `Forge_Overarching_Flame_Tall.png` | `libfile_c9382376e7cc8191836880778612fa88` | Tall shared flame for prominent fire tongues between coal groups. | PNG, 603×930, RGBA, 32 px transparent padding; SHA-256: `f2b218b8d0901d75abe599e0b04f15d032b82686d716b49b2d18ccee2847`. | Approved artwork; engine validation pending |
+| SMELT-FIRE-004B | `Forge_Overarching_Flame_Broad.png` | `libfile_c51dbc395ce88191b7c2b2e4730e6262` | Short, broad shared flame to fill gaps between coal groups. | PNG, 649×896, RGBA, 32 px transparent padding; SHA-256: `5180f44844d6b63f5df25d4015997e427b1db5104e5bdd560ceb85531d900389`. | Approved artwork; engine validation pending |
+| SMELT-FIRE-004C | `Forge_Overarching_Flame_Windswept.png` | `libfile_a68cba2b050081919a3ebc60f0e19127` | Right-leaning shared flame variant for directional airflow response and visual variation. | PNG, 661×882, RGBA, 32 px transparent padding; SHA-256: `f6d7a746af1c5f2bae7cde6cd186cd2735b37dbcf016d86607be53a91f604d97`. | Approved artwork; engine validation pending |
+
+The three component files were extracted from the approved source sheet using alpha bounds, preserving the painted silhouettes and adding 32 px transparent safety padding. The original sheet remains preserved. These are reusable static shape textures, not animation frames. Use a restrained shared-flame layer (initial target 2–3 instances across the fuel bed, subject to in-engine tuning) in addition to independent per-coal flame emitters. Shared flames should rise from gaps between coal groups, remain behind/among rather than obscure the coals, and briefly surge/lean right during bellows airflow. Vary shape, scale and timing; avoid synchronized movement or a continuous wall of fire. Runtime animation is procedural and remains unimplemented.
