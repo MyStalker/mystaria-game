@@ -35,6 +35,15 @@ extends Resource
 ## drops by 4 points: +20 percentage points of hit chance, still bounded by natural 1 / natural 20.
 @export var incapacitated_defense_penalty: int = -4
 
+@export_group("Statuses")
+## Codex unified status engine (35, Nov 22): new same-status contact adds buildup and refreshes a
+## three-round accumulation window. With no new contact for this many rounds the buildup expires and
+## the status ends. PROVISIONAL: advanced Freeze also melts on this clock (canon: real ice melts
+## "over many minutes", not fixed); without it two frozen sides could wait forever.
+@export var status_window_rounds: int = 3
+## Hero floor on effective status HP: max(current HP, this x max HP). Codex 35, Nov 22.
+@export var hero_status_hp_floor: float = 0.25
+
 @export_group("Ranged and capture (Milestone 2)")
 ## PROVISIONAL: a missed arrow flies on and the first creature in its path gets a fresh attack roll.
 @export var stray_arrows: bool = true

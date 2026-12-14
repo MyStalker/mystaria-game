@@ -32,6 +32,9 @@ var sprint_reserve: float
 ## `shimmer_state` uses ResourcePool.Shimmer (0 none, 1 dormant, 2 active, 3 broken).
 var shimmer: float
 var shimmer_state: int = 1
+## Rascal's statuses (frost and later hunger, thirst...). His combat Combatant shares this set, so
+## the HUD health bar and the selected-character panel read it directly.
+var statuses := StatusSet.new()
 
 var _exhaustion_announced := false
 

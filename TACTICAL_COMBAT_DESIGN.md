@@ -306,3 +306,16 @@ Use fixed game rewards per defeated individual: runt 2, miner 8, hunter 16, Khar
 
 ### Spell calculation boundary
 Use current additive INT contribution (INT+10 at slice levels), current Channel Limit and default untuned implements. Full additive MP-to-Power conversion remains a documented source gap, not approval of a guessed coefficient or an old squared formula. Retrieve a verified newer current implementation if present; otherwise flag the gap before numeric Wakecraft implementation. No actual balance simulation or implementation verification yet.
+
+## December 14, 2026 — Status effects and frost buildup (implemented, test configuration)
+
+Stalker asked for a status effect system, an ice sword that deals frost buildup equal to its damage, runts that inflict frost for testing, a status icon plus a translucent bar in the status colour over the affected unit's health bar (light blue for frost), and every status ending when combat ends.
+
+- **Engine** (Codex 35 unified status engine, Nov 22): effective status HP = current ordinary HP (Rascal floored at 25% of max). Standard at 1×, advanced at 2×, checked when an application lands; falling HP never escalates by itself. New contact refreshes a three-round window; with no contact for 3 rounds the buildup expires. Critical hits double buildup; incapacitated attackers deliver half. Armor does not reduce buildup.
+- **Frost buildup**: equal to the raw hit (ice sword and test runts, ratio 1.0). Canon's halved Power for advanced-incapacitating effects is NOT applied, per Stalker's "equal" instruction.
+- **Standard Freeze** (Codex 22, Nov 22): movement halved, two Pressure Points against the victim (net cap 3).
+- **Advanced Freeze (frozen solid)**: loses its turns, cannot move, exerts no pressure or zone control. **Shatter** (Codex 13, Nov 19): a physical hit that would injure doubles its raw damage and removes the Freeze; the shattering blow adds no new frost (PROVISIONAL ordering).
+- PROVISIONAL: advanced Freeze also melts on the three-round window (canon says real ice melts over many minutes), so two frozen sides can never stall a fight.
+- All combat statuses end when combat ends, including escape (Stalker, 2026-12-14; overrides the earlier "preserve statuses across disengagement" note for now).
+- Test toggles: `HeroSheet.TEST_ICE_SWORD`, and `hit_status` on `data/combat/enemies/runt.tres`.
+- Code: `core/combat/status_set.gd`, `core/combat/status_catalog.gd`, `ui/components/ui_status_overlay.gd`; icons in `assets/ui/status/` (frost uses the blue bubbling drop, pending Stalker's confirmation).

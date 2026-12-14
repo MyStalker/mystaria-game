@@ -36,6 +36,10 @@ extends Resource
 @export var reach_tiles: int = 1
 ## Bosses are always excluded from Flow Mode.
 @export var boss: bool = false
+## On-hit status of the listed ordinary attack: status id (StatusCatalog) and buildup as a fraction
+## of the hit's raw damage. Runts carry frost (&"freeze", 1.0) FOR TESTING (Stalker, 2026-12-14).
+@export var hit_status: StringName = &""
+@export var hit_status_ratio: float = 0.0
 ## PROVISIONAL presentation/perception values (not combat balance).
 ## Vision once aware (joins, hostile vision for End Combat).
 @export var perception_tiles: float = 7.0

@@ -84,6 +84,7 @@ func test_feature_loads_and_adds_sword() -> void:
 
 func test_ambush_entry_mode_switch_and_shared_hp() -> void:
 	_make_world()
+	feature.hero.weapon = HeroSheet.equipment(&"starter_sword")  # plain sword: no test frost
 	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(5, 2))
 	feature.dice_script = [15, 1, 20]  # opening hit, Rascal initiative 1, runt 20
 	_select_sword()
@@ -125,6 +126,7 @@ func test_ambush_entry_mode_switch_and_shared_hp() -> void:
 func test_overworld_swing_that_connects_always_hits() -> void:
 	# Stalker, 2026-12-11: a natural 2 (a miss in tactical combat) still hits in the overworld.
 	_make_world()
+	feature.hero.weapon = HeroSheet.equipment(&"starter_sword")  # plain sword: no test frost
 	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(5, 2))
 	feature.dice_script = [2, 20, 1]
 	await _swing_at(runt)

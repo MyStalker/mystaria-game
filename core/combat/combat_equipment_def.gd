@@ -17,6 +17,11 @@ enum Kind { WEAPON, ARMOR }
 @export var ap: int = 0
 @export var reach_tiles: int = 1
 
+## On-hit status buildup (weapons): status id (StatusCatalog) and buildup as a fraction of the
+## hit's raw damage. The ice sword: &"freeze", 1.0 (frost buildup equal to its damage).
+@export var hit_status: StringName = &""
+@export var hit_status_ratio: float = 0.0
+
 
 func rating() -> int:
 	if rating_override >= 0:

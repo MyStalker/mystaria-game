@@ -130,6 +130,10 @@ func _draw() -> void:
 		col = col.lerp(PULSE_COLOR, incapacitated_pulse() * 0.7)
 	elif down and combatant.state != Combatant.State.CAPTURED:
 		col = col.darkened(0.3)
+	if combatant.is_frozen_solid():
+		col = col * Color(0.62, 0.86, 1.15)
+	elif combatant.statuses.severity(StatusCatalog.FREEZE) == StatusSet.Severity.STANDARD:
+		col = col * Color(0.85, 0.95, 1.08)
 	col = col.lerp(Color(4, 4, 4), _flash * 0.6)
 	var o := _offset
 	var feet := o + Vector2(0, FEET_Y * s)
@@ -155,12 +159,22 @@ func _draw() -> void:
 		CharacterSprites.draw_character(self, character_id(), facing, feet, col, false, _bob)
 		if captured:
 			_draw_rope(o + Vector2(0, -_bob), s)
-	# HP bar (only once hurt or in combat context).
+	# HP bar (only once hurt, highlighted or carrying a status).
 	var w := 22.0 * s
 	var top := -30.0 * s
-	if combatant.state != Combatant.State.CAPTURED and (combatant.pool.get_hp() < combatant.pool.get_max_hp() or highlighted):
+	var has_status := not combatant.statuses.is_empty()
+	if combatant.state != Combatant.State.CAPTURED and (combatant.pool.get_hp() < combatant.pool.get_max_hp() or highlighted or has_status):
 		draw_rect(Rect2(-w / 2, top, w, 3), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, top, w * clampf(_shown_hp / combatant.pool.get_max_hp(), 0, 1), 3), Color("d0453c"))
+		if has_status:
+			# Status buildup over the HP bar (frost light blue), icons just left of the bar.
+			var entries := combatant.statuses.entries()
+			UiStatusOverlay.draw_on(self, Rect2(-w / 2, top, w, 3), entries, _pulse_t, false)
+			var isz := 8.0
+			var x := -w / 2 - isz - 1.0
+			for i in range(entries.size() - 1, -1, -1):
+				UiStatusOverlay.draw_icon(self, Rect2(x, top + 1.5 - isz / 2, isz, isz), entries[i])
+				x -= isz + 1.0
 	if alert_time > 0.0:
 		_draw_text(Vector2(-3, top - 4), "!", Color(1, 0.85, 0.2))
 	if stun_time > 0.0:
