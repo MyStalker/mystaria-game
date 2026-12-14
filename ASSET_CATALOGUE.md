@@ -260,3 +260,48 @@ Claude should import the five approved icons and verify:
 7. Import filtering and mipmap settings do not blur or halo the small icons.
 
 No Godot integration or runtime verification is claimed.
+
+
+## J1 — Quest tracker backing
+
+**Family status:** Approved artwork; prepared as a genuine-alpha RGBA PNG and archived in the ChatGPT Library. Godot nine-slice import, renderer appearance, responsive stretching, and runtime verification remain pending.
+
+| Asset ID | Runtime filename | Persistent Library file ID | Purpose | Technical requirements | SHA-256 | Approval status |
+|---|---|---|---|---|---|---|
+| J1-001 | `ui_quest_tracker_backing.png` | `libfile_86128f7222a8819183585fc5960823d8` | Translucent watercolor backing strip beneath the minimap for a compact live quest list. | PNG RGBA, 480×320; intended display 240×160; approximately 55% maximum opacity; genuine transparency; nine-slice margins 32 px source (16 px at 1× display), pending Godot validation. | `5ea86336a0479bcd7a6d2be185d3b124cae14c95ddedeb1560d3750d9a503f7e` | Approved artwork; engine validation pending |
+
+### Approved visual and preparation decisions
+
+- Stalker approved J1-001 on 2026-12-14.
+- The backing is a translucent charcoal-indigo watercolor wash with natural pigment texture and soft, feathered dry-brush edges. It has no hard outer border.
+- A fine, slightly irregular ochre-gold ink hairline runs along the top edge only, fading at both ends, with a tiny centred four-point star.
+- The interior remains plain and even for dynamic quest titles and objective text. No text, objective markers, tick marks, labels, or quest information are baked into the artwork.
+- The approved runtime PNG is a separately prepared RGBA derivative. The original generation is preserved untouched and is not a runtime texture because it contains a black matte rather than real alpha.
+- The prepared PNG is 480×320 RGBA with 141 alpha levels, 7,762 fully transparent pixels, no fully opaque pixels, and maximum alpha 140 (approximately 55%).
+- Begin with 32 px source nine-slice margins on all sides, matching the supplied 16 px display margin at 1×. Verify the top hairline/star and feathered perimeter in Godot before altering margins. The centre should stretch; the perimeter and top ornament must not distort.
+- Quest titles, objective text, objective-state marks, and quest-type icons are separate dynamic UI content.
+
+### Supporting Library records
+
+All approved J1 records are stored in `/Mystaria Development Studio/Quest Tracker UI/Approved Components/`.
+
+- Approved runtime backing: `ui_quest_tracker_backing.png` — `libfile_86128f7222a8819183585fc5960823d8`.
+- Original generation: `J1_source_generation_aea37ddd.png` — `libfile_743f51b5c9588191a92f1f0298ec5928`.
+- Transparency preview: `preview_J1_backing_transparency.png` — `libfile_6d2a3fe3b0c48191b38c1867ccdfb3ee`.
+- Composite preview: `preview_J1_backing_composites.png` — `libfile_2a932bed060c81918cc6669b9282c73f`.
+- Machine-readable manifest: `J1_asset_manifest.json` — `libfile_03bcba42d3908191aa7b61667ad38b8a`.
+- Preparation README: `README_J1.md` — `libfile_5fa196312614819184ab02747698eb4c`.
+- Approved package: `Mystaria_Quest_Tracker_J1_Approved_Asset_Package.zip` — `libfile_abf1504982e88191af485e2ad870e81f`.
+
+The original source and pre-approval candidate records remain preserved in `/Mystaria Development Studio/Quest Tracker UI/Production Candidates/`. Approved artwork and source/candidate records are separate. No Godot integration or runtime verification is claimed.
+
+### Runtime validation
+
+Claude should verify:
+1. The panel sits directly below the circular minimap with the intended compact spacing.
+2. The 55%-opacity wash provides adequate contrast over the actual HUD background.
+3. Feathered alpha edges remain clean, without a black fringe.
+4. Nine-slice stretching preserves the top hairline, centred star, and organic perimeter.
+5. Dynamic quest title and objective text remain legible at target scale and across supported viewport sizes.
+
+No engine integration or runtime verification is claimed.
