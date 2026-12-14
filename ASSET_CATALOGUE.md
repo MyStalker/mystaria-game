@@ -198,3 +198,65 @@ All approved files are stored in `/Mystaria Development Studio/Minimap UI/Approv
 Claude should confirm in Godot that the backing fills unseen areas cleanly, the live 264 px map aligns with the disc and I1 border, and the vignette darkens rather than lightens the map toward its edge. Check that the transparent centre does not obscure map details and that both assets retain clean edges at target scale.
 
 No Godot integration or runtime verification is claimed.
+
+
+## I3 — Minimap markers
+
+**Family status:** Approved artwork; extracted, transparency-checked, packaged, and archived in the ChatGPT Library. Godot import, marker placement, map clipping, rotation, overlap, and runtime verification remain pending.
+
+**Source generation:** `I3_source_sheet_generation_78409a91.png`  
+**Source Library path:** `/Mystaria Development Studio/Minimap UI/Production Candidates/I3_source_sheet_generation_78409a91.png`  
+**Source Library file ID:** `libfile_253c3aa624c88191a4cac0ca7356685c`  
+**Source generation ID:** `78409a91-1f78-4ed8-ab3f-d1e24d09721c`  
+**Source dimensions:** 1983×793 RGB. The original white background is baked into the pixels; this source is preserved for reference and must not be used as a runtime texture.
+
+### Approved assets
+
+| Asset ID | Runtime filename | Persistent Library file ID | Purpose | Technical requirements | SHA-256 | Approval status |
+|---|---|---|---|---|---|---|
+| I3-001 | `ui_minimap_player.png` | `libfile_8f9775fad94c8191a48b0b82d03cdc23` | Ivory north-pointing player arrowhead with a fine gold edge. | PNG, 32×32, RGBA, genuine transparency. Intended display size 16×16. Rotate at runtime to indicate facing. | `c336ddd0771fe297f390a07078fa7cd616406d2d254957933743c2a1ce3854b3` | Approved art; engine validation pending |
+| I3-002 | `ui_minimap_marker_quest.png` | `libfile_dbdbc9eece148191a642afb473bf8ac3` | Quest-yellow four-point star for an active objective. | PNG, 32×32, RGBA, genuine transparency. Intended display size 16×16. | `cdf1571f15b2421c21ee32c0296441c6087e88626a1916cfa1d8acda7f978719` | Approved art; engine validation pending |
+| I3-003 | `ui_minimap_marker_quest_turnin.png` | `libfile_d79892942054819195bedeb3c747ef25` | Quest-yellow open circle with a small filled centre dot for turn-in. | PNG, 32×32, RGBA, genuine transparency. Intended display size 16×16. | `c4694642f19509ca89ead49f81b7ac98a5136b91ef9a2a5e120a2dcd36b193bc` | Approved art; engine validation pending |
+| I3-004 | `ui_minimap_marker_exit.png` | `libfile_563af7cf91b88191a0bf7fae86ed0ea7` | Ivory doorway arch for an exit or way out. | PNG, 32×32, RGBA, genuine transparency. Intended display size 16×16. | `c60543cf78400330f6701db2f0f536cce3786f73bb0d409d162482da5b9e6ac9` | Approved art; engine validation pending |
+| I3-005 | `ui_minimap_marker_captive.png` | `libfile_363445c198488191b1edd62c47d39ece` | Tan coiled rope for a captive or escort marker. | PNG, 32×32, RGBA, genuine transparency. Intended display size 16×16. | `1d50635e35c9e08b92751f3770841622b264397df1d016af33495198e810b221` | Approved art; engine validation pending |
+
+### Approved visual and preparation decisions
+
+- Stalker approved the complete five-marker set on 2026-12-14, including the coiled-rope captive/escort marker, without further refinement.
+- Preserve the approved artwork exactly. Do not regenerate, restyle, or modify these icons without explicit authorization.
+- All five components use separate 32×32 PNG RGBA canvases with genuine transparency, 4 px transparent safety margin around the 28×28 icon content, and no text, labels, or backing plates.
+- The assets are designed for nominal 16×16 display. The 32 px and 16 px contact sheet is a preparation preview only; actual small-scale legibility must still be checked in Godot.
+- The player arrow points north in its source orientation and should be rotated by runtime code to indicate facing.
+- Quest objective uses the four-point star; quest turn-in uses the open ring with centre dot; exit uses the doorway arch; captive/escort uses the coiled rope.
+- Marker positioning, quest state, facing, visibility, map clipping, overlap, and interaction remain game-code responsibilities. No gameplay logic is embedded in the art.
+- The source generation has a baked white background. Derived assets use real alpha; enclosed negative spaces in the turn-in ring and rope coil remain transparent.
+- Two alternate experimental source generations and the original extracted candidate files remain preserved in the Production Candidates folder. They were not used for the approved components.
+
+### Supporting Library records
+
+All approved files are stored in `/Mystaria Development Studio/Minimap UI/Approved Components/`.
+
+- Player arrow: `ui_minimap_player.png` — `libfile_8f9775fad94c8191a48b0b82d03cdc23`.
+- Quest objective: `ui_minimap_marker_quest.png` — `libfile_dbdbc9eece148191a642afb473bf8ac3`.
+- Quest turn-in: `ui_minimap_marker_quest_turnin.png` — `libfile_d79892942054819195bedeb3c747ef25`.
+- Exit: `ui_minimap_marker_exit.png` — `libfile_563af7cf91b88191a0bf7fae86ed0ea7`.
+- Captive/escort: `ui_minimap_marker_captive.png` — `libfile_363445c198488191b1edd62c47d39ece`.
+- 32 px / 16 px contact sheet: `preview_I3_markers_32px_and_16px.png` — `libfile_09281464e18881918dddf96d0edca142`.
+- Machine-readable manifest: `I3_asset_manifest.json` — `libfile_0d8e7144b8e0819193aae61b6f10a004`.
+- Preparation README: `README_I3.md` — `libfile_d030c22becc081918de38a87347de46c`.
+- Approved package: `Mystaria_Minimap_I3_Approved_Asset_Package.zip` — `libfile_7e0c8023dec0819189409c74ec9221d8`.
+
+The original source sheet and all experimental generations remain in `/Mystaria Development Studio/Minimap UI/Production Candidates/`. Approved assets and candidates are separate; no source or rejected experiment was overwritten.
+
+### Runtime validation
+
+Claude should import the five approved icons and verify:
+1. Transparency edges remain clean over light and dark map terrain.
+2. Each marker is recognizable at 16×16 and relevant UI scales.
+3. The player arrow rotates correctly with facing and remains centred on the player position.
+4. Markers clip to the minimap circle and do not leak beyond its boundary.
+5. Marker overlap and stacking are understandable when multiple markers occupy nearby map positions.
+6. The icons remain visually distinct when displayed together with I1 and I2.
+7. Import filtering and mipmap settings do not blur or halo the small icons.
+
+No Godot integration or runtime verification is claimed.
