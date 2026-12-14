@@ -405,3 +405,9 @@ Each burning coal emits upward flame particles independently, with intensity dri
 | Asset ID | Library filename | Persistent Library ID | Purpose | Status |
 |---|---|---|---|---|
 | SMELT-EMBER-001 | `Forge_Ember_Particle_Approved.png` | `libfile_a135c50e513c8191b66e1515a47ed5d9` | Individual glowing watercolor ember for randomized per-coal particle emission and bellows-driven sparks. | Approved source art; alpha inspection, crop, small-size readability and runtime validation pending. |
+
+### Smelting forge — heat glow
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-GLOW-001 | `Forge_Heat_Glow_Approved.png` | `libfile_77eeacee39588191b3e7e81ffed54c5a` | Soft watercolor orange-red heat wash beneath individual burning coals, with dynamic opacity and scale. | Approved source art; alpha inspection, resizing, overlap and engine validation pending. |
