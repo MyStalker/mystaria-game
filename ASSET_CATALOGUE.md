@@ -367,3 +367,11 @@ Next visual asset: directional air gust; moving wooden arms and leather registra
 | SMELT-BELLOWS-005 | `Bellows_Leather_Compressed_Approved(1).png` | `libfile_23843260c1a88191a0ab40372fbc5e59` | Isolated compressed burgundy leather body, independent of stationary wooden and metal frame. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
 
 Expanded and compressed leather endpoints approved. Air gust and fire effects remain pending; test assembled bellows alignment and deformation before runtime integration.
+
+### Smelting forge — air gust
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-GUST-001 | `Forge_Air_Gust_Approved.png` | `libfile_0cc0bcae98f08191913dfe86512fb1b6` | Separate horizontal ivory watercolor airflow streaks triggered by pumping the bellows. | Approved source art; colored/white fringe cleanup, alpha and dimensions inspection, runtime validation pending. |
+
+Suggested visual duration approximately 0.3 seconds; translate left to right, expand slightly and fade with restrained opacity. Do not obscure coal interaction targets. Timing is provisional.
