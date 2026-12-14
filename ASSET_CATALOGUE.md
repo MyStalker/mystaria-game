@@ -125,3 +125,38 @@ The exact sheet-to-component mapping for the status records must be checked agai
 - Legacy-canvas pointer-scale preview: `preview_r1_spec_pointer_scale.png` — `libfile_d15d207b31b4819186118f512f5aeab1`
 
 All approved runtime/reference components are now stored in `/Mystaria Development Studio/R1 Selected Character Panel/Approved Components/`. Original source and candidate/experimental records remain preserved.
+
+## I1 — Minimap border
+
+**Family status:** Approved artwork; prepared at 2× source resolution. Godot import, map overlap, renderer appearance, and runtime verification remain pending.
+
+**Asset ID:** `I1-001`  
+**Runtime filename:** `ui_minimap_border.png`  
+**Runtime Library path:** `/Mystaria Development Studio/Minimap UI/Approved Components/ui_minimap_border.png`  
+**Runtime Library file ID:** `libfile_b0e2d91552c88191aa58acff13a6daad`  
+**Runtime dimensions:** 568×568 PNG RGBA  
+**SHA-256:** `56da526118b5afaa23dfd56869861b5463c871de2ae5321f449b20af62f547fc`  
+**Purpose:** Decorative circular frame around the live 264 px minimap disc. The art replaces the code-drawn gold-ring stand-in; map rendering and gameplay logic remain dynamic.
+
+### Approved visual and preparation decisions
+
+- Stalker approved the slim charcoal-indigo watercolor band with a fine double gold outline.
+- The approved generation intentionally has no compass-point stars or crescent notch. Do not add these without a new approval; the latest explicit artwork approval takes precedence over optional embellishments in the earlier prompt.
+- The original generated image is preserved untouched as `Indigo Watercolor Ring with Gold Edges.png` — Library file ID `libfile_fe31316fb8288191b0e9533915a66a44` — at 1254×1254 RGBA.
+- The runtime derivative was centered and uniformly downscaled to 568×568. No non-uniform distortion was applied.
+- The prepared ring's measured inner opening is slightly smaller than the 528 px target in the original handoff. Confirm the actual overlap with the 264 px live map disc in Godot before changing the art or map clipping.
+- The interior and exterior are genuinely transparent. Terrain, map cells, fog, and remembered cells are drawn dynamically by the game.
+- Intended runtime canvas: 284×284 at 1×, using the 568×568 source at 2×.
+
+### Supporting Library records
+
+All files are stored in `/Mystaria Development Studio/Minimap UI/Approved Components/`.
+
+- Original generation: `Indigo Watercolor Ring with Gold Edges.png` — `libfile_fe31316fb8288191b0e9533915a66a44` (preserved in the parent Mystaria Development Studio folder).
+- Transparency preview: `preview_ui_minimap_border_transparency.png` — `libfile_ed4e9a9665ec8191b71d8cfd54a5359c`.
+- Machine-readable manifest: `asset_manifest.json` — `libfile_c71cc93b990c8191812e5fb51e312356`.
+- Preparation README: `README.md` — `libfile_a60117adea3c8191a6084f31e5b8991a`.
+- Package: `Mystaria_Minimap_I1_Approved_Asset_Package.zip` — `libfile_7fb1dc1d873c8191b5649ca7f05f71ca`.
+
+The previous `Watercolor Gold and Indigo Compass Ring.png` generation is preserved as an earlier candidate and was not overwritten. No Godot integration is claimed.
+
