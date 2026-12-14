@@ -83,3 +83,12 @@ Author approved watercolor iron ore source (generation 61e1187d-0a38-4bfb-94c3-b
 
 ## B03 superseding official artwork approval
 Author approved the unwrapped natural branch-handle Quality I Boughsteel pickaxe (generation ddcae9f7-16d3-48df-bcdb-361c52cf04fc). Retain curved metallic crescent head, organic wooden head attachment, irregular bark/knots and cut branch end, diagonal three-quarter view, watercolor pigment treatment and transparent background. No bandages or grip wrapping. This supersedes all earlier bandaged B03 renderings; no gameplay stat or material change. Updated conversation archive mystaria_ui_pilot_updated.zip replaces B03 original and normalized 256x256 source / 80x80 runtime under unchanged asset ID item_boughsteel_pickaxe_q1, archives previous original, and indexes 109 source/runtime pairs including the 70 previously extracted Group B candidates. Archive integrity, RGBA and declared dimensions verified; new icon inspected on light/dark backgrounds. Other textures unchanged, prior extraction quality not revalidated; Godot integration and performance remain untested. No binary upload or game code change.
+
+
+## Approved dialogue panel component family (2026-12-13)
+
+The author approved the extracted indigo watercolor dialogue panel family derived from `Ornate Indigo Dialogue Panel Set.png`. The modular set contains a preservation master, divider-free nine-slice panel base, independent left/right divider rails, fixed central star, and optional left and bottom dialogue tails. The original source remains preserved in the ChatGPT Library; its checkerboard is baked into the RGB source, while the extracted production PNGs use genuine RGBA transparency.
+
+Nine-slice margins for the base are left 100px, right 100px, top 180px, bottom 100px. The header rails stretch horizontally only; the central star remains fixed-size. Tails render behind the panel with an approximately 12px overlap. Static composites were checked at 1247×929, 1000×700, and 1600×900.
+
+**Status:** Approved artwork and documented assembly specification. Godot import, runtime nine-slice behavior, renderer output, and hit-area validation remain pending. No implementation is claimed. See `ASSET_CATALOGUE.md` for asset IDs, exact Library filenames, persistent file identifiers, and detailed assembly instructions.
