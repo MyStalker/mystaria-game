@@ -399,3 +399,9 @@ Procedural particles are the approved direction for per-coal fire. Ember, heat g
 | SMELT-FIRE-002 | `Forge_Flame_Particle_Approved.png` | `libfile_639da24ccde48191868534a47fa9a114` | Individual tapered watercolor flame particle for per-coal procedural emitters. | Approved source art; reduce halo, inspect alpha and dimensions, test overlapping particles in Godot. |
 
 Each burning coal emits upward flame particles independently, with intensity driven by simulation state and temporary rightward airflow during pumping. Ember, heat glow and smoke textures pending.
+
+### Smelting forge — ember particle
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-EMBER-001 | `Forge_Ember_Particle_Approved.png` | `libfile_a135c50e513c8191b66e1515a47ed5d9` | Individual glowing watercolor ember for randomized per-coal particle emission and bellows-driven sparks. | Approved source art; alpha inspection, crop, small-size readability and runtime validation pending. |
