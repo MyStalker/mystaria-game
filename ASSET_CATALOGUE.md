@@ -75,3 +75,53 @@ These records preserve known approved work and useful source references while co
 | FONT-LW-BOLD-REF-001 | `Lanternwood Bold Letterform Specimen.png` | `libfile_6470d08b9ef4819182bbe53211c348ec` | Approved visual-weight reference for Lanternwood Bold. | Approved reference only; not a completed font or a runtime font asset. |
 
 The exact sheet-to-component mapping for the status records must be checked against the approved handoff before exporting individual status assets. The Lanternwood specimen must not be represented as a finished `.ttf` or `.otf` font.
+
+
+## R1 — Selected-character information panel
+
+**Family status:** Approved artwork; engine import, component integration, nine-slice behavior, responsive layout, and runtime validation remain pending.
+
+**Visual source:** `Ornate Indigo Dialogue Panel Set.png`  
+**Source Library path:** `/Mystaria Development Studio/Ornate Indigo Dialogue Panel Set.png`  
+**Source Library file ID:** `libfile_49fe3661bea08191b77aee98cf56aacf`  
+**Source status:** Preserved original generation. RGB with checkerboard baked into pixels; never use as a runtime texture.
+
+**Approved component folder:** `/Mystaria Development Studio/R1 Selected Character Panel/Approved Components/`  
+**Preparation record:** `Mystaria_R1_Production_Candidate_v1.zip` remains preserved in `/Mystaria Development Studio/R1 Selected Character Panel/Production Candidates/`.
+
+### Approved assets
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | SHA-256 | Approval status |
+|---|---|---|---|---|---|---|
+| R1-001 | `ui_hud_info_panel.png` | `libfile_d73b54c308b88191bd518bd112cc12a3` | Runtime nine-slice panel base, with header star and divider rails removed for independent assembly. | PNG, 600×480, RGBA. Visible source artwork is 600×448, centred with 16px transparent padding above and below. Nine-slice candidate margins: 40px on each side. Preserve the visible frame's 1246:929 source ratio; do not non-uniformly stretch or crop the frame. | `2720d4f2ee46ed72a06a6647eb9166f2d1d33e3a59a0bfdf6f365235f4c2f4fe` | Approved art; engine validation pending |
+| R1-001-M | `ui_hud_info_panel_master.png` | `libfile_e4f3488c163881919419779ca4424d56` | Preservation/reference master with original header star and divider retained. | PNG, 600×480, RGBA. Reference only; do not use as the scalable runtime base. | `53b4a21c10e0a6c5ac10678ae9b08d02668a190720d73bd9157d5de75f8389f8` | Approved reference |
+| R1-002 | `ui_hud_info_pointer_left.png` | `libfile_d5542ee5dfe881918d3defcc81e95082` | Left-facing panel attachment. | PNG, 32×48, RGBA. Preserve source artwork proportions; visible artwork approximately 28×22px within the legacy canvas. Attach behind the panel and overlap the joining edge. | `54679a63e67e540801f09df515673cc8fcd41c4a5e952df3d02930446e42cdeb` | Approved art; engine validation pending |
+| R1-003 | `ui_hud_info_pointer_up.png` | `libfile_50577e3624a88191818b41a4ede3e18d` | Upward-facing panel attachment. | PNG, 48×32, RGBA. Preserve source artwork proportions; visible artwork approximately 35×28px within the legacy canvas. Attach behind the panel and overlap the joining edge. | `f8bffa85b616c067b7322c2b35336974d6be9a59349bf606a118f4c00e3fd501` | Approved art; engine validation pending |
+| R1-004 | `ui_hud_info_header_left.png` | `libfile_a359c2d75184819187f608dc52525bdb` | Independent left header divider rail. | PNG, 280×11, RGBA. Horizontal stretch only. | `3c4bbd12ca80c824e09b0269e4698608b622e711e194d0f65fcc03543d58b81f` | Approved art |
+| R1-005 | `ui_hud_info_header_right.png` | `libfile_7a3b1f306e18819185909c2523fe3259` | Independent right header divider rail. | PNG, 273×11, RGBA. Horizontal stretch only. | `05ae1a25904a984aa8ba1e2596f8485bef8456afb37e84d26b6f5c98c9df7b84` | Approved art |
+| R1-006 | `ui_hud_info_header_star.png` | `libfile_0f5d9e4a35b48191ba26b34025885610` | Fixed-size central header ornament. | PNG, 41×39, RGBA. Do not stretch. | `097b8506c95e358260f767d710df81228fdda9dbe2a58ac6a3da0b36ffd26066` | Approved art |
+
+### Assembly and approval decisions
+
+- Logical panel canvas: 300×240 at 1×; source artwork canvas: 600×480 at 2×.
+- The original visible panel crop is 1246×929 (ratio approximately 1.3412), while the canvas is 600×480 (ratio 1.25). The visible art is uniformly scaled to 600×448 and centred, leaving 16 transparent pixels at the top and bottom. Stalker approved preserving the source ratio rather than distorting or cropping the frame.
+- Candidate nine-slice margins are 40 source pixels on all four sides (20 logical pixels at half scale). Godot NinePatchRect behavior and final margins still require engine testing.
+- Keep the header star as a fixed-size overlay. Divider rails stretch horizontally only.
+- Preserve the left pointer's natural proportions inside its 32×48 canvas, despite not filling the legacy canvas height. Preserve the upward pointer's natural proportions inside its 48×32 canvas.
+- Draw pointer attachments first and the panel above them to conceal the join.
+- Keep character name, level, resource icons/values/bars, and up to fourteen status icons dynamic. Do not bake text, numbers, values, status durations, or controls into artwork.
+- The current gameplay model must determine displayed resources. Do not introduce a separate working-stamina resource merely to match a stale four/five-row discrepancy. Reconcile with current survival and tactical designs.
+- Static preparation and alpha verification are complete. Godot import, NinePatchRect behavior, responsive scaling, focus/hit areas, and actual runtime appearance are not yet verified.
+
+### Supporting Library records
+
+- Production package: `Mystaria_R1_Production_Candidate_v1.zip` — `libfile_34fa53c4e1b48191a70631107578cd96`
+- Candidate README: `README.md` — `libfile_eb1a5dd9df508191be18111d499dbf00`
+- Candidate machine-readable manifest: `asset_manifest.json` — `libfile_5389390cfb90819182e96c86a2264f9a`
+- Alpha/dimension verification: `verification.json` — `libfile_bb6b4b9756e48191954c89bd63506f28`
+- Panel size preview: `preview_r1_nineslice_sizes.png` — `libfile_183c062e06f88191a9162c480a8803d3`
+- Pointer scale comparison: `preview_r1_pointer_scale_comparison.png` — `libfile_8fedb127c4888191ace5d0388dd443c6`
+- Natural pointer-scale preview: `preview_r1_natural_pointer_scale.png` — `libfile_278736a2c4ac8191c0b6ec81eeec29`
+- Legacy-canvas pointer-scale preview: `preview_r1_spec_pointer_scale.png` — `libfile_d15d207b31b4819186118f512f5aeab1`
+
+All approved runtime/reference components are now stored in `/Mystaria Development Studio/R1 Selected Character Panel/Approved Components/`. Original source and candidate/experimental records remain preserved.
