@@ -51,3 +51,27 @@ All records above are stored in `/Mystaria Development Studio/Dialogue UI Produc
 - Preserve original generations and useful experimental versions; do not overwrite approved originals without explicit authorization.
 - Distinguish approved artwork, implementation-ready assets, implemented assets, and verified runtime behavior.
 - Keep game-specific assets and records in `mystaria-game`. Do not update shared tabletop canon for game-only UI work.
+
+## Repository transfer status — 2026-12-13
+
+The Dialogue UI family above has a prepared, integrity-checked transfer package in the ChatGPT Library:
+
+- Package: `mystaria_dialogue_ui_repo_transfer.zip`
+- Library path: `/Mystaria Development Studio/Asset Packages/mystaria_dialogue_ui_repo_transfer.zip`
+- Persistent Library file ID: `libfile_88ebd99402b081918f337e74b798b2e3`
+- Target repository folder: `assets/ui/dialogue/`
+
+The package contains the six runtime components, the preservation master under `reference/`, two static previews, an enriched manifest, checksums, and Claude import instructions. The PNG dimensions, RGBA mode, and alpha-channel presence were checked. The package has **not yet been imported into this repository**. Keep that distinction explicit; do not mark the family implementation-ready, integrated, or verified until the files are present and checked in GitHub/Godot.
+
+## Additional Library reference records
+
+These records preserve known approved work and useful source references while component-level export/mapping is pending. They are not runtime files and are not evidence of repository transfer.
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Approval / preparation status |
+|---|---|---|---|---|
+| UI-HUD-Q-REF-001 | `Fantasy RPG Character HUD Asset Sheet.png` | `libfile_d348aac4ac8c8191b69788447bc6d258` | Group Q bespoke HUD source sheet; source for portrait/HUD components. | Approved Group Q artwork reference; individual component export and repository paths pending. |
+| UI-STATUS-REF-001 | `Watercolor Survival Status Icon Sheet.png` | `libfile_7c59da7dca7c8191bc12b155b3ab27c8` | Archived status UI source sheet. | Related to approved R2/R3 work; exact final component mapping requires reconciliation. |
+| UI-STATUS-REF-002 | `Mystaria Status Icon Expansion Sheet.png` | `libfile_3a4fdf257e6081918f50fbac6417e174` | Archived status icon expansion sheet. | Related to approved R2/R3 work; exact final component mapping requires reconciliation. |
+| FONT-LW-BOLD-REF-001 | `Lanternwood Bold Letterform Specimen.png` | `libfile_6470d08b9ef4819182bbe53211c348ec` | Approved visual-weight reference for Lanternwood Bold. | Approved reference only; not a completed font or a runtime font asset. |
+
+The exact sheet-to-component mapping for the status records must be checked against the approved handoff before exporting individual status assets. The Lanternwood specimen must not be represented as a finished `.ttf` or `.otf` font.
