@@ -4,9 +4,10 @@ extends RefCounted
 ## overlays, the combat log and the selected-character panel (R1) show the same art and colour.
 ## Pure data; rules for a status live in StatusRules / Encounter.
 ##
-## Icons: res://assets/ui/status/status_<art>.png, cut from two of Stalker's 2026-12-14 sheets: the
-## 24-icon watercolor status sheet (combat statuses) and the 16-icon survival sheet (hunger, thirst,
-## rest...). Most mappings are a BEST GUESS awaiting Stalker's confirmation (`art_confirmed` false);
+## Icons: res://assets/ui/status/status_<art>.png, cut from Stalker's 2026-12-14 sheets: the
+## elemental icons (fire, frost snowflake, lightning) from the "fantasy" sheet, every other combat
+## status from the 24-icon watercolor status sheet (Stalker: those are superior), and survival
+## states from the 16-icon survival sheet. Most mappings are a BEST GUESS awaiting Stalker's confirmation (`art_confirmed` false);
 ## statuses with no art yet draw a coloured disc (`placeholder` true).
 
 const ICON_DIR := "res://assets/ui/status/"
@@ -18,7 +19,10 @@ const FREEZE := &"freeze"
 ## `combat`: ends when combat ends (Stalker, 2026-12-14: "After combat all statuses end").
 const DEFS := {
 	# Combat statuses with rules in this build.
-	&"freeze": { "name": "Frost", "art": "drop_blue_bubbles", "color": Color(0.55, 0.85, 1.0), "combat": true, "art_confirmed": false, "placeholder": false },
+	&"freeze": { "name": "Frost", "art": "frost", "color": Color(0.55, 0.85, 1.0), "combat": true, "art_confirmed": true, "placeholder": false },
+	# Elemental statuses with art but no rules in this build yet (Codex 35: Burning, Lightning).
+	&"burning": { "name": "Burning", "art": "fire", "color": Color(1.0, 0.5, 0.15), "combat": true, "art_confirmed": true, "placeholder": false },
+	&"lightning": { "name": "Lightning", "art": "lightning", "color": Color(1.0, 0.88, 0.3), "combat": true, "art_confirmed": true, "placeholder": false },
 	# The sixteen intended icons (Stalker's list). Rules arrive later; the art is wired now so
 	# panels can show them.
 	&"hungry": { "name": "Hungry", "art": "fork_knife", "color": Color(0.85, 0.65, 0.35), "combat": false, "art_confirmed": false, "placeholder": false },
@@ -41,11 +45,11 @@ const DEFS := {
 
 ## Art cut from the sheets that no status uses yet (kept so nothing has to be cut twice). Status
 ## sheet: dazed, angry, frightened, charmed, asleep, drop_green_splash, drop_purple_fangs,
-## drop_green_bubbles, drop_purple_bubbles, drop_blue_shield, wind, star_purple_arrows,
+## drop_green_bubbles, drop_blue_bubbles, drop_purple_bubbles, drop_blue_shield, wind, star_purple_arrows,
 ## drop_green_wall, sound_waves, ear_crossed, body_lightning, buried, body_melting, potion_green.
 ## Survival sheet: drops, z, sack, chain_link, shackle, moon_stars, skull_fumes.
 const SPARE_ART: Array[String] = ["dazed", "angry", "frightened", "charmed", "asleep", "drop_green_splash",
-	"drop_purple_fangs", "drop_green_bubbles", "drop_purple_bubbles", "drop_blue_shield", "wind",
+	"drop_purple_fangs", "drop_green_bubbles", "drop_blue_bubbles", "drop_purple_bubbles", "drop_blue_shield", "wind",
 	"star_purple_arrows", "drop_green_wall", "sound_waves", "ear_crossed", "body_lightning", "buried",
 	"body_melting", "potion_green", "drops", "z", "sack", "chain_link", "shackle", "moon_stars", "skull_fumes"]
 

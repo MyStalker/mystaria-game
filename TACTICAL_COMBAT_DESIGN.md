@@ -318,4 +318,4 @@ Stalker asked for a status effect system, an ice sword that deals frost buildup 
 - PROVISIONAL: advanced Freeze also melts on the three-round window (canon says real ice melts over many minutes), so two frozen sides can never stall a fight.
 - All combat statuses end when combat ends, including escape (Stalker, 2026-12-14; overrides the earlier "preserve statuses across disengagement" note for now).
 - Test toggles: `HeroSheet.TEST_ICE_SWORD`, and `hit_status` on `data/combat/enemies/runt.tres`.
-- Code: `core/combat/status_set.gd`, `core/combat/status_catalog.gd`, `ui/components/ui_status_overlay.gd`; icons in `assets/ui/status/` (frost uses the blue bubbling drop, pending Stalker's confirmation).
+- Code: `core/combat/status_set.gd`, `core/combat/status_catalog.gd`, `ui/components/ui_status_overlay.gd`; icons in `assets/ui/status/` (elemental fire, frost snowflake and lightning from the fantasy sheet; the rest from the 24-icon status sheet).

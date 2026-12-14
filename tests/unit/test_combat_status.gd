@@ -172,13 +172,13 @@ func test_hero_status_hp_floor() -> void:
 
 
 func test_catalog_has_icons_for_every_mapped_status() -> void:
-	check_eq(StatusCatalog.ids().size(), 17, "frost plus the sixteen intended statuses")
+	check_eq(StatusCatalog.ids().size(), 19, "frost, burning, lightning plus the sixteen intended statuses")
 	for id in StatusCatalog.ids():
 		var d := StatusCatalog.def(id)
 		if String(StatusCatalog.DEFS[id].art) != "":
 			check(d.icon != "", "%s icon file exists" % id)
 			check(StatusCatalog.icon_texture(id) != null, "%s icon loads" % id)
-	check_eq(StatusCatalog.icon_path(StatusCatalog.FREEZE), "res://assets/ui/status/status_drop_blue_bubbles.png", "frost uses the blue bubbling drop")
+	check_eq(StatusCatalog.icon_path(StatusCatalog.FREEZE), "res://assets/ui/status/status_frost.png", "frost uses the snowflake")
 	for art in StatusCatalog.SPARE_ART:
 		check(ResourceLoader.exists("%sstatus_%s.png" % [StatusCatalog.ICON_DIR, art]), "spare art %s exists" % art)
 	check(StatusCatalog.is_combat(StatusCatalog.FREEZE), "frost is a combat status")
