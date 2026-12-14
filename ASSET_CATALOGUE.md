@@ -417,3 +417,12 @@ Each burning coal emits upward flame particles independently, with intensity dri
 | Asset ID | Library filename | Persistent Library ID | Purpose | Status |
 |---|---|---|---|---|
 | SMELT-SMOKE-001 | `Forge_Smoke_Particle_Approved.png` | `libfile_b63e939be1b0819187c53d5422b7f40c` | Diffuse watercolor smoke puff for sparse rising particles affected by bellows airflow. | Approved source art; alpha inspection, preparation and engine validation pending. |
+
+
+### Smelting forge — overarching flame shapes
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | Approval status |
+|---|---|---|---|---|---|
+| SMELT-FIRE-003 | `Forge_Overarching_Flame_Shapes_Approved.png` | `libfile_24bbb743d7308191ba90f79b155e5c9f` | Three larger shared flame shapes: tall, broad/short, and windswept/right-leaning. Used between coal groups to visually connect individual coal flames. | PNG, 1774×887, RGBA with alpha channel; SHA-256: `be004bd67809f2a6996ab98f23259b7a03c566140a580d84c0a29cd8e3985817`. Separate component crops, padding, edge/fringe cleanup and engine-scale checks remain pending. | Approved source artwork; technical preparation and Godot validation pending |
+
+**Approved behavior:** Use a restrained number of larger shared flames (initial target: 2–3 across the coal bed) in addition to each coal's individual upward flame emitter. Vary shape, scale, timing and deformation so they do not move in unison. They should emerge from gaps between coal groups without obscuring individual coals. During bellows pumping, the shared flames briefly surge and lean right, then recover to their upward motion. Treat this as an approved visual direction; exact implementation and tuning remain Claude's responsibility.
