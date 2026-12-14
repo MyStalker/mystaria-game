@@ -351,3 +351,11 @@ Modular animation supersedes full-image frame generation. Preserve approved comp
 | SMELT-BELLOWS-004 | `Bellows_Leather_Expanded_Approved.png` | `libfile_ddb31905f598819182b53bb54ccb1879` | Isolated expanded burgundy leather body, strict side profile, no wood or metal; independent deformable layer. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
 
 Compressed leather counterpart pending. Preserve horizontal length and right nozzle attachment anchor; compress vertically toward the centerline.
+
+### Smelting bellows — compressed leather layer
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-BELLOWS-005 | `Bellows_Leather_Compressed_Approved.png` | `libfile_f1fed837f6b48191af09090b0b2a98d9` | Isolated compressed burgundy leather body; endpoint for vertical compression animation. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
+
+Next visual asset: directional air gust; moving wooden arms and leather registration remain technical preparation tasks.
