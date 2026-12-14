@@ -359,3 +359,11 @@ Compressed leather counterpart pending. Preserve horizontal length and right noz
 | SMELT-BELLOWS-005 | `Bellows_Leather_Compressed_Approved.png` | `libfile_f1fed837f6b48191af09090b0b2a98d9` | Isolated compressed burgundy leather body; endpoint for vertical compression animation. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
 
 Next visual asset: directional air gust; moving wooden arms and leather registration remain technical preparation tasks.
+
+### Smelting bellows — compressed leather layer
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-BELLOWS-005 | `Bellows_Leather_Compressed_Approved(1).png` | `libfile_23843260c1a88191a0ab40372fbc5e59` | Isolated compressed burgundy leather body, independent of stationary wooden and metal frame. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
+
+Expanded and compressed leather endpoints approved. Air gust and fire effects remain pending; test assembled bellows alignment and deformation before runtime integration.
