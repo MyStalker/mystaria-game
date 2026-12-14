@@ -327,3 +327,11 @@ No engine integration or runtime verification is claimed.
 | SMELT-BELLOWS-001 | `Bellows_Expanded_Approved.png` | `libfile_e44febed53fc81918922c7cc797f4d07` | Expanded side-profile burgundy leather and wooden bellows, right-facing fixed nozzle. | Approved source art; alpha, dimensions, preparation and engine validation pending. |
 
 Stored in `/Mystaria Development Studio/Forge Production/Approved Components/`. The latest (second) candidate is selected as the working approved master; preceding candidate is preserved as `Bellows_Side_Profile_Candidate_004.png` (`libfile_dbd2f6e66fa881918b9bba93be58c6bd`). Compressed and intermediate poses are pending. Keep nozzle fixed and preserve wooden component dimensions; leather compresses toward the center.
+
+### Smelting bellows — compressed pose
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-BELLOWS-002 | `Bellows_Compressed_Approved.png` | `libfile_f51e3e899a948191b4f5868487d246ec` | Fully compressed side-profile pose, upper and lower leather folds squeezed toward central axis; nozzle remains fixed. | Approved source art; alpha, frame registration, dimensions and engine validation pending. |
+
+Intermediate poses remain pending. Preserve approved endpoints and register all frames to the same nozzle anchor.
