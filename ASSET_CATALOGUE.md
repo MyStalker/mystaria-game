@@ -411,3 +411,9 @@ Each burning coal emits upward flame particles independently, with intensity dri
 | Asset ID | Library filename | Persistent Library ID | Purpose | Status |
 |---|---|---|---|---|
 | SMELT-GLOW-001 | `Forge_Heat_Glow_Approved.png` | `libfile_77eeacee39588191b3e7e81ffed54c5a` | Soft watercolor orange-red heat wash beneath individual burning coals, with dynamic opacity and scale. | Approved source art; alpha inspection, resizing, overlap and engine validation pending. |
+
+### Smelting forge — smoke particle
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-SMOKE-001 | `Forge_Smoke_Particle_Approved.png` | `libfile_b63e939be1b0819187c53d5422b7f40c` | Diffuse watercolor smoke puff for sparse rising particles affected by bellows airflow. | Approved source art; alpha inspection, preparation and engine validation pending. |
