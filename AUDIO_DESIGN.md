@@ -39,3 +39,17 @@ Stable family IDs; numbered entries follow listed order; each cue may share a so
 
 ## Production and integration
 Keep existing audio/cues/*.tres, audio/sfx, audio/ambience; add audio/music. Stable semantic snake_case filenames. Source WAV 48 kHz/24 bit; runtime WAV or Ogg for SFX, Ogg for music; mono positional and stereo music/broad ambience; clean loops, 2–4 variants where useful. Reuse cue pitch/volume randomization, overlap limits, positional audio, event bus and saved settings. Add Music and Interface buses/sliders to Master/Effects/Ambience; default mix provisional. Claude owns deterministic processing and integration; Quill directs and tracks assets; Stalker approves. Record source, provider/model, generation date, license/plan, prompts, human edits and validation status; no unlicensed assets. Do not overwrite finished audio using placeholder generator. Title theme first, then town/Plenty Day/home, crafting/exploration/combat, missing SFX and final mix. Music/SFX generation tools are not selected yet. No implementation claimed.
+
+
+## Current composition approval register
+
+The initial 12-track composition table above remains the original design target. Current Suno-generation approvals, playlist inventory, exact clip references, outstanding creative work and production-readiness checklist are maintained separately in [MUSIC_PRODUCTION_LOG.md](MUSIC_PRODUCTION_LOG.md). Use that log for the live production ledger; do not infer a completion percentage from playlist count alone. Creative approval does not mean a recording is downloaded, rights-cleared, technically prepared or integrated.
+
+Latest status recorded 2026-12-13:
+- Approved short cues: understated minor-combat victory (*Small Victory*) and quest completion (*Mystaria Quest Complete*).
+- Approved exploration: *Paths Beyond the Horizon* (surface exploration) and *Moonlit Footsteps* (nighttime exploration / stealth).
+- Approved character defeat songs: Huntress, Runt and Miner.
+- Still open: Emotional Story Theme and a distinct Suspense & Danger Theme. Nighttime stealth music is not a substitute for the latter.
+- Suno playlist: 23 entries after adding *Moonlit Footsteps*.
+
+The earlier conversational estimate of 26 core tracks is not verified by this document and must not be treated as authoritative. Reconcile the original 12-track plan against the approved recordings before reporting a definitive completion count.
