@@ -305,3 +305,16 @@ Claude should verify:
 5. Dynamic quest title and objective text remain legible at target scale and across supported viewport sizes.
 
 No engine integration or runtime verification is claimed.
+
+
+## Smelting Minigame — Forge Base
+
+**Family status:** Approved source artwork; runtime assembly, import, and in-engine validation pending.
+
+| Asset ID | Exact Library filename | Persistent Library file ID | Purpose | Technical requirements | SHA-256 | Approval status |
+|---|---|---|---|---|---|---|
+| SMELT-FORGE-001 | `Mystaria_Forge_Base_Approved.png` | `libfile_76d0b4a743b48191a55670d4638a96d3` | Static front-facing forge base for the smelting minigame. Upper firebox and lower arched chamber are empty. Bellows, airflow, coals, and fire are intended as separate animated/runtime layers. | PNG, 1201×1310, RGBA with genuine alpha transparency. Original canvas dimensions preserved. SHA-256: `d92d4940690ed7c5c48a9f2f2756b30993f5bb30e4c9d84bb01bfaa21ed2dc99`. Runtime placement and scaling remain to be specified. | `d92d4940690ed7c5c48a9f2f2756b30993f5bb30e4c9d84bb01bfaa21ed2dc99` | Approved reference; production transfer and engine validation pending |
+
+**Preserved source generation:** `Forge_Base_Checkerboard_Source.png`, Library file ID `libfile_a98cad691d1c8191b96b1b78ef5f70aa`, stored under `/Mystaria Development Studio/Forge Production/Source Generations/`. This RGB source has a checkerboard baked into its pixels and is preservation-only; do not use it as a runtime texture.
+
+**Approved transparent master:** `/Mystaria Development Studio/Forge Production/Approved Components/Mystaria_Forge_Base_Approved.png`.
