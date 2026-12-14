@@ -443,3 +443,13 @@ Each burning coal emits upward flame particles independently, with intensity dri
 | SMELT-FIRE-004C | `Forge_Overarching_Flame_Windswept.png` | `libfile_a68cba2b050081919a3ebc60f0e19127` | Right-leaning shared flame variant for directional airflow response and visual variation. | PNG, 661×882, RGBA, 32 px transparent padding; SHA-256: `f6d7a746af1c5f2bae7cde6cd186cd2735b37dbcf016d86607be53a91f604d97`. | Approved artwork; engine validation pending |
 
 The three component files were extracted from the approved source sheet using alpha bounds, preserving the painted silhouettes and adding 32 px transparent safety padding. The original sheet remains preserved. These are reusable static shape textures, not animation frames. Use a restrained shared-flame layer (initial target 2–3 instances across the fuel bed, subject to in-engine tuning) in addition to independent per-coal flame emitters. Shared flames should rise from gaps between coal groups, remain behind/among rather than obscure the coals, and briefly surge/lean right during bellows airflow. Vary shape, scale and timing; avoid synchronized movement or a continuous wall of fire. Runtime animation is procedural and remains unimplemented.
+
+
+### Smelting forge — updated handoff package
+
+- Package: `Mystaria_Forge_Asset_Handoff_v2.zip`
+- Library path: `/Mystaria Development Studio/Forge Production/Asset Packages/Mystaria_Forge_Asset_Handoff_v2.zip`
+- Persistent Library file ID: `libfile_098707248b50819182862abcc4e3182e`
+- Contents: previous preliminary forge handoff assets plus the approved overarching flame source sheet, three individually cropped flame textures, updated manifest/README, and a concise VFX handoff snapshot.
+- Status: preliminary transfer package; binary repository import, source-to-export reconciliation for all earlier assets, Godot import, assembly, and runtime verification remain pending.
+- Authoritative implementation brief: `docs/SMELTING_FORGE_VFX_HANDOFF.md` on main.
