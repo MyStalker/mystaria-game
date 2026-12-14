@@ -343,3 +343,11 @@ Intermediate poses remain pending. Preserve approved endpoints and register all 
 | SMELT-BELLOWS-003 | `Bellows_Wood_Metal_Frame_Approved.png` | `libfile_67b6704c259c8191b4aff1619fd6486f` | Wooden frame and metal nozzle assembly without leather; source for modular animation. | Approved source art; alpha, dimensions, layer separation and engine validation pending. |
 
 Modular animation supersedes full-image frame generation. Preserve approved complete poses as references; isolate leather body and separate moving arms as needed.
+
+### Smelting bellows — expanded leather layer
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-BELLOWS-004 | `Bellows_Leather_Expanded_Approved.png` | `libfile_ddb31905f598819182b53bb54ccb1879` | Isolated expanded burgundy leather body, strict side profile, no wood or metal; independent deformable layer. | Approved source art; alpha, dimensions, anchor registration and engine validation pending. |
+
+Compressed leather counterpart pending. Preserve horizontal length and right nozzle attachment anchor; compress vertically toward the centerline.
