@@ -160,3 +160,41 @@ All files are stored in `/Mystaria Development Studio/Minimap UI/Approved Compon
 
 The previous `Watercolor Gold and Indigo Compass Ring.png` generation is preserved as an earlier candidate and was not overwritten. No Godot integration is claimed.
 
+## I2 — Minimap backing and vignette
+
+**Family status:** Approved artwork; prepared at 2× source resolution. Godot import, layering, map alignment, renderer appearance, and runtime verification remain pending.
+
+### Approved assets
+
+| Asset ID | Runtime filename | Persistent Library file ID | Purpose | Technical requirements | SHA-256 | Approval status |
+|---|---|---|---|---|---|---|
+| I2-001 | `ui_minimap_backing.png` | `libfile_5ddfc05c57e481919600149eecc7d32f` | Dark night-indigo watercolor disc beneath unexplored or unseen map areas. | PNG, 528×528, RGBA. Intended display size 264×264. Genuine alpha; transparent outside the circular silhouette. | `274a62010d99bd0813e0f9c9e54d31bbcc596dc921f2c5d2791f98b1e6f5b79f` | Approved art; engine validation pending |
+| I2-002 | `ui_minimap_vignette.png` | `libfile_8e06cf6771f48191a52e5cf772ab9fa1` | Soft dark-indigo edge wash over the live map, darkening toward the outer edge. | PNG, 528×528, RGBA. Intended display size 264×264. Genuine alpha; centre and exterior transparent; fade confined to outer 15%. | `9733d573fb7cf08666f7c375b007993c540f7d723688b6261d38ac83116a9a34` | Approved art; engine validation pending |
+
+### Approved visual and preparation decisions
+
+- Stalker approved both the dark night-indigo watercolor backing disc and the soft edge vignette as a paired I2 set.
+- Both assets share a centred 528×528 circular canvas and are intended for 264×264 display.
+- The backing uses a solid dark-indigo watercolor wash with soft granulation; the circular exterior is transparent.
+- The vignette has a transparent centre and dark-indigo wash concentrated toward the edge, fading through the outer 15%. It is an overlay on the live map, not a replacement map texture.
+- Terrain colours, explored/remembered cells, fog, and all map details remain dynamically rendered by the game.
+- The original source sheet is preserved as `I2_source_sheet_generation_1c057d98.png` — Library file ID `libfile_66bd24f219b08191bbe62668b551375f`. The source is RGB with a baked checkerboard and is reference-only, not a runtime texture.
+- Prepared components are genuine RGBA PNGs. The backing has 256 alpha levels (58,347 fully transparent pixels); the vignette has 169 alpha levels (213,740 fully transparent pixels). The vignette intentionally has no fully opaque pixels.
+- The candidate files and review package remain preserved in the Production Candidates folder. Approved copies are stored separately.
+
+### Supporting Library records
+
+All approved files are stored in `/Mystaria Development Studio/Minimap UI/Approved Components/`.
+
+- Backing: `ui_minimap_backing.png` — `libfile_5ddfc05c57e481919600149eecc7d32f`.
+- Vignette: `ui_minimap_vignette.png` — `libfile_8e06cf6771f48191a52e5cf772ab9fa1`.
+- Machine-readable manifest: `I2_asset_manifest.json` — `libfile_159fd86d32bc81919759276f51a05bc1`.
+- Preparation README: `I2_README.md` — `libfile_efc5717afc5c8191ac038e2305fe8d02`.
+- Transparency preview: `preview_I2_approved_transparency.png` — `libfile_7026479f327081919d99b9bb829f17a6`.
+- Package: `Mystaria_Minimap_I2_Approved_Asset_Package.zip` — `libfile_ef2d9b317bf08191adb502785611ad81`.
+
+### Runtime validation
+
+Claude should confirm in Godot that the backing fills unseen areas cleanly, the live 264 px map aligns with the disc and I1 border, and the vignette darkens rather than lightens the map toward its edge. Check that the transparent centre does not obscure map details and that both assets retain clean edges at target scale.
+
+No Godot integration or runtime verification is claimed.
