@@ -335,3 +335,11 @@ Stored in `/Mystaria Development Studio/Forge Production/Approved Components/`. 
 | SMELT-BELLOWS-002 | `Bellows_Compressed_Approved.png` | `libfile_f51e3e899a948191b4f5868487d246ec` | Fully compressed side-profile pose, upper and lower leather folds squeezed toward central axis; nozzle remains fixed. | Approved source art; alpha, frame registration, dimensions and engine validation pending. |
 
 Intermediate poses remain pending. Preserve approved endpoints and register all frames to the same nozzle anchor.
+
+### Smelting bellows — modular frame
+
+| Asset ID | Library filename | Persistent Library ID | Purpose | Status |
+|---|---|---|---|---|
+| SMELT-BELLOWS-003 | `Bellows_Wood_Metal_Frame_Approved.png` | `libfile_67b6704c259c8191b4aff1619fd6486f` | Wooden frame and metal nozzle assembly without leather; source for modular animation. | Approved source art; alpha, dimensions, layer separation and engine validation pending. |
+
+Modular animation supersedes full-image frame generation. Preserve approved complete poses as references; isolate leather body and separate moving arms as needed.
