@@ -29,6 +29,12 @@ const ACTION_COSTS := {
 }
 const OFFENSIVE := [QUICK_ATTACK, FULL_ATTACK]
 
+
+## Whether an action of `kind` uses the turn's one attack (the hotbar's sunburst pip). Using the
+## attack never costs an action of its own: Full Attack is 2 actions plus the attack.
+static func uses_attack(kind: StringName) -> bool:
+	return kind in OFFENSIVE
+
 signal log_line(text: String)
 signal round_started(round_number: int)
 signal turn_started(c: Combatant)

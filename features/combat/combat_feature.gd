@@ -932,6 +932,33 @@ func action_cost(id: StringName) -> int:
 	return Encounter.ACTION_COSTS.get(id, 1)
 
 
+## What an action needs, for the hotbar's cost pips (HotbarCost): the actions it costs now
+## (action_cost: Capture includes taking a rope out of the pack) and whether it uses the attack.
+func action_requirement(id: StringName) -> Dictionary:
+	return HotbarCost.requirement(action_cost(id), Encounter.uses_attack(id))
+
+
+## What using an item button needs: an item that stands for an action (rope, support) needs that
+## action; a potion or food needs item_use_cost() (1, +1 out of the pack); anything else nothing.
+func item_requirement(item: ItemDef) -> Dictionary:
+	if item == null:
+		return HotbarCost.requirement(0, false)
+	var action: StringName = HotbarItems.ITEM_ACTIONS.get(item.id, &"")
+	if action != &"":
+		return action_requirement(action)
+	if HotbarItems.has_effect(item):
+		return HotbarCost.requirement(item_use_cost(item), false)
+	return HotbarCost.requirement(0, false)
+
+
+## Rascal's action pool this turn, for the hotbar pips (HotbarCost.pool).
+func action_pool() -> Dictionary:
+	var me: Combatant = encounter.player() if encounter != null else null
+	if me == null:
+		return HotbarCost.pool(0, config.actions_per_turn if config != null else 2, false, false)
+	return HotbarCost.pool(me.actions_left, config.actions_per_turn, me.offensive_used, is_player_turn())
+
+
 func encounter_capture_cost() -> int:
 	return Encounter.ACTION_COSTS[Encounter.CAPTURE] + rope_retrieval()
 
