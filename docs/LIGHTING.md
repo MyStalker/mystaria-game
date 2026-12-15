@@ -82,6 +82,43 @@ through a fire tile.
   not spread or make smoke. The flames reuse the wall torch flame frames (placeholder for a
   floor-fire set).
 
+## Soft light and dark, no squares (Stalker, 2026-12-15)
+
+What was asked: "We need to change the lighting to not display to the player in squares."
+
+The squares were the fog (`features/visibility/fog.gdshader`): every cell was drawn fully lit,
+fully remembered (grey) or fully black, so the edge of the light was the staircase of lit cells.
+The PointLight2D glow itself was already smooth.
+
+- **Gameplay stays per cell.** Which cells are lit (`LightField`), which are visible, remembered
+  or unseen (`VisibilityMap`), sight needing light, enemies noticing Rascal, stealth, the minimap
+  and the lamp coverage numbers are unchanged. Only the drawing changed.
+- **The fog is now a smooth field** (one shader pass, no extra viewport; chosen over Godot 2D
+  lights for the darkness because the darkness is the fog, which must stay exact about hidden
+  cells). Per pixel:
+  - *light reach*: each light (Rascal's lantern, enemy lanterns, lamps, wall torches, fire tiles,
+    up to 64, nearest first) is fully seen out to `light_full_share` (0.55) of its radius and
+    fades smoothly to nothing `light_edge_tiles` (0.25) past it. The lit area reads as each
+    light's circle. Light positions are sent every frame, so the circle moves smoothly with a
+    walking lantern;
+  - *sight*: a soft edge against cells that are not visible: a narrow one (`soft_edge_tiles`
+    0.3) that is exactly 0 inside every hidden cell, times a wide blurred one (bilinear over four
+    taps `soft_blur_tiles` 0.35 apart, about 0.85 tile), so the outline no longer follows the
+    cell steps;
+  - *memory*: the same soft edge for remembered vs never-seen.
+  Where less than all of the world shows, the fog paints darkness (seen cells beyond the light,
+  never-seen cells) or memory grey (cells out of sight) over it.
+- **Nothing shows through the fog.** No point inside a hidden cell shows the live world, and no
+  point inside a never-seen cell shows memory (tested on every hidden cell). Enemies out of sight
+  are still hidden by their cell (`hidden_when_unseen`).
+- **Rascal's own cell** is always seen, as before: with no light at all a small soft disc round
+  his feet shows (`eye_full_tiles` / `eye_reach_tiles`).
+- **Actor shadows** fade out over the last 1.5 tiles of a light's reach instead of popping off
+  when the actor's cell leaves it.
+- Knobs: the Fog group of `data/config/visibility.tres` (script defaults; `VisibilityConfig`).
+- Not changed: the rock tops beside the floor are drawn per cell by the cave ground art, so a
+  floor/rock border is still a cell outline (it is the wall's shape, not light).
+
 ## Tuning
 
 `data/config/lighting.tres`: which map kinds use it, whether sight and enemies need light, the
@@ -97,6 +134,11 @@ hp and defense, and the fire numbers (burst damage, buildup, seconds, light reac
   coverage on two seeds, breaking a lamp (3x3 fire, 50 damage, fire light), the sword and the
   combat Attack on a lamp, 18 s and one-round burn-out, water to steam, and Burning buildup
   once per turn.
+- `tests/unit/test_soft_fog.gd`: the light fades smoothly between cell centres with no step at a
+  cell border, the soft edge is round (equal at equal distance from the lantern), nothing shows
+  inside a hidden cell, memory fades into the never-seen dark, the shader gets the lights,
+  Rascal's own disc with the lantern shut, sight alone on a sandbox map, and actor shadows
+  fading at a light's reach.
 - `tests/unit/test_cave_ore_face.gd`: the coal seam only on exposed faces, world-anchored,
   and mining one face.
 - `tests/capture_cave_lighting.tscn`: Morrie's comparison shots for one or more seeds:

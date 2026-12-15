@@ -2578,3 +2578,21 @@ of checkpoint 1 in `assets/ui/hud_v05/00_README.md`). No more big bars across th
 - **Tests.** New `tests/unit/test_hud_v05_portraits.gd` (7 tests). Updated for the changed layout:
   `test_hud.gd` (vitals at the top left) and `test_hud_rework.gd` (food and water fade while
   Health and Mana stay fixed). Captures: `tests/capture_hud_v05_portraits.tscn`.
+
+## R4 light
+
+Stalker after playing the demo: "We need to change the lighting to not display to the player in
+squares." Gameplay stays per cell; only the drawing is smooth (docs/LIGHTING.md, "Soft light and
+dark, no squares").
+
+- **Fog shader.** `fog.gdshader` / `FogRenderer` now draw a smooth field: each light's reach as a
+  soft circle (positions sent every frame), a narrow soft edge that is exactly 0 inside every
+  hidden cell (no bleed), and a wide bilinear-blurred edge so the outline of the dark no longer
+  follows the cell steps. Memory (grey) fades into the never-seen black the same way. Seen cells
+  beyond the light fade to darkness, not to grey. The state texture is RGBA8 (R state as before,
+  G/B masks); `soft_sample()` mirrors the shader for tests. New Fog knobs in `VisibilityConfig`.
+- **Actor shadows** fade out over the last 1.5 tiles of a light's reach.
+- **Tests.** New `tests/unit/test_soft_fog.gd` (7). Existing lighting, lamp and visibility tests
+  unchanged and green.
+- **Captures.** `tests/capture_cave_lighting.tscn` (neutral shots now also lift the light limit
+  from the fog).
