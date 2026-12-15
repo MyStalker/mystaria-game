@@ -11,6 +11,9 @@ extends UiFrame
 ##              each feeds, and every derived number with an inspectable breakdown (HeroStats).
 ##   Professions (N03, HudProfessionsPage) one symbol-first tile per implemented profession
 ##              (XpTracks), with its tier guide and step records (ProfessionSummary).
+##   Level up   (work in progress, HudLevelUpPage) spend attribute and training points with a
+##              before/after preview of every derived number and an explicit Confirm. The level-up
+##              notice (HudLevelUpNotice) opens it. The tab shows how many points wait.
 ##
 ## Mouse:
 ##   click         a pack stack goes to the Shimmer, a Shimmer stack back to the pack;
@@ -46,13 +49,15 @@ const UNDECIDED := [&"accessory_9", &"accessory_10"]
 const HINT_EQUIP := "» Right-click: take in hand"
 const HINT_STOW := "» Right-click: stow in the pack"
 const HINT_DRAG := "» Drag to move. Click: to the Shimmer and back"
-## Pages: Pack (0), Hero (1), Professions (2). A Training page joins when training has rules.
-const PAGE_TABS := ["Pack", "Hero", "Professions"]
-const PAGE_TITLES := ["Rascal's pack", "Hero sheet", "Rascal's professions"]
+## Pages: Pack (0), Hero (1), Professions (2), Level up (3).
+const PAGE_TABS := ["Pack", "Hero", "Professions", "Level up"]
+const PAGE_LEVEL_UP := 3
+const PAGE_TITLES := ["Rascal's pack", "Hero sheet", "Rascal's professions", "Level up (work in progress)"]
 const PAGE_HINTS := [
 	"Drag items to move them.   Click: to the Shimmer and back.   Right-click: equip or stow a tool.   Tab or I closes this.",
 	"Select a number to see what adds up to it.   Tab or I closes this.",
 	"Select a profession to see its tiers and step records.   Tab or I closes this.",
+	"Plan with + and -, select a number to see its breakdown, then Confirm.   Tab or I closes this.",
 ]
 
 var inventory: Inventory
@@ -75,6 +80,7 @@ var close_button: Button
 var weight_bar: UiWeightBar
 var hero_page: HudHeroPage
 var professions_page: HudProfessionsPage
+var level_up_page: HudLevelUpPage
 ## Every XP bar on the character pages: combat (Hero page), then one per profession.
 var xp_bars: Array[UiXpBar]:
 	get:
@@ -132,7 +138,9 @@ func _init() -> void:
 	_pages.append(pack_page)
 	hero_page = HudHeroPage.new()
 	professions_page = HudProfessionsPage.new()
-	for page: Control in [hero_page, professions_page]:
+	level_up_page = HudLevelUpPage.new()
+	level_up_page.confirmed.connect(_on_level_up_confirmed)
+	for page: Control in [hero_page, professions_page, level_up_page]:
 		page.visible = false
 		col.add_child(page)
 		_pages.append(page)
@@ -326,9 +334,11 @@ func refresh() -> void:
 	if inventory == null or not visible:
 		return
 	_belt_signature = _belt_sig()
+	_update_level_tab()
 	if current_page() != 0:
 		hero_page.refresh()
 		professions_page.refresh()
+		level_up_page.refresh()
 		return
 	_fill_hands()
 	_fill_belt()
@@ -340,6 +350,27 @@ func refresh() -> void:
 	shimmer_buttons = _fill(_shimmer_row, shimmer, UiItemSlot.Kind.SHIMMER, &"shimmer") if _shimmer_title.visible else ([] as Array[Button])
 	_apply_filter()
 	weight_bar.refresh()
+
+
+## Opens the window on the Level Up page (the level-up notice's button).
+func open_level_up() -> void:
+	visible = true
+	show_page(PAGE_LEVEL_UP)
+
+
+## "Level up (4)" while points wait to be spent.
+func _update_level_tab() -> void:
+	var hero := HeroSheet.get_persistent()
+	hero.sync_level()
+	var waiting := hero.unspent_attribute_points() + hero.unspent_tp()
+	page_tabs[PAGE_LEVEL_UP].text = PAGE_TABS[PAGE_LEVEL_UP] + (" (%d)" % waiting if waiting > 0 else "")
+
+
+func _on_level_up_confirmed() -> void:
+	# Strength and Endurance move the carrying capacity.
+	if carry_load != null:
+		carry_load.refresh_capacity()
+	_update_level_tab()
 
 
 # --- Pack page ------------------------------------------------------------------------------

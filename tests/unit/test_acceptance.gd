@@ -356,7 +356,7 @@ func test_03_sprint_always_drains_the_reserve_then_mana_approved_change() -> voi
 	await _place(Vector2i(2, 5))
 	var reserve := st.sprint_reserve
 	var mana := st.mana
-	check_near(reserve, st.config.max_mana * 0.2, 0.01, "the reserve is 20% of maximum mana")
+	check_near(reserve, st.max_mana() * 0.2, 0.01, "the reserve is 20% of maximum mana")
 	# Walking costs nothing.
 	_hold(&"move_right")
 	await physics_frames(40)
@@ -394,15 +394,16 @@ func test_04_sprint_reserve_regenerates_through_ordinary_walking() -> void:
 	await _boot()
 	var st := _stats()
 	await _place(Vector2i(2, 5))
-	st.debug_set(&"sprint", 2.0)
+	# The reserve is 20% of maximum mana (the hero's 19 MP: 3.8), so measure a third of a second.
+	st.debug_set(&"sprint", 0.0)
 	var food := st.food
 	var water := st.water
 	var mana := st.mana
 	_hold(&"move_right")
-	await physics_frames(60)
+	await physics_frames(20)
 	check_eq(_rascal().move_state, Rascal.MoveState.WALK, "walking")
-	check(st.sprint_reserve > 4.0, "the reserve refills while walking (2.0 to %.1f in a second)" % st.sprint_reserve)
-	check_near(st.sprint_reserve - 2.0, st.config.sprint_regen_per_second, 1.0, "at the configured rate")
+	check(st.sprint_reserve > 0.5, "the reserve refills while walking (0 to %.2f in a third of a second)" % st.sprint_reserve)
+	check_near(st.sprint_reserve * 3.0, st.config.sprint_regen_per_second, 1.0, "at the configured rate")
 	check(st.food == food and st.water == water and st.mana == mana, "walking costs no food, water or mana")
 	# Sprinting stops the refill.
 	_hold(&"sprint")
@@ -413,9 +414,9 @@ func test_04_sprint_reserve_regenerates_through_ordinary_walking() -> void:
 	await _stop()
 	_hold(&"sprint", false)
 	# Approved change (Stalker, 2026-12-10): it also refills standing still.
-	st.debug_set(&"sprint", 2.0)
-	await physics_frames(60)
-	check(st.sprint_reserve > 4.0, "it also refills standing still, by Stalker's approved change (%.1f)" % st.sprint_reserve)
+	st.debug_set(&"sprint", 0.0)
+	await physics_frames(20)
+	check(st.sprint_reserve > 0.5, "it also refills standing still, by Stalker's approved change (%.2f)" % st.sprint_reserve)
 	await _wait_until(func() -> bool: return st.sprint_reserve >= st.max_sprint_reserve() - 0.01, 8.0)
 	check_near(st.sprint_reserve, st.max_sprint_reserve(), 0.01, "and stops at its maximum")
 	await _cleanup()

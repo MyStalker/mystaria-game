@@ -78,7 +78,7 @@ func test_feature_loads_and_adds_sword() -> void:
 	_make_world()
 	check(feature != null, "combat feature loaded")
 	check(world.context.tools.find(&"sword") != null, "sword added to the tool belt")
-	check_eq(_stats().config.max_health, float(HeroSheet.get_persistent().max_hp()), "survival HP equals hero sheet HP (151)")
+	check_eq(_stats().max_health(), float(HeroSheet.get_persistent().max_hp()), "survival HP equals hero sheet HP (151)")
 	await _cleanup()
 
 

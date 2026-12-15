@@ -143,7 +143,7 @@ func test_signpost_bed_and_practice_room() -> void:
 	await get_tree().process_frame
 	check(survival._prompt.visible, "sleep prompt shown at the bed")
 	await _press(&"interact")
-	check_near(survival.stats.mana, survival.stats.config.max_mana, 0.01, "sleeping restores mana")
+	check_near(survival.stats.mana, survival.stats.max_mana(), 0.01, "sleeping restores mana (the hero's maximum)")
 
 	# Practice room and its door back.
 	await _use_station(&"practice")

@@ -10,6 +10,10 @@ extends RefCounted
 ## - The sprint reserve (~20% of max mana) is spent whenever Rascal sprints and refills for free
 ##   whenever he isn't sprinting. When it is empty, sprinting draws ordinary mana (provisional).
 ## - Home sleep: mana full, health to at least 50%, sprint reserve full, no free food or water.
+## - Maximum health and mana come from the hero sheet when one is linked (HeroSheet.max_hp() and
+##   max_mp(): Codex natural HP and MP plus training), so leveling up and spending points raise
+##   them. Without a hero (stand-alone tests) the config's max_health / max_mana are used.
+##   Raising a maximum never refills the current value (no HP/MP refill on level).
 
 signal changed
 ## A work request was refused for lack of food, water and mana. Emitted once per exhaustion
@@ -19,6 +23,8 @@ signal work_exhausted
 const EPSILON := 0.0001
 
 var config: SurvivalConfig
+## The hero sheet the maxima come from (null: use the config). Set with link_hero().
+var hero: HeroSheet
 ## Multiplier on sprint cost from outside survival (encumbrance: burdened sprinting costs more).
 var sprint_cost_scale := 1.0
 
@@ -39,22 +45,44 @@ var statuses := StatusSet.new()
 var _exhaustion_announced := false
 
 
-func _init(p_config: SurvivalConfig) -> void:
+func _init(p_config: SurvivalConfig, p_hero: HeroSheet = null) -> void:
 	config = p_config
-	health = config.max_health
-	mana = config.max_mana
+	hero = p_hero
+	health = max_health()
+	mana = max_mana()
 	food = config.max_food
 	water = config.max_water
 	sprint_reserve = max_sprint_reserve()
 	shimmer = max_shimmer()
 
 
+## Maximum ordinary health: the hero sheet's natural HP, or the config without a hero.
+func max_health() -> float:
+	return float(hero.max_hp()) if hero != null else config.max_health
+
+
+## Maximum mana: the hero sheet's MP (floor(END) + 10 + Mana Capacity training), or the config.
+func max_mana() -> float:
+	return float(hero.max_mp()) if hero != null else config.max_mana
+
+
+## Takes the maxima from `p_hero` from now on. Current values above a lower maximum are cut down to
+## it; nothing is refilled.
+func link_hero(p_hero: HeroSheet) -> void:
+	hero = p_hero
+	health = minf(health, max_health())
+	mana = minf(mana, max_mana())
+	shimmer = minf(shimmer, max_shimmer())
+	sprint_reserve = minf(sprint_reserve, max_sprint_reserve())
+	changed.emit()
+
+
 func max_shimmer() -> float:
-	return config.max_health
+	return max_health()
 
 
 func max_sprint_reserve() -> float:
-	return config.max_mana * config.sprint_reserve_fraction
+	return max_mana() * config.sprint_reserve_fraction
 
 
 # --- Work -----------------------------------------------------------------------------------
@@ -144,7 +172,7 @@ func apply_damage(amount: float, source: StringName = &"unknown") -> void:
 
 
 func heal(amount: float) -> void:
-	health = minf(config.max_health, health + maxf(amount, 0.0))
+	health = minf(max_health(), health + maxf(amount, 0.0))
 	changed.emit()
 
 
@@ -153,8 +181,8 @@ func heal(amount: float) -> void:
 ## Baseline home sleep: mana full, health raised to at least 50% (never lowered), sprint reserve
 ## full. Food and water are not restored.
 func home_rest() -> void:
-	mana = config.max_mana
-	health = maxf(health, config.max_health * config.home_min_health_fraction)
+	mana = max_mana()
+	health = maxf(health, max_health() * config.home_min_health_fraction)
 	sprint_reserve = max_sprint_reserve()
 	shimmer = max_shimmer()
 	shimmer_state = 1
@@ -167,8 +195,8 @@ func home_rest() -> void:
 ## read the same rule; tests check they agree.
 func home_rest_preview() -> Dictionary:
 	return {
-		"health": maxf(health, config.max_health * config.home_min_health_fraction),
-		"mana": config.max_mana,
+		"health": maxf(health, max_health() * config.home_min_health_fraction),
+		"mana": max_mana(),
 		"sprint": max_sprint_reserve(),
 		"shimmer": max_shimmer(),
 	}
@@ -177,14 +205,14 @@ func home_rest_preview() -> Dictionary:
 ## Debug: refill one stat (&"health", &"mana", &"food", &"water", &"sprint") or &"all".
 func debug_restore(stat: StringName) -> void:
 	match stat:
-		&"health": health = config.max_health
-		&"mana": mana = config.max_mana
+		&"health": health = max_health()
+		&"mana": mana = max_mana()
 		&"food": food = config.max_food
 		&"water": water = config.max_water
 		&"sprint": sprint_reserve = max_sprint_reserve()
 		&"all":
-			health = config.max_health
-			mana = config.max_mana
+			health = max_health()
+			mana = max_mana()
 			food = config.max_food
 			water = config.max_water
 			sprint_reserve = max_sprint_reserve()
@@ -200,8 +228,8 @@ func debug_restore(stat: StringName) -> void:
 ## Debug/tests: set one stat directly (clamped to its range).
 func debug_set(stat: StringName, value: float) -> void:
 	match stat:
-		&"health": health = clampf(value, 0.0, config.max_health)
-		&"mana": mana = clampf(value, 0.0, config.max_mana)
+		&"health": health = clampf(value, 0.0, max_health())
+		&"mana": mana = clampf(value, 0.0, max_mana())
 		&"food": food = clampf(value, 0.0, config.max_food)
 		&"water": water = clampf(value, 0.0, config.max_water)
 		&"sprint": sprint_reserve = clampf(value, 0.0, max_sprint_reserve())
@@ -224,8 +252,8 @@ func get_value(stat: StringName) -> float:
 
 func get_max(stat: StringName) -> float:
 	match stat:
-		&"health": return config.max_health
-		&"mana": return config.max_mana
+		&"health": return max_health()
+		&"mana": return max_mana()
 		&"food": return config.max_food
 		&"water": return config.max_water
 		&"sprint": return max_sprint_reserve()

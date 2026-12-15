@@ -56,6 +56,7 @@ var inventory_window: HudInventoryWindow
 var xp_feed: HudXpFeed
 ## The active quest under the minimap (HudQuestTracker).
 var quest_tracker: HudQuestTracker
+var level_up_notice: HudLevelUpNotice
 ## The tutorial window showing now, or null.
 var tutorial_window: HudTutorialWindow
 
@@ -144,6 +145,10 @@ func _ready() -> void:
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	native_root.add_child(centre)
 	centre.add_child(inventory_window)
+
+	# Level-up notice (top centre): opens the pack window's Level Up page.
+	level_up_notice = HudLevelUpNotice.new(inventory_window.open_level_up)
+	add_alert(level_up_notice)
 
 	quest_tracker = HudQuestTracker.new()
 	quest_tracker.size_flags_horizontal = Control.SIZE_SHRINK_END

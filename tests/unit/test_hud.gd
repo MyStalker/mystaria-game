@@ -77,17 +77,18 @@ func test_vitals_show_health_mana_sprint_food_and_water() -> void:
 	var screen := bars.get_viewport_rect().size
 	check(bars.get_global_rect().position.x < 100 and bars.get_global_rect().end.y > screen.y - 100, "bars sit at the bottom left")
 	survival.stats.debug_set(&"health", 40.0)
-	survival.stats.debug_set(&"mana", 55.0)
+	# Maximum mana is the hero's MP (19 at level 1), the sprint reserve 20% of it (3.8).
+	survival.stats.debug_set(&"mana", 12.0)
 	survival.stats.debug_set(&"food", 30.0)
 	survival.stats.debug_set(&"water", 20.0)
-	survival.stats.debug_set(&"sprint", 5.0)
+	survival.stats.debug_set(&"sprint", 1.0)
 	await _settle()
-	for pair in [[&"health", 40.0], [&"mana", 55.0], [&"food", 30.0], [&"water", 20.0]]:
+	for pair in [[&"health", 40.0], [&"mana", 12.0], [&"food", 30.0], [&"water", 20.0]]:
 		check_near(bars._bars[pair[0]].value, pair[1], 0.01, "%s bar follows the stat" % pair[0])
 		check((bars._bars[pair[0]] as UiResourceBar).value_text.begins_with(str(int(pair[1]))), "%s shown as a number on the bar" % pair[0])
 	# The reserve refills for free while Rascal isn't sprinting, so it has crept up a little.
 	check_near(bars.sprint_bar.value, survival.stats.sprint_reserve, 0.5, "sprint reserve overlay follows the reserve")
-	check(bars.sprint_bar.value >= 5.0 and bars.sprint_bar.value < 10.0, "overlay shows the lowered reserve (%.1f)" % bars.sprint_bar.value)
+	check(bars.sprint_bar.value >= 1.0 and bars.sprint_bar.value < survival.stats.max_sprint_reserve() - 0.5, "overlay shows the lowered reserve (%.1f)" % bars.sprint_bar.value)
 	check(_on_screen(bars.sprint_bar), "sprint reserve overlay on screen, over the mana bar")
 	await _cleanup()
 

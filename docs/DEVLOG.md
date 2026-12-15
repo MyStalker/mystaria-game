@@ -2220,3 +2220,64 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   the shop one opens the real stall in a world instead of reading the source.
 - Tests `tests/unit/test_debug_panel.gd` (+2); captures `tests/capture_debug_panel.tscn` (new) and
   `tests/capture_ui_preview.tscn` (now one shot per section plus the settings overlay), `--size`.
+## 2026-12-15: Leveling up, mana from the rules, Level Up page (work in progress) (branch claude/ui-wt-prog)
+
+Stalker (Dec 15): "Add in leveling up. A work in progress level up screen. Including the ability to
+spend stat points and training points. With a ui that shows what changes in terms of derived stats
+when you spend those points." and, on mana, "Refer to Mystaria charecter creation rules to
+detirmine mana."
+
+- Mana. `CombatRules.natural_mp(END) = floor(END) + 10` and `max_mp(END, ranks) = natural + 5 x
+  Mana Capacity ranks`. Sources: Codex `01_World_and_Shimmer.md` "Natural MP = floor(new
+  effective END)" (Nov 5 global rebasing) and "Natural MP: ... floor of revised effective END"
+  (Hero quick reference), the +10 natural-MP compensation (Nov 26 "rebase compensation
+  finalization"), and Mana Capacity "+5 maximum MP per rank ... after the existing +10
+  compensation" (Nov 26, and `public/players/training.md`). Kobold has no END modifier and the
+  game uses no racial multiplier, so nothing else applies. It reproduces the approved benchmark
+  MP column 19/20/21/22/24 (TACTICAL_COMBAT_DESIGN.md), which replaced `HeroSheet.codex_mp`.
+- Survival reads its maxima from the hero: `PlayerStats.max_mana()` / `max_health()` return
+  `HeroSheet.max_mp()` / `max_hp()` when a hero is linked (`SurvivalFeature.setup` links the
+  persistent sheet); without one (stand-alone tests) the config's values are used. HUD bars,
+  home rest, the sprint reserve, `PlayerStatsPool` (combat), crafting's `CraftVitals`, Flow Mode
+  and item effects all go through these. Raising a maximum never refills. The debug panel's
+  "Maximum health / mana" sliders are gone (they no longer drive anything). No other survival
+  number changed.
+- What that changes in feel (level 1, 19 mana instead of 100): mining on mana alone after food or
+  water runs out is 12 strikes (1.5 mana each), not 66; the sprint reserve (20% of max mana) is
+  3.8, so about 8 tiles of sprint before sprinting draws mana (was 40) and it refills in about a
+  second; sleeping fills mana to 19; crafting's working stamina (30% of max mana) is 5.7 instead
+  of 30, so hammering overdraws into mana much sooner; a future QI mana potion (5 MP) is a quarter
+  of the bar. Health stays 151 at level 1 and now rises with END (155 at END 10).
+- Leveling. `HeroSheet` now keeps `allocated` (points per attribute) and `training` (ranks), and
+  follows `Progression.leveled_up` (`sync_level()`, also called lazily). Budgets: attribute points
+  2 x level + 10 starting bonus (12 at level 1, PROGRESSION_RECOVERY_DESIGN.md), TP
+  `floor(2L + allocated SKL x t(L))` with t = 0.5 through level 10 then the Codex anchors (1 at 25,
+  2 at 50, 2.5 at 75 and 100) linearly; +1 to all five every fifth level (not allocated, earns no
+  TP). A new game is `benchmark(1)` as before: +8 STR / +4 END applied, 0 attribute points and
+  2 TP unspent. Spending is a plan: `plan_error()`, `preview()`, `apply_plan()`; Skill allocated in
+  the same plan pays for its training. No refunds here (bed refunds are not touched).
+- Training (`core/combat/hero_training.gd`): only the two options whose rank price and per-rank
+  effect the Codex gives exactly. Mana Capacity: +5 MP per rank, 20 ranks, 2/3/4/5 TP per rank in
+  bands of five. Agility: +1 per rank (22_Combat Nov 23 evasion experiment, made Agility training
+  on Nov 27), 2 TP for ranks 1-4 then 8/14/22/32/44/58/74 per pair and the C(2r-5)+C(2r-4)
+  continuation (22_Combat Dec 12, training guide). Agility training is added after the attribute
+  bonus and its +10 ceiling (`CombatRules.agility_total`), so defense and initiative see it. Left
+  out: Accuracy (price given, per-rank benefit not stated), HP and Armor (benefit given, price
+  UNRESOLVED), Damage (unresolved), Movement and others (undefined).
+- UI. Pack window tab "Level up (N)" (`HudLevelUpPage`, title "Level up (work in progress)" and a
+  WORK IN PROGRESS tag): +/- steppers per attribute and training option with the current value,
+  pending points and the value after; budgets "N left (M now)"; a table of every derived number
+  Now / After / Change (rows that change are tinted) from `HeroStats.derived()` of the sheet and
+  of its preview; the selected number's breakdown after the plan with "(was N)" on changed parts;
+  Reset, and Confirm (nothing is applied before it; refused in combat). `HudLevelUpNotice` at the
+  top centre says "Hero level N! ... to spend" with Spend points / Later. The Hero page's mana and
+  agility breakdowns now show END, the +10 bonus and training ranks; Skill reads "Training
+  points (allocated points only)". Stepper +/- glyphs are drawn placeholders on the IconButton art.
+- Tests `tests/unit/test_level_up.gd` (new, 11); updated for the new rules: test_character_screen
+  (mana is the rule's, END feeds mana, hero page still has no spending controls), test_survival_world
+  / test_hub / test_acceptance (mana maxima are the hero's 19; the sprint refill test measures a
+  third of a second because the reserve is now 3.8), test_debug_panel / test_combat_world (read
+  `max_health()`). Captures `tests/capture_level_up.tscn` (notice, before, plan, after, hero).
+- Open: the attic bed panel (`features/interiors/attic/home_bed_panel.gd`, being rebuilt on another
+  branch) still shows `stats.config.max_mana` (100) as the bar maximum; it should read
+  `stats.max_mana()` / `max_health()`. tests/capture_home.gd likewise.

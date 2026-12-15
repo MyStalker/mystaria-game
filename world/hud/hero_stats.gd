@@ -6,9 +6,9 @@ extends RefCounted
 ## survival settings; this file only takes those results apart for display and never decides an
 ## outcome. tests/unit/test_character_screen.gd checks each total against the rule it explains.
 ##
-## Not here, because the game has no rules for them yet: unspent attribute points, allocation and
-## its confirmation, innate versus allocated split, training points and their previews, advisory
-## builds. Add them here when the rules land in code (docs/DEVLOG.md, N03).
+## Allocation, training and their before/after preview live on the Level Up page
+## (HudLevelUpPage), which compares derived(sheet) with derived(sheet.preview(plan)). Advisory builds
+## are not approved numbers and are not shown.
 ##
 ## A derived number is a Dictionary:
 ##   id         &"health", &"mana", &"damage", &"attack", &"agility", &"defense", &"armor", &"carry"
@@ -33,22 +33,11 @@ const NEXT_SEARCH := 200
 
 
 static func attr(hero: HeroSheet, id: StringName) -> float:
-	match id:
-		&"str": return hero.str_attr
-		&"end": return hero.end_attr
-		&"dex": return hero.dex_attr
-		&"int": return hero.int_attr
-		&"skl": return hero.skl_attr
-	return 0.0
+	return hero.attr(id)
 
 
 static func set_attr(hero: HeroSheet, id: StringName, v: float) -> void:
-	match id:
-		&"str": hero.str_attr = v
-		&"end": hero.end_attr = v
-		&"dex": hero.dex_attr = v
-		&"int": hero.int_attr = v
-		&"skl": hero.skl_attr = v
+	hero.set_attr(id, v)
 
 
 static func attr_label(id: StringName) -> String:
@@ -66,33 +55,29 @@ static func signed(v: float) -> String:
 	return ("+" if v >= 0.0 else "") + fmt(v)
 
 
-## A copy of the sheet's attributes and equipment (for the "what does this attribute feed" probe).
+## A copy of the sheet (for the "what does this attribute feed" probe).
 static func copy(hero: HeroSheet) -> HeroSheet:
-	var h := HeroSheet.new()
-	h.level = hero.level
-	for a: Array in ATTRIBUTES:
-		set_attr(h, a[0], attr(hero, a[0]))
-	h.codex_mp = hero.codex_mp
-	h.weapon = hero.weapon
-	h.armor = hero.armor
-	return h
+	return hero.copy()
 
 
 ## The five attributes: [{id, label, short, value, text, feeds}], where `feeds` lists the derived
 ## numbers that change when the attribute changes, found by asking the rules (a raised copy of the
 ## sheet), not from a hand-written table.
-static func attributes(hero: HeroSheet, inv_cfg: InventoryConfig = null, mana_max: float = -1.0) -> Array[Dictionary]:
-	var base := values(hero, inv_cfg, mana_max)
+static func attributes(hero: HeroSheet, inv_cfg: InventoryConfig = null) -> Array[Dictionary]:
+	var base := values(hero, inv_cfg)
 	var out: Array[Dictionary] = []
 	for a: Array in ATTRIBUTES:
 		var probe := copy(hero)
 		# A large step, so rounded-down bonuses that need 20 points still show they depend on it.
 		set_attr(probe, a[0], attr(hero, a[0]) + 40.0)
-		var raised := values(probe, inv_cfg, mana_max)
+		var raised := values(probe, inv_cfg)
 		var feeds: Array[String] = []
 		for id: StringName in DERIVED_ORDER:
 			if not is_equal_approx(float(raised[id]), float(base[id])):
 				feeds.append(label_of(id))
+		if a[0] == &"skl":
+			# Skill feeds no derived number; allocated Skill raises the training-point budget.
+			feeds.append("Training points (allocated points only)")
 		out.append({
 			"id": a[0], "label": a[1], "short": a[2], "value": attr(hero, a[0]),
 			"text": fmt(attr(hero, a[0])), "feeds": feeds,
@@ -108,11 +93,11 @@ static func label_of(id: StringName) -> String:
 
 
 ## Just the derived values by id (what the rules return).
-static func values(hero: HeroSheet, inv_cfg: InventoryConfig = null, mana_max: float = -1.0) -> Dictionary:
+static func values(hero: HeroSheet, inv_cfg: InventoryConfig = null) -> Dictionary:
 	var cfg := inv_cfg if inv_cfg != null else _inventory_config()
 	return {
 		&"health": hero.max_hp(),
-		&"mana": _mana(hero, mana_max),
+		&"mana": hero.max_mp(),
 		&"damage": hero.raw_hit(),
 		&"attack": hero.attack_bonus(),
 		&"agility": hero.agility(),
@@ -123,20 +108,16 @@ static func values(hero: HeroSheet, inv_cfg: InventoryConfig = null, mana_max: f
 
 
 ## Every derived number with its breakdown, in DERIVED_ORDER.
-static func derived(hero: HeroSheet, inv_cfg: InventoryConfig = null, mana_max: float = -1.0) -> Array[Dictionary]:
+static func derived(hero: HeroSheet, inv_cfg: InventoryConfig = null) -> Array[Dictionary]:
 	var cfg := inv_cfg if inv_cfg != null else _inventory_config()
 	return [
-		_health(hero), _mana_row(hero, mana_max), _damage(hero), _attack(hero), _agility(hero),
+		_health(hero), _mana_row(hero), _damage(hero), _attack(hero), _agility(hero),
 		_defense(hero), _armor(hero), _carry(hero, cfg),
 	]
 
 
 static func _inventory_config() -> InventoryConfig:
 	return load(Inventory.CONFIG_PATH)
-
-
-static func _mana(hero: HeroSheet, mana_max: float) -> float:
-	return mana_max if mana_max >= 0.0 else float(hero.codex_mp)
 
 
 static func _row(id: StringName, value: float, text: String, parts: Array, result: String = "",
@@ -159,11 +140,22 @@ static func _health(h: HeroSheet) -> Dictionary:
 	], "", ["%s health for each Endurance point" % signed(per)])
 
 
-static func _mana_row(h: HeroSheet, mana_max: float) -> Dictionary:
-	var v := _mana(h, mana_max)
-	var source := "Survival setting" if mana_max >= 0.0 else "Combat benchmark table"
-	return _row(&"mana", v, fmt(v), [[source, fmt(v), ""]], "", [] as Array[String],
-		"No attribute adds mana yet.")
+static func _mana_row(h: HeroSheet) -> Dictionary:
+	var total := h.max_mp()
+	var natural := CombatRules.natural_mp(h.end_attr)
+	var parts := [
+		["Endurance %s" % fmt(h.end_attr), str(natural - CombatRules.MP_COMPENSATION), "rounded down"],
+		["Natural mana bonus", signed(CombatRules.MP_COMPENSATION), "the same for every Hero"],
+	]
+	var ranks := h.ranks(HeroTraining.MANA_CAPACITY)
+	if ranks > 0:
+		parts.append(["Mana Capacity training", signed(total - natural),
+			"%d rank%s x %d" % [ranks, "" if ranks == 1 else "s", HeroTraining.MANA_PER_RANK]])
+	var per := CombatRules.natural_mp(h.end_attr + 1.0) - natural
+	return _row(&"mana", total, str(total), parts, "",
+		["%s mana for each Endurance point" % signed(per),
+			"%s mana for each Mana Capacity rank" % signed(HeroTraining.MANA_PER_RANK)],
+		"Work, sprinting and crafting draw on it when food, water or stamina run short.")
 
 
 static func _damage(h: HeroSheet) -> Dictionary:
@@ -201,13 +193,18 @@ static func _attack(h: HeroSheet) -> Dictionary:
 
 static func _agility(h: HeroSheet) -> Dictionary:
 	var total := h.agility()
+	var from_attrs := CombatRules.agility_attribute_bonus(h.end_attr, h.dex_attr)
+	var ranks := h.ranks(HeroTraining.AGILITY)
 	var parts := [
 		["Endurance", fmt(h.end_attr), ""],
 		["Half of Dexterity %s" % fmt(h.dex_attr), signed(h.dex_attr / 2.0), ""],
 	]
+	var result := "%s gives %s" % [fmt(h.end_attr + h.dex_attr / 2.0), signed(from_attrs)]
+	if ranks > 0:
+		parts.append(["Agility training", signed(ranks), "%d rank%s x 1" % [ranks, "" if ranks == 1 else "s"]])
+		result += ", training adds %s" % signed(ranks)
 	var lines := _next_lines(h, total, func(x: HeroSheet) -> int: return x.agility(), [&"end", &"dex"])
-	return _row(&"agility", total, signed(total), parts,
-		"%s gives %s" % [fmt(h.end_attr + h.dex_attr / 2.0), signed(total)], lines,
+	return _row(&"agility", total, signed(total), parts, result, lines,
 		"Raises the defense enemies must roll against.")
 
 

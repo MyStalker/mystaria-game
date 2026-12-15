@@ -48,8 +48,11 @@ func _init() -> void:
 func setup(p_context: WorldContext) -> void:
 	context = p_context
 	rascal = context.rascal
+	var hero := HeroSheet.get_persistent()
 	if persistent_stats == null or persistent_stats.config != config:
-		persistent_stats = PlayerStats.new(config)
+		persistent_stats = PlayerStats.new(config, hero)
+	elif persistent_stats.hero != hero:
+		persistent_stats.link_hero(hero)
 	stats = persistent_stats
 	add_to_group(GROUP)
 	stats.work_exhausted.connect(_on_work_exhausted)

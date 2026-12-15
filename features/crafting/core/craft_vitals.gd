@@ -40,7 +40,7 @@ func mana() -> float:
 
 
 func max_mana() -> float:
-	return stats.config.max_mana if stats != null else _max_mana
+	return stats.max_mana() if stats != null else _max_mana
 
 
 func set_mana(value: float) -> void:

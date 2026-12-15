@@ -4,8 +4,8 @@ extends ResourcePool
 ## copied: every read and write goes straight to PlayerStats, so HP and mana carry across mode
 ## switches and maps exactly as survival already does.
 ##
-## MP: survival mana is the 100-point work-energy pool; Codex MP is on a different scale. Milestone 1
-## spends no MP in combat, so the pool only exposes survival mana for display (open decision).
+## MP: survival mana is the hero's Codex MP (PlayerStats.max_mana() reads HeroSheet.max_mp()), the
+## same pool work, sprinting, sleep and potions use.
 
 var stats: PlayerStats
 
@@ -16,12 +16,12 @@ func _init(p_stats: PlayerStats) -> void:
 
 
 func get_hp() -> int: return roundi(stats.health)
-func get_max_hp() -> int: return roundi(stats.config.max_health)
+func get_max_hp() -> int: return roundi(stats.max_health())
 func get_shimmer() -> int: return roundi(stats.shimmer)
 func get_max_shimmer() -> int: return roundi(stats.max_shimmer())
 func get_shimmer_state() -> Shimmer: return stats.shimmer_state as Shimmer
 func get_mp() -> int: return roundi(stats.mana)
-func get_max_mp() -> int: return roundi(stats.config.max_mana)
+func get_max_mp() -> int: return roundi(stats.max_mana())
 
 
 func take_damage(amount: int) -> Dictionary:
@@ -34,12 +34,12 @@ func take_damage(amount: int) -> Dictionary:
 
 
 func _set_hp(v: int) -> void:
-	stats.health = clampf(float(v), 0.0, stats.config.max_health)
+	stats.health = clampf(float(v), 0.0, stats.max_health())
 	stats.changed.emit()
 
 
 func _set_mp(v: int) -> void:
-	stats.mana = clampf(float(v), 0.0, stats.config.max_mana)
+	stats.mana = clampf(float(v), 0.0, stats.max_mana())
 	stats.changed.emit()
 
 

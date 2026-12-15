@@ -614,7 +614,7 @@ func _new_encounter() -> Encounter:
 	if environment != null:
 		enc.set_environment(environment.env)  # the opening attack already sees steam and smoke
 	enc.log_line.connect(_on_log)
-	var pool: ResourcePool = PlayerStatsPool.new(survival.stats) if survival != null else ResourcePool.new(hero.max_hp(), hero.codex_mp, true)
+	var pool: ResourcePool = PlayerStatsPool.new(survival.stats) if survival != null else ResourcePool.new(hero.max_hp(), hero.max_mp(), true)
 	var me := Combatant.from_hero(hero, pool, config.base_move_tiles)
 	me.cell = rascal_cell()
 	enc.add(me)
@@ -751,7 +751,7 @@ func _after_defeat() -> void:
 	if survival != null:
 		var st: PlayerStats = survival.stats
 		# Natural awakening: at least 10% of maximum ordinary HP (Codex knockout table).
-		st.health = maxf(st.health, ceilf(st.config.max_health * 0.1))
+		st.health = maxf(st.health, ceilf(st.max_health() * 0.1))
 		st.changed.emit()
 	if is_inside_tree():
 		context.rascal.input_enabled = true

@@ -11,8 +11,8 @@ extends HBoxContainer
 ##     Weapon damage, ...      > ...                  | +4 health for each Endurance point
 ##
 ## Everything shown comes from HeroStats (which reads HeroSheet, CombatRules and the settings).
-## Attribute allocation, its preview and confirmation, training points and advisory builds have no
-## rules in the game yet, so this page has no controls for them.
+## Spending attribute and training points happens on the Level Up page (HudLevelUpPage); this page
+## only reads.
 
 ## The combat XP bar (exposed for tests).
 var xp_bar: UiXpBar
@@ -94,12 +94,12 @@ func _init() -> void:
 
 func refresh() -> void:
 	var hero := HeroSheet.get_persistent()
+	hero.sync_level()
 	var inv_cfg: InventoryConfig = load(Inventory.CONFIG_PATH)
-	var mana := mana_max()
 	_level.text = "Hero level %d" % hero.progression.level()
 	xp_bar.show_track(XpTracks.combat())
 	_clear(_attr_box)
-	for a in HeroStats.attributes(hero, inv_cfg, mana):
+	for a in HeroStats.attributes(hero, inv_cfg):
 		var line := HBoxContainer.new()
 		var k := Label.new()
 		k.text = a.label
@@ -125,17 +125,11 @@ func refresh() -> void:
 		g.theme_type_variation = &"InkDenseLabel"
 		g.text = e.display_name + ("" if e.rating_override >= 0 else "   grade %s" % e.grade)
 		_gear_box.add_child(g)
-	_rows = HeroStats.derived(hero, inv_cfg, mana)
+	_rows = HeroStats.derived(hero, inv_cfg)
 	for r in _rows:
 		var row: Button = stat_rows[r.id]
 		row.get_meta("value").text = r.text
 	select(selected)
-
-
-## The mana maximum the game uses (the survival settings), as the vitals bar shows it.
-static func mana_max() -> float:
-	var stats := SurvivalFeature.persistent_stats
-	return stats.config.max_mana if stats != null else SurvivalFeature.DEFAULT_CONFIG.max_mana
 
 
 ## Shows the breakdown of one derived number.

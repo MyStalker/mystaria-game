@@ -312,8 +312,8 @@ func _balance_sections() -> Array:
 			[move, "sprint_multiplier", "Sprint speed (times walking)", 1.0, 5.0, 0.1],
 		]],
 		["Health, mana, food, water", [
-			[surv, "max_health", "Maximum health", 1.0, 1000.0, 1.0],
-			[surv, "max_mana", "Maximum mana", 5.0, 1000.0, 5.0],
+			# Maximum health and mana come from the hero sheet (HeroSheet.max_hp / max_mp), not
+			# from these settings, so they have no sliders here.
 			[surv, "max_food", "Maximum food", 5.0, 1000.0, 5.0],
 			[surv, "max_water", "Maximum water", 5.0, 1000.0, 5.0],
 			[surv, "food_per_work_unit", "Food used per pickaxe strike", 0.0, 10.0, 0.05],

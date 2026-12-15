@@ -45,6 +45,33 @@ static func raw_damage_str(str_attr: float, weapon_rating: float) -> int:
 	return maxi(0, floori(strength_contribution(str_attr) + weapon_rating))
 
 
+## +10 natural-MP compensation of the November 26 rebase (Codex 01_World_and_Shimmer.md
+## "rebase compensation finalization", applied before racial capacity multipliers).
+const MP_COMPENSATION := 10
+
+
+## Natural maximum MP of an ordinarily mana-generating Hero: floor(effective END) + 10.
+## Codex 01_World_and_Shimmer.md: "Natural MP = floor(new effective END)" (Nov 5 global rebasing,
+## line ~989) plus the +10 natural-MP compensation (Nov 26, lines ~52 and ~78). Kobold has no END
+## modifier and no racial capacity multiplier in this game, so nothing else applies. END 9 -> 19,
+## END 14 -> 24 (the approved benchmark table's MP column, TACTICAL_COMBAT_DESIGN.md).
+static func natural_mp(end_attr: float) -> int:
+	return maxi(0, floori(end_attr + 0.000001) + MP_COMPENSATION)
+
+
+## Maximum MP: natural MP plus purchased Mana Capacity (+5 MP per rank, added after the
+## compensation; Codex 01 Nov 26 "Mana Capacity training", public training guide).
+static func max_mp(end_attr: float, mana_capacity_ranks: int) -> int:
+	return natural_mp(end_attr) + HeroTraining.MANA_PER_RANK * maxi(0, mana_capacity_ranks)
+
+
+## Agility: the attribute bonus plus purchased Agility ranks (+1 per rank; Codex 22 Nov 23
+## "Approved evasion experiment", which the Nov 27 unification makes Agility training).
+## Purchased bonuses add separately from the attribute foundation and its +10 ceiling.
+static func agility_total(end_attr: float, dex_attr: float, trained_ranks: int) -> int:
+	return agility_attribute_bonus(end_attr, dex_attr) + maxi(0, trained_ranks)
+
+
 ## Martial Attack attribute bonus min(10, floor((STR + DEX/2) / 20)). Codex 22 Nov 22 (+10 ceiling).
 static func attack_attribute_bonus(str_attr: float, dex_attr: float) -> int:
 	return mini(10, floori((str_attr + dex_attr / 2.0) / 20.0))
@@ -123,6 +150,34 @@ static func xp_for_level(level: int) -> int:
 	for l in range(1, level):
 		total += xp_to_next(l)
 	return total
+
+
+## Allocatable base attribute points a Hero has earned by `level`: 2 per level including level 1
+## (Codex public training guide, "Improving attributes"), plus the author's starting bonus
+## (PROGRESSION_RECOVERY_DESIGN.md "Author approval: starting attributes": 10 bonus points).
+static func attribute_points_earned(level: int, starting_bonus: int) -> int:
+	return 2 * maxi(1, level) + starting_bonus
+
+
+## TP per invested (allocated) Skill point at `level`: 0.5 through level 10, 1 at 25, 2 at 50, 2.5 at
+## 75 and 100, linear between anchors (Codex 01 Nov 26 "refined Skill training progression"). Past
+## level 100 the last anchor holds (the Codex table ends there).
+static func tp_per_invested_skill(level: int) -> float:
+	var anchors := [[10, 0.5], [25, 1.0], [50, 2.0], [75, 2.5], [100, 2.5]]
+	if level <= 10:
+		return 0.5
+	for i in range(1, anchors.size()):
+		var a: Array = anchors[i - 1]
+		var b: Array = anchors[i]
+		if level <= b[0]:
+			return lerpf(a[1], b[1], float(level - a[0]) / float(b[0] - a[0]))
+	return 2.5
+
+
+## Total ordinary earned TP: floor(2L + S x t(L)), S = allocated Skill points (innate Skill, racial
+## multipliers and the fifth-level increases do not count). Codex 01 Nov 26; public training guide.
+static func tp_earned(level: int, allocated_skill: int) -> int:
+	return floori(2.0 * maxi(1, level) + maxi(0, allocated_skill) * tp_per_invested_skill(level) + 0.000001)
 
 
 static func level_for_xp(xp: int) -> int:

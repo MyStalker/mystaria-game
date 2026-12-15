@@ -185,8 +185,8 @@ class SampleSurvival extends Node:
 
 	func _init() -> void:
 		stats = PlayerStats.new(SurvivalFeature.DEFAULT_CONFIG)
-		stats.health = stats.config.max_health * 0.35
-		stats.mana = stats.config.max_mana * 0.3
+		stats.health = stats.max_health() * 0.35
+		stats.mana = stats.max_mana() * 0.3
 		stats.sprint_reserve = 0.0
 
 	func rest_at_home() -> void:
@@ -197,8 +197,8 @@ class SampleSurvival extends Node:
 # --- Character pages ------------------------------------------------------------------------------
 
 static func character() -> Control:
-	var box := section("Character (N03): the Hero and Professions pages of the pack window (live data)")
-	for page: Control in [HudHeroPage.new(), HudProfessionsPage.new()]:
+	var box := section("Character (N03): the Hero, Professions and Level up (work in progress) pages of the pack window (live data)")
+	for page: Control in [HudHeroPage.new(), HudProfessionsPage.new(), HudLevelUpPage.new()]:
 		var frame := UiFrame.new()
 		frame.custom_minimum_size = Vector2(1500, 0)
 		frame.add_child(page)

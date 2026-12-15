@@ -185,8 +185,13 @@ widgets with `add_native_child()`. Tests check a screen is native with `TestCase
   `CombatRules`, `CarryLoad` and the survival settings compute. `HudProfessionsPage` shows one
   symbol-first tile per skill track in `XpTracks` (only implemented professions) and, for
   crafting professions, the tier guide and step records from `ProfessionSummary`
-  (`CraftProgress` + `CraftRecordsXpConfig`). No allocation, training or advisory-build controls
-  exist until those rules are in code; a Training tab is one more `PAGE_TABS` entry then.
+  (`CraftProgress` + `CraftRecordsXpConfig`). The Hero page only reads.
+- Level up page (work in progress, `HudLevelUpPage`, tab 4 `PAGE_LEVEL_UP`, label counts the
+  waiting points): +/- steppers build a plan (`{"attributes": {id: n}, "training": {id: n}}`);
+  the table compares `HeroStats.derived(sheet)` with `HeroStats.derived(sheet.preview(plan))` and
+  the panel shows the selected number's breakdown after the plan; `HeroSheet.apply_plan()` runs
+  only on Confirm, refused in combat. `HudLevelUpNotice` (HUD alert, top centre) polls the hero
+  sheet and opens the page (`HudInventoryWindow.open_level_up()`). No advisory builds.
 - Shared item UI, reused by the shop and later storage and crafting: `UiFilterBar` (symbol-first
   combinable filters + search; `matches(item, grade)`), `UiItemGrid` (scrollable slot grid;
   owners wire slots through a `configure(slot, index, stack)` callable), `UiItemTooltip` (draws a
@@ -343,6 +348,14 @@ using only Encounter's public API; `CombatRules` holds the formulas. `features/c
 presentation (overworld initiation, mode switch, HUD, overlay, enemy actors). Rascal's HP, Shimmer
 and mana stay in survival's `PlayerStats` (`PlayerStatsPool` adapts it), so there is one resource
 pool. Numbers live in `data/combat/`. Details and the provisional rules: `docs/COMBAT_M1_PLAN.md`.
+
+Progression lives on `HeroSheet` (persistent like `PlayerStats`): level (synced from
+`Progression` XP), effective attributes plus the `allocated` ledger, purchased `training` ranks,
+and budgets computed from them (attribute points 2 x level + 10, TP `CombatRules.tp_earned`, +1 to
+all five every fifth level). `HeroTraining` holds the TP options and rank prices (Mana Capacity,
+Agility). `PlayerStats.max_health()` / `max_mana()` read `HeroSheet.max_hp()` / `max_mp()` when a
+hero is linked (`SurvivalFeature.setup` links it), so maximum mana is the Codex MP
+(floor(END) + 10 + 5 per Mana Capacity rank), not a survival setting.
 
 Hooks other features expose for combat: `SurvivalFeature.set_combat_mode(bool)`,
 `StructureFeature.turn_based` / `collapse_handler`, `Rascal.input_enabled`,

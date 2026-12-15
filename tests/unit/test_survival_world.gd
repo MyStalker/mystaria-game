@@ -61,7 +61,7 @@ func test_walking_costs_nothing() -> void:
 	await physics_frames(60)
 	check_eq(s.food, s.config.max_food, "walking uses no food")
 	check_eq(s.water, s.config.max_water, "walking uses no water")
-	check_eq(s.mana, s.config.max_mana, "walking uses no mana")
+	check_eq(s.mana, s.max_mana(), "walking uses no mana")
 	world.queue_free()
 
 
@@ -76,7 +76,7 @@ func test_reserve_refills_standing_still_and_walking() -> void:
 	r.move_intent_override = Vector2.RIGHT
 	await physics_frames(30)
 	check(s.sprint_reserve > standing, "refills while walking")
-	check_eq(s.mana, s.config.max_mana, "refilling costs no mana")
+	check_eq(s.mana, s.max_mana(), "refilling costs no mana")
 	world.queue_free()
 
 
@@ -155,8 +155,8 @@ func test_sleeping_at_home_with_interact() -> void:
 	_press(&"interact")
 	await physics_frames(2)
 	Events.player_rested.disconnect(cb)
-	check_eq(s.mana, s.config.max_mana, "mana restored")
-	check_near(s.health, s.config.max_health * 0.5, 0.001, "health raised to 50%")
+	check_eq(s.mana, s.max_mana(), "mana restored")
+	check_near(s.health, s.max_health() * 0.5, 0.001, "health raised to 50%")
 	check_eq(s.food, 40.0, "food not restored")
 	check_eq(rested[0], 1, "player_rested emitted once")
 	world.queue_free()

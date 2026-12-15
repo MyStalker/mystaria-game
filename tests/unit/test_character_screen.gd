@@ -1,8 +1,8 @@
 extends TestCase
 ## N03: the Hero and Professions pages of the pack window. Every number they show must be the
 ## game's own (HeroSheet, CombatRules, CarryLoad, CraftProgress); the breakdowns must add up to it;
-## only implemented professions appear; and no allocation or training controls exist while the
-## game has no rules for them.
+## only implemented professions appear; and the Hero page only reads (spending points happens on
+## the Level Up page, tests/unit/test_level_up.gd).
 
 const WORLD := preload("res://world/world.tscn")
 const LEGEND := { ".": &"floor", "#": &"stone", "S": &"floor" }
@@ -44,7 +44,7 @@ static func _num(text: String) -> float:
 func test_derived_values_are_the_rules_own() -> void:
 	for lvl in [1, 3, 5]:
 		var h := HeroSheet.benchmark(lvl)
-		var rows := HeroStats.derived(h, _cfg(), 100.0)
+		var rows := HeroStats.derived(h, _cfg())
 		var by := {}
 		for r in rows:
 			by[r.id] = r
@@ -56,13 +56,14 @@ func test_derived_values_are_the_rules_own() -> void:
 		check_eq(int(by[&"defense"].value), CombatRules.defense_target(h.agility(), 0), "L%d defense" % lvl)
 		check_eq(int(by[&"armor"].value), h.armor_rating(), "L%d armor" % lvl)
 		check_near(float(by[&"carry"].value), CarryLoad.capacity_for(h, _cfg()), 0.001, "L%d carrying capacity" % lvl)
-		check_near(float(by[&"mana"].value), 100.0, 0.001, "mana is the survival maximum passed in")
+		check_eq(int(by[&"mana"].value), h.max_mp(), "L%d mana is HeroSheet.max_mp" % lvl)
+		check_eq(int(by[&"mana"].value), [19, 20, 21, 22, 24][lvl - 1], "L%d mana matches the benchmark table" % lvl)
 
 
 func test_breakdowns_add_up() -> void:
 	for lvl in [1, 2, 4, 5]:
 		var h := HeroSheet.benchmark(lvl)
-		for r in HeroStats.derived(h, _cfg(), 100.0):
+		for r in HeroStats.derived(h, _cfg()):
 			if r.id in [&"attack", &"agility"]:
 				continue  # attribute sums turned into a bonus; checked below
 			var sum := 0.0
@@ -104,7 +105,7 @@ func test_next_bonus_lines_come_from_the_rule() -> void:
 
 
 func test_attributes_list_what_they_feed() -> void:
-	var attrs := HeroStats.attributes(HeroSheet.benchmark(1), _cfg(), 100.0)
+	var attrs := HeroStats.attributes(HeroSheet.benchmark(1), _cfg())
 	var by := {}
 	for a in attrs:
 		by[a.id] = a
@@ -112,8 +113,9 @@ func test_attributes_list_what_they_feed() -> void:
 	check(by[&"end"].feeds.has("Health") and by[&"end"].feeds.has("Carrying capacity"), "END feeds health and carrying")
 	check(by[&"str"].feeds.has("Weapon damage") and by[&"str"].feeds.has("Attack bonus"), "STR feeds damage and attack")
 	check(by[&"dex"].feeds.has("Agility") and by[&"dex"].feeds.has("Defense"), "DEX feeds agility and defense")
-	check(not by[&"str"].feeds.has("Mana"), "nothing feeds mana yet")
-	check(by[&"skl"].feeds.is_empty(), "Skill feeds no rule in the game yet")
+	check(not by[&"str"].feeds.has("Mana"), "Strength does not feed mana")
+	check(by[&"end"].feeds.has("Mana"), "Endurance feeds mana (natural MP)")
+	check_eq(by[&"skl"].feeds, ["Training points (allocated points only)"] as Array[String], "Skill feeds the TP budget, no derived number")
 
 
 # --- ProfessionSummary ----------------------------------------------------------------------
@@ -201,13 +203,12 @@ func test_hero_page_shows_rule_values_and_breakdown() -> void:
 	await _cleanup()
 
 
-func test_no_allocation_or_training_controls() -> void:
+func test_hero_page_has_no_spending_controls() -> void:
 	_make_world()
 	await physics_frames(2)
 	var window := world.hud.inventory_window
 	window.visible = true
-	for i in window.page_tabs.size():
-		check(not window.page_tabs[i].text.contains("Training"), "no Training tab until training has rules")
+	check(window.page_tabs[HudInventoryWindow.PAGE_LEVEL_UP].text.begins_with("Level up"), "spending lives on the Level up tab")
 	window.show_page(1)
 	await physics_frames(2)
 	var buttons := window.hero_page.find_children("*", "Button", true, false)

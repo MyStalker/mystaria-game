@@ -640,3 +640,23 @@ const DEV_PANEL_MARGIN := 16.0
 ## Width of a balance value box, and of the seed box.
 const DEV_SPIN_WIDTH := 150.0
 const DEV_SEED_WIDTH := 190.0
+# --- prog: Level Up page and level-up notice ----------------------------------------------------
+## Level Up page (pack window): the spending card's width, a stepper button, the pending-points and
+## value columns, and the before/after table's columns.
+const LEVEL_CARD_WIDTH := 600.0
+const LEVEL_STEP_BUTTON := Vector2(44, 44)
+## Half the stroke length of the stepper's drawn +/- glyph, as a share of the button's side.
+const LEVEL_STEP_GLYPH := 0.2
+## The Level Up page's minimum width, so the window does not resize while planning.
+const LEVEL_PAGE_MIN_WIDTH := 1620.0
+const LEVEL_NAME_WIDTH := 190.0
+const LEVEL_VALUE_WIDTH := 64.0
+const LEVEL_PENDING_WIDTH := 56.0
+const LEVEL_TABLE_NAME_WIDTH := 230.0
+const LEVEL_TABLE_VALUE_WIDTH := 110.0
+## Rows the preview changes, and the "work in progress" tag.
+const LEVEL_CHANGED := COMPARE_BETTER
+const LEVEL_CHANGED_ROW := Color(COMPARE_BETTER, 0.16)
+const LEVEL_WIP := WARNING
+## The level-up notice at the top of the screen: its width.
+const LEVEL_NOTICE_WIDTH := 640.0
