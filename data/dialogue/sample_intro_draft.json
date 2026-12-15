@@ -1,0 +1,100 @@
+{
+	"id": "sample_intro_draft",
+	"title": "Sample: Mel's morning (draft copy)",
+	"status": "draft",
+	"note": "Preview and test sample only. Spoken lines are copied from INTRODUCTORY_DIALOGUE_DRAFT.md (draft prose pending a second editorial pass); the Plenty Day choice label is a neutral placeholder. Nothing in the game plays this conversation.",
+	"speakers": {
+		"rascal": {
+			"name": "Rascal",
+			"portrait": "rascal",
+			"side": "left"
+		},
+		"mel": {
+			"name": "Mel",
+			"portrait": "mel",
+			"side": "right"
+		},
+		"vespera": {
+			"name": "Vespera",
+			"portrait": "vespera",
+			"side": "right"
+		}
+	},
+	"start": "rent",
+	"nodes": {
+		"rent": {
+			"lines": [
+				{
+					"speaker": "mel",
+					"expression": "smirk",
+					"text": "Good morning, future legendary hero. Your half of the rent is still two silver."
+				}
+			],
+			"choices": [
+				{
+					"id": "millionaire",
+					"text": "A negligible expense for a future millionaire.",
+					"next": "work"
+				},
+				{
+					"id": "invest",
+					"text": "Have you considered investing in my potential?",
+					"next": "work"
+				},
+				{
+					"id": "work",
+					"text": "I'll find some work today.",
+					"kind": "quest_offer",
+					"next": "work"
+				},
+				{
+					"id": "steak",
+					"text": "[Plenty Day] Mossback steak",
+					"temporary": true,
+					"requires": "plenty_day",
+					"next": "steak"
+				}
+			]
+		},
+		"steak": {
+			"lines": [
+				{
+					"speaker": "mel",
+					"expression": "smirk",
+					"text": "Enjoy it while you got it."
+				}
+			],
+			"next": "work"
+		},
+		"work": {
+			"lines": [
+				{
+					"speaker": "mel",
+					"expression": "neutral",
+					"text": "Vespera's looking for someone to do a job. Something about trouble in the mines. Try not to make us poorer by dying."
+				}
+			],
+			"next": "vespera"
+		},
+		"vespera": {
+			"lines": [
+				{
+					"speaker": "vespera",
+					"expression": "stern",
+					"text": "Three runts have fled into the mines. I require them returned alive."
+				},
+				{
+					"speaker": "rascal",
+					"expression": "curious",
+					"text": "And what does that pay?"
+				},
+				{
+					"speaker": "vespera",
+					"expression": "stern",
+					"text": "Seventy-five silver. Assuming you're as capable as you are confident."
+				}
+			],
+			"next": "end"
+		}
+	}
+}
