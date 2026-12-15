@@ -7,12 +7,13 @@ from `materials.tres` (`tool_speed_on`, `tool_wear_on`: Boughsteel 0.5 speed, 4x
 ## How it plays
 
 The Trufula log (120 x 30 cells, rounded off: see "The log" below) sits in the bench clamp with the target
-outline drawn over it. It has two working faces, side and top (R or "Turn the work" turns it a quarter turn
-at once), each with its own grid and outline. Three tools, switched freely (1 / 2 / 3 or the tool tray):
+outline drawn over it. It has two working faces, side and top (Ctrl + Q / E or "Turn the work" turns it a quarter
+turn at once; R before R4), each with its own grid and outline. Three tools, switched freely (1 / 2 / 3 or the
+tool bar buttons; spares in the tool tray):
 
 | Tool | What it does | Grade changes (never the best score) |
 |---|---|---|
-| Saw | Hold the left button to grab the handle; the blade locks to its line and back-and-forth strokes run the kerf along it. Lumps cut free of the shape fall off. Before grabbing, the tool turns toward the way it is moved; Ctrl moves it without turning (Shift until R3); Q / E / wheel turn it. | Kerf half width 0.75 (best) to 1.05 (worst) cells; bite 0.42 to 0.28 cells of kerf per cell of stroke |
+| Saw | Hold the left button to grab the handle; the blade locks to its line and back-and-forth strokes run the kerf along it. Lumps cut free of the shape fall off. Before grabbing, Q / E turn it (tap: `rotate_step_degrees` 4, hold: `rotate_hold_degrees_per_second` 90 after `rotate_hold_delay_seconds` 0.18); the mouse only moves it (R4). | Kerf half width 0.75 (best) to 1.05 (worst) cells; bite 0.42 to 0.28 cells of kerf per cell of stroke |
 | Chisel | Aim, hold the left button or Space to charge the hammer (the assembly swing), let go in the green: an oval chip comes off in front of the edge along the chisel. Overcharged blows shake it off its mark. | Chip length 12 to 9 cells; hammer sweet spot ±0.10 to ±0.07 (times the forge tolerance) |
 | File | Hold the left button and stroke along the face; every exposed cell under it loses a thin layer. Moving across while filing takes the face deeper. | Bite 0.065 to 0.042 per cell of stroke |
 
@@ -100,3 +101,20 @@ workpiece material (`play_impact`).
 
 Results (scripted players, both faces): perfect 100 with the C kit on Low (127 s) and the S kit on High (98 s);
 half speed the same. Typical about 59 (C kit, 222 s) against 74 (S kit, 200 s), 4 seeds. Chiseller 74 in 319 s.
+
+## R4: only Q and E turn things, a tool bar, up to 99 tools (Stalker's notes after the full demo, December 15)
+
+- **Turning.** Q / E are the only turning. Carving: they turn the tool in hand (`rotate_step_degrees` per tap,
+  `rotate_hold_degrees_per_second` while held after `rotate_hold_delay_seconds`, all on the minigame clock);
+  Ctrl + Q / E turn the work a quarter turn (side face and top face). Review: Q / E turn the finished piece while
+  held (`review_spin_degrees_per_second`, now 90, drawing only), Ctrl + Q / E a quarter turn. Gone: the tool
+  turning toward the way it is moved (`handle_trail_cells` removed), the wheel turning the tool, the review
+  spinning by itself and by dragging (`review_drag_degrees_per_pixel` removed), R. The "Turn the work" button stays.
+- **Tool bar.** `CarvingToolBar` under the bench: one button per tool with its name (`tool_labels`), an icon
+  (`tool_icons`, empty: shapes drawn in code until Morrie's), its number hotkey on a badge, how many working copies
+  are at hand and the wear of the one in hand. The button or the number key (top row or keypad) of a tool whose
+  copy in hand is broken takes a spare at once. The slots use the project's action-slot art for now.
+- **Up to 99.** The six carving tool items (Boughsteel and Adamantite saw, chisel, file) stack to 99 (`max_stack`,
+  was 1), so up to 99 of each can be brought to the bench in one pack or rack slot; the tool bar counts them. The
+  Shimmer still holds one tool a slot (inventory design). A guess at Stalker's "being able to bring up to 99".
+- Scoring, bots, par and wear are unchanged (the scripted players never used mouse turning).

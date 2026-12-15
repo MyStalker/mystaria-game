@@ -4,10 +4,9 @@ extends CraftMinigame
 ## the bench clamp with the target shape drawn over it. Take the waste away with three tools
 ## until only the shape is left. No fire anywhere: Trufula burns.
 ##
-##   Saw (1)     bulk removal along a straight line. Move it to the cut: it turns to face the way
-##               you move it, hold Ctrl to move it without turning, Q / E or the wheel to turn
-##               it finely. The dashed line shows where the cut will run (red where it would
-##               cut into the shape). Hold the left button to grab the handle: the blade locks
+##   Saw (1)     bulk removal along a straight line. Move it to the cut with the mouse; Q / E
+##               turn it (tap for a small step, hold to keep turning). The dashed line shows
+##               where the cut will run (red where it would cut into the shape). Hold the left button to grab the handle: the blade locks
 ##               to that line, and moving the mouse back and forth along it saws. A lump cut
 ##               free of the shape drops off the bench.
 ##   Chisel (2)  quick, local chips. Aim it the same way, then hold the left button (or Space) to
@@ -41,6 +40,21 @@ extends CraftMinigame
 ##     on hanging off as rough bits) beside the target shape or, once Morrie's art exists, the
 ##     final asset (CarvingConfig.finished_art). The step's clock is stopped while it is looked
 ##     over; "Hand it in" ends the step, "Keep carving" goes back to work.
+##
+## R4 (Stalker's notes after the full demo, December 15):
+##   * Only Q and E turn anything. Q / E turn the tool in hand (tap: one step, hold: keeps
+##     turning); Ctrl + Q / E turn the work a quarter turn (side face <-> top face); in the review
+##     Q / E turn the finished piece while held. Mouse movement never turns the tool (it used to
+##     turn toward the way it was moved), the wheel does nothing, the review no longer spins by
+##     itself or by dragging, and R no longer turns the work. Guess: tool and work both turn on
+##     Q / E, told apart by Ctrl, because tool aiming is constant and the face turn rare.
+##   * A tool bar of buttons (CarvingToolBar), one per tool: its name, an icon and its number
+##     hotkey (1, 2, 3), how many working copies are at hand and the wear of the one in hand.
+##     Placeholder look on the project's action-slot art until Morrie paints bespoke buttons and
+##     icons (CarvingConfig.tool_icons is the icon hook). Choosing a tool whose copy in hand is
+##     broken takes a spare at once.
+##   * Carving tools stack to 99 (data/items), so up to 99 of each can be brought to the bench;
+##     the tool bar counts them (a guess at "being able to bring up to 99").
 ##
 ## Grade rules (MINIGAME_INTERFACE.md): a cruder saw cuts a wider kerf, cruder tools take less per
 ## stroke or blow, a worse hammer has a smaller sweet spot. None of it lowers the best score.
@@ -81,8 +95,9 @@ var role: StringName = SAW
 ## Where the tool's working end is (cells) and which way it points (radians, handle -> tip).
 var tip := Vector2(-6.0, 4.0)
 var angle: float = 0.0
-## Ctrl held: the tool moves without turning.
-var rotation_locked: bool = false
+## Q (-1) or E (+1) held down: the tool keeps turning (carving) or the piece turns (review).
+var turn_held: int = 0
+var _turn_held_seconds: float = 0.0
 
 ## True while the saw's or the file's handle is held (the tool is locked to its line).
 var engaged: bool = false
@@ -109,6 +124,8 @@ var breaks: int = 0
 var message: String = ""
 
 var tray: CraftToolTray
+## R4: the tool buttons (name, icon, number hotkey, copies at hand).
+var tool_bar: CarvingToolBar
 var _finish_button: Button
 var _down_button: Button
 var _turn_button: Button
@@ -116,7 +133,6 @@ var _hand_in_button: Button
 var _back_button: Button
 var _review_boxes: Array[Dictionary] = []
 var _review_target_boxes: Array[Dictionary] = []
-var _review_drag: bool = false
 var _focus_segments: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 var _face_images: Array[Image] = [null, null]
 var _face_textures: Array[ImageTexture] = [null, null]
@@ -237,8 +253,9 @@ func _restore_state(state: Dictionary) -> void:
 ## costs no time and cannot time out); the turntable turns on real time, which is drawing only.
 func advance(real_delta: float) -> void:
 	if reviewing:
-		if running and not _review_drag:
-			review_angle = wrapf(review_angle + deg_to_rad(cfg.review_spin_degrees_per_second) * real_delta, -PI, PI)
+		# Only Q / E turn the piece (R4); it no longer spins by itself.
+		if running and turn_held != 0:
+			review_angle = wrapf(review_angle + turn_held * deg_to_rad(cfg.review_spin_degrees_per_second) * real_delta, -PI, PI)
 		queue_redraw()
 		return
 	super.advance(real_delta)
@@ -247,6 +264,7 @@ func advance(real_delta: float) -> void:
 func _tick(dt: float) -> void:
 	_sway_time += dt
 	_focus_tick(dt)
+	_turn_tick(dt)
 	hammer.tick(dt, _rng)
 	recover = maxf(0.0, recover - dt)
 	_swing = maxf(0.0, _swing - dt * 5.0)
@@ -272,14 +290,15 @@ func _tick(dt: float) -> void:
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"Carve the log down to the dashed outline on both faces. Nothing is fired: Trufula burns.",
-		"R (or Turn the work) turns the piece a quarter turn at once, between the side face and the top face. Each face has its own outline; the finished piece is what both carvings leave.",
+		"Only Q and E turn things. Q / E turn the tool in hand (tap for a small step, hold to keep turning); the mouse only moves it.",
+		"Ctrl + Q / E (or Turn the work) turns the piece a quarter turn at once, between the side face and the top face. Each face has its own outline; the finished piece is what both carvings leave.",
 		"Hold Shift to focus: the waste goes see-through and the shape's blocks show. Focusing costs working stamina every second, then mana.",
-		"1 Saw: move it to the cut (it turns the way you move; hold Ctrl to move it without turning; Q / E or the wheel to turn it). Hold the left button to grab the handle, then move back and forth along the dashed line. Lumps cut free fall off.",
+		"1 Saw: move it to the cut and turn it with Q / E. Hold the left button to grab the handle, then move back and forth along the dashed line. Lumps cut free fall off.",
 		"2 Chisel: aim it, hold the left button or Space to charge the hammer, let go in the green. The chip comes off in front of the edge, the way the chisel points. Overcharged blows shake it off its mark.",
 		"3 File: lay the face along the surface, hold the left button and move back and forth along it. Move across while filing to go deeper. Takes a thin layer off whatever is exposed.",
 		"Red shows where a tool would cut into the shape. Anything cut inside the outline stays cut.",
-		"Tools wear by the wood they take out. A broken tool stops; click a spare in the tool tray. Put it down keeps the work exactly as it is.",
-		"Finish shows the piece turning so you can look it over (the clock stops). Waste left on shows as rough bits hanging off. Hand it in, or keep carving.",
+		"Pick a tool with its button in the tool bar or its number key (1, 2, 3). Tools wear by the wood they take out. A broken tool stops; its button or number key takes a spare (or click one in the tool tray). Put it down keeps the work exactly as it is.",
+		"Finish shows the piece so you can look it over (the clock stops); hold Q / E to turn it. Waste left on shows as rough bits hanging off. Hand it in, or keep carving.",
 	]
 	var speed := context.tool_speed(SAW)
 	var wear := context.tool_wear_factor(SAW)
@@ -304,6 +323,7 @@ func turn_to(f: int) -> bool:
 	if hammer.charging:
 		hammer.cancel()
 	_held_by_mouse = false
+	turn_held = 0
 	if block.needs_settle:
 		_settle()
 		if not running:
@@ -366,6 +386,38 @@ func select_tool(r: StringName) -> void:
 		_say_broken(r)
 
 
+## The tool bar and the number keys: makes `r` the tool in hand and, if the copy in hand is
+## broken, takes a working spare at once (so 99 copies brought along need no hunting in the tray).
+func choose_tool(r: StringName) -> void:
+	if not ROLES.has(r) or not accepting_input() or reviewing:
+		return
+	if context.tool_broken(r):
+		take_spare(r)
+	select_tool(r)
+
+
+## Number key (1, 2, 3...) that picks `r`: its place in ROLES, counted from 1.
+static func tool_hotkey(r: StringName) -> int:
+	return ROLES.find(r) + 1
+
+
+## Short name of a tool for the tool bar ("Saw").
+func tool_label(r: StringName) -> String:
+	return cfg.tool_labels.get(r, String(r).replace("carving_", "").capitalize()) if cfg != null else String(r)
+
+
+## Working copies of `r` at hand (in hand and spares, rack and pack); the tool bar shows it.
+func working_copies(r: StringName) -> int:
+	var list := context.tool_copies(r)
+	if list.is_empty():
+		return 1 if tool_ready(r) else 0
+	var n := 0
+	for c in list:
+		if not c.broken:
+			n += 1
+	return n
+
+
 ## True if the tool in `r` can be used (it is there and not broken).
 func tool_ready(r: StringName) -> bool:
 	return context.has_implement(r) and not context.tool_broken(r)
@@ -423,16 +475,10 @@ func set_pose(p: Vector2, a: float) -> void:
 	angle = a
 
 
-## Moves the tool's working end to `p`. Unless rotation is locked (Ctrl), the handle trails
-## behind, so the tool turns to face the way it is moved.
+## Moves the tool's working end to `p`. It never turns the tool (R4: only Q / E turn things).
 func move_tip(p: Vector2) -> void:
 	if engaged:
 		return
-	if not rotation_locked:
-		var handle := tip - direction() * cfg.handle_trail_cells
-		var lead := p - handle
-		if lead.length() > 0.001:
-			angle = lead.angle()
 	tip = p
 
 
@@ -442,8 +488,25 @@ func rotate_by(radians: float) -> void:
 	angle = wrapf(angle + radians, -PI, PI)
 
 
-func set_rotation_locked(locked: bool) -> void:
-	rotation_locked = locked
+## Q (`dir` -1) or E (+1) pressed or let go. Carving: a press turns the tool one step and holding
+## keeps it turning (on the minigame clock). Review: the piece turns while it is held.
+func turn_key(dir: int, pressed: bool) -> void:
+	if not pressed:
+		if turn_held == dir:
+			turn_held = 0
+		return
+	turn_held = dir
+	_turn_held_seconds = 0.0
+	if not reviewing:
+		rotate_by(dir * deg_to_rad(cfg.rotate_step_degrees))
+
+
+func _turn_tick(dt: float) -> void:
+	if turn_held == 0:
+		return
+	_turn_held_seconds += dt
+	if _turn_held_seconds > cfg.rotate_hold_delay_seconds:
+		rotate_by(turn_held * deg_to_rad(cfg.rotate_hold_degrees_per_second) * dt)
 
 
 # --- Saw ---------------------------------------------------------------------------------------------
@@ -747,6 +810,7 @@ func finish() -> void:
 	if hammer.charging:
 		hammer.cancel()
 	focus_held = false
+	turn_held = 0
 	if block.needs_settle:
 		_settle()
 		if not running:
@@ -789,12 +853,12 @@ func keep_carving() -> void:
 		return
 	reviewing = false
 	review_verdict = {}
-	_review_drag = false
+	turn_held = 0
 	_update_buttons()
 	queue_redraw()
 
 
-## Turns the piece on the review turntable by `radians` (R and dragging).
+## Turns the piece on the review turntable by `radians` (Ctrl + Q / E: a quarter turn).
 func spin_review(radians: float) -> void:
 	if reviewing:
 		review_angle = wrapf(review_angle + radians, -PI, PI)
@@ -845,17 +909,10 @@ func _gui_input(event: InputEvent) -> void:
 	if not accepting_input():
 		return
 	if reviewing:
-		# Drag to turn the finished piece over.
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			_review_drag = event.pressed
-			accept_event()
-		elif event is InputEventMouseMotion and _review_drag:
-			spin_review(deg_to_rad(cfg.review_drag_degrees_per_pixel) * (event.relative.y + event.relative.x))
-			accept_event()
+		# R4: the mouse never turns the finished piece; Q / E do (see _unhandled_input).
 		return
 	if event is InputEventMouseMotion:
 		var p := to_cells(event.position)
-		set_rotation_locked(event.ctrl_pressed)
 		if event.shift_pressed != focus_held:
 			set_focus_held(event.shift_pressed)
 		if engaged:
@@ -867,14 +924,12 @@ func _gui_input(event: InputEvent) -> void:
 				file_stroke(along)
 				file_shift(d.dot(direction().orthogonal()))
 		else:
+			# Moves the tool; never turns it (R4).
 			move_tip(p)
 		_last_mouse = p
 		accept_event()
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		rotate_by(deg_to_rad(cfg.rotate_step_degrees) * (-1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0))
-		accept_event()
-		return
+	# R4: the mouse wheel no longer turns the tool (only Q / E turn things).
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_last_mouse = to_cells(event.position)
 		if event.pressed:
@@ -899,18 +954,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or event.echo or not accepting_input():
 		return
 	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-	if key == KEY_CTRL:
-		set_rotation_locked(event.pressed)
-		return
 	if key == KEY_SHIFT:
 		set_focus_held(event.pressed)
 		get_viewport().set_input_as_handled()
 		return
-	if key == KEY_R and event.pressed:
-		if reviewing:
-			spin_review(PI * 0.5)
+	# Q / E: the only keys that turn anything (R4). With Ctrl: the work a quarter turn (in the
+	# review, the piece a quarter turn); without: the tool in hand, or the piece while held.
+	if key == KEY_Q or key == KEY_E:
+		var dir := -1 if key == KEY_Q else 1
+		if event.pressed and event.ctrl_pressed:
+			if reviewing:
+				spin_review(dir * PI * 0.5)
+			else:
+				turn_work()
 		else:
-			turn_work()
+			turn_key(dir, event.pressed)
 		get_viewport().set_input_as_handled()
 		return
 	if reviewing:
@@ -925,14 +983,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.pressed:
 		return
-	match key:
-		KEY_1: select_tool(SAW)
-		KEY_2: select_tool(CHISEL)
-		KEY_3: select_tool(FILE)
-		KEY_Q: rotate_by(-deg_to_rad(cfg.rotate_step_degrees))
-		KEY_E: rotate_by(deg_to_rad(cfg.rotate_step_degrees))
-		_: return
-	get_viewport().set_input_as_handled()
+	# Number keys pick the tools in tool-bar order (1 saw, 2 chisel, 3 file), top row or keypad.
+	for k in ROLES.size():
+		if key == KEY_1 + k or key == KEY_KP_1 + k:
+			choose_tool(ROLES[k])
+			get_viewport().set_input_as_handled()
+			return
 
 
 # --- UI and drawing (placeholder art, drawn in code) --------------------------------------------------
@@ -965,10 +1021,14 @@ func _build_ui() -> void:
 	add_child(tray)
 	tray.bind(self, ROLES)
 	tray.role_selected.connect(select_tool)
+	tool_bar = CarvingToolBar.new()
+	tool_bar.name = "ToolBar"
+	add_child(tool_bar)
+	tool_bar.bind(self)
 	var box := CraftUi.vbox(6)
 	box.name = "Buttons"
 	add_child(box)
-	_turn_button = CraftUi.button("Turn the work (R)", turn_work, Vector2(CraftToolTray.WIDTH, 36), "A quarter turn about its length, at once: work the other face.")
+	_turn_button = CraftUi.button("Turn the work (Ctrl+Q / E)", turn_work, Vector2(CraftToolTray.WIDTH, 36), "A quarter turn about its length, at once: work the other face. Keys: Ctrl + Q or Ctrl + E.")
 	_finish_button = CraftUi.button("Finish carving", finish, Vector2(CraftToolTray.WIDTH, 36), "Look the piece over, then hand it in to be judged against the outlines.")
 	_down_button = CraftUi.button("Put it down for later", func() -> void: put_down(), Vector2(CraftToolTray.WIDTH, 32), "Keep the work exactly as it is and carry on later.")
 	_hand_in_button = CraftUi.button("Hand it in", hand_in, Vector2(CraftToolTray.WIDTH, 36), "End the step: the piece is judged as it is.")
@@ -989,6 +1049,8 @@ func _update_buttons() -> void:
 		b.visible = reviewing
 	if tray != null:
 		tray.visible = not reviewing
+	if tool_bar != null:
+		tool_bar.visible = not reviewing
 
 
 func _layout() -> void:
@@ -1001,11 +1063,16 @@ func _layout() -> void:
 	var left := 40.0
 	var right := size.x - CraftToolTray.WIDTH - 56.0
 	var top := 96.0
-	var bottom := size.y - 150.0
+	# R4: the tool bar sits under the bench, above the readouts.
+	var bar_h := CarvingToolBar.HEIGHT if tool_bar != null else 0.0
+	var bottom := size.y - 150.0 - bar_h - 16.0
 	var avail := Vector2(maxf(100.0, right - left), maxf(60.0, bottom - top))
 	_cell_px = clampf(floorf(minf(avail.x / block.w, avail.y / block.h)), 2.0, 14.0)
 	var grid := Vector2(block.w, block.h) * _cell_px
 	_origin = Vector2(left + (avail.x - grid.x) * 0.5, top + (avail.y - grid.y) * 0.5).floor()
+	if tool_bar != null:
+		tool_bar.size = tool_bar.get_combined_minimum_size()
+		tool_bar.position = Vector2(left + (avail.x - tool_bar.size.x) * 0.5, size.y - 120.0 - bar_h).floor()
 
 
 func _draw() -> void:
@@ -1060,13 +1127,13 @@ func _hint() -> String:
 		SAW:
 			if engaged:
 				return "Move the mouse back and forth along the line to saw. Let go to stop."
-			return "1 Saw: move to the cut (Ctrl: move without turning; Q / E or wheel: turn). Hold the left button and stroke along the line. R turns the work; hold Shift to focus."
+			return "1 Saw: move to the cut, Q / E to turn it. Hold the left button and stroke along the line. Ctrl + Q / E turns the work; hold Shift to focus."
 		CHISEL:
-			return "2 Chisel: aim it at the waste. Hold the left button (or Space), let go in the green: a chip comes off where it points. R turns the work."
+			return "2 Chisel: aim it at the waste (Q / E turn it). Hold the left button (or Space), let go in the green: a chip comes off where it points. Ctrl + Q / E turns the work."
 		FILE:
 			if engaged:
 				return "Stroke back and forth along the file. Move across it to work deeper. Let go to lift it."
-			return "3 File: lay it along the surface (Ctrl: move without turning). Hold the left button and stroke along it. R turns the work; Shift focuses."
+			return "3 File: lay it along the surface (Q / E turn it). Hold the left button and stroke along it. Ctrl + Q / E turns the work; Shift focuses."
 	return ""
 
 
@@ -1191,7 +1258,7 @@ func _draw_face_panel(font: Font) -> void:
 	draw_arc(c, r + 2.0, PI * 0.5 - 0.6, PI * 0.5 + 0.6, 12, OUTLINE, 3.0)
 	draw_line(c, c + Vector2.from_angle(a) * (r - 4.0), BARK_DARK, 2.0)
 	draw_string(font, Vector2(x + 72.0, y + 26.0), "%s up" % FACE_NAMES[face], HORIZONTAL_ALIGNMENT_LEFT, w - 72.0, 16, CraftUi.TEXT)
-	draw_string(font, Vector2(x + 72.0, y + 46.0), "R: turn to the %s" % FACE_NAMES[1 - face].to_lower(), HORIZONTAL_ALIGNMENT_LEFT, w - 72.0, 13, CraftUi.MUTED)
+	draw_string(font, Vector2(x + 72.0, y + 46.0), "Ctrl+Q / E: turn to the %s" % FACE_NAMES[1 - face].to_lower(), HORIZONTAL_ALIGNMENT_LEFT, w - 72.0, 13, CraftUi.MUTED)
 	var o := faces[1 - face]
 	var th := Vector2(w, w * float(o.h) / o.w)
 	var rect := Rect2(Vector2(x, y + 74.0), th)
@@ -1204,7 +1271,7 @@ func _draw_face_panel(font: Font) -> void:
 ## final art once it exists).
 func _draw_review(font: Font, grid: Vector2) -> void:
 	draw_string(font, Vector2(24, 34), "Look it over: %s" % cfg.shape_name(shape_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CraftUi.TEXT)
-	draw_string(font, Vector2(24, 60), "The piece turns by itself; drag to turn it, R for a quarter turn. The clock is stopped. Hand it in, or keep carving.",
+	draw_string(font, Vector2(24, 60), "Hold Q / E to turn the piece, Ctrl + Q / E for a quarter turn. The clock is stopped. Hand it in, or keep carving.",
 		HORIZONTAL_ALIGNMENT_LEFT, size.x - CraftToolTray.WIDTH - 60.0, 15, CraftUi.MUTED)
 	var px := _cell_px
 	var origin := Vector2(_origin.x, _origin.y + grid.y * 0.5)
