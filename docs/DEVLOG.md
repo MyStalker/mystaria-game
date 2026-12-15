@@ -2670,3 +2670,29 @@ movement", bespoke buttons for whittling's selectable tools (labelled, icons, nu
 - **Tests.** `test_crafting_carving.gd`: R3's Ctrl test replaced (moving never turns; Q / E turn;
   Ctrl + Q / E turn the work, R no longer does; review turns only on Q / E), plus tool bar, number
   keys, broken-tool spare and 99-stack tests. Captures: `tests/capture_carving_r4.tscn`.
+## R4 alloy
+
+Stalker: "For dragging on alloy, make it instead so it works off a shovel visibly filling up. Use
+the same shovels and controls as for smelt. Also, make sure both shovels face the left."
+
+- **Alloying moves powder with smelting's shovel.** New `AlloyingShovel` extends `SmeltingShovel`
+  (same blade, physics, spill and tip-out) and knows the bench: two supply tubs, the two cups on
+  their scales and the mixing bin. Hold left click in a supply and grains (15 cells, 75 g each)
+  come onto the blade one by one, drawn in the ingredient's colour, until it is full; carry it
+  calmly and left click over a cup to tip it in; the wheel tilts it. A jerk spills grains back to
+  their supply (or, over the bin, into it unmeasured). A tip-out over the bin is refused (measure
+  in a cup first). Left click a cup with the shovel empty to tip the cup in; hold in the bin to
+  stir. The line under the bench names the controls; the blade's load reads above it in grams.
+  Capacity 300 cells x the shovel's power, blade size power ^ 0.75: the same shovel as smelting.
+  The alloy steps now list the shovel (stand-in if a step does not) and par is 30 s (was 15).
+  The scripted players scoop, carry and tip like a person; all calibration targets still hold
+  (alloying `TUNING.md`).
+- **Both shovels face left.** `SmeltingShovel.facing` (-1) mirrors the blade's frame; the painting
+  already faces left, so it is drawn at one uniform scale with no mirror or squash
+  (`SmeltingView.draw_shovel_art`, shared by alloying). The tilt from carrying is not mirrored, so
+  a sideways carry still feels the same (heel first is the forgiving way).
+- **Tests.** `test_crafting_alloying.gd` measuring helpers now use the shovel; the drag test is
+  replaced (Stalker's change) by a mouse test of scooping and tipping, plus tests that the shovel
+  visibly fills grain by grain, that its grade sets its size as in smelting, and that both shovels
+  face left. `test_crafting_smelting.gd`'s jerk test flicks toward the tip, now left.
+- **Captures.** `tests/capture_alloying.tscn` gains `--pose=scoop|carry|pour` and `--grade=S|C`.

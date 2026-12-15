@@ -23,7 +23,9 @@ The fire bed is a small physics box (`smelting_firebox.gd`, 100 x 60 units):
   larger, scooping more coal at once"): blade length, heel and lip are `shovel_blade_length` (40),
   `shovel_heel_height` (12) and `shovel_lip_*` times power ^ `shovel_size_exponent` (0.75), and the
   painting is drawn at that size, so a grade C shovel (power 0.70) is 0.77 the size: a 31-unit
-  blade carrying 1.05 lumps. Each piece is a body on the blade: gravity, friction against the blade (the shovel's
+  blade carrying 1.05 lumps. The shovel faces left, its tip left of the handle (Stalker, Dec 15
+  R4: "make sure both shovels face the left"; `SmeltingShovel.facing` -1), and the painting, which
+  faces left itself, is drawn unmirrored at one scale. Alloying uses this same shovel. Each piece is a body on the blade: gravity, friction against the blade (the shovel's
   grip) and against the other pieces, a heel at the back and a small lip at the tip. A piece that
   slides past the tip or heel, or is thrown up off the blade, falls. Calm carrying loses nothing; a
   jerk, a hard stop or a blade tilted too far makes coal slide or fly off. Coal that falls into

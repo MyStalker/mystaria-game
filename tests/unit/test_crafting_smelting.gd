@@ -603,7 +603,8 @@ func test_a_hard_jerk_spills_coal() -> void:
 	_carry_to(bed, [_above_pile(bed), _above_bed(bed, 60.0)])
 	var on := bed.shovel_fuel()
 	var delivered := bed.coal_into_bed
-	bed.move_shovel(_above_bed(bed, 60.0) + Vector2(40, 0))
+	# A flick towards the tip (Dec 15 R4: the blade faces left, so that is to the left).
+	bed.move_shovel(_above_bed(bed, 60.0) + Vector2(40.0 * bed.shovel.facing, 0))
 	for i in 12:
 		bed.advance(1.0 / 60.0)
 	bed.move_shovel(_above_bed(bed, 60.0))

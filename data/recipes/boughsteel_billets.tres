@@ -9,7 +9,7 @@ id = &"alloy"
 display_name = "Alloy"
 operation = &"alloy"
 station = &"furnace"
-tools = Array[StringName]([])
+tools = Array[StringName]([&"shovel"])
 inputs = Dictionary[StringName, int]({
 &"iron_ore": 6,
 &"coal": 2
@@ -20,7 +20,7 @@ input_substitutes = Dictionary[StringName, StringName]({
 output_item = &"boughsteel_alloy_charge"
 output_quantity = 1
 automatic = false
-par_seconds = 15.0
+par_seconds = 30.0
 work_units = -1.0
 xp_value = 20
 metal_units = 6
