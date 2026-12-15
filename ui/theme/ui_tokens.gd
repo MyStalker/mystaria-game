@@ -787,3 +787,17 @@ const FOOT_BAR_RIM := Color(0.86, 0.72, 0.42, 0.75)
 const FOOT_BAR_HP := Color("d2525c")
 const FOOT_BAR_MP := Color("5f9fe0")
 const FOOT_BAR_ICON := 7.0
+
+# --- R4 alloy ---
+## Both shovels (smelting and alloying) face left, as the painting does (Stalker, Dec 15 R4): drawn
+## at one uniform scale (no squash), with the scoop's floor at this height in the 2088x470 canvas
+## (the line the coal or the grains rest on, through the middle of the scoop's inside).
+const SHOVEL_LEFT_SQUASH := 1.0
+const SHOVEL_LEFT_FLOOR_Y := 330.0
+## Alloying's bench (placeholder art drawn in code): the supply tubs, the grains on the shovel and
+## the dashed line under the tip that shows where a tip-out would pour.
+const ALLOY_TUB := Color(0.24, 0.19, 0.15)
+const ALLOY_TUB_RIM := Color(0.5, 0.42, 0.34)
+const ALLOY_POUR_LINE := Color(1.0, 0.9, 0.6, 0.55)
+const ALLOY_HAND := Color("e8b923")
+const ALLOY_HINT := Color(0.86, 0.84, 0.78)

@@ -822,6 +822,22 @@ func shovel_blade_px() -> float:
 	return game.shovel.blade_length * box_scale()
 
 
+## Draws the shovel painting for blade `sh` with the middle of its floor at `at` (screen) and its
+## scoop `blade_px` long. Shared by smelting, sintering and alloying, so every shovel looks and
+## faces the same. The painting itself faces left (Stalker, Dec 15 R4: "make sure both shovels face
+## the left"), so a left-facing blade draws it as painted: one uniform scale, no mirroring and no
+## squash (the old right-facing draw mirrored it and squashed it to 0.55 of its height). Turned about
+## the middle of the blade's floor, the tip going down as the tilt grows.
+static func draw_shovel_art(ci: CanvasItem, tex: Texture2D, at: Vector2, sh: SmeltingShovel, blade_px: float) -> void:
+	var sx := blade_px / (UiTokens.SMELT_SHOVEL_HEEL_X - UiTokens.SMELT_SHOVEL_TIP_X)
+	var mid := (UiTokens.SMELT_SHOVEL_TIP_X + UiTokens.SMELT_SHOVEL_HEEL_X) * 0.5
+	var left := sh.facing < 0.0
+	var sy := sx * (UiTokens.SHOVEL_LEFT_SQUASH if left else UiTokens.SMELT_SHOVEL_SIDE_SQUASH)
+	ci.draw_set_transform(at, sh.facing * sh.angle, Vector2(sx if left else -sx, sy))
+	ci.draw_texture(tex, -Vector2(mid, UiTokens.SHOVEL_LEFT_FLOOR_Y if left else UiTokens.SMELT_SHOVEL_FLOOR_Y))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
 ## The physics shovel (SmeltingShovel): the blade at its tilt where the simulation has it (a little
 ## behind the mouse), the coal on it and falling from it, a mark where the mouse holds it, and,
 ## while it carries coal, a dashed line down from where a tip-out would pour.
@@ -834,13 +850,7 @@ func _draw_shovel() -> void:
 	var blade_px := shovel_blade_px()
 	var tex := UiTheme.tex(UiTokens.SMELT_SHOVEL) if props() else null
 	if tex != null:
-		# The painting, mirrored so the tip points right, scaled so its scoop is the blade's length,
-		# squashed to read side-on, turned about the middle of the blade's floor.
-		var sx := blade_px / (UiTokens.SMELT_SHOVEL_HEEL_X - UiTokens.SMELT_SHOVEL_TIP_X)
-		var mid := (UiTokens.SMELT_SHOVEL_TIP_X + UiTokens.SMELT_SHOVEL_HEEL_X) * 0.5
-		draw_set_transform(b, sh.angle, Vector2(-sx, sx * UiTokens.SMELT_SHOVEL_SIDE_SQUASH))
-		draw_texture(tex, -Vector2(mid, UiTokens.SMELT_SHOVEL_FLOOR_Y))
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		draw_shovel_art(self, tex, b, sh, blade_px)
 	else:
 		# Placeholder: the blade's profile and a handle back from the heel.
 		var prof := PackedVector2Array()

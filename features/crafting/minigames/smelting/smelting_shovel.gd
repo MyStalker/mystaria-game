@@ -10,8 +10,10 @@ extends RefCounted
 ##            holds (mouse wheel), pushed by the blade's own acceleration (a hard stop pitches the
 ##            tip down, a hard start pitches it up) and always clamped to [-tilt_up_limit,
 ##            tilt_down_limit]. Only tip() turns it past that limit to empty it.
-##   Profile  side view, tip to the right (towards the furnace): a heel wall at the handle end, a
-##            flat floor, and a small lip ramp at the tip.
+##   Profile  side view, tip to the LEFT of the handle (Stalker, Dec 15 R4: "make sure both shovels
+##            face the left"; `facing` -1): a heel wall at the handle end, a flat floor, and a small
+##            lip ramp at the tip. All the physics works in the blade's own frame (u along to the
+##            tip, v up from the floor), so `facing` +1 would give the old right-facing blade.
 ##   Pieces   coal circles with gravity, simulated in world space (position-based dynamics, as in
 ##            the firebox) and pushed out of the blade's profile and each other. Friction is
 ##            Coulomb-like: a piece sticks to the blade while its sideways push is less than the
@@ -43,6 +45,9 @@ class Piece:
 	var on_blade: bool = true
 	## Small per-piece random value for drawing (which coal painting, its turn).
 	var look: float = 0.0
+	## What the piece is, for a user that carries more than one thing (alloying: the ingredient's
+	## index in its mix). Smelting leaves it at -1 (coal).
+	var kind: int = -1
 	# Contact with the blade this step (for friction): its normal (world) and how far the blade
 	# pushed the piece out in all, over every solver pass.
 	var contact_n := Vector2.ZERO
@@ -61,6 +66,9 @@ var vel := Vector2.ZERO
 var accel := Vector2.ZERO
 ## Tilt in radians: 0 level, positive tip down (towards pouring), negative tip up.
 var angle: float = 0.0
+## Which way the tip points on screen: -1 left of the handle (Stalker, Dec 15 R4: both the smelting
+## and the alloying shovel face left), +1 right.
+var facing: float = -1.0
 var spin: float = 0.0
 ## Where the player is holding it (the mouse), in firebox units.
 var target := Vector2.ZERO
@@ -116,6 +124,8 @@ var _pairs: Array[Vector3] = []
 var _pair_index := {}
 var _prev_pos := Vector2.ZERO
 var _prev_angle: float = 0.0
+## Pieces that left the blade in the step under way (they only start landing the next step).
+var _left_now: Array[Piece] = []
 
 
 func _init(p_cfg: SmeltingConfig, seed: int) -> void:
@@ -150,12 +160,23 @@ func half_length() -> float:
 
 ## Unit vector along the blade towards the tip.
 func along() -> Vector2:
-	return Vector2(cos(angle), sin(angle))
+	return _along(angle)
 
 
 ## Unit vector up out of the blade's floor.
 func up() -> Vector2:
-	return Vector2(sin(angle), -cos(angle))
+	return _up(angle)
+
+
+## Along the blade at tilt `a`: towards the tip, which is to the left (facing -1) or the right. A
+## positive tilt always takes the tip down.
+func _along(a: float) -> Vector2:
+	return Vector2(facing * cos(a), sin(a))
+
+
+## Up out of the floor at tilt `a` (perpendicular to _along(a), pointing up when level).
+func _up(a: float) -> Vector2:
+	return Vector2(facing * sin(a), -cos(a))
 
 
 ## The tip of the blade (the top of its lip), in firebox units.
@@ -206,7 +227,7 @@ func in_pile() -> bool:
 ## Where coal poured from the tip would come down, roughly: the tip's x part-way through a tip-out
 ## (the bots aim with it; the view draws a dashed line from the tip).
 func pour_x() -> float:
-	return pos.x + half_length() * cos(deg_to_rad(cfg.shovel_pour_angle_degrees))
+	return pos.x + facing * half_length() * cos(deg_to_rad(cfg.shovel_pour_angle_degrees))
 
 
 # --- Control ------------------------------------------------------------------------------------
@@ -216,9 +237,12 @@ func pour_x() -> float:
 ## below); either side of the furnace those limits slope away, so a straight move from the pile into
 ## the bed is a smooth one rather than a jump at the furnace's edge.
 func move_to(p: Vector2) -> void:
-	# Guess: the blade comes in through the furnace's left side (the stoking door) and its tip never
-	# goes past the far wall.
-	var x := clampf(p.x, pile_rect.position.x - 10.0, bed_width - half_length() - 1.0)
+	# Guess: the blade comes in through the furnace's side (the stoking door). Facing right, its tip
+	# never goes past the far wall. Facing left (R4), the tip leads back towards the pile, so the heel
+	# may stand out past the right wall by part of the blade: enough for the tip to pour coal right
+	# up to that wall.
+	var x_max := bed_width - half_length() - 1.0 if facing > 0.0 else bed_width + half_length() * 0.65
+	var x := clampf(p.x, pile_rect.position.x - 10.0, x_max)
 	var y := clampf(p.y, -70.0, floor_y - 4.0)
 	var outside := maxf(-x, x - bed_width)
 	var hi := heel_height + 2.0 - 2.0 * maxf(outside, 0.0)
@@ -242,10 +266,12 @@ func start_tip() -> void:
 
 
 ## A fresh coal piece dropped onto the blade from just above it, where the load is lowest.
-func scoop_piece(fuel_lumps: float) -> Piece:
+## `radius` > 0 sets the piece's size directly (alloying's grains); otherwise it is the coal's size
+## for its fuel. `fuel_lumps` is also the piece's weight when pieces push each other apart.
+func scoop_piece(fuel_lumps: float, radius: float = -1.0) -> Piece:
 	var p := Piece.new()
 	p.fuel = fuel_lumps
-	p.r = SmeltingFirebox.radius_for(fuel_lumps, cfg.coal_radius_per_lump)
+	p.r = radius if radius > 0.0 else SmeltingFirebox.radius_for(fuel_lumps, cfg.coal_radius_per_lump)
 	p.look = rng.randf()
 	var half := half_length()
 	var lo := -half + p.r + 0.3
@@ -359,6 +385,11 @@ func _move_blade(h: float) -> void:
 			# (pushing right lifts the tip, stopping hard drops it). Never past the limits.
 			var k := cfg.shovel_tilt_rate
 			var alpha := (hold_angle - angle) * k * k - spin * 2.0 * cfg.shovel_tilt_damping * k
+			# The pitch is NOT mirrored with `facing` (R4): pushing right always lifts the tip. Facing
+			# left, the carry from the coal pile to the bed is heel first, and a start then lifts the
+			# tip while the coal slides towards it, a stop drops it while the coal presses into the
+			# heel: as forgiving as the old tip-first carry. (Mirrored, a calm heel-first start tipped
+			# coal off the tip.)
 			alpha += -accel.x / maxf(cfg.shovel_gravity, 1.0) * wobble * k * k
 			spin += alpha * h
 			angle += spin * h
@@ -424,8 +455,8 @@ func _collide_blade(p: Piece) -> void:
 func _blade_friction(p: Piece) -> void:
 	if p.contact_depth <= 0.0:
 		return
-	var t0 := Vector2(cos(_prev_angle), sin(_prev_angle))
-	var n0 := Vector2(sin(_prev_angle), -cos(_prev_angle))
+	var t0 := _along(_prev_angle)
+	var n0 := _up(_prev_angle)
 	var d0 := p.prev - _prev_pos
 	var c0 := Vector2(d0.dot(t0), d0.dot(n0))
 	var t := along()
@@ -501,14 +532,13 @@ func _coal_friction() -> void:
 		b.pos -= cut * (1.0 - wa)
 
 
-## Pieces that have left the blade's profile fall; falling pieces land in the bed, on the pile or
-## on the floor.
+## Pieces that have left the blade's profile fall; falling pieces land (_land_falling()).
 func _leave_and_land() -> void:
 	var half := half_length()
 	var t := along()
 	var n := up()
-	for i in range(pieces.size() - 1, -1, -1):
-		var p := pieces[i]
+	_left_now.clear()
+	for p in pieces:
 		if p.on_blade:
 			var d := p.pos - pos
 			var u := d.dot(t)
@@ -519,7 +549,17 @@ func _leave_and_land() -> void:
 			var flung := v > heel_height + cfg.shovel_spill_height
 			if off_tip or over_heel or below or flung:
 				p.on_blade = false
-			continue
+				_left_now.append(p)
+	_land_falling()
+
+
+## Falling pieces land in the bed, on the pile or on the floor (smelting's world; alloying's shovel
+## overrides this with its cups, bin and supplies).
+func _land_falling() -> void:
+	for i in range(pieces.size() - 1, -1, -1):
+		var p := pieces[i]
+		if p.on_blade or _left_now.has(p):
+			continue   # (one that left the blade this step starts falling next step)
 		# Falling. Beside the furnace below the grate, the furnace wall keeps it out of the bed.
 		if p.prev.y > 0.0 and (p.prev.x < 0.0 or p.prev.x > bed_width) and p.pos.x >= 0.0 and p.pos.x <= bed_width:
 			p.pos.x = -p.r if p.prev.x < 0.0 else bed_width + p.r
