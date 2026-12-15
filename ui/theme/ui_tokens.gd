@@ -6,7 +6,14 @@ extends RefCounted
 ##
 ## Sizes are logical pixels at the 1920x1080 base layout.
 
-# --- Palette (candidate tokens from the approved component board) --------------------------------
+# --- Palette ------------------------------------------------------------------------------------
+## TRIAL VALUES, final approval after the composited contrast check. These are the "candidate
+## palette from component board" hexes of UI_REFERENCE_DIRECTION.md (technical UI asset
+## specification), which the author approved as the production baseline on 2026-12-11 "subject to
+## technical regression testing", and Morrie's Dec 14 brief confirmed them as the trial palette.
+## tests/unit/test_ui_contrast.gd checks every text token on its intended surface (4.5:1 text,
+## 3:1 shapes and large text); the open question (does the painted watercolor composite change
+## the verdict?) is recorded in docs/DEVLOG.md under F1.
 const NIGHT := Color("0f1220")
 const INDIGO := Color("232a46")
 const TWILIGHT := Color("4a426e")
@@ -21,7 +28,16 @@ const TEXT := IVORY
 const TEXT_DIM := Color("cbbbdc")
 const TEXT_ON_IVORY := INK
 const TEXT_ON_IVORY_DIM := Color("4d4a5c")
+## Disabled text. Contrast rules exempt inactive controls (WCAG 1.4.3), but it still clears
+## 3:1 on night and indigo so a disabled label stays legible.
 const TEXT_DISABLED := Color(0.62, 0.6, 0.66, 0.75)
+
+## Keyboard / controller focus ring: the violet of the approved B01 "focused" art (the art's corner
+## brackets are used where a family has them; this colour draws the ring everywhere else).
+const FOCUS_RING := SHIMMER
+const FOCUS_RING_WIDTH := 2
+## Ordinary (non-Shimmer) selection.
+const SELECTION := GOLD
 
 # --- Functional colours (these win over decoration) ---------------------------------------------
 const HEALTH := Color("d86b79")
@@ -33,6 +49,18 @@ const QUEST := Color("f5d36b")
 const TEMPORARY_DIALOGUE := Color("c8a7f3")
 const WARNING := Color("f0a46c")
 
+# --- HUD messages (F5) ---------------------------------------------------------------------------
+## "E: ..." prompts, short hints, the controls line and the backing pill they sit on, so they stay
+## readable over any part of the world.
+const HUD_PROMPT := IVORY
+const HUD_HINT := Color("ffd18c")
+const HUD_CONTROLS := TEXT_DIM
+const HUD_MESSAGE_BACKING := Color(0.059, 0.071, 0.125, 0.82)
+## Alert levels for top-centre warnings: danger, nearby, caution.
+const ALERT_DANGER := Color("ff6a5c")
+const ALERT_NEARBY := WARNING
+const ALERT_CAUTION := Color("ffd18c")
+
 ## Grade colours and letters. Always show the letter; F also gets a cross.
 const GRADE_COLORS := {
 	&"S": Color("e8b923"),
@@ -41,10 +69,11 @@ const GRADE_COLORS := {
 	&"C": Color("d64541"),
 	&"F": Color("2b2b2b"),
 }
-## Letter colour on each grade ribbon (dark on light ribbons, light on dark ones).
+## Letter colour on each grade ribbon (dark on light ribbons, light on dark ones). A takes ink:
+## ivory on the A green is only 2.8:1, ink is 4.5:1 (F1 contrast check, 2026-12-15).
 const GRADE_TEXT := {
 	&"S": INK,
-	&"A": IVORY,
+	&"A": INK,
 	&"B": INK,
 	&"C": IVORY,
 	&"F": IVORY,
@@ -65,10 +94,26 @@ const SPACE_L := 16
 const SPACE_XL := 24
 const SPACE_XXL := 32
 
+# --- Nine-slice margins (logical px; technical UI production standard, approved 2026-12-11) ------
+const SLICE_MAIN := 32
+const SLICE_SUPPORT := 16
+const SLICE_DIALOGUE := 24
+const SLICE_TOOLTIP := 12
+const BUTTON_PAD_H := 16
+const BUTTON_PAD_V := 12
+
+# --- Contrast minimums (WCAG 2.x ratios; text 4.5:1, large text and essential shapes 3:1) ---------
+const CONTRAST_TEXT := 4.5
+const CONTRAST_SHAPE := 3.0
+
 # --- Component sizes -----------------------------------------------------------------------------
 const INVENTORY_SLOT := Vector2(96, 96)
 const SHIMMER_SLOT := Vector2(96, 96)
+const EQUIPMENT_SLOT := Vector2(80, 80)
 const ITEM_ICON := Vector2(80, 80)
+const FUNCTIONAL_ICON := Vector2(32, 32)
+const ACTION_SLOT := Vector2(64, 64)
+const INITIATIVE_PORTRAIT := Vector2(72, 72)
 const BUTTON_MIN := Vector2(160, 48)
 const TAB_MIN := Vector2(140, 44)
 const ICON_BUTTON := Vector2(56, 56)
@@ -172,5 +217,73 @@ const XP_COMBAT := Color("e9c76a")
 const XP_SKILL := Color("8fd0c9")
 
 
+## Every text colour token, the surface it is meant to sit on, and whether it is only used for
+## large text (24 px and up, or 19 px bold; 3:1 then). tests/unit/test_ui_contrast.gd checks
+## each pair against CONTRAST_TEXT / CONTRAST_SHAPE. Add a row when you add a text token.
+const TEXT_PAIRS := [
+	# [name, text colour, background, large-only]
+	["text on night", TEXT, NIGHT, false],
+	["text on indigo", TEXT, INDIGO, false],
+	["text on twilight", TEXT, TWILIGHT, false],
+	["dim text on night", TEXT_DIM, NIGHT, false],
+	["dim text on indigo", TEXT_DIM, INDIGO, false],
+	["gold section on night", GOLD, NIGHT, false],
+	["gold section on indigo", GOLD, INDIGO, false],
+	["ink on ivory", TEXT_ON_IVORY, IVORY, false],
+	["ink on mist", TEXT_ON_IVORY, MIST, false],
+	["dim ink on ivory", TEXT_ON_IVORY_DIM, IVORY, false],
+	["dim ink on mist", TEXT_ON_IVORY_DIM, MIST, false],
+	["quest marker on night", QUEST, NIGHT, false],
+	["warning on night", WARNING, NIGHT, false],
+	["temporary dialogue on night", TEMPORARY_DIALOGUE, NIGHT, false],
+	["health text on night", HEALTH, NIGHT, false],
+	["danger alert on night", ALERT_DANGER, NIGHT, false],
+	["nearby alert on night", ALERT_NEARBY, NIGHT, false],
+	["caution alert on night", ALERT_CAUTION, NIGHT, false],
+	["mana text on night", MANA, NIGHT, false],
+	["stamina text on night", STAMINA, NIGHT, false],
+	["skill XP on night", XP_SKILL, NIGHT, false],
+	["prompt on its backing", HUD_PROMPT, HUD_MESSAGE_BACKING, false],
+	["hint on its backing", HUD_HINT, HUD_MESSAGE_BACKING, false],
+	["controls line on its backing", HUD_CONTROLS, HUD_MESSAGE_BACKING, false],
+	["disabled text on night", TEXT_DISABLED, NIGHT, true],
+	["grade S letter", GRADE_TEXT[&"S"], GRADE_COLORS[&"S"], true],
+	["grade A letter", GRADE_TEXT[&"A"], GRADE_COLORS[&"A"], true],
+	["grade B letter", GRADE_TEXT[&"B"], GRADE_COLORS[&"B"], true],
+	["grade C letter", GRADE_TEXT[&"C"], GRADE_COLORS[&"C"], true],
+	["grade F letter", GRADE_TEXT[&"F"], GRADE_COLORS[&"F"], true],
+]
+
+## Essential shapes (focus ring, selection, bar fills) against the surfaces they sit on: 3:1.
+const SHAPE_PAIRS := [
+	["focus ring on night", FOCUS_RING, NIGHT],
+	["focus ring on indigo", FOCUS_RING, INDIGO],
+	["selection on night", SELECTION, NIGHT],
+	["health fill on track", HEALTH, NIGHT],
+	["mana fill on track", MANA, NIGHT],
+	["hydration fill on track", HYDRATION, NIGHT],
+	["nourishment fill on track", NOURISHMENT, NIGHT],
+	["stamina fill on track", STAMINA, NIGHT],
+	["Shimmer fill on track", SHIMMER, NIGHT],
+]
+
+
 static func grade_color(grade: StringName) -> Color:
 	return GRADE_COLORS.get(grade, MIST)
+
+
+## WCAG relative luminance of an sRGB colour (alpha ignored).
+static func luminance(c: Color) -> float:
+	var ch := func(v: float) -> float:
+		return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
+	return 0.2126 * ch.call(c.r) + 0.7152 * ch.call(c.g) + 0.0722 * ch.call(c.b)
+
+
+## WCAG contrast ratio of `fg` over `bg`. A translucent `bg` (a backing pill over the world) is
+## taken over white, its worst case; a translucent `fg` is then composited over that.
+static func contrast(fg: Color, bg: Color) -> float:
+	var under := bg if bg.a >= 1.0 else Color.WHITE.lerp(Color(bg.r, bg.g, bg.b), bg.a)
+	var solid := under.lerp(Color(fg.r, fg.g, fg.b), fg.a)
+	var a := luminance(solid)
+	var b := luminance(under)
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)

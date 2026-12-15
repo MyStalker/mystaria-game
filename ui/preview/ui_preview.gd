@@ -190,7 +190,8 @@ func _button_section() -> Control:
 	live.add_theme_constant_override("h_separation", UiTokens.SPACE_L)
 	live.add_theme_constant_override("v_separation", UiTokens.SPACE_L)
 	for spec: Array in [["Craft", "", false, false], ["Disabled", "", true, false], ["Sell", "SecondaryButton", false, false],
-			["Toggle me", "", false, true], ["Repair every tool in the workshop", "", false, false],
+			["Toggle me", "ToggleButton", false, true], ["Filter: ore", "SecondaryToggleButton", false, true],
+			["Repair every tool in the workshop", "", false, false],
 			["Deliver the captives to Dame Vespera", "SecondaryButton", false, false]]:
 		var b := Button.new()
 		b.text = spec[0]
@@ -588,13 +589,19 @@ class StateSwatch:
 		theme_type_variation = type if type != "Button" else ""
 
 	func _draw() -> void:
-		var key: String = {"selected": "hover_pressed", "focused": "focus"}.get(_state, _state)
-		var sb := get_theme_stylebox(key, _type)
-		if _state == "selected" and _type in ["Button", "SecondaryButton"]:
-			# Momentary buttons don't use "selected" in the theme; show the art directly.
-			var fam := "ui_button_primary" if _type == "Button" else "ui_button_secondary"
-			sb = UiTheme.slice(fam + "_selected", [7, 13, 8, 14] if _type == "Button" else [7, 11, 7, 12], [26, 12, 26, 12])
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		var key: String = {"selected": "hover_pressed"}.get(_state, _state)
+		var r := Rect2(Vector2.ZERO, size)
+		if _state == "focused":
+			# Focus is a ring over whichever state shows; here over the normal state.
+			draw_style_box(get_theme_stylebox("normal", _type), r)
+			draw_style_box(get_theme_stylebox("focus", _type), r)
+		elif _state == "selected" and _type in ["Button", "SecondaryButton"]:
+			# Momentary buttons show "selected" through their toggle variants (ToggleButton,
+			# SecondaryToggleButton); draw that variant's selected style.
+			var toggle := "ToggleButton" if _type == "Button" else "SecondaryToggleButton"
+			draw_style_box(get_theme_stylebox("hover_pressed", toggle), r)
+		else:
+			draw_style_box(get_theme_stylebox(key, _type), r)
 		if _text.is_empty():
 			return
 		var font := get_theme_font("font", "Button") if theme_type_variation == &"" else get_theme_font("font")

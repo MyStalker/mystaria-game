@@ -97,6 +97,7 @@ func _draw() -> void:
 		super()
 	else:
 		_draw_thing(r, st)
+		draw_focus_over(st)
 	if drop_state != 0:
 		var c := UiTokens.GOLD if drop_state > 0 else UiTokens.WARNING
 		draw_rect(r.grow(-3), Color(c, 0.18))

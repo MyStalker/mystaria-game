@@ -76,6 +76,7 @@ func _draw() -> void:
 	else:
 		draw_rect(r.grow(-4), Color(UiTokens.INDIGO, 0.9))
 		draw_rect(r.grow(-4), UiTokens.GOLD if st in [&"hover", &"selected"] else UiTokens.MIST, false, 2.0)
+	draw_focus_over(st)
 	var icon := UiTheme.tex(icon_id) if icon_id != "" else null
 	var tint := Color(0.62, 0.62, 0.66, 0.55) if st == &"disabled" else Color.WHITE
 	if icon != null:
@@ -87,3 +88,10 @@ func _draw() -> void:
 			draw_texture_rect(pip, Rect2(at, COST_PIP), false, tint)
 		else:
 			draw_circle(at + COST_PIP * 0.5, 3.0, UiTokens.GOLD * tint)
+
+
+## The six states are exclusive in the art, so a focused slot that is also hovered, pressed or
+## selected would lose its focus cue. Draws the flat focus ring over those (F1).
+func draw_focus_over(st: StringName) -> void:
+	if preview_state == &"" and has_focus() and st != &"focused":
+		UiTheme.draw_focus_ring(self, Rect2(Vector2.ZERO, size).grow(-2), 10.0)

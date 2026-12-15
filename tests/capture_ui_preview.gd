@@ -1,7 +1,8 @@
 extends Node
 ## Screenshots of the UI pilot preview (every component and state). Needs a display (xvfb-run).
 ##   godot --path . res://tests/capture_ui_preview.tscn -- --out=/tmp/ui [--size=1920x1080]
-## Saves <out>_preview_top.png and <out>_preview_bottom.png at the window size given.
+## Saves <out>_preview_top.png, <out>_preview_buttons.png (the button states, one live button
+## with keyboard focus and one toggled on) and <out>_preview_bottom.png at the window size given.
 
 var out := "user://ui"
 
@@ -18,6 +19,21 @@ func _ready() -> void:
 	await _frames(10)
 	await _shot("preview_top")
 	var scroll := preview.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var live: Array[Button] = []
+	for b in preview.find_children("*", "Button", true, false):
+		if (b as Button).text in ["Craft", "Toggle me", "Filter: ore"]:
+			live.append(b)
+	if not live.is_empty():
+		scroll.ensure_control_visible(live[0])
+		await _frames(2)
+		scroll.scroll_vertical += int(scroll.size.y * 0.35)
+		for b in live:
+			if b.toggle_mode:
+				b.button_pressed = true
+		live[0].focus_mode = Control.FOCUS_ALL
+		live[0].grab_focus()
+		await _frames(5)
+		await _shot("preview_buttons")
 	scroll.scroll_vertical = 100000
 	await _frames(5)
 	await _shot("preview_bottom")

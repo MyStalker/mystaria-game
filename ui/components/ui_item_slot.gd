@@ -109,6 +109,8 @@ func _init() -> void:
 		queue_redraw())
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
+	button_down.connect(queue_redraw)
+	button_up.connect(queue_redraw)
 
 
 func is_empty() -> bool:
@@ -217,7 +219,7 @@ func _draw() -> void:
 		draw_rect(r.grow(-4), UiTokens.SHIMMER.darkened(0.4) if kind == Kind.SHIMMER else UiTokens.MIST)
 	)
 	if kind == Kind.SHIMMER:
-		_tex("ui_slot_shimmer_overlay_celestial", r)
+		_overlay("ui_slot_shimmer_overlay_celestial", base_id, r)
 
 	# Icon.
 	if not is_empty():
@@ -235,20 +237,34 @@ func _draw() -> void:
 	if filtered:
 		_tex("ui_slot_filtered", r, Color(1, 1, 1, 0.8))
 	if tint != &"":
-		_tex("ui_slot_overlay_" + String(tint), r)
+		_overlay("ui_slot_overlay_" + String(tint), base_id, r)
 	if drop_state != 0:
 		_tex_or("ui_slot_overlay_valid" if drop_state > 0 else "ui_slot_overlay_danger", r, func() -> void:
 			draw_rect(r.grow(-3), Color(UiTokens.STAMINA if drop_state > 0 else UiTokens.HEALTH, 0.8), false, 3.0)
 		)
 
-	# Selection and focus, under the markers so counts stay readable (focus is a static outline; no animation needed for reduced effects).
+	# Interaction states, under the markers so counts stay readable. Six states: normal, hover
+	# (selection ring at half strength), pressed (full ring, slightly darkened), selected (full
+	# ring), disabled (the disabled base, dimmed) and focused (the focus ring, drawn on top of
+	# whichever of the others shows, so keyboard focus never hides hover or selection). Every
+	# overlay is shifted so its painted body is centred on the slot's (pilot finding 2).
 	var shimmer := kind == Kind.SHIMMER
-	if selected:
-		_tex("ui_slot_shimmer_overlay_selected" if shimmer else "ui_slot_overlay_selected", r)
+	var ring := "ui_slot_shimmer_overlay_selected" if shimmer else "ui_slot_overlay_selected"
+	if disabled:
+		draw_rect(r, Color(UiTokens.NIGHT, 0.45))
+	elif is_pressed() and hovering:
+		_overlay(ring, base_id, r)
+		draw_rect(r.grow(-6), Color(UiTokens.NIGHT, 0.12))
+	elif selected:
+		_overlay(ring, base_id, r)
 	elif hovering:
-		_tex("ui_slot_shimmer_overlay_selected" if shimmer else "ui_slot_overlay_selected", r, Color(1, 1, 1, 0.5))
-	if has_focus() and not hovering:
-		_tex("ui_slot_shimmer_overlay_focus" if shimmer else "ui_slot_overlay_focus", r)
+		_overlay(ring, base_id, r, Color(1, 1, 1, 0.5))
+	if has_focus():
+		var focus_id := "ui_slot_shimmer_overlay_focus" if shimmer else "ui_slot_overlay_focus"
+		if UiTheme.tex(focus_id) != null:
+			_overlay(focus_id, base_id, r)
+		else:
+			UiTheme.draw_focus_ring(self, r.grow(-2))
 
 	# Markers.
 	if not is_empty():
@@ -297,7 +313,8 @@ func _draw_grade(g: StringName) -> void:
 				rect.position + Vector2(0, rect.size.y)]), UiTokens.grade_color(g))
 	)
 	var font := UiTheme.ui_font(700)
-	var fs := int(18 * s)
+	# 19 px bold counts as large text, so every ribbon's letter clears 3:1 (F1 contrast check).
+	var fs := int(19 * s)
 	var letter_pos := rect.position + Vector2(11, 21) * s
 	var ink: Color = UiTokens.GRADE_TEXT.get(g, UiTokens.INK)
 	draw_string_outline(font, letter_pos, String(g), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3,
@@ -353,6 +370,15 @@ func _placeholder_icon(rect: Rect2, modulate_color: Color) -> void:
 	var ink := UiTokens.INK if item.placeholder_color.get_luminance() > 0.45 else UiTokens.IVORY
 	draw_string(font, c + Vector2(-w * 0.5, fs * 0.35), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(ink, modulate_color.a))
+
+
+## Draws overlay art over `rect`, moved so its painted body is centred on `base_id`'s body.
+func _overlay(id: String, base_id: String, rect: Rect2, modulate_color: Color = Color.WHITE) -> void:
+	var t := UiTheme.tex(id)
+	if t == null:
+		return
+	var off := UiTheme.overlay_offset(id, base_id) * (rect.size.x / float(t.get_width()))
+	draw_texture_rect(t, Rect2(rect.position + off, rect.size), false, modulate_color)
 
 
 func _tex(id: String, rect: Rect2, modulate_color: Color = Color.WHITE) -> void:
