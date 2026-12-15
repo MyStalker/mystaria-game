@@ -120,6 +120,9 @@ func _ready() -> void:
 	_controls.name = "Controls"
 	_controls_pill = _pill(_controls, _bottom)
 	_controls_pill.name = "ControlsPill"
+	# v05 dock: the hint line just above the dock sits on the washed plate like the dock's own
+	# message line (HUD dock brief; the only dock change in this file).
+	_controls_pill.add_theme_stylebox_override("panel", HudDockStyle.make(HudDockSkin.PLATE, Color.WHITE, Vector4(24, 5, 24, 6)))
 	_hotbar_spacer = Control.new()
 	_hotbar_spacer.name = "HotbarSpace"
 	_hotbar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
