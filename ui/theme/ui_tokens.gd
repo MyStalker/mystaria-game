@@ -174,3 +174,61 @@ const XP_SKILL := Color("8fd0c9")
 
 static func grade_color(grade: StringName) -> Color:
 	return GRADE_COLORS.get(grade, MIST)
+
+
+# --- S08, S09 (crafting screen and its step bar, review and Guide) -------------------------------
+## Native 1080p layout of the full-screen profession page. The art ids are the CRAFT_* tokens
+## above; these are the sizes the screen draws them at.
+const CRAFT_PAGE_MARGIN := 32
+const CRAFT_HEADER_HEIGHT := 112.0
+const CRAFT_FOOTER_HEIGHT := 92.0
+const CRAFT_CATALOGUE_WIDTH := 440.0
+## The finished-item illustration takes this share of the body (the right third).
+const CRAFT_ART_SHARE := 0.3
+const CRAFT_ART_ICON := 320.0
+const CRAFT_ROW_HEIGHT := 56.0
+const CRAFT_ROW_ICON := 40.0
+const CRAFT_MATERIAL_SLOT := Vector2(64, 64)
+const CRAFT_NODE_SIZE := Vector2(148, 132)
+const CRAFT_NODE_ICON := 48.0
+const CRAFT_GRADE_BADGE := 28.0
+const CRAFT_TAB_SIZE := Vector2(250, 56)
+const CRAFT_CONTROL_HEIGHT := 56.0
+const CRAFT_ACTION_BUTTON := Vector2(208, 56)
+const CRAFT_QUANTITY_SIZE := Vector2(184, 56)
+## Display limit of the quantity selector (a field width, not a rule: repeats stop on their own
+## when materials or mana run out).
+const CRAFT_QUANTITY_MAX := 99
+const CRAFT_SEARCH_ICON := 28.0
+const CRAFT_SCROLL_WIDTH := 24.0
+## A08 handle length as a share of the usable track (approved: 20 to 25 %).
+const CRAFT_SCROLL_HANDLE_SHARE := 0.22
+const CRAFT_DIVIDER_HEIGHT := 14.0
+const CRAFT_DIVIDER_ALPHA := 0.8
+const CRAFT_CATEGORY_DIVIDER_ALPHA := 0.45
+const CRAFT_BAR_SIZE := Vector2(300, 26)
+const CRAFT_DRAWER_WIDTH := 460.0
+const CRAFT_CARD_WIDTH := 760.0
+const CRAFT_GUIDE_WIDTH := 1000.0
+const CRAFT_STEP_CHIP := Vector2(208, 76)
+const CRAFT_STEP_BAR_HEIGHT := 104.0
+## Card / tooltip backing (B10) and other painted controls are drawn at these scales of their
+## runtime derivative (their source pixels are 3x to 6x the logical size).
+const CRAFT_CARD_SCALE := 0.5
+const CRAFT_SELECTION_ALPHA := 0.85
+const CRAFT_ROW_ALPHA := 0.9
+## Overlay behind the Guide and the dim over the backdrop behind open cards.
+const CRAFT_SHADE := Color(0.03, 0.02, 0.03, 0.72)
+## Required-material status (always with its word and marker shape, never colour alone).
+const CRAFT_STATUS_READY := STAMINA
+const CRAFT_STATUS_SHORT := WARNING
+const CRAFT_STATUS_MISSING := HEALTH
+## Text on the closed dropdown (B05a, ivory parchment) and the title banner (A02).
+const CRAFT_PARCHMENT_TEXT := INK
+## Guide temperature band swatches (always beside their numbers).
+const CRAFT_BAND_SMELT := Color("ffd14d")
+const CRAFT_BAND_POUR := Color("ff9e40")
+const CRAFT_BAND_FORGE := Color("f26b33")
+const CRAFT_BAND_QUENCH := Color("73b3f2")
+## Width of the Unfinished Projects and Records ledgers.
+const CRAFT_LEDGER_WIDTH := 1240.0
