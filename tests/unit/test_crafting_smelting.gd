@@ -24,7 +24,7 @@ func _play(options: Dictionary, player: Callable) -> Dictionary:
 	var game := _open(options)
 	var result := CraftBench.play(game, player)
 	var out := {"result": result, "verdict": CraftBench.judge(game.context.rules, result),
-		"lumps": game.lumps_added, "pumps": game.pumps}
+		"lumps": game.lumps_added, "pumps": game.pumps, "swings": game.hammer_swings}
 	game.queue_free()
 	return out
 
@@ -310,7 +310,7 @@ func test_actions() -> void:
 	check(not game.pump(), "nothing happens while the Guide is open")
 	check(not game.start_scooping(), "nor scooping")
 	check(not game.start_brush(Vector2(10, 55)), "nor brushing")
-	check(not game.smack(Vector2(50, 50)), "nor smacking")
+	check(not game.start_hammer(Vector2(50, 50)), "nor taking up the hammer")
 	game.queue_free()
 
 
@@ -410,17 +410,22 @@ func test_brush_shoves_light_coal_and_stops_at_heavy_lumps() -> void:
 	check(blocked, "a heavy lump stops the brush")
 	check_near(heavy.pos.x, hx, 1.5, "and does not move")
 	box.brush_active = false
-	# Smacking breaks the lump into smaller pieces and powder.
+	# Hammer blows (Stalker, Dec 15: coal has durability) break the lump into smaller pieces and
+	# powder once its durability runs out.
 	var fuel := box.fuel()
-	var hit := box.smack(heavy.pos, cfg.smack_radius)
-	check_eq(hit.broken, 1, "the smack hits the lump")
+	var at := box.strike_point(heavy.pos.x)
+	var first := box.hammer(at, cfg.hammer_hit_damage, cfg.hammer_head_radius, cfg.hammer_splash_radius, cfg.hammer_splash_share)
+	check(first.hit == heavy, "the hammer lands on the lump")
+	check_eq(first.broken, 0, "one full blow only cracks a 0.6 lump")
+	var hit := box.hammer(at, cfg.hammer_hit_damage, cfg.hammer_head_radius, cfg.hammer_splash_radius, cfg.hammer_splash_share)
+	check_eq(hit.broken, 1, "the second full blow breaks it")
 	check(not box.pieces.has(heavy), "the lump is gone")
 	check(box.pieces.size() >= 3, "broken into smaller pieces (%d in the bed)" % box.pieces.size())
 	for p in box.pieces:
 		if p != light:
 			check(p.fuel <= cfg.brush_push_max_fuel, "each small enough to brush (%.2f)" % p.fuel)
 	check_near(box.fuel(), fuel - hit.powder_fuel, 0.001, "the powder is fuel lost")
-	check_near(hit.powder_fuel, 0.6 * cfg.smack_powder_share, 0.001, "a quarter of it")
+	check_near(hit.powder_fuel, 0.6 * cfg.break_powder_share, 0.001, "a quarter of it")
 	check(box.dust_counts().y > 0, "the powder falls into the bed")
 	for i in 120:
 		box.step(1.0 / 60.0)
@@ -674,3 +679,195 @@ func test_bench_opens_the_smelting_minigame() -> void:
 	check(bench._game is AlloyingMinigame, "with no arguments the bench plays the first real minigame, alloying")
 	bench.queue_free()
 	await get_tree().process_frame
+
+
+# --- The coal hammer (Stalker, Dec 15: "I want this coal to have durability and need to be hit
+# with a hammer in order to break.") --------------------------------------------------------------
+
+## A furnace with one big lump of `fuel` alone on the floor in the middle of the bed (everything
+## else cleared away), settled. `hammer_grade` >= 0 gives the step a real hammer of that grade.
+func _lump_game(fuel: float, hammer_grade: int = -1, seed: int = 7) -> SmeltingMinigame:
+	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"seed": seed, "kit_grade": CraftGrade.S, "station_tier": &"high"})
+	if hammer_grade >= 0:
+		ctx.implements[&"hammer"] = CraftImplements.tool(ctx.rules, &"hammer", &"boughsteel_hammer", hammer_grade)
+	var game := CraftBench.open(DEF.scene, ctx, self) as SmeltingMinigame
+	var box := game.firebox
+	box.pieces.clear()
+	for c in box.columns:
+		c.clear()
+	box.falling.clear()
+	box.add_piece(Vector2(box.width * 0.5, box.height - 10.0), fuel)
+	# Enough small coal at both walls to keep the fire alight (too small to take any blow).
+	for x in [8.0, 16.0, box.width - 16.0, box.width - 8.0]:
+		box.add_piece(Vector2(x, box.height - 4.0), 0.2)
+	for i in 30:
+		box.step(1.0 / 60.0)
+	return game
+
+
+func _lump(game: SmeltingMinigame) -> SmeltingFirebox.Piece:
+	for p in game.firebox.pieces:
+		if p.fuel > 0.3:
+			return p
+	return null
+
+
+## One swing at the lump: hold for `hold` seconds, let go, wait for it to land.
+func _swing(game: SmeltingMinigame, target: Vector2, hold: float) -> Dictionary:
+	if not game.start_hammer(target):
+		return {}
+	var t := 0.0
+	while t < hold - 0.0001:
+		game.advance(1.0 / 60.0)
+		t += 1.0 / 60.0
+	var swing := game.release_hammer()
+	for i in 30:
+		game.advance(1.0 / 60.0)
+		if not game.hammer.busy():
+			break
+	return swing
+
+
+func test_coal_durability_scales_with_size() -> void:
+	var cfg: SmeltingConfig = DEF.config
+	var box := SmeltingFirebox.new(cfg, 3)
+	var small := box.add_piece(Vector2(20, 50), 0.25)
+	var mid := box.add_piece(Vector2(50, 50), 0.4)
+	var big := box.add_piece(Vector2(80, 50), 0.6)
+	var tiny := box.add_piece(Vector2(35, 50), 0.12)
+	check(small.durability_max < mid.durability_max and mid.durability_max < big.durability_max, "bigger pieces are tougher (%.2f, %.2f, %.2f)" % [small.durability_max, mid.durability_max, big.durability_max])
+	check_near(big.durability_max, cfg.coal_durability_per_lump * 0.6, 0.0001, "durability is coal_durability_per_lump per lump")
+	check_near(small.durability, small.durability_max, 0.0001, "a fresh piece is whole")
+	check(small.durability_max <= cfg.hammer_hit_damage, "a small piece breaks with one full blow")
+	check(big.durability_max > cfg.hammer_hit_damage, "a big lump does not")
+	check(not box.breakable(tiny), "tiny bits cannot be broken further")
+	var hit := box.hammer(box.strike_point(tiny.pos.x), 5.0, 0.5, 0.0, 0.0)
+	check(hit.hit == tiny and hit.broken == 0 and box.pieces.has(tiny), "the hammer does nothing to a tiny bit")
+	check_near(box.damage_share(tiny), 0.0, 0.0001, "and it shows no cracks")
+	# Burning down weakens a piece in proportion but keeps its cracks.
+	big.durability = big.durability_max * 0.5
+	box.burn(0.3)
+	check(big.durability_max < cfg.coal_durability_per_lump * 0.6, "burning makes it weaker")
+	check_near(box.damage_share(big), 0.5, 0.001, "and keeps the cracks it had")
+
+
+func test_a_weak_tap_does_not_break_a_big_lump() -> void:
+	var game := _lump_game(0.55)
+	var lump := _lump(game)
+	check(lump != null, "a big lump lies in the bed")
+	var before := lump.durability
+	var swing := _swing(game, lump.pos, game.cfg.hammer_fill_seconds * 0.3)
+	check(not swing.is_empty(), "a quick tap swings")
+	check(swing.power < 0.15, "a short wind-up carries little power (%.2f)" % swing.power)
+	check(game.firebox.pieces.has(lump), "a weak tap does not break the lump")
+	check(lump.durability < before, "but chips it (%.2f of %.2f left)" % [lump.durability, before])
+	check(game.last_blow.hit == lump, "the blow landed on it")
+	for i in 4:
+		_swing(game, lump.pos, game.cfg.hammer_fill_seconds * 0.3)
+	check(game.firebox.pieces.has(lump), "five weak taps still do not break it")
+	check(SmeltingView.crack_stage(game.firebox.damage_share(lump)) >= 1, "it shows cracks")
+	check_eq(game.lumps_broken, 0, "nothing broken")
+	game.queue_free()
+
+
+func test_full_swings_break_a_big_lump() -> void:
+	var game := _lump_game(0.55)
+	var lump := _lump(game)
+	var fuel := game.fuel
+	var blows := 0
+	var stages: Array[int] = []
+	while game.firebox.pieces.has(lump) and blows < 10:
+		_swing(game, lump.pos, game.cfg.hammer_fill_seconds + 0.05)
+		blows += 1
+		if game.firebox.pieces.has(lump):
+			stages.append(SmeltingView.crack_stage(game.firebox.damage_share(lump)))
+	var need := ceili(game.cfg.coal_durability_per_lump * 0.55 / game.cfg.hammer_hit_damage)
+	check_eq(blows, need, "full blows break it after its durability runs out (%d blows)" % need)
+	check(blows >= 2, "a big lump takes more than one full blow")
+	check(not stages.is_empty() and stages[0] >= 2, "a full blow cracks it visibly (stage %s)" % str(stages))
+	check_eq(game.lumps_broken, 1, "one lump broken")
+	check(game.firebox.pieces.size() >= 6, "into smaller pieces (%d in the bed)" % game.firebox.pieces.size())
+	check(game.powder_fuel > 0.0, "losing some coal as powder")
+	check(game.fuel < fuel, "which is fuel lost")
+	check_eq(game.hammer_swings, blows, "every blow counted")
+	game.queue_free()
+	# A weaker hammer needs more blows (grade only makes it harder): a 0.75 lump takes 2 full
+	# blows of the stand-in (best) hammer and 3 of a grade C one.
+	var counts := []
+	for grade in [-1, CraftGrade.C]:
+		var g := _lump_game(0.75, grade)
+		var l := _lump(g)
+		var n := 0
+		while g.firebox.pieces.has(l) and n < 10:
+			_swing(g, l.pos, g.cfg.hammer_fill_seconds + 0.05)
+			n += 1
+		counts.append([n, g.hammer_power])
+		g.queue_free()
+	check_near(counts[0][1], 1.0, 0.0001, "the stand-in hammer is neutral (power %.2f)" % counts[0][1])
+	check(counts[1][1] < 1.0, "the C hammer is weaker (%.2f)" % counts[1][1])
+	check(counts[1][0] > counts[0][0], "and takes more blows (%d vs %d)" % [counts[1][0], counts[0][0]])
+
+
+func test_the_hammer_cannot_be_overcharged() -> void:
+	var game := _lump_game(0.55)
+	check(game.hammer.no_overcharge, "the coal hammer has no overcharge")
+	var lump := _lump(game)
+	var swing := _swing(game, lump.pos, game.cfg.hammer_fill_seconds * 6.0)
+	check_near(swing.charge, 1.0, 0.0001, "holding long keeps a full wind-up")
+	check_near(swing.power, 1.0, 0.0001, "and a full blow")
+	check(game.last_blow.hit == lump, "it lands on the lump")
+	check_near(game.last_blow.damage, game.cfg.hammer_hit_damage, 0.0001, "with a full blow's damage")
+	# (The lump burns a little meanwhile, which scales its durability down but keeps the share.)
+	check_near(game.firebox.damage_share(lump), game.blow_damage(1.0) / lump.durability_max, 0.02, "taken off its durability")
+	check(game.blow_damage(0.5) < game.blow_damage(1.0) * 0.3, "half a wind-up does much less")
+	game.queue_free()
+
+
+func test_the_hammer_waits_for_an_empty_shovel_and_hits_neighbours_a_little() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	_fill(game)
+	check(not game.start_hammer(Vector2(50, 40)), "a loaded shovel must be tipped out before the hammer")
+	check(game.message.contains("shovel"), "and the player is told why")
+	game.queue_free()
+	var g2 := _lump_game(0.55)
+	var box := g2.firebox
+	var lump := _lump(g2)
+	var side := box.add_piece(lump.pos + Vector2(lump.r + 6.5, 0.0), 0.3)
+	var far := box.add_piece(lump.pos + Vector2(-lump.r - 20.0, 0.0), 0.3)
+	for i in 30:
+		box.step(1.0 / 60.0)
+	_swing(g2, lump.pos, g2.cfg.hammer_fill_seconds + 0.05)
+	check(g2.last_blow.hit == lump, "the blow lands on the lump")
+	check_near(box.damage_share(lump), g2.blow_damage(1.0) / lump.durability_max, 0.02, "the piece under the head takes the whole blow")
+	var splash := box.damage_share(side) * side.durability_max
+	check(splash > 0.0 and splash < g2.blow_damage(1.0) * 0.5, "a piece touching it takes a little (%.2f)" % splash)
+	check_near(box.damage_share(far), 0.0, 0.0001, "coal further off takes nothing")
+	g2.queue_free()
+
+
+func test_the_coal_hammer_is_deterministic_for_a_seed() -> void:
+	var runs := []
+	for k in 2:
+		var game := _lump_game(0.6, -1, 21)
+		var lump := _lump(game)
+		_swing(game, lump.pos, 0.2)
+		_swing(game, lump.pos + Vector2(2, 0), 0.55)
+		_swing(game, lump.pos, 0.55)
+		var desc := []
+		for p in game.firebox.pieces:
+			desc.append([p.pos, p.fuel, p.durability])
+		runs.append([desc, game.lumps_broken, game.powder_fuel, game.firebox.dust_grains()])
+		game.queue_free()
+	check_eq(str(runs[0]), str(runs[1]), "the same seed and the same swings give exactly the same bed")
+	var a := _play(_kit(CraftGrade.C, &"low", {"seed": 4, "charge_billets": 6}), SmeltingBots.perfect)
+	var b := _play(_kit(CraftGrade.C, &"low", {"seed": 4, "charge_billets": 6}), SmeltingBots.perfect)
+	check_eq(a.verdict.score, b.verdict.score, "a scripted bulk melt (with hammering) scores the same every time")
+	check_eq(a.swings, b.swings, "with the same blows")
+
+
+func test_bots_break_lumps_that_stop_the_brush() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high", {"charge_billets": 6}))
+	CraftBench.play(game, SmeltingBots.perfect)
+	check(game.hammer_swings > 0, "the perfect player swings the hammer in a bulk melt (%d blows)" % game.hammer_swings)
+	check(game.lumps_broken > 0, "and breaks lumps (%d)" % game.lumps_broken)
+	game.queue_free()

@@ -113,3 +113,28 @@ func test_sintering_never_shows_the_painted_crucible() -> void:
 	var view := SinteringView.new()
 	check(not view._draw_crucible_art(Rect2(0, 0, 100, 100), Color.WHITE), "sintering skips the crucible art")
 	view.free()
+
+
+## Stalker, Dec 15: coal has durability and needs the hammer to break; sintering reuses the
+## furnace, so it gets the coal hammer too, from a neutral stand-in when the step lists none.
+func test_sintering_breaks_coal_with_the_hammer() -> void:
+	var game := _open(_kit(CraftGrade.C, &"low"))
+	check(game.context.implements.has(&"hammer"), "the sinter step has a coal hammer")
+	check(game.context.implement(&"hammer").missing, "the furnace's own (a stand-in; the step lists none)")
+	check_near(game.hammer_power, 1.0, 0.0001, "a neutral hammer")
+	var box := game.firebox
+	var lump := box.add_piece(Vector2(box.width * 0.5, 6.0), 0.55)
+	for i in 60:
+		box.step(1.0 / 60.0)
+	var blows := 0
+	while box.pieces.has(lump) and blows < 8:
+		check(game.start_hammer(lump.pos), "Shift + left click winds the hammer back")
+		for i in 40:
+			game.advance(1.0 / 60.0)
+		game.release_hammer()
+		for i in 20:
+			game.advance(1.0 / 60.0)
+		blows += 1
+	check_eq(blows, 2, "two full blows break a big lump")
+	check(game.lumps_broken >= 1, "it is counted")
+	game.queue_free()

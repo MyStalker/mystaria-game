@@ -2,12 +2,14 @@ extends Control
 ## Plays the smelting minigame with the perfect scripted player for a while and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
 ##   godot --path . res://tests/capture_smelting.tscn -- --out=/tmp/smelt.png [--kit=c --tier=low
-##       --seconds=12 --pose=shovel|spill|scoop|brush|brush_left|none --size=1920x1080 --stage=WxH
+##       --seconds=12 --pose=shovel|spill|scoop|brush|brush_left|hammer|cracked|none --size=1920x1080 --stage=WxH
 ##       --state=normal|cold|uneven|hot|cooling|pump|done --reduced --full]
 ## States only stage what the furnace looks like (they move coal or hold the heat the way play
 ## could); the art and effects read the simulation either way. --stage gives the minigame a
 ## smaller stage (a smaller viewport); --full fills the shovel; --reduced turns on reduced effects
-## for this run only (the settings file is not touched).
+## for this run only (the settings file is not touched). --pose=hammer drops a big lump in the
+## middle of the bed, cracks it with one full blow and holds the coal hammer wound back over it;
+## --pose=cracked lays lumps at each crack stage (whole, 1, 2, 3) with the hammer in hand.
 
 func _ready() -> void:
 	var out := "user://smelting.png"
@@ -103,6 +105,32 @@ func _ready() -> void:
 			game.move_brush(Vector2(x0 + (-i if left else i) * 0.6, y))
 			game.advance(dt)
 		view.pointer = view.to_screen(game.brush_anchor)
+	elif pose == "hammer" or pose == "cracked":
+		var box := game.firebox
+		var lumps: Array[SmeltingFirebox.Piece] = []
+		var spots := [50.0] if pose == "hammer" else [26.0, 42.0, 58.0, 74.0]
+		for x: float in spots:
+			lumps.append(box.add_piece(Vector2(x, 8.0), 0.55))
+		for i in 60:
+			box.step(dt)
+		if pose == "hammer":
+			# One full blow already landed: the lump is cracked; the next is being wound back.
+			game.start_hammer(lumps[0].pos)
+			for i in 40:
+				game.advance(dt)
+			game.release_hammer()
+			for i in 20:
+				game.advance(dt)
+			game.start_hammer(lumps[0].pos)
+			for i in 21:
+				game.advance(dt)
+			view.pointer = view.to_screen(lumps[0].pos + Vector2(0, -6))
+		else:
+			# Whole, then a third, two thirds and nearly all of the durability gone.
+			for i in lumps.size():
+				lumps[i].durability = lumps[i].durability_max * (1.0 - i * 0.3)
+			game.set_hammer_in_hand(true)
+			view.pointer = view.to_screen(lumps[3].pos + Vector2(0, -8))
 	elif pose == "shovel" or pose == "spill" or pose == "scoop":
 		# The physics shovel: carried down to the pile, filled, then (shovel) carried part-way to
 		# the bed, (spill) jerked hard so coal flies off, or (scoop) left in the pile mid-scoop.
