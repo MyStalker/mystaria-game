@@ -6,7 +6,10 @@ extends CanvasLayer
 ## countdown, minigame clocks, everything that is not PROCESS_MODE_ALWAYS. Only this menu and the
 ## Audio autoload (so the sliders can be heard) keep running.
 ##
-## It holds the sound settings (VolumePanel: Master, Effects, Ambience) and Quit game.
+## It holds the sound settings (VolumePanel: Master, Effects, Ambience), Reduced effects, the UI
+## scale (75 to 150 %) and text scale (100 to 150 %) sliders (F2, here until the settings screen
+## exists) and Quit game. Both scales apply as soon as a slider is let go (or on each key step),
+## to the HUD behind the menu and to the menu itself; they are saved by AccessibilitySettings.
 ##
 ## Escape is shared. Whoever uses it for something closer at hand gets it first and marks it
 ## handled, and the menu only opens on an Escape nobody took:
@@ -24,6 +27,9 @@ var _root: Control
 var _resume: Button
 var _quit: Button
 var volume: VolumePanel
+## The UI scale and text scale sliders (F2).
+var ui_scale_slider: HSlider
+var text_scale_slider: HSlider
 
 
 func _ready() -> void:
@@ -82,9 +88,8 @@ static func _is_escape(event: InputEvent) -> bool:
 
 
 func _build() -> void:
-	_root = Control.new()
+	_root = UiScaleRoot.new()
 	_root.name = "PauseMenu"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	UiTheme.apply(_root)
 	add_child(_root)
@@ -142,6 +147,10 @@ func _build() -> void:
 	reduced.button_pressed = AccessibilitySettings.reduced_effects()
 	reduced.toggled.connect(AccessibilitySettings.set_reduced_effects)
 	col.add_child(reduced)
+	ui_scale_slider = _scale_row(col, "UiScale", "Interface size", AccessibilitySettings.UI_SCALE_MIN,
+			AccessibilitySettings.UI_SCALE_MAX, AccessibilitySettings.ui_scale(), AccessibilitySettings.set_ui_scale)
+	text_scale_slider = _scale_row(col, "TextScale", "Text size", AccessibilitySettings.TEXT_SCALE_MIN,
+			AccessibilitySettings.TEXT_SCALE_MAX, AccessibilitySettings.text_scale(), AccessibilitySettings.set_text_scale)
 	col.add_child(_rule())
 
 	_quit = Button.new()
@@ -159,6 +168,41 @@ func _build() -> void:
 	hint.theme_type_variation = &"DenseLabel"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(hint)
+
+
+## One "name  NN %" label over a slider. The value is applied when the slider is let go, or at
+## once for a key or wheel step, so the menu never resizes under the pointer mid-drag.
+func _scale_row(col: VBoxContainer, node_name: String, caption: String, lo: float, hi: float,
+		value: float, apply: Callable) -> HSlider:
+	var row := VBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override("separation", UiTokens.SPACE_XS)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.name = "Slider"
+	slider.min_value = lo
+	slider.max_value = hi
+	slider.step = AccessibilitySettings.SCALE_STEP
+	slider.value = value
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(360, 32)
+	row.add_child(slider)
+	col.add_child(row)
+	var dragging := [false]
+	var show := func(v: float) -> void: label.text = "%s  %d%%" % [caption, roundi(v * 100.0)]
+	show.call(value)
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		dragging[0] = false
+		apply.call(slider.value))
+	slider.value_changed.connect(func(v: float) -> void:
+		show.call(v)
+		if not dragging[0]:
+			apply.call(v))
+	return slider
 
 
 func _rule() -> Control:
