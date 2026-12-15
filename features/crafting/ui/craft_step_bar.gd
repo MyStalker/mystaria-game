@@ -14,6 +14,8 @@ var grades: CraftGradesConfig
 var _row: HBoxContainer
 var _title: Label
 var _chips: Array[CraftStepChip] = []
+## The Guide button (the attic's step strip hides it: there is no minigame to pause there).
+var guide_button: Button
 
 
 func _init() -> void:
@@ -57,6 +59,7 @@ func _init() -> void:
 		Vector2(150, UiTokens.CRAFT_CONTROL_HEIGHT), "Guide\nOpen the recipe card. Pauses the minigame.")
 	guide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	outer.add_child(guide)
+	guide_button = guide
 
 
 func bind(p_run: CraftRun, p_grades: CraftGradesConfig) -> void:

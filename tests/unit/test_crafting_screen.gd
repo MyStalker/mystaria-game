@@ -132,7 +132,7 @@ func test_home_offers_repeat_whole_item_after_a_first_craft() -> void:
 	_cleanup(screen)
 
 
-func test_workshop_stands_beside_home_and_opens_with_e() -> void:
+func test_workshop_door_stands_beside_home_and_opens_with_e() -> void:
 	CraftingFeature.reset_persistent()
 	SurvivalFeature.reset_persistent_stats()
 	CraftSettings.persist = false
@@ -142,20 +142,26 @@ func test_workshop_stands_beside_home_and_opens_with_e() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var feature: CraftingFeature = world.features.get_node(^"Crafting")
-	check_eq(feature.props.size(), 4, "four stations are placed")
-	var kinds := feature.props.map(func(p: CraftStationProp) -> StringName: return p.kind)
-	check_eq(kinds, [&"furnace", &"casting_bench", &"forge", &"workbench"], "furnace, casting bench, forge, workbench")
+	check_eq(feature.props.size(), 1, "one thing stands for the workshop: its door")
+	check(feature.door is WorkshopDoorProp, "the door with the anvil sign")
 	var bed := world.get_node_or_null(^"Props/HomeBed") as Node2D
 	var sign_post := world.get_node_or_null(^"Props/SurfaceTrailSign") as Node2D
 	for p in feature.props:
-		check(not world.context.terrain.is_solid(Grid.world_to_cell(p.position)), "stations stand on open floor")
+		check(not world.context.terrain.is_solid(Grid.world_to_cell(p.position)), "the door stands on open floor")
 		if bed != null:
-			check(p.position.distance_to(bed.position) > 2.5 * Grid.TILE_SIZE, "stations keep clear of the bed's E prompt")
+			check(p.position.distance_to(bed.position) > 2.5 * Grid.TILE_SIZE, "the door keeps clear of the bed's E prompt")
 		if sign_post != null:
 			check(p.position.distance_to(sign_post.position) > 2.5 * Grid.TILE_SIZE, "and of the signpost's")
 	world.rascal.global_position = feature.props[0].global_position + Vector2(0, Grid.TILE_SIZE)
 	await get_tree().process_frame
-	check(feature.station_in_range(), "Rascal is in range of the workshop")
+	check(feature.door_in_range(), "Rascal is at the workshop door")
+	var e := InputEventAction.new()
+	e.action = &"interact"
+	e.pressed = true
+	feature._unhandled_input(e)
+	check(feature.in_attic(), "E at the door goes through into the attic")
+	check(not feature.is_open(), "into the room, not straight into the crafting screen")
+	feature.close_attic()
 	feature.open_screen()
 	check(feature.is_open(), "the crafting screen opens")
 	check_native_ui(feature.screen, "the crafting screen in the world")
@@ -180,6 +186,6 @@ func test_no_workshop_underground() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var feature: CraftingFeature = world.features.get_node(^"Crafting")
-	check_eq(feature.props.size(), 0, "no stations in a cave")
+	check_eq(feature.props.size(), 0, "no workshop door in a cave")
 	world.queue_free()
 	await get_tree().process_frame
