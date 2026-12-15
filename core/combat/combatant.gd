@@ -39,6 +39,12 @@ var aware := false
 var initiative := 0
 ## Turns to skip (incapacitated creatures are stunned on their first turn).
 var stunned_turns := 0
+## Active statuses (frost buildup...). Rascal shares PlayerStats.statuses; enemies own theirs.
+var statuses := StatusSet.new()
+## On-hit status of the ordinary attack (weapon or enemy profile): id and buildup as a fraction of
+## the hit's raw damage (1.0 = buildup equal to the damage). &"" = none.
+var hit_status: StringName = &""
+var hit_status_ratio := 0.0
 
 # Per-turn budget.
 var actions_left := 0
@@ -75,6 +81,8 @@ static func from_enemy(p_def: EnemyDef, p_id: StringName) -> Combatant:
 	c.xp = p_def.xp
 	c.vision_tiles = p_def.perception_tiles
 	c.boss = p_def.boss
+	c.hit_status = p_def.hit_status
+	c.hit_status_ratio = p_def.hit_status_ratio
 	return c
 
 
@@ -93,6 +101,11 @@ static func from_hero(sheet: HeroSheet, p_pool: ResourcePool, base_move: int = 6
 	c.agility = sheet.agility()
 	c.move_tiles = base_move
 	c.reach = sheet.reach_tiles()
+	if sheet.weapon != null:
+		c.hit_status = sheet.weapon.hit_status
+		c.hit_status_ratio = sheet.weapon.hit_status_ratio
+	if p_pool is PlayerStatsPool:
+		c.statuses = (p_pool as PlayerStatsPool).stats.statuses
 	return c
 
 
@@ -127,7 +140,24 @@ func is_hostile_to(other: Combatant) -> bool:
 
 
 func move_allowance() -> int:
-	return move_tiles * (1 << dash_level)
+	var tiles := move_tiles * (1 << dash_level)
+	match statuses.severity(StatusCatalog.FREEZE):
+		StatusSet.Severity.STANDARD:
+			# Standard Freeze halves movement speed (Codex 22, Nov 22). Rounded down (rounding open).
+			tiles = tiles / 2
+		StatusSet.Severity.ADVANCED:
+			tiles = 0
+	return tiles
+
+
+## Advanced Freeze: encased in ice, completely incapacitated until the ice breaks or melts.
+func is_frozen_solid() -> bool:
+	return statuses.severity(StatusCatalog.FREEZE) == StatusSet.Severity.ADVANCED
+
+
+## Pressure Points this combatant's own statuses grant against it (standard or advanced Freeze: 2).
+func status_pressure() -> int:
+	return 2 if statuses.severity(StatusCatalog.FREEZE) != StatusSet.Severity.NONE else 0
 
 
 func move_left() -> int:

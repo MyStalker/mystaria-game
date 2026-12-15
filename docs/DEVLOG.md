@@ -6,6 +6,25 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-15: Natural sounds replace every synthesised placeholder
+
+Branch `claude/project-thread-o65wi5`. Stalker's brief: no game blips and boops; natural sounds,
+instrument notes welcome.
+
+- **All 155 WAVs replaced** (99 cues, mining and every crafting screen) with CC0 recordings
+  (Kenney, OpenGameArt authors, rubberduck, Ben Burnes) and CC0 orchestral samples (VSCO 2 CE:
+  glockenspiel, xylophone, marimba, anvil, timpani, triangle, bell tree, log drum, claves, ratchet).
+  Same names and format (44.1 kHz mono 16-bit), level-matched to the old files, loops crossfaded
+  seamlessly, so no cue, import or code changed.
+- Records: `audio/LICENSES.md` (sources, authors, links), `audio/SOUND_AUDIT.md` (one line per file),
+  `audio/tools/build_natural_audio.py` (every trim, layer and pitch shift). The ten placeholder
+  generator scripts are removed so nothing can overwrite the new sounds.
+- Untested in engine (no Godot in the build container); the files pass the checks
+  `tests/unit/test_audio.gd` makes (length over 0.05 s, loops still forward). Needs a listen.
+- Open: combat, shop and UI events still have no sounds; `player_hurt` is a body hit, no voice.
+
+---
+
 ## 2026-12-13: Rascal's attic (illustrated smithy) and the painted smelting furnace
 
 Branch `claude/project-thread-ur66rk`, on the smithing expansion base (`claude/project-thread-ydjqln`).

@@ -227,6 +227,8 @@ func test_incapacitation_death_and_xp_once() -> void:
 	var runt := _runt(enc, Vector2i(3, 2))
 	_start_rascal_first(enc)
 	var r := enc.player()
+	# Plain sword: this test is about incapacitation, not the test ice sword's frost.
+	r.hit_status = &""
 	enc.dice.script([15])
 	enc.attack(r, runt, Encounter.FULL_ATTACK)
 	enc.end_turn()
@@ -266,6 +268,7 @@ func test_opening_attack_ambush_and_single_commitment() -> void:
 	var runt := _runt(enc, Vector2i(3, 2))
 	runt.aware = false
 	var r := enc.player()
+	r.hit_status = &""  # plain sword: a frozen runt would lose the turn this test checks
 	enc.dice.script([12])
 	var a := enc.resolve_opening(r, runt)
 	check(a.hit and not a.target_was_aware, "opening hit on an unaware target")

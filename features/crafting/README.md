@@ -12,7 +12,7 @@ Design: `BLACKSMITHING_DESIGN.md`. Numbers: `docs/CRAFTING_TUNING.md` and
 | `ui/` | The crafting screen, step bar, quality review and Guide. |
 | `workshop/` | Station props in the world and the stand-alone test workshop scene. |
 | `bench/` | A scene that plays one minigame on its own. |
-| `audio/` | Placeholder cues for the screens, and the script that generates them. |
+| `audio/` | Cues for the screens (CC0 recordings and instrument samples; see `audio/SOUND_AUDIT.md`). |
 | `data/fallback_items/` | A stand-in `iron_ore` until the cave ore change adds the real one. |
 | `crafting_feature.gd` | Puts the workshop beside Rascal's home and opens the screen with E. |
 

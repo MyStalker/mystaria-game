@@ -1,7 +1,8 @@
-# Placeholder audio
+# Audio
 
-Every sound in the mining prototype is an original placeholder synthesised by
-`tools/generate_placeholder_audio.py` (see `LICENSES.md`). They are meant to be replaced.
+Every sound is built from CC0 recordings or acoustic instrument samples (no synthesised blips).
+Sources and licences: `LICENSES.md`. What each file sounds like and what it is made from:
+`SOUND_AUDIT.md`. How each was cut and layered: `tools/build_natural_audio.py`.
 
 ## How it fits together
 
@@ -22,11 +23,10 @@ Buses (`default_bus_layout.tres`): **Master** (with a safety limiter at -0.5 dB)
 Easiest: overwrite the WAV (or OGG) with a new file of the same name. Godot re-imports it and every
 cue that uses it picks it up. To use a different file name, more or fewer variants, or a different
 format, open the cue in `cues/` and edit its `streams` list. For a looping sound, set
-**Loop Mode: Forward** in the Import dock (the two placeholder loops already do).
+**Loop Mode: Forward** in the Import dock (the three loops already do).
 
-Regenerating the placeholders (`python3 audio/tools/generate_placeholder_audio.py`, needs numpy)
-overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping in real audio.
-`--only-rumble` regenerates just `structure_rumble_loop.wav`.
+Record any new sound's source and licence in `LICENSES.md` and its line in `SOUND_AUDIT.md`. The
+repository is public, so use audio whose licence allows redistribution (CC0 is simplest).
 
 ## Event → cue map
 
@@ -44,7 +44,7 @@ overwrites the files in `sfx/` and `ambience/`, so don't run it after dropping i
 | `item_collected` | `resource_collect` | rising two-note chime |
 | `support_placed` / `support_removed` | `support_place` / `support_remove` | wood knocks / creak |
 | `prospect_reading` with ore | `prospect_faint` / `prospect_moderate` / `prospect_strong` | 1, 2 or 3 rising notes; louder (-12 / -7 / -2 dB) and higher (G5 / E6 / C7) as the signal strengthens. Picked by the optional third argument `strength` (1–3); without it, moderate |
-| `prospect_reading` without ore | `prospect_negative` | low buzz |
+| `prospect_reading` without ore | `prospect_negative` | low log drum and marimba |
 | `collapse_warning` | `structure_rumble` (loop) | grinding rock, groans and pebbles; starts quiet (`Audio.RUMBLE_QUIET_DB`) and swells to the cue volume as the collapse comes due (`RUMBLE_RAMP_SECONDS`); plays until every warning is cancelled or collapses (safety stop after its time + 1 s) |
 | `collapse_happened` | `cave_in` | at the centre of the collapsed cells |
 | `player_damaged` | `player_hurt` | |

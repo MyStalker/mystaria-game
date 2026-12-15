@@ -61,8 +61,8 @@ earlier sitting.
 
 ## Placeholders
 
-Art is drawn in code (blank, outline, clamp, tools, shavings, falling lumps). Sounds are synthesised by
-`tools/generate_carving_audio.py` into `cues/` (`carve_saw`, `carve_chisel`, `carve_file`, `carve_chunk`,
+Art is drawn in code (blank, outline, clamp, tools, shavings, falling lumps). Sounds in `cues/` are CC0 recordings
+(see `audio/SOUND_AUDIT.md`) (`carve_saw`, `carve_chisel`, `carve_file`, `carve_chunk`,
 `carve_select`); a breaking tool plays the shared `craft_tool_break`. Chisel blows are pitched by the
 workpiece material (`play_impact`).
 

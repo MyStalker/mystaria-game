@@ -8,6 +8,10 @@ extends RefCounted
 ## `benchmark(level)`; it is a test reference, not a forced allocation.
 
 const EQUIPMENT_DIR := "res://data/combat/equipment/"
+## Stalker, 2026-12-14: for status-effect testing Rascal fights with an ice sword (frost buildup
+## equal to its damage). Level 1 gets the ice sword (the starting sword's numbers); later levels get
+## an icy copy of their graded sword. Set false to return to the plain benchmark loadout.
+const TEST_ICE_SWORD := true
 
 ## Survives map changes like PlayerStats.persistent_stats. reset_persistent() for a new character.
 static var persistent: HeroSheet
@@ -58,8 +62,19 @@ static func benchmark(p_level: int) -> HeroSheet:
 	else:
 		h.weapon = equipment(StringName("boughsteel_sword_" + grade))
 		h.armor = equipment(StringName("medium_armor_" + grade))
+	if TEST_ICE_SWORD:
+		h.weapon = icy(h.weapon) if grade != "" else equipment(&"ice_sword")
 	h.progression.xp = CombatRules.xp_for_level(p_level)
 	return h
+
+
+## A copy of `weapon` that deals frost buildup equal to its damage.
+static func icy(weapon: CombatEquipmentDef) -> CombatEquipmentDef:
+	var w: CombatEquipmentDef = weapon.duplicate()
+	w.display_name = "Ice " + weapon.display_name.to_lower()
+	w.hit_status = StatusCatalog.FREEZE
+	w.hit_status_ratio = 1.0
+	return w
 
 
 func max_hp() -> int:

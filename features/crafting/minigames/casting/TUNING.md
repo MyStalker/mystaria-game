@@ -89,8 +89,7 @@ face and runs the crucible dry, a splasher pours fast over the thin rim, doing n
 
 ### Sound
 
-Placeholder cues in `cues/`, synthesised by `tools/generate_casting_audio.py` (original,
-no third-party material). Glugs come faster with more flow and get deeper as the stream thickens
+Cues in `cues/`, built from CC0 recordings and instrument samples (see `audio/SOUND_AUDIT.md`). Glugs come faster with more flow and get deeper as the stream thickens
 (`cast_pour_thin`, `cast_pour`, `cast_pour_heavy`); `cast_splash` when pouring too fast for the
 cell, `cast_sizzle` when metal hits the mould face, `cast_tink` when a mould reaches its band,
 `cast_grip` when the pour starts, `cast_done` and `cast_freeze` at the end. Replace a sound by

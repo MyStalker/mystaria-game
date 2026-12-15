@@ -44,6 +44,8 @@ signal joined(c: Combatant)
 signal ended(outcome: Outcome)
 ## `by` restrained the incapacitated `target` (Milestone 2).
 signal captured(by: Combatant, target: Combatant)
+## A status was added, escalated, broken or expired on `c` (presentation refreshes bars and icons).
+signal status_changed(c: Combatant, id: StringName)
 
 var config: CombatConfig
 var dice: CombatDice
@@ -201,6 +203,7 @@ func _new_round() -> void:
 	round_number += 1
 	if environment != null and round_number > 1:
 		environment.advance_round()
+	_expire_statuses()
 	order = _sorted(combatants.filter(func(c: Combatant) -> bool: return c.can_act()))
 	turn_index = -1
 	round_started.emit(round_number)
@@ -255,6 +258,10 @@ func _advance() -> void:
 		if c.stunned_turns > 0:
 			c.stunned_turns -= 1
 			_line("%s is stunned and loses the turn." % c.display_name)
+			turn_ended.emit(c)
+			continue
+		if c.is_frozen_solid():
+			_line("%s is frozen solid and loses the turn." % c.display_name)
 			turn_ended.emit(c)
 			continue
 		return
@@ -380,7 +387,7 @@ func move(c: Combatant, goal: Vector2i) -> Dictionary:
 func _controller_left(mover: Combatant, from: Vector2i, to: Vector2i) -> Combatant:
 	var best: Combatant = null
 	for h in combatants:
-		if not h.is_hostile_to(mover) or h.state != Combatant.State.ACTIVE or h.stunned_turns > 0:
+		if not h.is_hostile_to(mover) or h.state != Combatant.State.ACTIVE or h.stunned_turns > 0 or h.is_frozen_solid():
 			continue
 		var before := Combatant.gap_cells(from, mover.footprint, h.cell, h.footprint)
 		var after := Combatant.gap_cells(to, mover.footprint, h.cell, h.footprint)
@@ -554,13 +561,15 @@ func _defense(target: Combatant, attacker: Combatant) -> Dictionary:
 		"parry_bonus": bonus, "parry": parry, "helpless": helpless }
 
 
-## PROVISIONAL: net Pressure = conscious, able hostiles adjacent to `target` beyond the first, cap 3.
+## PROVISIONAL: net Pressure = conscious, able hostiles adjacent to `target` beyond the first, plus
+## Pressure Points from the target's own statuses (Freeze: 2, Codex 22 Nov 22), cap 3.
 func pressure_on(target: Combatant) -> int:
 	var n := 0
 	for h in combatants:
-		if h.is_hostile_to(target) and h.state == Combatant.State.ACTIVE and h.stunned_turns == 0 and h.gap_to(target) <= 1:
+		if h.is_hostile_to(target) and h.state == Combatant.State.ACTIVE and h.stunned_turns == 0 \
+				and not h.is_frozen_solid() and h.gap_to(target) <= 1:
 			n += 1
-	return clampi(n - 1, 0, CombatRules.PRESSURE_CAP)
+	return clampi(maxi(0, n - 1) + target.status_pressure(), 0, CombatRules.PRESSURE_CAP)
 
 
 func _attack_line_clear(a: Combatant, t: Combatant) -> bool:
@@ -592,6 +601,7 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, s
 		"raw": attacker.raw_hit, "armor": target.armor, "ap": attacker.ap, "damage": 0,
 		"emergency_break": false, "killed": false, "incapacitated": false, "opening": false,
 		"concealment": veil, "ranged": is_shot(attacker, target), "stray_from": stray, "stray": {},
+		"shatter": false, "status_buildup": 0,
 	}
 	var head := ("%s's stray arrow → %s" % [attacker.display_name, target.display_name]) if stray \
 		else ("%s %s → %s" % [attacker.display_name, _pretty(kind), target.display_name])
@@ -620,16 +630,30 @@ func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, s
 		r.confirm_natural = cn
 		r.critical = CombatRules.confirms(cn, bonus, def.target)
 		text += ", natural 20, confirm d20 %d %s = %d: %s" % [cn, _signed(bonus), cn + bonus, "CRITICAL" if r.critical else "not confirmed"]
-	var dmg := CombatRules.mitigate(attacker.raw_hit, attacker.ap, target.armor, r.critical)
+	var raw := attacker.raw_hit
+	# Shatter (Codex 13, Nov 19): a physical attack that would injure a Frozen (advanced Freeze)
+	# target doubles its incoming Attack Power before defenses and removes the Freeze. Every attack in
+	# this slice is physical. The shattering blow adds no new frost (PROVISIONAL: ordering is open).
+	var shatter := target.is_frozen_solid() and CombatRules.mitigate(raw, attacker.ap, target.armor) > 0
+	r.shatter = shatter
+	if shatter:
+		raw *= 2
+		r.raw = raw
+	var dmg := CombatRules.mitigate(raw, attacker.ap, target.armor, r.critical)
 	if attacker.state == Combatant.State.INCAPACITATED:
 		dmg = floori(dmg * config.incapacitated_damage_factor)
 	r.damage = dmg
-	text += ": hit, %d raw − max(0, AR %d − AP %d) = %d%s" % [attacker.raw_hit, target.armor, attacker.ap,
-		CombatRules.mitigate(attacker.raw_hit, attacker.ap, target.armor), " ×2 = %d" % dmg if r.critical else ""]
+	text += ": hit, %d raw%s − max(0, AR %d − AP %d) = %d%s" % [raw, " (Shatter ×2)" if shatter else "", target.armor, attacker.ap,
+		CombatRules.mitigate(raw, attacker.ap, target.armor), " ×2 = %d" % dmg if r.critical else ""]
 	if attacker.state == Combatant.State.INCAPACITATED:
 		text += " (halved, incapacitated)"
 	_line(text + " damage.")
+	if shatter:
+		_break_status(target, StatusCatalog.FREEZE, "%s's ice shatters!" % target.display_name)
 	_apply_damage(target, dmg, r)
+	if not shatter and attacker.hit_status != &"" and attacker.hit_status_ratio > 0.0:
+		r.status_buildup = status_buildup_for(attacker, r.critical)
+		apply_status(target, attacker.hit_status, r.status_buildup)
 	attacked.emit(r)
 	return r
 
@@ -801,6 +825,89 @@ func capture(by: Combatant, target: Combatant, has_restraint: bool, retrieval_ac
 	return ok
 
 
+# --- Statuses (Codex unified status engine, 35_Magical_Media_and_Contests.md Nov 22) ---------
+
+## Effective status HP: current ordinary HP; Heroes (Rascal) are floored at 25% of max HP. Shimmer
+## HP is not part of the threshold. Minimum 1.
+func status_hp(c: Combatant) -> int:
+	var h := c.pool.get_hp()
+	if c.is_player:
+		h = maxi(h, ceili(config.hero_status_hp_floor * c.pool.get_max_hp() - 0.000001))
+	return maxi(1, h)
+
+
+## Buildup one landed hit delivers: raw hit x the attack's ratio (ice sword and test runts 1.0:
+## equal to the damage), x2 on a confirmed critical (Codex 35: a critical doubles damage AND
+## buildup), halved for an incapacitated attacker (TACTICAL_COMBAT_DESIGN: half damage and status
+## buildup). Armor does not reduce buildup (Codex 35 prototype baseline).
+func status_buildup_for(attacker: Combatant, critical: bool) -> int:
+	var b := float(attacker.raw_hit) * attacker.hit_status_ratio
+	if critical:
+		b *= 2.0
+	if attacker.state == Combatant.State.INCAPACITATED:
+		b *= config.incapacitated_damage_factor
+	return floori(b + 0.000001)
+
+
+## Adds `amount` buildup of `id` to `c` and checks severity when the application lands: standard at
+## 1x effective status HP, advanced at 2x. Severity only escalates on a new application (falling HP
+## never promotes it by itself). Refreshes the three-round window. Returns the new severity.
+func apply_status(c: Combatant, id: StringName, amount: int) -> int:
+	# Before start() counts too: the overworld opening strike lands before the fight begins.
+	if outcome != Outcome.NONE or amount <= 0 or not (c.state == Combatant.State.ACTIVE or c.state == Combatant.State.INCAPACITATED):
+		return c.statuses.severity(id)
+	var h := status_hp(c)
+	var total := c.statuses.buildup(id) + amount
+	var before := c.statuses.severity(id)
+	var sev := StatusSet.Severity.NONE
+	if total >= 2 * h:
+		sev = StatusSet.Severity.ADVANCED
+	elif total >= h:
+		sev = StatusSet.Severity.STANDARD
+	sev = maxi(sev, before)
+	c.statuses.put(id, total, sev, maxi(1, round_number), h, 2 * h)
+	var name := StatusCatalog.display_name(id)
+	var text := "%s gains %d %s buildup (%d; standard %d, advanced %d)" % [c.display_name, amount, name.to_lower(), total, h, 2 * h]
+	if sev > before:
+		if sev == StatusSet.Severity.ADVANCED:
+			text += ": frozen solid!" if id == StatusCatalog.FREEZE else ": %s (advanced)!" % name
+			c.prepared = {}
+		else:
+			text += ": %s (standard), movement halved, 2 Pressure Points." % name if id == StatusCatalog.FREEZE else ": %s (standard)." % name
+	else:
+		text += "."
+	_line(text)
+	status_changed.emit(c, id)
+	return sev
+
+
+func _break_status(c: Combatant, id: StringName, text: String) -> void:
+	if not c.statuses.has(id):
+		return
+	c.statuses.remove(id)
+	_line(text)
+	status_changed.emit(c, id)
+
+
+## Start of each round: statuses with no new contact for `status_window_rounds` rounds expire.
+func _expire_statuses() -> void:
+	for c in combatants:
+		for e in c.statuses.entries():
+			var id: StringName = e.id
+			var at: int = c.statuses.raw(id).get("applied_round", round_number)
+			if StatusCatalog.is_combat(id) and round_number - at >= config.status_window_rounds:
+				_break_status(c, id, "%s's %s fades." % [c.display_name, String(e.name).to_lower()] if id != StatusCatalog.FREEZE \
+					else "%s thaws: the frost melts away." % c.display_name)
+
+
+## Stalker, 2026-12-14: every status ends when combat ends (however it ends).
+func _clear_combat_statuses() -> void:
+	for c in combatants:
+		var gone := c.statuses.clear_combat()
+		for id in gone:
+			status_changed.emit(c, id)
+
+
 # --- Ending ---------------------------------------------------------------------------------
 
 func all_hostiles_down() -> bool:
@@ -832,6 +939,7 @@ func finish(p_outcome: Outcome) -> void:
 	active = false
 	outcome = p_outcome
 	_line(["", "Victory.", "Combat ended.", "Escaped.", "Defeated."][p_outcome])
+	_clear_combat_statuses()
 	ended.emit(p_outcome)
 	_restore_names()
 

@@ -59,6 +59,8 @@ var _status: Label
 var _debug_row: HFlowContainer
 ## Sprint reserve, drawn over the bottom of the mana bar.
 var sprint_bar: ProgressBar
+## Status buildup (frost...) as translucent bars over the health bar, icons at its right end.
+var status_overlay: UiStatusOverlay
 
 
 func _init() -> void:
@@ -128,6 +130,9 @@ func _init() -> void:
 		if s[0] == &"mana":
 			sprint_bar = _make_sprint_overlay()
 			bar.add_child(sprint_bar)
+		if s[0] == &"health":
+			status_overlay = UiStatusOverlay.new()
+			bar.add_child(status_overlay)
 
 	_debug_row = HFlowContainer.new()
 	_debug_row.add_theme_constant_override("h_separation", 3)
@@ -225,6 +230,8 @@ func _process(delta: float) -> void:
 	if feature == null or feature.stats == null:
 		return
 	var st := feature.stats
+	if status_overlay.statuses != st.statuses:
+		status_overlay.statuses = st.statuses
 	for s in STATS:
 		var bar: ProgressBar = _bars[s[0]]
 		bar.max_value = st.get_max(s[0])
