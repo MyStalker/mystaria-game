@@ -34,8 +34,8 @@ extends CraftMinigame
 ## blade. Coal that falls over the bed is fuel there; anywhere else it goes back to the pile.
 ##
 ## Tool and station grade only make play harder (weaker pumps, a narrower ideal zone, a visible
-## draught, a smaller shovel that grips coal less and rocks more, a weaker hammer that needs more
-## blows); none of it touches the scores. All timing runs on the
+## draught, a smaller shovel that carries less, a weaker hammer that needs more blows); none of it
+## touches the scores. No shovel or hammer moves left and right by itself (Stalker, Dec 15). All timing runs on the
 ## dt handed to _tick(), and the firebox on fixed physics steps. Numbers:
 ## res://data/config/crafting/smelting.tres. Contract: features/crafting/MINIGAME_INTERFACE.md.
 
@@ -118,8 +118,11 @@ var pump_heat: float = 40.0
 var heat_arrival: float = 0.35
 ## Largest draught swing in degrees (0 with High furnace and bellows).
 var draught_amplitude: float = 0.0
-## The shovel's sway, 0 (grade S) to 1 (grade C): less grip, more rocking when moved.
-var shovel_swing: float = 0.0
+## How big the shovel's blade is against the best one (1.0): shovel power ^ shovel_size_exponent.
+## Stalker (Dec 15): "make the shovel stop moving left to right ... Shovels of higher quality should
+## be larger, scooping more coal at once." So the shovel's sway is not used at all; its power sets
+## both what it carries and how big it is.
+var shovel_size: float = 1.0
 ## Coal one shovelful carries, in lumps (shovel_capacity_lumps x shovel power).
 var shovel_capacity: float = 1.5
 ## Seconds of ideal-zone melting the charge needs.
@@ -198,8 +201,8 @@ func _start() -> void:
 	var station_precision := (furnace.precision + bellows.precision) * 0.5
 	ideal_half = minf(cfg.ideal_half_width * station_precision * tol, (band_max - band_min) * 0.5)
 	draught_amplitude = cfg.draught_sway_max * (furnace.sway + bellows.sway) * 0.5
-	shovel_swing = shovel_tool.sway
 	shovel_capacity = cfg.shovel_capacity_lumps * shovel_tool.power
+	shovel_size = pow(maxf(shovel_tool.power, 0.05), cfg.shovel_size_exponent)
 	var billets: float = float(context.step.params.get("charge_billets", 2)) if context.step else 2.0
 	melt_seconds = cfg.melt_seconds_per_billet * billets
 
@@ -211,8 +214,9 @@ func _start() -> void:
 	_lay_start_bed()
 	shovel = SmeltingShovel.new(cfg, context.rng_seed + 13)
 	shovel.bed_top = firebox.surface_y
-	shovel.grip = lerpf(cfg.shovel_grip_best, cfg.shovel_grip_worst, shovel_swing)
-	shovel.wobble = lerpf(cfg.shovel_wobble_best, cfg.shovel_wobble_worst, shovel_swing)
+	shovel.set_size(shovel_size)
+	shovel.grip = cfg.shovel_grip
+	shovel.wobble = cfg.shovel_wobble
 	# The coal hammer. Smelt and sinter steps do not list one (the furnace's own coal hammer, like
 	# sintering's shovel), so a neutral stand-in fills the role unless the step brings a hammer.
 	if context.rules != null and not context.implements.has(&"hammer"):
@@ -242,10 +246,10 @@ func _guide_lines() -> Array[String]:
 		"Melting band %d to %d degrees, ideal %d (the gold zone, %d either side with this furnace)." % [roundi(band_min), roundi(band_max), roundi(ideal), roundi(ideal_half)],
 		"The melt bar only fills inside the band, fastest in the gold zone.",
 		"The shovel follows the mouse a little behind. Hold left click with it on the coal pile to fill it (%.1f lumps with this shovel), carry it over the fire bed and left click to tip it out; the coal pours off the tip (the dashed line)." % shovel_capacity,
-		"Carry it calmly: a jerk, a hard stop or tilting it too far makes coal slide off. What falls over the bed still burns there; the rest goes back to the pile. The mouse wheel tilts the blade a little either way; it never flips by itself. A worse shovel grips the coal less and rocks more.",
+		"Carry it calmly: a jerk, a hard stop or tilting it too far makes coal slide off. What falls over the bed still burns there; the rest goes back to the pile. The mouse wheel tilts the blade a little either way; it never flips by itself and never drifts sideways: it goes where you hold it. A better shovel is bigger and carries more coal at once.",
 		"Each piece heats the area around it. Keep the coal even across the bed: a fire piled on one side cracks the crucible.",
 		"Burnt coal drops ash to the bottom. Ash makes every pump weaker and fills the box. Hold right click in the bed to brush: move the mouse left or right to sweep that way. The brush destroys ash and powder and shoves light coal.",
-		"Big lumps stop the brush. Hold Shift for the coal hammer (with the shovel empty), hold left click to wind it back and let go to swing it down on the coal under it. Every piece has durability: blows crack it and it breaks into smaller pieces only when that runs out (a big lump takes about %d full blows with this hammer, a weak tap only chips). Some of the coal is lost as powder; the smallest bits cannot be broken." % _blows_for(cfg.piece_fuel_max),
+		"Big lumps stop the brush. Hold Shift for the coal hammer (with the shovel empty; the line under the furnace always shows it), hold left click to wind it up and let go: it comes straight down on the coal under your aim. Every piece has durability: blows crack it and it breaks into smaller pieces only when that runs out (a big lump takes about %d full blows with this hammer, a weak tap only chips). Some of the coal is lost as powder; the smallest bits cannot be broken." % _blows_for(cfg.piece_fuel_max),
 		"Above %d degrees the burn meter fills. %d seconds in total burns the charge." % [roundi(band_max), roundi(cfg.burn_seconds_to_fail)],
 		"The hollow marker left of the thermometer shows where the heat already on its way will take the furnace. Worse bellows deliver their heat later, so watch it rather than the real marker.",
 		"Watch the draught needle on the chimney: it pushes the heat up and down slowly. Pump a little more when it pulls down.",

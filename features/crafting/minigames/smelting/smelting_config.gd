@@ -16,9 +16,10 @@ extends Resource
 ## How grade enters (never as a cap on the score, only as harder play):
 ##   bellows power        heat per pump (40 at grade S / High, 28 at C / Low)
 ##   furnace + bellows precision (their average)  width of the ideal zone, and the draught sway
-##   shovel power         coal one shovelful carries
-##   shovel sway          how well coal grips the blade and how much the blade rocks when it is
-##                        moved (SmeltingShovel)
+##   shovel power         coal one shovelful carries, and how big the blade is (a bigger blade for a
+##                        bigger load). The shovel's sway is not used: Stalker (Dec 15) asked that
+##                        no shovel move left and right by itself, so every grade grips and rocks
+##                        the same and only the size differs.
 
 @export_group("Heat")
 ## Furnace temperature when the step begins. The furnace is already lit and warm; the charge is
@@ -94,17 +95,25 @@ extends Resource
 @export var coal_pile_rect: Rect2 = Rect2(-88, 30, 64, 40)
 
 @export_group("Shovel physics")
-## Length of the blade's floor, heel wall to tip, in firebox units (a piece of half a lump is about
-## 15 across).
+## Length of the blade's floor, heel wall to tip, with the best shovel (power 1.00), in firebox
+## units (a piece of half a lump is about 15 across). A worse shovel is smaller all over (blade,
+## heel, lip and the drawn painting): see shovel_size_exponent.
 @export var shovel_blade_length: float = 40.0
-## Height of the wall at the handle end of the blade: coal heaped higher can roll off backwards.
+## Height of the wall at the handle end of the blade (best shovel): coal heaped higher can roll off
+## backwards.
 @export var shovel_heel_height: float = 12.0
-## The little lip at the tip: how far back from the tip it starts rising and how high it rises.
-## Coal has to climb it to slide off the front.
+## The little lip at the tip (best shovel): how far back from the tip it starts rising and how high
+## it rises. Coal has to climb it to slide off the front.
 @export var shovel_lip_length: float = 8.0
 @export var shovel_lip_height: float = 4.0
+## How the blade's size follows the shovel's power (Stalker, Dec 15: "Shovels of higher quality
+## should be larger, scooping more coal at once"). The blade is scaled by power ^ this, in length
+## and height alike, so the drawn shovel and the physics blade stay one shape. 0.5 makes the blade's
+## area grow with what it carries (shovel_capacity_lumps x power); higher makes worse shovels look
+## smaller still. 0.75: a grade C shovel (power 0.70) is 0.77 the size of the best one.
+@export_range(0.0, 2.0) var shovel_size_exponent: float = 0.75
 ## How quickly the blade follows the mouse (a critically damped spring, per second). Lower: more
-## lag and a heavier feel.
+## lag and a heavier feel. Critically damped, so it never swings past the mouse and back.
 @export var shovel_follow_rate: float = 9.0
 ## Top speed (units a second) and top acceleration (units a second squared) of the blade. A mouse
 ## flicked faster than this is followed with a lag; the top acceleration is how hard a jerk can be.
@@ -117,21 +126,19 @@ extends Resource
 @export var shovel_air_damping: float = 0.2
 ## Fastest a piece moves.
 @export var shovel_piece_max_speed: float = 400.0
-## Grip of coal on the blade, with the best shovel (sway 0) and the worst (sway 1): coal stays put
-## while the blade's sideways push is less than this times how hard the coal presses on it. 0.8
-## holds a level load against about 0.8 g of sideways acceleration, and against tilting to 38
-## degrees when still.
-@export var shovel_grip_best: float = 0.9
-@export var shovel_grip_worst: float = 0.7
+## Grip of coal on the blade, the same for every shovel: coal stays put while the blade's sideways
+## push is less than this times how hard the coal presses on it. 0.8 holds a level load against
+## about 0.8 g of sideways acceleration, and against tilting to 38 degrees when still. (Until Dec 15
+## a worse shovel gripped less; grade now changes only the shovel's size.)
+@export var shovel_grip: float = 0.9
 ## Coal on coal grips this share of what coal on the blade does.
 @export_range(0.0, 2.0) var shovel_coal_on_coal_grip: float = 1.2
 ## Once sliding, a piece is slowed by this share of the grip (kinetic friction).
 @export_range(0.0, 1.0) var shovel_slide_friction: float = 0.6
-## How much the blade's acceleration pitches it, best and worst shovel: a steady push of 1 g tilts
-## it by this many radians (a hard stop tips the tip down, a hard start lifts it). Always within
-## the tilt limits.
-@export var shovel_wobble_best: float = 0.22
-@export var shovel_wobble_worst: float = 0.38
+## How much the blade's acceleration pitches it, the same for every shovel: a steady push of 1 g
+## tilts it by this many radians (a hard stop tips the tip down, a hard start lifts it). Always
+## within the tilt limits. It only turns the blade about its middle, never moves it sideways.
+@export var shovel_wobble: float = 0.22
 ## How quickly the tilt returns to what the player holds (per second), and how damped it is
 ## (1 = no overshoot; lower and it rocks a little).
 @export var shovel_tilt_rate: float = 9.0

@@ -258,6 +258,7 @@ func _draw() -> void:
 	_draw_coal()
 	_draw_thermometer()
 	_draw_panel()
+	_draw_bed_hint()
 	_draw_shovel()
 	_draw_hammer()
 
@@ -669,7 +670,7 @@ func _draw_brush() -> void:
 			var x := r.position.x + r.size.x * (i + 0.5) / 7.0
 			draw_line(Vector2(x, r.position.y + r.size.y * 0.45), Vector2(x - facing * 3.0 * (1.0 if down else 0.3), r.end.y), bristle, 2.0)
 	if game.firebox.brush_blocked and down:
-		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: Shift for the hammer", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
+		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: hold Shift for the hammer", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	elif game.firebox.brush_jammed and down:
 		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too much coal to shove", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	# Which way it sweeps.
@@ -784,6 +785,43 @@ func _draw_coal() -> void:
 	_text(Vector2(r.position.x, r.end.y + 22), label, UiTokens.MINIGAME_TEXT, TEXT)
 
 
+## The controls line under the furnace (Stalker, Dec 15: "Be sure instructions are on screen to hold
+## shift to switch to the hammer"). Always drawn while the step runs, on the same line as the coal
+## pile's "Hold left click here" label, and always names Shift: what it does changes with what is in
+## hand. Sintering shows it too (SinteringView draws through this view).
+func bed_hint() -> String:
+	if game.hammer.charging:
+		return "Shift held: hammer. Let go of left click to swing it down"
+	if game.hammer_active():
+		return "Shift held: hammer. Hold left click to wind it up, let go to swing"
+	if game.shovel != null and not game.shovel.is_empty():
+		return "Hold Shift: hammer (tip the shovel out first)"
+	return "Hold Shift: hammer     Hold right click: brush"
+
+
+## Where the controls line is drawn: centred under the fire bed, level with the coal pile's label.
+func bed_hint_rect() -> Rect2:
+	var fb := firebox_rect()
+	var w := maxf(fb.size.x * 1.3, 420.0)
+	# Kept on screen on a short stage.
+	var y := minf(coal_rect().end.y + 22.0, size.y - 8.0)
+	return Rect2(fb.get_center().x - w * 0.5, y - float(UiTokens.MINIGAME_TEXT), w, float(UiTokens.MINIGAME_TEXT) + 6.0)
+
+
+func _draw_bed_hint() -> void:
+	if not game.running:
+		return
+	var r := bed_hint_rect()
+	_text(Vector2(r.position.x, r.end.y - 6.0), bed_hint(), UiTokens.MINIGAME_TEXT, HAMMER_GOLD if game.hammer_active() else TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+## The drawn blade's length on screen: the physics blade's own length (bigger for a better shovel,
+## SmeltingShovel.set_size()). The painting is scaled to it, so what is drawn is the blade the coal
+## sits on.
+func shovel_blade_px() -> float:
+	return game.shovel.blade_length * box_scale()
+
+
 ## The physics shovel (SmeltingShovel): the blade at its tilt where the simulation has it (a little
 ## behind the mouse), the coal on it and falling from it, a mark where the mouse holds it, and,
 ## while it carries coal, a dashed line down from where a tip-out would pour.
@@ -793,7 +831,7 @@ func _draw_shovel() -> void:
 		return
 	var k := box_scale()
 	var b := to_screen(sh.pos)
-	var blade_px := sh.cfg.shovel_blade_length * k
+	var blade_px := shovel_blade_px()
 	var tex := UiTheme.tex(UiTokens.SMELT_SHOVEL) if props() else null
 	if tex != null:
 		# The painting, mirrored so the tip points right, scaled so its scoop is the blade's length,
@@ -808,7 +846,7 @@ func _draw_shovel() -> void:
 		var prof := PackedVector2Array()
 		for q in sh._profile():
 			prof.append(to_screen(sh.to_world(q.x, q.y)))
-		var handle_end := to_screen(sh.to_world(-sh.half_length() - sh.cfg.shovel_blade_length * 1.3, sh.cfg.shovel_heel_height * 2.0))
+		var handle_end := to_screen(sh.to_world(-sh.half_length() - sh.blade_length * 1.3, sh.heel_height * 2.0))
 		draw_line(prof[0], handle_end, Color("8a6a40"), 5.0)
 		draw_polyline(prof, Color("8a8e92"), 4.0)
 	# Coal on the blade and coal falling off it.
@@ -871,6 +909,16 @@ func _draw_cracks(p: SmeltingFirebox.Piece, c: Vector2, r: float) -> void:
 			draw_line(b0, b1, CRACK_GLOW, w * 0.5)
 
 
+## How the coal hammer is drawn: straight up and straight down onto the aim (Stalker, Dec 15: no
+## left-right motion; the hammer comes down exactly where it is aimed). Pressing and assembly keep
+## the shared arc over the shoulder.
+func hammer_draw_opts() -> Dictionary:
+	var opts := {"straight": true}
+	if game.hammer.swinging:
+		opts["trail"] = CraftHammerView.swing_start_pose(game.hammer)
+	return opts
+
+
 ## The coal hammer over the bed while it is in hand (Shift held with an empty shovel) or swinging:
 ## the shared drawn hammer (CraftHammerView) with its face on the coal it would land on, pulled
 ## back with the wind-up, a ring round the piece under the head with its durability, and the
@@ -903,10 +951,7 @@ func _draw_hammer() -> void:
 	elif under != null:
 		_text(Vector2(c.x - 70.0, c.y + 22.0), "too small to break", UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, 140.0)
 	var pose := CraftHammerView.pose_for(h)
-	var opts := {}
-	if h.swinging:
-		opts["trail"] = CraftHammerView.swing_start_pose(h)
-	CraftHammerView.draw(self, c, pose, cfg.hammer_length * k, opts)
+	CraftHammerView.draw(self, c, pose, cfg.hammer_length * k, hammer_draw_opts())
 	if h.charging:
 		# The wind-up meter: fills as the hammer comes back, gold once a blow is full. Holding
 		# longer costs nothing.
@@ -1091,10 +1136,10 @@ func _draw_panel() -> void:
 		"Keep the marker in the gold zone.",
 		"Hold left click on the coal to fill the shovel.",
 		"Carry it calmly; click over the bed to tip it.",
-		"Mouse wheel tilts the blade a little.",
-		"Keep the coal even across the bed.",
 		"Hold right click to brush away ash.",
-		"Hold Shift + left click: hammer big lumps.",
+		"Hold Shift: hammer. Left click winds, let go swings.",
+		"Keep the coal even across the bed.",
+		"Mouse wheel tilts the blade a little.",
 	]
 	for tip in tips:
 		if y + 22 > p.end.y - pad * 0.5:

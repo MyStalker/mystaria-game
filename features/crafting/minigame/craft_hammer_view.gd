@@ -10,6 +10,11 @@ extends RefCounted
 ## in proportion to the charge; on release the pose falls back to 0 through the swing and the
 ## blow lands when it reaches 0.
 ##
+## Straight mode (opts "straight", off by default; the smelting and sintering coal hammer turns it
+## on): the head does not arc over the shoulder but rises straight up over the strike point and
+## comes straight back down onto it, so it never moves left or right (Stalker, Dec 15: the coal
+## hammer must come down exactly where it is aimed). Pressing and assembly keep the arc.
+##
 ## Placeholder art drawn in code (handle, head with a bright face, grip wrap, a fist). Morrie will
 ## paint the real hammer; keep its pivot at the grip and its face at the strike point so this
 ## geometry still holds.
@@ -19,6 +24,8 @@ extends RefCounted
 const PULLBACK_DEGREES := 150.0
 ## Where the shoulder is from the strike point, in hammer lengths (x toward the hand, y up).
 const SHOULDER := Vector2(1.1, 0.45)
+## Straight mode: how high a full pull-back lifts the head above the strike point, in hammer lengths.
+const STRAIGHT_LIFT := 1.0
 
 const WOOD := Color(0.62, 0.45, 0.27)
 const WOOD_DARK := Color(0.36, 0.25, 0.14)
@@ -74,22 +81,44 @@ static func face_point(strike: Vector2, pose: float, length: float, facing: floa
 	return sh + (strike - sh).rotated(angle_at(pose) * facing)
 
 
+## Straight mode: where the strike point is carried to at `pose` (the whole hammer is drawn in its
+## rest pose there): straight up from `strike`, never sideways.
+static func straight_strike(strike: Vector2, pose: float, length: float) -> Vector2:
+	return strike + Vector2(0.0, -STRAIGHT_LIFT * length * clampf(pose, 0.0, 1.0))
+
+
+## Where the middle of the striking face is at `pose`, with the same `opts` as draw() (facing,
+## tilt, straight).
+static func face_point_for(strike: Vector2, pose: float, length: float, opts: Dictionary = {}) -> Vector2:
+	if opts.get("straight", false):
+		return straight_strike(strike, pose, length)
+	return face_point(strike, pose, length, opts.get("facing", 1.0), opts.get("tilt", 0.0))
+
+
 ## Draws the hammer. `opts`:
 ##   facing  1 (hand to the right, default) or -1
 ##   tilt    radians the rest pose is turned about the strike point
 ##   alpha   0 to 1 (default 1)
 ##   trail   the pose the swing started from: draws faint copies along the arc while swinging
+##   straight  true: the head rises straight up over `strike` and comes straight down (no arc)
 static func draw(ci: CanvasItem, strike: Vector2, pose: float, length: float, opts: Dictionary = {}) -> void:
 	var facing: float = opts.get("facing", 1.0)
 	var tilt: float = opts.get("tilt", 0.0)
 	var alpha: float = opts.get("alpha", 1.0)
 	var trail: float = opts.get("trail", -1.0)
+	var straight: bool = opts.get("straight", false)
 	if trail > pose + 0.05:
 		# Motion trail: ghosts of the head between where the swing started and where it is now.
 		for i in 3:
 			var p := lerpf(pose, trail, (i + 1) / 4.0)
-			_draw_one(ci, strike, p, length, facing, tilt, alpha * (0.22 - i * 0.06), true)
-	_draw_one(ci, strike, pose, length, facing, tilt, alpha, false)
+			if straight:
+				_draw_one(ci, straight_strike(strike, p, length), 0.0, length, facing, tilt, alpha * (0.22 - i * 0.06), true)
+			else:
+				_draw_one(ci, strike, p, length, facing, tilt, alpha * (0.22 - i * 0.06), true)
+	if straight:
+		_draw_one(ci, straight_strike(strike, pose, length), 0.0, length, facing, tilt, alpha, false)
+	else:
+		_draw_one(ci, strike, pose, length, facing, tilt, alpha, false)
 
 
 static func _rest_hand(length: float, facing: float) -> Vector2:

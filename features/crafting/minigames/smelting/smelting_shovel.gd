@@ -70,11 +70,20 @@ var hold_angle: float = 0.0
 var dump_phase: int = 0
 var dump_hold_left: float = 0.0
 
-# Set by the minigame from the config and the shovel's grade (sway).
+# Set by the minigame from the config. The same for every grade (Stalker, Dec 15: no shovel moves
+# left and right by itself); grade changes only the blade's size (set_size()).
 ## Static grip of coal on the blade (and on other coal on it).
 var grip: float = 0.75
-## How strongly the blade's acceleration pitches it.
+## How strongly the blade's acceleration pitches it (turns it about its middle; never sideways).
 var wobble: float = 1.0
+## The blade's size against the best shovel's (1.0): length, heel and lip all scale with it, and
+## the view draws the painting at the same scale (set_size()).
+var size: float = 1.0
+## The blade's measurements at this size, in firebox units (the config's best-shovel values x size).
+var blade_length: float = 40.0
+var heel_height: float = 12.0
+var lip_length: float = 8.0
+var lip_height: float = 4.0
 var tilt_down_limit: float = deg_to_rad(24.0)
 var tilt_up_limit: float = deg_to_rad(20.0)
 
@@ -112,20 +121,31 @@ var _prev_angle: float = 0.0
 func _init(p_cfg: SmeltingConfig, seed: int) -> void:
 	cfg = p_cfg
 	rng.seed = seed
+	set_size(1.0)
 	tilt_down_limit = deg_to_rad(cfg.shovel_tilt_down_limit_degrees)
 	tilt_up_limit = deg_to_rad(cfg.shovel_tilt_up_limit_degrees)
 	bed_width = cfg.firebox_width
 	pile_rect = cfg.coal_pile_rect
 	floor_y = pile_rect.end.y
-	pos = Vector2(pile_rect.get_center().x, pile_rect.position.y - cfg.shovel_blade_length * 0.2)
+	pos = Vector2(pile_rect.get_center().x, pile_rect.position.y - blade_length * 0.2)
 	target = pos
 	_prev_pos = pos
+
+
+## Scales the blade (Stalker, Dec 15: better shovels are larger and carry more): `s` 1.0 is the
+## best shovel, as configured. Call before any coal is on it.
+func set_size(s: float) -> void:
+	size = maxf(s, 0.1)
+	blade_length = cfg.shovel_blade_length * size
+	heel_height = cfg.shovel_heel_height * size
+	lip_length = cfg.shovel_lip_length * size
+	lip_height = cfg.shovel_lip_height * size
 
 
 # --- Readouts -----------------------------------------------------------------------------------
 
 func half_length() -> float:
-	return cfg.shovel_blade_length * 0.5
+	return blade_length * 0.5
 
 
 ## Unit vector along the blade towards the tip.
@@ -140,7 +160,7 @@ func up() -> Vector2:
 
 ## The tip of the blade (the top of its lip), in firebox units.
 func tip() -> Vector2:
-	return pos + along() * half_length() + up() * cfg.shovel_lip_height
+	return pos + along() * half_length() + up() * lip_height
 
 
 ## The heel (bottom of the heel wall).
@@ -180,7 +200,7 @@ func tipping() -> bool:
 
 ## True while the blade is in the coal pile (scooping reaches it).
 func in_pile() -> bool:
-	return pile_rect.grow(cfg.shovel_blade_length * 0.25).has_point(pos)
+	return pile_rect.grow(blade_length * 0.25).has_point(pos)
 
 
 ## Where coal poured from the tip would come down, roughly: the tip's x part-way through a tip-out
@@ -201,7 +221,7 @@ func move_to(p: Vector2) -> void:
 	var x := clampf(p.x, pile_rect.position.x - 10.0, bed_width - half_length() - 1.0)
 	var y := clampf(p.y, -70.0, floor_y - 4.0)
 	var outside := maxf(-x, x - bed_width)
-	var hi := cfg.shovel_heel_height + 2.0 - 2.0 * maxf(outside, 0.0)
+	var hi := heel_height + 2.0 - 2.0 * maxf(outside, 0.0)
 	var lo := INF
 	if bed_top.is_valid():
 		var sx := clampf(x, 0.0, bed_width)
@@ -298,6 +318,8 @@ func step(h: float) -> void:
 
 func _move_blade(h: float) -> void:
 	# Position: a critically damped spring towards the mouse, with a top acceleration and speed.
+	# Critically damped, it never swings past the mouse and back: the blade goes where the mouse
+	# puts it, only a little behind, and never moves left or right by itself (Stalker, Dec 15).
 	var w := cfg.shovel_follow_rate
 	var a := (target - pos) * w * w - vel * 2.0 * w
 	if a.length() > cfg.shovel_max_accel:
@@ -353,10 +375,10 @@ func _move_blade(h: float) -> void:
 func _profile() -> PackedVector2Array:
 	var half := half_length()
 	return PackedVector2Array([
-		Vector2(-half, cfg.shovel_heel_height),
+		Vector2(-half, heel_height),
 		Vector2(-half, 0.0),
-		Vector2(half - cfg.shovel_lip_length, 0.0),
-		Vector2(half, cfg.shovel_lip_height),
+		Vector2(half - lip_length, 0.0),
+		Vector2(half, lip_height),
 	])
 
 
@@ -494,7 +516,7 @@ func _leave_and_land() -> void:
 			var off_tip := u > half + p.r * 0.5
 			var over_heel := u < -half - p.r * 0.5
 			var below := v < -p.r
-			var flung := v > cfg.shovel_heel_height + cfg.shovel_spill_height
+			var flung := v > heel_height + cfg.shovel_spill_height
 			if off_tip or over_heel or below or flung:
 				p.on_blade = false
 			continue
