@@ -56,7 +56,7 @@ func _guide_lines() -> Array[String]:
 		"Sintering band %d to %d degrees, ideal %d (the gold zone, %d either side with this furnace)." % [roundi(band_min), roundi(band_max), roundi(ideal), roundi(ideal_half)],
 		"The soak bar only fills inside the band, fastest in the gold zone. %d compacts: %d s of gold-zone soaking." % [compacts, roundi(melt_seconds)],
 		"Above %d degrees the slump meter fills. %d seconds in total slumps the compacts." % [roundi(band_max), roundi(cfg.burn_seconds_to_fail)],
-		"The fire works as in smelting: hold left click on the coal pile to fill the shovel, left click over the fire bed to drop it, keep the coal even, hold right click to brush the ash away, Shift + left click to smack big lumps.",
+		"The fire works as in smelting: hold left click on the coal pile to fill the shovel, carry it calmly over the fire bed and left click to tip it out (a jerk spills coal; the mouse wheel tilts the blade a little), keep the coal even, hold right click to brush the ash away, Shift + left click to smack big lumps.",
 		"When the soak bar is full the compacts are drawn out with the tongs.",
 	]
 

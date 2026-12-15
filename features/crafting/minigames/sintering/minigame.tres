@@ -10,4 +10,4 @@ operation = &"sinter"
 display_name = "Sintering"
 scene = ExtResource("2_scene")
 config = ExtResource("3_config")
-guide_text = "Sintering fuses the pressed powder below its melting point. Space (or click the bellows) pumps. Keep the furnace in the gold zone of the thermometer: the soak bar fills only inside the band, fastest in the gold. The fire works as in smelting: hold left click on the coal pile to fill the shovel, left click over the fire bed to drop it, keep the coal even, hold right click to brush ash away, Shift + left click smacks big lumps. Above the band the slump meter fills."
+guide_text = "Sintering fuses the pressed powder below its melting point. Space (or click the bellows) pumps. Keep the furnace in the gold zone of the thermometer: the soak bar fills only inside the band, fastest in the gold. The fire works as in smelting: hold left click on the coal pile to fill the shovel, carry it calmly over the fire bed and left click to tip it out (a jerk spills coal), keep the coal even, hold right click to brush ash away, Shift + left click smacks big lumps. Above the band the slump meter fills."

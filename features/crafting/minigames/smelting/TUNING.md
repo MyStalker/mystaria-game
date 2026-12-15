@@ -13,10 +13,22 @@ the gold ideal zone.
 
 The fire bed is a small physics box (`smelting_firebox.gd`, 100 x 60 units):
 
-- **Shovel.** Hold left click on the coal pile: pieces of 0.15 to 0.55 lumps come onto the shovel,
-  8 a second, until it holds `shovel_capacity_lumps` (1.5 with the best shovel). The pack is drawn
-  on one whole lump at a time as the shovel needs it. One left click over the bed drops the whole
-  shovelful under the blade; the pieces fall, settle and grip what they rest on, so coal can heap.
+- **Shovel** (`smelting_shovel.gd`, its own small physics sim in the same units). The blade
+  follows the mouse a little behind (`shovel_follow_rate`, `shovel_max_speed`, `shovel_max_accel`)
+  and goes into the bed chamber under the crucible shelf, always clear of the coal
+  (`shovel_bed_clearance`). Hold left click with the blade on the coal pile: pieces of 0.15 to 0.55
+  lumps come onto it, 8 a second, until it holds `shovel_capacity_lumps` (1.5 with the best
+  shovel). Each piece is a body on the blade: gravity, friction against the blade (the shovel's
+  grip) and against the other pieces, a heel at the back and a small lip at the tip. A piece that
+  slides past the tip or heel, or is thrown up off the blade, falls. Calm carrying loses nothing; a
+  jerk, a hard stop or a blade tilted too far makes coal slide or fly off. Coal that falls into
+  the fire bed burns there; coal that falls anywhere else goes back into the pile (the review
+  counts both). The mouse wheel tilts the blade 4 degrees a notch, within 24 degrees down and 20 up;
+  the blade also rocks with its own acceleration (`shovel_wobble_*`), and is clamped to the same
+  limits, so it never flips over by itself. A left click anywhere but the pile and bellows tips the
+  load out: the blade turns over to 115 degrees, holds, and comes back. The coal pours off the tip
+  (the dashed line), so the blade is held left of where the coal should land. The pack is drawn on
+  one whole lump at a time as the shovel needs it.
 - **Heat balance.** Each piece heats the area around it. The fire balance is the fuel-weighted
   position of the coal across the bed (-1 all against the left wall, +1 the right). Beyond
   `balance_limit` (0.3) the uneven meter fills; 8 s in total cracks the crucible (F). It drains as
@@ -51,30 +63,37 @@ bulk melt (6 billets) chokes on ash unless the player brushes as they go.
 | Furnace + bellows sway | no draught | a slow 12 degree draught swing | `draught_sway_max`, `draught_period_seconds` |
 | Furnace tier | loses 15 degrees a second | loses 25 (in `stations.tres`) | |
 | Shovel power | carries 1.5 lumps | 1.05 | `shovel_capacity_lumps` |
-| Shovel sway | drops right under the mouse | the blade swings up to 22 units either side; coal lands under the blade | `shovel_drop_sway`, `shovel_swing_period_seconds` |
+| Shovel sway | grips the coal well (0.9) and rocks little (0.22) | grips less (0.7) and rocks more (0.38) with every start and stop, so it spills sooner | `shovel_grip_best` / `_worst`, `shovel_wobble_best` / `_worst` |
 
 The brush has no grade of its own yet. Every sway is drawn: the draught needle on the chimney and
-the arrow by the thermometer, the shovel blade swinging away from the yellow mouse mark with a
-dashed line to where the coal will land, and a hollow marker on the thermometer showing where the
+the arrow by the thermometer, the shovel blade rocking and lagging behind the yellow hand mark with
+a dashed line to where the coal will pour, and a hollow marker on the thermometer showing where the
 heat already on its way will take the furnace.
 
 ## What the scripted players score (tests/unit/test_crafting_smelting.gd)
 
 | Player | S kit, High stations | C kit, Low stations |
 |---|---|---|
-| Perfect | 99 (S) | 96 (S) |
-| Typical (average of 8) | about 91 (S) | about 67 (B) |
+| Perfect | 99 (S) | 97 (S) |
+| Typical (average of 8) | about 94 (S) | about 68 (B) |
 
 The typical player reads the thermometer 0.3 s late and up to 14 degrees off, ignores the hollow
-marker and the draught, stops pumping while their hand is on the shovel or brush, drops coal up
-to 10 units off and without always waiting for the blade, and brushes once the ash reaches 1.2
-(`bot_*` settings). Both brush from each wall towards the middle, stopping short of it so the coal
+marker and the draught, keeps pumping while carrying but not while scooping, tipping or brushing,
+carries the shovel a quarter faster than the perfect player (`bot_typical_carry_haste`, still calm
+enough to lose nothing), tips it up to 10 units off, and brushes once the ash reaches 1.2 (`bot_*`
+settings). Both carry with a hand that speeds up and slows down smoothly (`bot_carry_speed`,
+`bot_carry_accel`) at `bot_carry_y` in the bed chamber. Both brush from each wall towards the middle, stopping short of it so the coal
 they shove stays on its own side, and brush from the heavy side when the fire goes lopsided.
 
 ## Knobs most likely to need changing after playtesting
 
 - Too hard with the C kit: lower `heat_arrival_seconds_worst` (the biggest lever), raise
-  `credit_falloff_degrees`, lower `shovel_drop_sway`.
+  `credit_falloff_degrees`, raise `shovel_grip_worst` or lower `shovel_wobble_worst`.
+- Shovel too spilly or too forgiving: `shovel_grip_*` (friction on the blade),
+  `shovel_coal_on_coal_grip`, `shovel_wobble_*`, `shovel_heel_height` and `shovel_lip_height` (how
+  much the blade holds back), `shovel_spill_height` (how far a piece may bounce up and still count as
+  on the blade), `shovel_max_accel` (how hard the blade can jerk at all).
+- Shovel feels sluggish or twitchy: `shovel_follow_rate`, `shovel_max_speed`.
 - Cracking too easily: raise `balance_limit` or `uneven_seconds_to_fail`.
 - Brushing too fiddly: raise `brush_push_max_fuel` (fewer lumps stop it), raise `brush_shove`
   (it jams less), make the head bigger (`brush_width`, `brush_height`).

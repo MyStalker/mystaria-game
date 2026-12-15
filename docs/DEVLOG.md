@@ -2387,3 +2387,34 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   script's FIT in step with the token). Liquid, charge, side glow and pour are unchanged.
 - Test: `test_smelting_fx` `test_props_layout` checks the back rim rises above the front, the rear
   stays inside the front's painted width and the chamber, and the joined front is imported.
+## R3 shovel
+
+- **The coal shovel is a physics shovel.** Stalker (Dec 15): "change the coal shovel to work off a
+  physics based system ... It should be able to fall out of the shovel when used clumsily without
+  being overly obnoxious to move around. The shovel should not flip upside down without clicking
+  and it's range of rotation should be limited." New `SmeltingShovel`
+  (`features/crafting/minigames/smelting/smelting_shovel.gd`): its own fixed-step sim in firebox
+  units, stepped in the same loop as the firebox. The blade follows the mouse on a damped spring
+  with a speed and acceleration cap, goes in through the furnace's side under the crucible shelf,
+  and stays clear of the coal. Coal pieces on it are bodies with gravity, blade friction (the
+  shovel's grip), coal-on-coal friction, a heel and a lip.
+- **Controls.** Hold left click on the pile to scoop (pieces settle as they come; overfill rolls
+  back onto the pile). Mouse wheel tilts the blade 4 degrees a notch, clamped to 24 down / 20 up;
+  the blade also rocks with its own acceleration, clamped to the same range, so it never flips by
+  itself. Left click elsewhere tips it out (turns to 115 degrees, holds, comes back); the coal pours
+  off the tip along a dashed line. Shift + click smack and right-click brush are unchanged; the brush
+  waits until the shovel is empty.
+- **Spills.** A jerk, a hard stop or a steep tilt throws or slides coal off. Over the bed it falls
+  in and burns; anywhere else it goes back to the pile, with a message and a review line. The bed
+  chamber's walls keep thrown coal in. Grade: S grips 0.9 and rocks 0.22; C grips 0.7 and rocks
+  0.38. Calm carrying loses nothing on any shovel.
+- **Bots** carry with a smoothly accelerating hand at `bot_carry_y`, aim the pour (not the blade),
+  and still pump while carrying. Fixed on the way: a bellows stroke could end one frame late
+  depending on frame size, which made the half-speed run slower; strokes now carry the overshoot.
+- Removed settings: `shovel_drop_sway`, `shovel_swing_period_seconds`, `drop_clump_width`,
+  `bot_shovel_aim_error` (also from `sintering.tres`). New ones are in "Shovel physics".
+- Tests: `test_actions`, `test_every_sway_is_visible_and_truthful` and
+  `test_dropped_coal_falls_and_settles` rewritten for the new shovel; new
+  `test_calm_carrying_spills_nothing`, `test_a_hard_jerk_spills_coal`,
+  `test_the_shovel_never_flips_without_a_click`, `test_the_shovel_is_deterministic_for_a_seed`.
+  Captures: `tests/capture_smelting.tscn --pose=shovel|spill|scoop`.
