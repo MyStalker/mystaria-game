@@ -75,6 +75,7 @@ func build_context(recipe: CraftRecipe, step: CraftStepDef, inputs: Array[Dictio
 	ctx.practice = practice
 	ctx.workshop = workshop
 	ctx.carried = inventory
+	ctx.transmutation_known = progress != null and progress.knows_transmutation(step.operation)
 	ctx.implements = CraftImplements.for_step(rules, workshop, inventory, step, [], ctx.material)
 	return ctx
 

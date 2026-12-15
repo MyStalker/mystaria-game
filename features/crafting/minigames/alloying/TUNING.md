@@ -1,7 +1,8 @@
 ## Alloying (`data/config/crafting/alloying.tres`)
 
-A short stage before smelting: pour the ingredients into the mixing crucible in the right
-proportions, stir until the charge is even, tip it out as an alloy charge. Holding a prepared
+A short stage before smelting: measure the ingredients in the cups, tip them into the mixing bin
+(the crucible) in the right proportions, stir until the charge is even, tip it out as an alloy
+charge. Holding a prepared
 alloy charge skips this step (the run marks it HELD), with no penalty.
 
 **Precision** is half proportions and half evenness (`ratio_share_of_precision` 0.5). The step's
@@ -10,7 +11,7 @@ the stage is a good mix, not a fast one.
 
 ### Alloys (`mixes`)
 
-| Alloy | Ingredients (left bin, right bin) | Parts | Target |
+| Alloy | Ingredients (in book order) | Parts | Target |
 |---|---|---|---|
 | Boughsteel | iron ore, coal (the carbon) | 3 : 1 | 75% / 25% |
 | Adamantite | sintered tungsten, iron ore | 2 : 1 | 67% / 33% |
@@ -25,11 +26,39 @@ actually consumes (6 iron ore + 2 coal; 2 sintered tungsten + 1 iron ore) is the
 - `bed_columns` 48, `bed_rows` 22: the crucible in powder cells. `fill_rows` 15: the fill line
   (a full charge is 48 x 15 = 720 cells). `min_fill_share` 0.9: least that can be tipped out.
   `capacity_share` 1.25: pouring stops at the brim.
-- `pour_cells_per_second` 240. `fall_seconds` 0.3: grains in the air are drawn but not yet on
-  the gauge, so letting go exactly on the target overshoots a little. That is the skill of
-  loading. `stream_spread_columns` 3, `spout_margin_share` 0.2 (where the spouts stand).
+- `pour_cells_per_second` 240: scooping from a supply into a cup. `fall_seconds` 0.3: grains
+  tipped from a cup fall into the bin and are drawn before they land. `stream_spread_columns` 3,
+  `spout_margin_share` 0.2 (where the cups stand over the bin).
 - `repose_step` 1: steepest heap before powder slides.
 - Overshot? Pour more of the other ingredient to bring the proportions back, up to the brim.
+
+### The bench: measuring cups, the mixing bin and the recipe book (Stalker, Dec 15)
+
+Three containers: two measuring cups on scales and the mixing bin.
+
+- `cup_count` 2. `cup_capacity_share` 0.85: a cup holds 85% of the fill line (612 cells), enough
+  for the biggest share any alloy asks for (Boughsteel's iron ore, 540).
+- `grams_per_cell` 5: what the scales read. One weight for every ingredient, so the share by
+  weight is the share that is scored. A full Boughsteel charge is 2,700 g iron ore + 900 g coal.
+- A cup holds one ingredient at a time; a second one is refused. Hold left click on a supply
+  and drag onto a cup to scoop into it; right click a cup to scoop `scoop_cells` (6 cells, 30 g)
+  back out; Dump back pours it all back. An empty cup takes any ingredient, so a third
+  ingredient (or a share bigger than a cup) is measured after a cup has been tipped.
+- Drag a cup onto the bin to tip it: `tip_cells_per_second` 900, not slowed by a heavy
+  material (a tipped cup empties by gravity). The grains fall where the cup is held.
+- Scooping straight from a supply into the bin is refused: measure it in a cup first.
+- "Empty the bin back to the supply" works only while the bin holds one ingredient. Once a second
+  is in (a crumb of coal in the iron) it is refused, unless Rascal has learned the alloy step's
+  transmutation (`CraftProgress.knows_transmutation`, the test workshop's switch): then the
+  button reads "Transmute it back apart" and separates the bin for the step's transmutation cost
+  (work units 1 x `transmute_mana_per_work_unit` 3 = 3 real mana, free in practice).
+- The proportion bars show what is in the bin with no target band or marker; the Guide and the
+  hint line no longer give the proportions away. The small recipe book on the bench (bottom left;
+  click to open, click or Escape to close) lists every alloy in `mixes` by Quality tier
+  (`book_quality_tiers` 5: Quality I to V) and grade letter (C, B, A, S). A tier's proportions
+  come from the mix's `quality_parts` (entry 0 = Quality I); Quality I falls back to `parts`, the
+  proportions scored. Undecided tiers are blank (—). The proportions do not change with the grade
+  in the current design, so a decided tier shows the same mix in every grade column.
 
 ### Proportions
 
@@ -70,9 +99,12 @@ that spread for a charge of pure, separate cells: 0 = poured in two heaps, 1 = e
 
 | | S kit / High | C kit / Low |
 |---|---|---|
-| Perfect, Boughsteel | 100 (8.0 s) | 100 (10.6 s) |
-| Perfect, Adamantite | 100 (9.2 s) | 100 (about 12 s) |
-| Typical (mean) | 94 | 77 |
+| Perfect, Boughsteel | 100 (7.4 s) | 100 (11.3 s) |
+| Perfect, Adamantite | 100 (12.7 s) | 98.6 (15.8 s, just over par) |
+| Typical (mean), Boughsteel | 94.0 | 76.9 |
+| Typical (mean), Adamantite | 93.6 | 77.2 |
+
+(Re-measured December 15 with the cups: measuring and tipping adds about a second.)
 
 Par is 15 s for both alloy steps. Bad players fail by each route: only one ingredient
 (`wrong_ratio`), never stirring (`unmixed`), doing nothing (timeout).
@@ -80,7 +112,7 @@ Par is 15 s for both alloy steps. Bad players fail by each route: only one ingre
 ### Unfinished work
 
 "Put it down for later" suspends the step: the crucible's cells, what was poured and the time
-spent are kept and restored exactly when the run is resumed.
+spent, and what is in the cups, are kept and restored exactly when the run is resumed.
 
 ## Integration calibration (December 13)
 

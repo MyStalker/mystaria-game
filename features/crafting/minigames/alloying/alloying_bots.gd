@@ -1,12 +1,15 @@
 class_name AlloyingBots
 ## Scripted players for the alloying minigame, for tests and tuning. Each is a Callable for
 ## CraftBench.play(): player.call(game, dt). They act only through the minigame's public actions
-## (start_pour, stop_pour, set_hand, start_stir, stop_stir, finish), as a person does with the
-## mouse and Space.
+## (start_pour, stop_pour, start_tip, stop_tip, set_hand, start_stir, stop_stir, finish), as a
+## person does with the mouse and Space.
 ##
-##   perfect     pours each ingredient to exactly its share of the fill line (allowing for the
-##               grains still in the air), then stirs the whole crucible in rows until it is
-##               fully mixed, and tips it out
+## Loading goes through the measuring cups like a person: scoop an ingredient into a cup until the
+## scale reads its share of the fill line (from the recipe book), tip the cup into the mixing bin,
+## next ingredient. An amount bigger than a cup is measured in two cupfuls.
+##
+##   perfect     measures each ingredient to exactly its share of the fill line, then stirs the
+##               whole crucible in rows until it is fully mixed, and tips it out
 ##   typical()   a person: lets go of each bin a little off the target (bot_ratio_error), stirs
 ##               with a wobbly hand and stops when it looks about mixed (bot_stop_evenness)
 ##   one_sided   fills the crucible with the first ingredient only: the charge will not take (F)
@@ -103,14 +106,35 @@ class TypicalState:
 		game.finish()
 
 
-## Pours toward `plan` (cells of each ingredient, counting grains in the air). True while there
-## is still pouring or settling to do.
+## Measures and tips toward `plan` (cells of each ingredient in the mixing bin, counting grains
+## in the air): ingredient by ingredient, scoop into a cup until the scale reads what is still
+## needed (at most a cupful), tip that cup into the bin, repeat. True while there is still
+## measuring, tipping or settling to do.
 static func _load(game: AlloyingMinigame, plan: PackedFloat32Array, dt: float) -> bool:
-	var per_step := game.cfg.pour_cells_per_second * dt
+	if game.tipping >= 0:
+		return true  # the cup tips until it is empty, then stops by itself
+	var per_step := game.handling.scale_speed(game.cfg.pour_cells_per_second) * dt
 	for k in plan.size():
-		if game.cells_of(k) + per_step * 0.5 < plan[k] - 0.5:
-			if game.pouring != k:
-				game.start_pour(k)
+		var remaining := plan[k] - game.cells_of(k)
+		if remaining <= 0.5 and game.cup_cells_of(k) == 0:
+			continue
+		# Iron in cup 1, coal in cup 2 (and so on), when that cup is free.
+		var cup := k % game.cup_kind.size()
+		if game.cup_cells[cup] > 0 and game.cup_kind[cup] != k:
+			cup = game.cup_for(k)
+		if cup < 0:
+			# Both cups hold something else: tip the first one in.
+			game.stop_pour()
+			game.start_tip(0)
+			return true
+		var want := minf(remaining, game.cfg.cup_capacity_cells())
+		if game.cup_cells[cup] + per_step * 0.5 < want - 0.5:
+			if game.pouring != k or game.pour_cup != cup:
+				game.start_pour(k, cup)
+			return true
+		game.stop_pour()
+		if game.cup_cells[cup] > 0:
+			game.start_tip(cup)
 			return true
 	if game.pouring >= 0:
 		game.stop_pour()

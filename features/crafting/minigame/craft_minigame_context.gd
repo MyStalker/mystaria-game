@@ -39,6 +39,10 @@ var rules: CraftRules
 var rng_seed: int = 0
 ## True in practice mode and on the bench: nothing is consumed, recorded or paid.
 var practice: bool = false
+## True once Rascal has learned this step's transmutation (CraftProgress.knows_transmutation;
+## the test workshop's "Transmutation learned" switch). Minigames may offer small transmuting
+## actions with it, such as alloying's "Transmute back" that separates a mixed charge.
+var transmutation_known: bool = false
 
 ## The workshop (tool wear, unfinished work) and Rascal's pack. May be null in bare tests.
 var workshop: CraftWorkshop
