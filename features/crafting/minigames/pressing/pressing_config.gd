@@ -16,7 +16,7 @@ extends Resource
 ##
 ## How grade enters (never as a cap on the score, only as harder play):
 ##   hammer power        how much one strike cracks a lump (more strikes with a worse hammer)
-##   hammer precision    width of the hammer's sweet spot
+##   hammer precision    nothing since the Dec 15 hammer (there is no sweet spot to narrow)
 ##   hammer sway         a visible side-to-side drift of the head away from the mouse
 ##   brush power         how far one brush stroke reaches and how much powder it carries
 ##   brush sway          a visible bob of the bristles up and down while brushing
@@ -77,13 +77,19 @@ extends Resource
 @export var min_fragment: float = 0.05
 ## Speed fragments fly apart at, tray units per second.
 @export var scatter_speed: float = 30.0
-## Hold-to-charge hammer (CraftHammerCharge, the same swing as forging and assembly).
-@export var charge_fill_seconds: float = 0.6
-@export var sweet_centre: float = 0.75
-## Half width of the sweet spot with the best hammer. Scaled by the hammer's precision.
-@export var sweet_half_width: float = 0.1
-## How far an overcharged hammer shakes, tray units at a full overcharge.
-@export var shake_max: float = 6.0
+## Hold-to-charge hammer (CraftHammerCharge in no-overcharge mode, shared with assembly): the
+## charge rises to full and holds there; there is no sweet spot and no penalty for holding.
+## Seconds from empty to a full charge (the same for every hammer: wind-up plus the swing keep
+## the old tempo of a strike, about 0.45 s, so perfect play with the C hammer stays under par).
+@export var charge_fill_seconds: float = 0.35
+## How much weaker a partial swing is: a release at charge c does c ^ this of a full strike's
+## work. 2: half a charge does a quarter of the work.
+@export var power_exponent: float = 2.0
+## Seconds the hammer takes to swing down after you let go. The strike lands at the end of the
+## swing (on the minigame clock, so the speed slider does not change it).
+@export var swing_seconds: float = 0.12
+## Length of the drawn hammer, hand to head, in tray units (drawing only).
+@export var hammer_length: float = 30.0
 ## How far the hammer head drifts side to side from the mouse at the worst hammer (sway 1), tray
 ## units. Drawn: the head and its strike circle are where the blow will land, so the player
 ## leads the target. 0 with the best hammer.
@@ -145,7 +151,8 @@ extends Resource
 @export var bot_reaction_seconds: float = 0.35
 ## Typical player's aim error with the hammer, tray units (standard deviation).
 @export var bot_aim_error: float = 2.0
-## Typical player's timing error letting go of the hammer, share of a charge (standard deviation).
+## How early a typical player lets go of the hammer, share of a full charge (standard deviation;
+## the hammer cannot be overcharged, so only early releases cost anything).
 @export var bot_timing_error: float = 0.1
 ## Typical player's error holding the brush at the level, in grains (standard deviation).
 @export var bot_level_error: float = 0.7

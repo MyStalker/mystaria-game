@@ -235,7 +235,7 @@ func test_space_presses_and_the_cycle_can_repeat() -> void:
 	check(game.last_press.coarse > 0.9, "and shows the lumps were never crushed")
 	# Crush a little, and the reading is out of date.
 	game.start_charge(game.tray.pieces[0].pos)
-	_wait(game, game.cfg.charge_fill_seconds * game.cfg.sweet_centre)
+	_wait(game, game.hammer.fill_seconds)
 	game.release_strike()
 	_wait(game, 0.5)
 	check(not game.press_fresh, "changing the work makes the last press out of date")
@@ -265,7 +265,8 @@ func test_a_broken_hammer_stops_striking_and_keeps_the_work() -> void:
 	game.start_charge(game.tray.pieces[0].pos)
 	_wait(game, 0.45)
 	game.release_strike()
-	check_eq(broke, [&"hammer"], "the hammer breaks on the strike")
+	_wait(game, game.cfg.swing_seconds + 0.05)
+	check_eq(broke, [&"hammer"], "the hammer breaks on the strike (when it lands)")
 	check(game.context.tool_broken(&"hammer"), "the copy in hand is broken")
 	check(not game.start_charge(game.tray.pieces[0].pos), "and cannot strike again")
 	check(game.running, "the step goes on")
@@ -361,3 +362,97 @@ func test_the_adamantite_chain_presses_and_sinters_for_real() -> void:
 	check(review3 != null and review3.passed(), "the sintering passes")
 	check_eq(CraftItems.count(s.inventory, &"sintered_tungsten"), 2, "two sintered tungsten")
 	check_eq(run2.current().step.operation, &"alloy", "and the chain moves on to alloying")
+
+
+# --- The hammer (Stalker, Dec 15: charge, pull back, swing; no overcharge; weak swings do less) ----
+
+## A die with one big lump in the middle, settled.
+func _one_lump(game: PressingMinigame, size: float = 1.0) -> SmeltingFirebox.Piece:
+	game.bin.clear()
+	var p := game.tray.load_lump(50.0, size)
+	_wait(game, 1.0)
+	return p
+
+
+func test_hammer_pulls_back_with_the_charge() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var lump := _one_lump(game)
+	var rest := CraftHammerView.pose_for(game.hammer)
+	check(game.start_charge(lump.pos), "the hammer can be wound back")
+	var poses: Array[float] = []
+	var heights: Array[float] = []
+	for i in 4:
+		_wait(game, game.hammer.fill_seconds * 0.25)
+		var pose := CraftHammerView.pose_for(game.hammer)
+		poses.append(pose)
+		heights.append(CraftHammerView.face_point(Vector2.ZERO, pose, 100.0).length())
+	check(poses[0] > rest, "holding starts pulling it back (%.2f from %.2f)" % [poses[0], rest])
+	for i in 3:
+		check(poses[i + 1] > poses[i], "and it pulls back further the longer it is held (%.2f then %.2f)" % [poses[i], poses[i + 1]])
+		check(heights[i + 1] > heights[i], "the head swings further away from the lump (%.0f then %.0f)" % [heights[i], heights[i + 1]])
+	check_near(poses[3], 1.0, 0.02, "fully drawn back at a full charge")
+	game.queue_free()
+
+
+func test_holding_at_full_has_no_overcharge_penalty() -> void:
+	var game := _open(_kit(CraftGrade.C, &"low"))
+	var lump := _one_lump(game)
+	game.start_charge(lump.pos)
+	_wait(game, game.hammer.fill_seconds * 4.0)
+	check_near(game.hammer.charge, 1.0, 0.0001, "the charge holds at full")
+	check(game.hammer.shake_offset() == Vector2.ZERO, "and the hammer does not shake")
+	check_near(game.hammer.overcharge(), 0.0, 0.0001, "there is no overcharge")
+	var swing := game.release_strike()
+	check(swing.in_sweet, "a long hold is a full blow")
+	check_near(swing.power, 1.0, 0.0001, "with full power")
+	check(swing.point.distance_to(game.aim_point + game.drift_offset()) < 0.01, "and lands where it was aimed")
+	game.queue_free()
+
+
+func test_weak_swings_do_much_less() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var h := game.hammer
+	check_near(h.power_share(1.0), 1.0, 0.0001, "a full charge is a full blow")
+	check_near(h.power_share(0.5), 0.25, 0.0001, "half a charge does a quarter (power = charge ^ %.1f)" % h.power_exponent)
+	check(h.power_share(0.3) < 0.1, "a tap does very little")
+	# In the die: a half-charged strike cracks a lump far less than a full one.
+	var lump := _one_lump(game)
+	game.start_charge(lump.pos)
+	_wait(game, h.fill_seconds * 0.5)
+	game.release_strike()
+	_wait(game, game.cfg.swing_seconds + 0.02)
+	var weak: float = game.tray.crack_of(lump)
+	game.queue_free()
+	var game2 := _open(_kit(CraftGrade.S, &"high"))
+	var lump2 := _one_lump(game2)
+	game2.start_charge(lump2.pos)
+	_wait(game2, game2.hammer.fill_seconds * 1.2)
+	game2.release_strike()
+	_wait(game2, game2.cfg.swing_seconds + 0.02)
+	var full: float = game2.tray.crack_of(lump2)
+	check(full > 0.0 and weak < full * 0.4, "a half-charged strike cracks the lump much less (%.2f against %.2f)" % [weak, full])
+	game2.queue_free()
+
+
+func test_the_strike_lands_after_the_swing_not_on_release() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var lump := _one_lump(game)
+	var landed := []
+	game.strike_landed.connect(func(hit: Dictionary) -> void: landed.append(hit))
+	game.start_charge(lump.pos)
+	_wait(game, game.hammer.fill_seconds * 1.1)
+	var cracks := game.tray.crack_of(lump)
+	var swing := game.release_strike()
+	check(not swing.is_empty() and game.hammer.swinging, "letting go starts the swing")
+	check(landed.is_empty() and game.swings == 0, "nothing is struck on release")
+	check_near(game.tray.crack_of(lump), cracks, 0.0001, "the lump is untouched so far")
+	check(not game.start_charge(lump.pos), "the hammer cannot be wound back mid-swing")
+	_wait(game, game.cfg.swing_seconds * 0.5)
+	check(landed.is_empty(), "halfway down: still nothing")
+	check(CraftHammerView.pose_for(game.hammer) < CraftHammerView.swing_start_pose(game.hammer), "and the hammer is coming down")
+	_wait(game, game.cfg.swing_seconds * 0.5 + 0.02)
+	check_eq(landed.size(), 1, "the strike lands at the end of the swing")
+	check_eq(game.swings, 1, "and counts then")
+	check(landed[0].hit > 0, "on the lump")
+	check(not game.hammer.swinging, "the hammer is free again")
+	game.queue_free()

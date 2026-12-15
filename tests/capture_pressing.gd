@@ -2,7 +2,9 @@ extends Node
 ## Screenshots of the powder pressing and sintering minigames. Needs a display; on Linux use
 ## xvfb-run.
 ##   godot --path . res://tests/capture_pressing.tscn -- --out=/tmp/pressing
-## Writes <out>_crush.png (grade C hammer charging over a big lump), <out>_brush.png (the powder
+##   add --size=1920x1080 for another window size (default 1280x720)
+## Writes <out>_crush.png (grade C hammer pulled half back over a big lump), <out>_swing.png (the
+## hammer half way down its swing after a full charge), <out>_brush.png (the powder
 ## heaped where it was crushed, the brush screeding it), <out>_pressed.png (a press that shows
 ## uneven columns and a lump left), <out>_even.png (a flat compact ready to take out) and
 ## <out>_sinter.png (sintering: the compacts soaking in the furnace).
@@ -13,10 +15,15 @@ const SINTER := preload("res://features/crafting/minigames/sintering/minigame.tr
 
 func _ready() -> void:
 	var out := "user://pressing"
+	var win := Vector2i(1280, 720)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
-	get_window().size = Vector2i(1280, 720)
+		elif arg.begins_with("--size="):
+			var wh := arg.trim_prefix("--size=").split("x")
+			win = Vector2i(int(wh[0]), int(wh[1]))
+	get_window().size = win
+	await _frames(2)
 	var game := _open_press()
 	var view: PressingView = game._view
 	# Load every lump evenly.
@@ -35,10 +42,16 @@ func _ready() -> void:
 	game.start_charge(big.pos)
 	view.hover = &"die"
 	view.pointer = view.to_screen(big.pos)
-	_run(game, game.hammer.seconds_to(game.hammer.sweet_centre))
+	_run(game, game.hammer.seconds_to(0.6))
 	await _frames(3)
 	_shot(out + "_crush.png")
-	game.hammer.cancel()
+	_run(game, game.hammer.fill_seconds)
+	game.aim(big.pos - game.drift_offset())
+	game.release_strike()
+	_run(game, game.cfg.swing_seconds * 0.5)
+	await _frames(3)
+	_shot(out + "_swing.png")
+	_run(game, 0.5)
 
 	# Crush everything but leave one lump, then start brushing.
 	var guard := 0
