@@ -112,6 +112,7 @@ to `size`, not to fixed screen coordinates. Input is mouse and Space only.
 | `rules` | Every crafting config (`rules.grades`, `rules.stamina`, `rules.materials`...). |
 | `rng_seed` | Seed any randomness from this so scripted runs repeat exactly. |
 | `practice` | `true` on the bench and in practice mode: stamina and consumables are free. |
+| `transmutation_known` | `true` once Rascal has learned this step's transmutation (`CraftProgress.knows_transmutation`). Alloying uses it for "Transmute it back apart". |
 
 ### Implement roles per step
 
