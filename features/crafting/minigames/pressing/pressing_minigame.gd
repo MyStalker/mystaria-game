@@ -4,8 +4,11 @@ extends CraftMinigame
 ## evenly in the die, and press it into compacts.
 ##
 ##   Click the ore bin, then the die   load: tip a lump of ore in where you click
-##   Shift + hold left click           hammer: charge the swing, let go in the sweet spot to
-##                                     strike where the mouse is. Big lumps chip, then crack
+##   Shift + hold left click           hammer: hold to wind it back (it pulls back further the
+##                                     longer you hold, up to full; holding longer costs
+##                                     nothing), let go to swing. It lands a moment later where
+##                                     it was aimed when you let go. Weak swings do much less:
+##                                     work = charge ^ power_exponent. Big lumps chip, then crack
 ##                                     into smaller pieces and powder; small ones crush at once.
 ##   Hold left click in the die        brush (or right click anywhere in the die): sweeps the way
 ##                                     the mouse last moved and pushes the powder it touches
@@ -26,8 +29,13 @@ extends CraftMinigame
 ## big batch (armour) needs more work but is not graded down for its bulk. Evenness weighs most.
 ##
 ## The powder is the smelting fire bed's simulation (PressingTray extends SmeltingFirebox); the
-## hammer is the shared hold-to-charge swing (CraftHammerCharge). All timing runs on the dt given
-## to _tick(). Numbers: res://data/config/crafting/pressing.tres.
+## hammer is the shared hold-to-charge swing (CraftHammerCharge, no-overcharge mode, with a swing
+## on the clock) drawn by CraftHammerView. All timing runs on the dt given to _tick(). Numbers:
+## res://data/config/crafting/pressing.tres.
+
+## A strike has landed (the end of the swing): the tray's hit report plus charge, in_sweet (a full
+## charge) and point.
+signal strike_landed(hit: Dictionary)
 
 const CUE_DIR := "res://features/crafting/minigames/pressing/cues/"
 
@@ -81,8 +89,11 @@ var presses: int = 0
 
 # --- Bookkeeping -------------------------------------------------------------------------------
 
+## Strikes landed, and how many of them at a full charge.
 var swings: int = 0
 var sweet_swings: int = 0
+## The last strike that landed ({} before the first).
+var last_strike: Dictionary = {}
 var strokes: int = 0
 var message: String = ""
 var message_left: float = 0.0
@@ -111,10 +122,13 @@ func _start() -> void:
 	var hammer_imp := context.implement(&"hammer")
 	var brush_imp := context.implement(&"brush")
 	# Grade only makes play harder; nothing below touches a score.
+	# No overcharge here (Stalker, Dec 15): hold to full and keep it there; weak swings do much
+	# less. With no sweet spot left to narrow, the hammer's precision no longer enters pressing
+	# (its power and sway still do).
+	hammer.no_overcharge = true
+	hammer.power_exponent = cfg.power_exponent
+	hammer.swing_seconds = cfg.swing_seconds
 	hammer.fill_seconds = cfg.charge_fill_seconds
-	hammer.sweet_centre = cfg.sweet_centre
-	hammer.sweet_half_width = cfg.sweet_half_width * hammer_imp.precision
-	hammer.shake_cells_max = cfg.shake_max
 	brush_reach = cfg.brush_reach * brush_imp.power
 	brush_carry = cfg.brush_carry_grains * brush_imp.power
 	brush_bob = cfg.brush_bob_max * brush_imp.sway
@@ -141,7 +155,7 @@ func _supports_suspend() -> bool:
 func _guide_lines() -> Array[String]:
 	return [
 		"Click the ore bin to pick up a lump, then click over the die to tip it in. This batch is %d units of ore in %d lumps." % [roundi(batch_units * cfg.ore_per_batch_unit), lumps_total],
-		"Hold Shift and hold left click to swing the hammer; let go in the gold part of the meter. Big lumps chip, then crack into smaller pieces; small pieces crush to powder in one strike.",
+		"Hold Shift and hold left click to wind the hammer back; let go to swing it down where it is aimed. Hold until it is fully back (the meter turns gold) for a full blow: holding longer costs nothing, but a weak swing does much less. Big lumps chip, then crack into smaller pieces; small pieces crush to powder in one strike.",
 		"Hold left click in the die (or right click) to brush. Move the mouse left or right to sweep that way. The brush pushes the powder it touches ahead of it and drops it in the low places it passes: hold it at the level you want and sweep across.",
 		"Heavy lumps stop the brush. Crush them first.",
 		"Space presses. The press shows how even the powder is, column by column, and marks any lumps. Crush, brush and press again as often as you like.",
@@ -180,7 +194,8 @@ func drop_ore(x: float) -> bool:
 	return true
 
 
-## Starts the hammer swing aimed at `point` (tray units). False if the hammer is broken.
+## Starts winding the hammer back, aimed at `point` (tray units). False if the hammer is broken
+## or still swinging.
 func start_charge(point: Vector2) -> bool:
 	if not _ready_for_action() or hammer.charging:
 		return false
@@ -202,21 +217,33 @@ func cancel_charge() -> void:
 	hammer.cancel()
 
 
-## Lets the hammer go: it strikes where it is aimed (plus any overcharge shake). Returns the
-## strike ({hit, shattered, chipped, powder, charge, in_sweet}), or {} if nothing was swung.
+## Lets the hammer go: it swings down and the strike lands swing_seconds later, where it was aimed
+## (plus the head's drift) at this moment. Returns the swing ({charge, in_sweet, power, point}),
+## or {} if nothing was swung. The strike itself comes with strike_landed / last_strike.
 func release_strike() -> Dictionary:
 	if not hammer.charging:
 		return {}
-	var swing := hammer.release()
 	if not accepting_input() or press_t >= 0.0:
+		hammer.cancel()
 		return {}
 	if not spend_stamina_for(&"crush_strike"):
+		hammer.cancel()
 		_say_tired()
 		return {}
+	var swing := hammer.release()
+	# The aim is locked as the hammer comes down (the dictionary is the blow in flight).
+	swing["point"] = _clamp_to_tray(aim_point + drift_offset() + swing.shake)
+	if not hammer.swinging:
+		_land(swing)
+	return swing
+
+
+## The end of the swing: the strike lands. Returns the tray's hit report plus charge and in_sweet.
+func _land(swing: Dictionary) -> Dictionary:
 	swings += 1
 	if swing.in_sweet:
 		sweet_swings += 1
-	var point := _clamp_to_tray(aim_point + drift_offset() + swing.shake)
+	var point: Vector2 = swing.point
 	var work: float = cfg.strike_work * context.power(&"hammer") * swing.power
 	var hit := tray.strike(point, work)
 	hit["charge"] = swing.charge
@@ -231,6 +258,8 @@ func release_strike() -> Dictionary:
 	if _view:
 		_view.flash_strike(point, hit.hit > 0)
 	_wear(&"hammer")
+	last_strike = hit
+	strike_landed.emit(hit)
 	return hit
 
 
@@ -308,7 +337,7 @@ func take_out() -> bool:
 	add_note("Evenness at the last press: %d%%" % roundi(prec * 100.0))
 	if last_press.coarse > 0.0005:
 		add_note("Ore left in lumps: %d%%" % roundi(last_press.coarse * 100.0))
-	add_note("Presses: %d. Hammer strikes: %d (%d in the sweet spot)." % [presses, swings, sweet_swings])
+	add_note("Presses: %d. Hammer strikes: %d (%d at full charge)." % [presses, swings, sweet_swings])
 	add_note("Batch: %d units, par %d s." % [roundi(batch_units), roundi(batch_par)])
 	play_sound(&"press_done")
 	complete(prec, minf(1.0, batch_par / maxf(elapsed(), 0.001)))
@@ -320,7 +349,7 @@ func take_out() -> bool:
 ## Puts the work down: the die, the lumps, the bin and the last press are kept as unfinished
 ## work and come back exactly as they were.
 func put_down() -> bool:
-	if not running or press_t >= 0.0:
+	if not running or press_t >= 0.0 or hammer.swinging:
 		return false
 	stop_brush()
 	hammer.cancel()
@@ -414,7 +443,9 @@ func evenness_now() -> float:
 
 func _tick(dt: float) -> void:
 	message_left = maxf(0.0, message_left - dt)
-	hammer.tick(dt, _rng)
+	var landed := hammer.tick(dt, _rng)
+	if not landed.is_empty():
+		_land(landed)
 	_tick_brush(dt)
 	_tick_press(dt)
 	var h := 1.0 / maxf(cfg.physics_steps_per_second, 1.0)
@@ -521,8 +552,9 @@ func _on_tool_broken(role: StringName) -> void:
 		_say("The %s broke and there is no spare. Put the work down and come back with another." % name)
 
 
+## Also false for the moment the hammer is swinging down: the blow lands first.
 func _ready_for_action() -> bool:
-	return accepting_input() and press_t < 0.0
+	return accepting_input() and press_t < 0.0 and not hammer.swinging
 
 
 func _clamp_to_tray(pos: Vector2) -> Vector2:

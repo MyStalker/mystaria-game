@@ -4,10 +4,11 @@ class_name PressingBots
 ## (pick_ore, drop_ore, start_charge, aim, release_strike, start_brush, move_brush, stop_brush,
 ## compress, take_out), exactly like a person with the mouse, Shift and Space.
 ##
-##   perfect        loads the lumps evenly across the die, strikes the biggest lump dead centre in
-##                  the sweet spot until none are left, screeds the powder at the level (following
+##   perfect        loads the lumps evenly across the die, strikes the biggest lump dead centre
+##                  with a full charge until none are left, screeds the powder at the level (following
 ##                  the brush's bob), presses, and repeats until it is flat
-##   typical()      a person: aims and times strikes a little off, misses small pieces until the
+##   typical()      a person: aims a little off and sometimes lets go before the hammer is fully
+##                  back (a weaker blow), misses small pieces until the
 ##                  press shows them, holds the brush a little off the level, reacts late, and is
 ##                  happy with "even enough" (error sizes in pressing.tres)
 ##   no_crush       loads the ore and presses it as it is: lumps everywhere (F)
@@ -44,7 +45,7 @@ static func no_brush(game: PressingMinigame, _dt: float) -> void:
 	var s := _state(game, 0, {})
 	if _load(game, s, 0.0):
 		return
-	if not game.settled() and not game.hammer.charging:
+	if not game.settled() and not game.hammer.busy():
 		return
 	if _crush(game, s, 0.0, 0.0, 0.0):
 		return
@@ -73,7 +74,7 @@ static func _state(game: PressingMinigame, seed: int, holder: Dictionary) -> Dic
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var s := {"game": game.get_instance_id(), "typical": seed != 0, "rng": rng, "drops": 0,
-		"wait": 0.0, "release_at": game.cfg.sweet_centre, "target": null, "passes": 0,
+		"wait": 0.0, "release_at": 1.0, "target": null, "passes": 0,
 		"phase": &"crush", "dir": 1.0, "line_err": 0.0, "ignore_small": seed != 0}
 	if seed == 0:
 		game.set_meta(&"bot", s)
@@ -102,7 +103,7 @@ static func _play(game: PressingMinigame, dt: float, s: Dictionary) -> void:
 	if not game.brushing and _crush(game, s, cfg.bot_aim_error if typical else 0.0,
 			cfg.bot_timing_error if typical else 0.0, min_size):
 		return
-	if game.hammer.charging:
+	if game.hammer.busy():
 		return
 	if not game.brushing and not game.settled():
 		return
@@ -113,10 +114,14 @@ static func _play(game: PressingMinigame, dt: float, s: Dictionary) -> void:
 		&"level":
 			if _level(game, s, dt):
 				# The perfect player can see the surface is not flat yet and sweeps again before
-				# pressing.
-				if not typical and s.passes < 14 and game.tray.report().evenness < 0.995:
-					_begin_pass(game, s, rng, typical)
-					return
+				# pressing, unless the last sweep changed nothing (a touch-up that cannot do better).
+				var ev_now: float = game.tray.report().evenness
+				if not typical and s.passes < 14 and ev_now < 0.995:
+					if ev_now > float(s.get("last_even", -1.0)) + 0.0005:
+						s.last_even = ev_now
+						_begin_pass(game, s, rng, typical)
+						return
+					s.stalled = true
 				s.phase = &"press"
 				s.wait = react
 		&"press":
@@ -135,7 +140,7 @@ static func _play(game: PressingMinigame, dt: float, s: Dictionary) -> void:
 				s.phase = &"crush"
 				s.wait = react
 				return
-			if ev >= want or s.passes >= most:
+			if ev >= want or s.passes >= most or s.get("stalled", false):
 				game.take_out()
 				return
 			s.phase = &"level"
@@ -169,6 +174,8 @@ static func _lumps_left(game: PressingMinigame, min_size: float) -> bool:
 ## Strikes the biggest lump. True while there is crushing to do.
 static func _crush(game: PressingMinigame, s: Dictionary, aim_error: float, timing_error: float, min_size: float) -> bool:
 	var rng: RandomNumberGenerator = s.rng
+	if game.hammer.swinging:
+		return true
 	if game.hammer.charging:
 		var target = s.target
 		if target != null and game.tray.pieces.has(target):
@@ -189,7 +196,8 @@ static func _crush(game: PressingMinigame, s: Dictionary, aim_error: float, timi
 		return true
 	s.target = best
 	s.aim_off = Vector2(rng.randfn(0.0, aim_error), rng.randfn(0.0, aim_error) * 0.5) if aim_error > 0.0 else Vector2.ZERO
-	s.release_at = game.cfg.sweet_centre + (rng.randfn(0.0, timing_error) if timing_error > 0.0 else 0.0)
+	# No overcharge: the perfect player holds to full; a person sometimes lets go a little early.
+	s.release_at = clampf(1.0 - absf(rng.randfn(0.0, timing_error)), 0.4, 1.0) if timing_error > 0.0 else 1.0
 	game.start_charge(best.pos + s.aim_off)
 	return true
 

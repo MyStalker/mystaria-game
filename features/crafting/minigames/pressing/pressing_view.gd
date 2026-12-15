@@ -307,30 +307,41 @@ func _draw_brush() -> void:
 
 
 func _draw_hammer() -> void:
+	var h := game.hammer
 	var over_die := hover == &"die"
-	var want := game.hammer.charging or (over_die and game.in_hand <= 0.0 and not game.brushing \
+	var want := h.busy() or (over_die and game.in_hand <= 0.0 and not game.brushing \
 			and (Input.is_key_pressed(KEY_SHIFT) or game.active_tool == &"hammer"))
 	if not want:
 		return
 	var k := tray_scale()
-	var aim := game.aim_point if game.hammer.charging else to_tray(pointer)
-	var c := to_screen(aim + game.drift_offset() + game.hammer.shake_offset())
+	var target: Vector2
+	if h.swinging:
+		target = h.blow_in_flight().get("point", game.aim_point)
+	elif h.charging:
+		target = game.aim_point + game.drift_offset()
+	else:
+		target = to_tray(pointer) + game.drift_offset()
+	var c := to_screen(target)
+	# Where it will land: the face's circle on the lumps.
 	draw_arc(c, game.cfg.strike_radius * k, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 1.5)
-	var lift := 40.0 * (game.hammer.charge if game.hammer.charging else 0.0)
-	var head := Rect2(c.x - 18.0, c.y - 30.0 - lift, 36.0, 18.0)
-	draw_rect(head, IRON_LIGHT)
-	draw_line(Vector2(c.x, head.position.y), Vector2(c.x + 30.0, head.position.y - 40.0), WOOD, 5.0)
-	if game.hammer.charging:
-		# The charge meter, with the sweet spot in gold.
-		var m := Rect2(c.x + 34.0, c.y - 70.0, 12.0, 70.0)
+	# The hammer, seen from the side like the die: the hand to the right, the head pulled up and
+	# back over it while charging, swinging down onto the circle after release.
+	var pose := CraftHammerView.pose_for(h)
+	var opts := {}
+	if h.swinging:
+		opts["trail"] = CraftHammerView.swing_start_pose(h)
+	CraftHammerView.draw(self, c, pose, game.cfg.hammer_length * k, opts)
+	if h.charging:
+		# The charge meter beside the target: it fills as the hammer winds back and turns gold
+		# when the blow is full. Holding longer costs nothing.
+		var m := Rect2(c.x - 34.0, c.y - 76.0, 12.0, 70.0)
 		draw_rect(m, Color(0.05, 0.05, 0.06, 0.9))
-		var lo := game.hammer.sweet_low()
-		var hi := game.hammer.sweet_high()
-		draw_rect(Rect2(m.position.x, m.end.y - hi * m.size.y, m.size.x, (hi - lo) * m.size.y), Color(GOLD, 0.6))
-		var v := game.hammer.charge
-		var col := GOLD if game.hammer.in_sweet() else (HOT if game.hammer.overcharge() > 0.0 else TEXT)
-		draw_rect(Rect2(m.position.x, m.end.y - v * m.size.y, m.size.x, v * m.size.y), Color(col, 0.75))
+		var v := h.charge
+		var power := h.power_share(v)
+		var col := GOLD if h.in_sweet() else TEXT_DIM.lerp(TEXT, power)
+		draw_rect(Rect2(m.position.x, m.end.y - v * m.size.y, m.size.x, v * m.size.y), Color(col, 0.85))
 		draw_rect(m, TEXT_DIM, false, 1.0)
+		_text(Vector2(m.position.x - 60.0, m.position.y - 6.0), "FULL" if h.in_sweet() else "power %d%%" % roundi(power * 100.0), 12, GOLD if h.in_sweet() else TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, 132.0)
 
 
 func _draw_hand() -> void:
@@ -388,7 +399,8 @@ func _draw_panel() -> void:
 	y += 26
 	var tips := [
 		"Click the bin, then the die: load ore.",
-		"Shift + hold left click: hammer.",
+		"Shift + hold left click: wind the hammer",
+		"   back; let go to swing. Full = gold.",
 		"Hold left (or right) click: brush.",
 		"Space: press. Repeat until even.",
 	]

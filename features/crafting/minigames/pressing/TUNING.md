@@ -12,9 +12,14 @@ The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compac
 - **Loading.** Each ore is tipped from the bin as `lumps_per_ore` (2) lumps of random size (0.5x
   to 1.5x an even split). Click the bin, then the die where the lump should go. The amount of ore
   follows the batch: an armour-sized batch of 12 units is 24 lumps.
-- **Crushing.** Shift + hold left click charges the hammer (the shared `CraftHammerCharge`: 0.6 s
-  to full, sweet spot at 0.75). Each lump has a toughness of `toughness_per_unit` x size^0.85
-  (2.0 for a whole ore). A full strike does `strike_work` (0.5) x hammer power. When a lump's
+- **Crushing.** Shift + hold left click winds the hammer back (the shared `CraftHammerCharge` in
+  no-overcharge mode, drawn by `CraftHammerView`, the same hammer as assembly). It pulls back
+  further the longer you hold, up to full at `charge_fill_seconds` (0.35 s), and holds there:
+  there is no sweet spot and no penalty for holding. Weak swings do much less: a strike does
+  charge ^ `power_exponent` (2) of its work, so half a charge does a quarter. Letting go swings it
+  down; the strike lands `swing_seconds` (0.12 s) later, where it was aimed when you let go.
+  Each lump has a toughness of `toughness_per_unit` x size^0.85
+  (2.0 for a whole ore). A full strike does `strike_work` (0.5) x hammer power x charge ^ 2. When a lump's
   cracks reach its toughness it shatters: 40% powder, the rest 2 or 3 smaller pieces. Until then
   every strike on a lump of 0.25 ore or more chips 20% of it away (30% of the chip as powder, the
   rest a small fragment that lands beside it). Pieces under 0.1 ore crush straight to powder. So
@@ -49,21 +54,21 @@ The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compac
 | Implement | Effect |
 |---|---|
 | Hammer power | work per strike (S 0.5, C 0.35): more strikes per lump |
-| Hammer precision | sweet spot half width (S 0.10, C 0.07) |
+| Hammer precision | nothing since Dec 15: there is no sweet spot to narrow (open question for Stalker) |
 | Hammer sway | the head drifts side to side up to 5 units (drawn), so the player leads the target |
 | Brush power | reach per stroke and powder carried per stroke (S 14 grains, C 9.8) |
 | Brush sway | the bristles bob up and down up to 4.5 units (drawn) |
 
 The workbench tier does not change pressing.
 
-## Calibration (scripted players, 8 seeds)
+## Calibration (scripted players, 8 seeds; measured Dec 15 with the new hammer)
 
 | Player | S kit | C kit |
 |---|---|---|
-| Perfect | 100 (about 32 s) | 100 (about 35 s) |
-| Typical | about 85 (A) | about 72 (B) |
+| Perfect | 100 (about 31 s) | about 99.5 (about 35 s) |
+| Typical | about 90 (A) | about 73 (B) |
 | Never crushes | F | F |
-| Never brushes | about 89 | |
+| Never brushes | about 84 | about 92 |
 | Never presses | F (timeout) | F (timeout) |
 
 An armour-sized batch (12 units) takes about three times the strikes and time, and perfect play
