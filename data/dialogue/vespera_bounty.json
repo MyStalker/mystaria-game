@@ -1,0 +1,29 @@
+{
+	"id": "vespera_bounty",
+	"title": "Dame Vespera: bounty contracts",
+	"status": "draft",
+	"note": "Functional placeholder copy (the game's existing bounty messages), filled in by features/bounty/bounty_feature.gd. Final lines come from the dialogue pass.",
+	"speakers": {
+		"rascal": { "name": "Rascal", "portrait": "rascal", "side": "left" },
+		"vespera": { "name": "Dame Vespera", "portrait": "vespera", "side": "right" }
+	},
+	"start": "greet",
+	"nodes": {
+		"greet": {
+			"lines": [
+				{ "speaker": "vespera", "expression": "neutral", "text": "{greeting}" }
+			],
+			"choices": [
+				{ "id": "deliver", "text": "Hand over {captives_text}.", "kind": "quest_turn_in", "requires": "has_captives", "event": "bounty_visit", "next": "report" },
+				{ "id": "next_contract", "text": "Ask about the next contract.", "kind": "quest_offer", "requires": "can_accept", "event": "bounty_visit", "next": "report" },
+				{ "id": "leave", "text": "Leave.", "next": "end" }
+			]
+		},
+		"report": {
+			"lines": [
+				{ "speaker": "vespera", "expression": "neutral", "text": "{report}" }
+			],
+			"next": "end"
+		}
+	}
+}

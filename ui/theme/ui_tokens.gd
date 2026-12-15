@@ -331,3 +331,58 @@ const INSPECT_GAP := 6.0
 const INITIATIVE_FILL_ALPHA := 0.32
 ## Flow Mode toggle on the hotbar's top row.
 const FLOW_BUTTON := Vector2(120, 38)
+# --- N01, S11 (dialogue panel, bounty prompt) -------------------------------------------------
+## Dialogue panel assembly (ASSET_CATALOGUE.md UI-DLG-002..007). Positions are in SOURCE pixels,
+## relative to the panel's top-left; the whole art layer is drawn at DIALOGUE_ART_SCALE, so the
+## approved proportions hold at any panel size.
+const DIALOGUE_ART_SCALE := 0.5
+const DIALOGUE_RAIL_LEFT := Vector2(14, 153)
+## The star sits at floor((w - star_w) / 2) + DIALOGUE_STAR_NUDGE_X, y DIALOGUE_STAR_Y (native size).
+const DIALOGUE_STAR_NUDGE_X := 12
+const DIALOGUE_STAR_Y := 124
+## The right rail starts this far inside the star's right edge.
+const DIALOGUE_RAIL_RIGHT_TUCK := 8
+## Where the rails end, matching the approved master (left: under the star; right: frame inset).
+const DIALOGUE_RAIL_LEFT_TUCK := 4
+const DIALOGUE_RAIL_RIGHT_INSET := 10
+## Tails render behind the panel and overlap it by about this much (source px).
+const DIALOGUE_TAIL_OVERLAP := 12
+## PROPOSED, not approved: at 12 px the tail's own rounded border shows beside the panel frame
+## (see the tails capture); about 40 px tucks it under the frame. Not used by default.
+const DIALOGUE_TAIL_OVERLAP_PROPOSED := 40
+## The base PNG keeps a 1 px light extraction line just inside its 4 px transparent padding on
+## the left, right and bottom edges (visible on dark ground). The art layer leaves out this many
+## outer source px (padding, that line, and one more so linear filtering cannot sample the line);
+## slice lines stay on the same source pixels, so the approved L100 T180 R100 B100 assembly is
+## unchanged. Set 0 to draw the PNG whole.
+const DIALOGUE_EDGE_TRIM := 6
+## Header text band and body start (source px): the name sits in the band above the rails; the
+## body starts under the star.
+const DIALOGUE_HEADER_BAND := Vector2(22, 150)
+const DIALOGUE_BODY_TOP := 214
+## Logical (1080p) layout of the two-portrait composition.
+const DIALOGUE_PANEL_MIN := Vector2(1200, 440)
+const DIALOGUE_PORTRAIT_SIZE := Vector2(300, 420)
+const DIALOGUE_PORTRAIT_GLYPH := Vector2(128, 128)
+const DIALOGUE_GAP := 12
+const DIALOGUE_SCREEN_MARGIN := 32
+const DIALOGUE_SPEAKER_COLOR := GOLD
+## Dims the world and HUD behind an open conversation (and keeps clicks off the world).
+const DIALOGUE_SCRIM := Color(0.06, 0.07, 0.13, 0.62)
+## Inactive speaker portraits are dimmed; the active one is full colour with a gold edge.
+const DIALOGUE_INACTIVE_MODULATE := Color(0.52, 0.52, 0.6, 1.0)
+const DIALOGUE_ACTIVE_BORDER := GOLD
+const DIALOGUE_CHOICE_MIN_HEIGHT := 44
+const DIALOGUE_CHOICE_HOVER := Color(0.29, 0.26, 0.43, 0.6)
+const DIALOGUE_CHOICE_PRESSED := Color(0.16, 0.18, 0.3, 0.85)
+## Keyboard focus on a choice row: ivory, not the shared violet ring, because violet on a choice
+## means "temporary" here.
+const DIALOGUE_FOCUS_RING := Color(0.96, 0.95, 0.9, 0.8)
+const DIALOGUE_SYMBOL_SIZE := Vector2(30, 30)
+## Choice symbols: quest offer "!", quest turn-in "?" (approved); the temporary-choice mark is a
+## small violet diamond (proposed placeholder: no symbol was specified).
+const DIALOGUE_SYMBOL_QUEST_OFFER := "!"
+const DIALOGUE_SYMBOL_QUEST_TURN_IN := "?"
+## Bounty "E: ..." prompt above the hotbar (native 1080p).
+const PROMPT_OUTLINE := 6
+const PROMPT_GAP := 12

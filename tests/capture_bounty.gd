@@ -3,7 +3,9 @@ extends Node
 ##   <out>_enemies.png  runt, miner, hunter and Kharak placeholders, hunter arrow in flight
 ##   <out>_capture.png  tactical Capture targeting on an incapacitated runt
 ##   <out>_escort.png   captives following Rascal to Dame Vespera's post in the start area
-##   godot --path . res://tests/capture_bounty.tscn -- --out=/tmp/bounty.png
+##   <out>_vespera.png  talking to Vespera: the dialogue panel with the yellow "?" hand-over choice
+##   <out>_vespera_report.png  her reply after the hand-over
+##   godot --path . res://tests/capture_bounty.tscn -- --out=/tmp/bounty.png [--size=1920x1080]
 
 const WORLD := preload("res://world/world.tscn")
 const LEGEND := { ".": &"floor", "#": &"stone" }
@@ -14,6 +16,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--size="):
+			var p := arg.trim_prefix("--size=").split("x")
+			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
 	CombatFeature.natural_spawns = false
 	SurvivalFeature.reset_persistent_stats()
 	HeroSheet.reset_persistent()
@@ -95,6 +100,14 @@ func _ready() -> void:
 	world.camera.snap_to_target()
 	await _frames(5)
 	await _shot(out.get_basename() + "_escort.png")
+	if b.post != null:
+		b.talk_to_vespera()
+		b.dialogue_runner.advance()
+		await _frames(6)
+		await _shot(out.get_basename() + "_vespera.png")
+		b.dialogue_runner.choose(0)
+		await _frames(6)
+		await _shot(out.get_basename() + "_vespera_report.png")
 	get_tree().quit()
 
 
