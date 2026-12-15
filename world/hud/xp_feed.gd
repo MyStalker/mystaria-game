@@ -4,12 +4,26 @@ extends VBoxContainer
 ## track slides in at the right edge under the minimap with "+N", holds for a few seconds and
 ## fades. Gains close together add up on the same bar; a level-up holds it a little longer.
 ## Reads XpTracks a few times a second, so no system has to call it.
+##
+## R4 toasts: with the HUD's `placement` set, the bars take the first free place under the
+## minimap instead of a fixed spot: they slide down past the quest tracker, the debug text, End
+## Combat or anything else open on the right, and back up when it closes; with no room down the
+## right edge they go left of whatever blocks them (HudPlacement). Without a placement (a bare
+## feed in a test or preview) they keep the old fixed spot.
 
 const POLL_SECONDS := 0.25
 const HOLD_SECONDS := 3.0
 const LEVEL_UP_HOLD := 4.5
 const FADE_SECONDS := 0.6
 const MAX_ROWS := 3
+## Width of the bars and their right margin (1080p root units).
+const WIDTH := 334.0
+const RIGHT_MARGIN := 18.0
+## The old fixed top (under the 1080p minimap), used without a placement.
+const FIXED_TOP := 336.0
+
+## Where free space is (set by the HUD); null keeps the fixed spot.
+var placement: HudPlacement
 
 var _totals := {}
 var _poll := 0.0
@@ -24,9 +38,9 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	anchor_left = 1.0
 	anchor_right = 1.0
-	offset_left = -352
-	offset_right = -18
-	offset_top = 336
+	offset_left = -RIGHT_MARGIN - WIDTH
+	offset_right = -RIGHT_MARGIN
+	offset_top = FIXED_TOP
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 
@@ -52,6 +66,30 @@ func _process(delta: float) -> void:
 		if r.time <= 0.0:
 			r.row.queue_free()
 			_rows.erase(id)
+	place()
+
+
+## Moves the bars to the first free place under the minimap (see the header). Called every frame.
+func place() -> void:
+	if placement == null or placement.root == null or _rows.is_empty():
+		return
+	var area := placement.root.size
+	var h := get_combined_minimum_size().y
+	var pref := Rect2(Vector2(area.x - RIGHT_MARGIN - WIDTH, placement.edge), Vector2(WIDTH, h))
+	var spot := placement.find_spot(pref, HudPlacement.DOWN, HudPlacement.LEFT)
+	var left := roundf(spot.x - area.x)
+	if not is_equal_approx(offset_left, left) or not is_equal_approx(offset_top, spot.y):
+		offset_left = left
+		offset_right = left + WIDTH
+		offset_top = roundf(spot.y)
+		offset_bottom = offset_top + h
+
+
+## The bars' rect in the placement root's space (an empty rect while nothing shows).
+func shown_rect() -> Rect2:
+	if _rows.is_empty() or placement == null:
+		return Rect2()
+	return placement.rect_of(self)
 
 
 func _check() -> void:

@@ -28,6 +28,12 @@ extends CanvasLayer
 ##
 ## Sound, UI scale and text scale live in the pause menu (Escape, autoload PauseMenu).
 ##
+## Notifications never cover an open panel (R4 toasts): every panel that takes screen space is an
+## occupant of `placement` (HudPlacement), and the notification stacks (the XP feed, the top-centre
+## alerts with the level-up notice, the hints, prompts and readouts above the dock) take the first
+## free place from their usual spot each frame, sliding lower (or higher, above the dock) past what
+## is open and back when it closes.
+##
 ## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
 ## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
 ## doesn't also swing the pickaxe.
@@ -61,6 +67,9 @@ var level_up_notice: HudLevelUpNotice
 ## The tutorial window showing now, or null.
 var tutorial_window: HudTutorialWindow
 
+## What takes screen space now and where notifications may go (HudPlacement).
+var placement: HudPlacement
+
 ## Root for widgets built for the 1920x1080 base with the shared UiTheme: every HUD region. A
 ## UiScaleRoot, so it follows the UI scale setting.
 var native_root: Control
@@ -79,6 +88,9 @@ var _hint_pill: PanelContainer
 var _controls_pill: PanelContainer
 ## Keeps the bottom column (prompts, readouts, controls line) above the hotbar.
 var _hotbar_spacer: Control
+## Lifts the hints, prompts and readouts above a panel open over their place (HudPlacement).
+var _message_lift: Control
+var _alerts_margin: MarginContainer
 var _control_hints: Dictionary = {}
 var _debug_label: Label
 var _seed_label: Label
@@ -90,6 +102,7 @@ func _ready() -> void:
 	native_root.name = "NativeUi"
 	UiTheme.apply(native_root)
 	add_child(native_root)
+	placement = HudPlacement.new(native_root, NATIVE_MARGIN)
 	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	left.add_theme_constant_override("separation", 8)
 	# Top left (v05): the vitals plate first, the feature panels under it. No more big bars at the
@@ -98,11 +111,17 @@ func _ready() -> void:
 	_vitals.name = "Vitals"
 	_panels = _column(left)
 	_panels.add_theme_constant_override("separation", 6)
+	placement.occupy(&"vitals", _vitals)
+	placement.occupy(&"side_panels", _panels)
 	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_corner.name = "Corner"
 	_corner.add_theme_constant_override("separation", 10)
 	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_alerts.name = "Alerts"
+	_alerts_margin = _alerts.get_parent() as MarginContainer
+	# Notifications give way to each other too: the alerts first, then the messages above the
+	# dock, then the XP feed (which avoids both).
+	placement.occupy(&"alerts", _alerts)
 	_bottom = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, native_root, NATIVE_MARGIN)
 	_bottom.name = "Bottom"
 	_bottom.add_theme_constant_override("separation", UiTokens.SPACE_S)
@@ -117,6 +136,11 @@ func _ready() -> void:
 	_prompts.add_theme_constant_override("separation", UiTokens.SPACE_XS)
 	_readouts = _column(_bottom)
 	_readouts.name = "Readouts"
+	_message_lift = Control.new()
+	_message_lift.name = "MessageLift"
+	_message_lift.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_message_lift.visible = false
+	_bottom.add_child(_message_lift)
 	_controls = make_message_label("", &"HudControls")
 	_controls.name = "Controls"
 	_controls_pill = _pill(_controls, _bottom)
@@ -129,6 +153,8 @@ func _ready() -> void:
 	_hotbar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hotbar_spacer.custom_minimum_size = Vector2(0, 150)
 	_bottom.add_child(_hotbar_spacer)
+	placement.occupy(&"controls_line", _controls_pill)
+	placement.occupy(&"messages", _message_block)
 	set_control_hint(&"hud", "Tab: pack    F10: test and debug settings")
 
 	hotbar = HudHotbar.new()
@@ -137,8 +163,13 @@ func _ready() -> void:
 	hotbar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	native_root.add_child(hotbar)
 	hotbar.attach_overlays(native_root)
+	placement.occupy(&"dock", hotbar)
+	placement.occupy(&"hotbar_menu", hotbar.menu)
+	placement.occupy(&"hotbar_banner", hotbar.banner)
+	placement.occupy(&"flow_panel", hotbar.flow_panel)
 
 	xp_feed = HudXpFeed.new()
+	xp_feed.placement = placement
 	native_root.add_child(xp_feed)
 
 	inventory_window = HudInventoryWindow.new()
@@ -149,6 +180,7 @@ func _ready() -> void:
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	native_root.add_child(centre)
 	centre.add_child(inventory_window)
+	placement.occupy(&"pack_window", inventory_window)
 
 	# Level-up notice (top centre): opens the pack window's Level Up page.
 	level_up_notice = HudLevelUpNotice.new(inventory_window.open_level_up)
@@ -157,18 +189,21 @@ func _ready() -> void:
 	quest_tracker = HudQuestTracker.new()
 	quest_tracker.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_corner.add_child(quest_tracker)
+	placement.occupy(&"quest_tracker", quest_tracker)
 
 	_seed_label = make_label("", 16)
 	_seed_label.name = "SeedLabel"
 	_seed_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_seed_label.visible = DebugFlags.is_on(&"seed")
 	_corner.add_child(_seed_label)
+	placement.occupy(&"seed_label", _seed_label)
 	_debug_label = make_label("", 16)
 	_debug_label.name = "DebugInfo"
 	_debug_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_debug_label.visible = DebugFlags.is_on(&"info_panel")
 	_corner.add_child(_debug_label)
+	placement.occupy(&"debug_info", _debug_label)
 	DebugFlags.changed.connect(_on_debug_flag)
 	_bind_context()
 
@@ -269,6 +304,7 @@ func _fit_controls_line(area_w: float) -> void:
 func add_corner_panel(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_corner.add_child(control)
+	placement.occupy(StringName("corner_%s" % control.name), control)
 	_corner.move_child(quest_tracker, -1)
 	_corner.move_child(_seed_label, -1)
 	_corner.move_child(_debug_label, -1)
@@ -530,6 +566,63 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+# --- Notification placement (R4 toasts) -------------------------------------------------------
+
+## Keeps the top-centre alerts (structural warnings, the level-up notice) and the hints, prompts
+## and readouts above the dock clear of any open panel: the alerts slide down past it, the
+## messages above the dock rise past it. Both go back to their usual place when it closes.
+func _place_messages() -> void:
+	if placement == null:
+		return
+	# Top centre: preferred at the top edge, sliding down.
+	var a := placement.rect_of(_alerts)
+	var top := float(NATIVE_MARGIN)
+	if a.has_area():
+		var cur := float(_alerts_margin.get_theme_constant("margin_top"))
+		var pref := Rect2(Vector2(a.position.x, a.position.y - cur + NATIVE_MARGIN), a.size)
+		top = roundf(placement.find_spot(pref, HudPlacement.DOWN, Vector2.ZERO, [&"alerts", &"messages"]).y)
+	if _alerts_margin.get_theme_constant("margin_top") != int(top):
+		_alerts_margin.add_theme_constant_override("margin_top", int(top))
+	# Above the dock: preferred just over the controls line, rising. The dock and the controls
+	# line under the messages are their own column, so they don't count.
+	var block := _message_block()
+	var lift := 0.0
+	var now := _message_lift.custom_minimum_size.y + _bottom.get_theme_constant("separation") \
+			if _message_lift.visible else 0.0
+	if block.has_area():
+		var pref := Rect2(block.position + Vector2(0, now), block.size)
+		var spot := placement.find_spot(pref, HudPlacement.UP, Vector2.ZERO, [&"dock", &"controls_line", &"messages"])
+		lift = maxf(0.0, roundf(pref.position.y - spot.y))
+	var gap := float(_bottom.get_theme_constant("separation"))
+	var want_visible := lift > 0.0
+	var want_h := maxf(0.0, lift - gap)
+	if _message_lift.visible != want_visible:
+		_message_lift.visible = want_visible
+	if not is_equal_approx(_message_lift.custom_minimum_size.y, want_h):
+		_message_lift.custom_minimum_size.y = want_h
+
+
+## The hints, prompts and readouts above the dock as one rect (root space; empty when none shows).
+func _message_block() -> Rect2:
+	var block := Rect2()
+	for c: Control in [_hint_pill, _prompts, _readouts]:
+		var r := placement.rect_of(c)
+		if r.has_area():
+			block = r if not block.has_area() else block.merge(r)
+	return block
+
+
+## How far the messages above the dock are lifted now (0: in their usual place).
+func message_lift() -> float:
+	return _message_lift.custom_minimum_size.y + _bottom.get_theme_constant("separation") \
+			if _message_lift.visible else 0.0
+
+
+## The top-centre alerts column's top edge now (root units).
+func alerts_top() -> float:
+	return float(_alerts_margin.get_theme_constant("margin_top"))
+
+
 # --- Tutorials --------------------------------------------------------------------------------
 
 ## Shows a tutorial window (title, wrapped body, "Got it") at the top centre, replacing any shown.
@@ -540,6 +633,7 @@ func show_tutorial(title: String, body: String, seconds: float = 0.0) -> HudTuto
 	tutorial_window = HudTutorialWindow.new()
 	native_root.add_child(tutorial_window)
 	tutorial_window.open(title, body, seconds)
+	placement.occupy(&"tutorial", tutorial_window)
 	return tutorial_window
 
 
@@ -548,6 +642,7 @@ func hide_tutorial() -> void:
 	if tutorial_window != null and is_instance_valid(tutorial_window):
 		tutorial_window.queue_free()
 	tutorial_window = null
+	placement.release(&"tutorial")
 
 
 ## True while a tutorial window is open.
@@ -557,6 +652,7 @@ func tutorial_visible() -> bool:
 
 func _process(delta: float) -> void:
 	_place_hotbar()
+	_place_messages()
 	if _hint_time > 0.0:
 		_hint_time -= delta
 		if _hint_time <= 0.0:
