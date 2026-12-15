@@ -204,13 +204,16 @@ func test_xp_toast_with_the_pack_window_open() -> void:
 	await _cleanup()
 
 
+## The project stretches the 1920x1080 canvas to the window (canvas_items, expand), so a 1280x720
+## window lays the HUD out exactly as 1080p does; what changes the room the HUD has is the UI
+## scale (150 % leaves a 1280x720 root, the same as a 720p screen would at 1:1). The window itself
+## isn't resized here, and the HUD root takes the scale as its fixed_scale rather than through the
+## global setting: either would leak into later tests (the pause menu's settings window keeps a
+## layout made at another scale).
 func test_toasts_clear_at_720p_and_150_percent_ui_scale() -> void:
-	var window := get_window()
-	var old_size := window.size
-	for case in [[Vector2i(1280, 720), 1.0], [Vector2i(1920, 1080), 1.5], [Vector2i(1280, 720), 1.5]]:
-		window.size = case[0]
-		AccessibilitySettings.set_ui_scale(case[1])
+	for ui: float in [1.0, 1.25, 1.5]:
 		_make_world()
+		(world.hud.native_root as UiScaleRoot).fixed_scale = ui
 		await _frames(6)
 		_show_quest()
 		world.hud.level_up_notice.show_for(HeroSheet.get_persistent())
@@ -218,9 +221,11 @@ func test_toasts_clear_at_720p_and_150_percent_ui_scale() -> void:
 		await _frames(4)
 		await _mining_gain()
 		await _frames(4)
-		var label := "%s at %d %%" % [case[0], roundi(float(case[1]) * 100.0)]
+		var label := "UI %d %%" % roundi(ui * 100.0)
 		var root := world.hud.native_root
-		check_near(root.scale.x, float(case[1]), 0.001, label + ": HUD at the UI scale")
+		check_near(root.scale.x, ui, 0.001, label + ": HUD at the UI scale")
+		var area := root.get_viewport().get_visible_rect().size
+		check(root.size.distance_to(area / ui) < 1.0, label + ": the HUD root is the screen at that scale (%s)" % root.size)
 		var bar := world.hud.xp_feed.shown_rect()
 		check(bar.has_area(), label + ": the bar shows")
 		var covered := world.hud.placement.covered_by(bar)
@@ -230,5 +235,3 @@ func test_toasts_clear_at_720p_and_150_percent_ui_scale() -> void:
 		check(not bar.intersects(_rect(world.hud.level_up_notice)), label + ": clear of the level-up notice")
 		check(not bar.intersects(_rect(world.hud.tutorial_window)), label + ": clear of the tutorial window")
 		await _cleanup()
-	window.size = old_size
-	await _frames(2)
