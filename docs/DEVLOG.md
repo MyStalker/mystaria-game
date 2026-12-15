@@ -2457,3 +2457,40 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   `test_the_coal_hammer_is_deterministic_for_a_seed`, `test_bots_break_lumps_that_stop_the_brush`,
   and sintering's `test_sintering_breaks_coal_with_the_hammer`. Captures:
   `tests/capture_smelting.tscn --pose=hammer|cracked`.
+
+## R3 steady: 2026-12-15: the shovel and the coal hammer stop moving left and right; bigger shovels; Shift hint (branch claude/ui-wt-r3-steady)
+
+- **Ask.** Stalker (Dec 15): "let's make the shovel stop moving left to right in the smelt
+  minigame, same for the new hammer. Be sure instructions are on screen to hold shift to switch to
+  the hammer. Shovels of higher quality should be larger, scooping more coal at once." Smelting
+  and sintering (the same furnace).
+- **Shovel: no sway.** The shovel implement's sway is no longer used. `shovel_grip_best/_worst`
+  and `shovel_wobble_best/_worst` became one `shovel_grip` (0.9) and `shovel_wobble` (0.22), the
+  old best values, for every grade; `SmeltingMinigame.shovel_swing` is gone. The blade's follow
+  (a critically damped spring) was checked not to swing past the mouse; it is unchanged.
+- **Shovel: size from power.** `SmeltingShovel.set_size()` scales blade length, heel and lip by
+  power ^ `shovel_size_exponent` (0.75, new; `SmeltingMinigame.shovel_size`), and the view draws the
+  painting at the blade's own length (`SmeltingView.shovel_blade_px()`), so the drawn and physics
+  blades are one. S: 40 long, 1.5 lumps; A 37, 1.35; B 34, 1.2; C 31, 1.05. Every grade fills to
+  its capacity and calm carrying spills nothing.
+- **Hammer: straight down.** `CraftHammerView` has a `straight` option (default off, so pressing
+  and assembly keep their arc): the head rises straight up over the strike point
+  (`STRAIGHT_LIFT`, 1 hammer length at a full wind-up) and comes straight down.
+  `SmeltingView.hammer_draw_opts()` turns it on. `CraftHammerCharge` already had no shake with
+  `no_overcharge`, and the blow already landed at the x let go at; both are now tested.
+- **Shift hint.** A line under the furnace, level with the coal pile's label, is always drawn while
+  the step runs (`SmeltingView.bed_hint()`): "Hold Shift: hammer     Hold right click: brush";
+  "Hold Shift: hammer (tip the shovel out first)" with coal on the shovel; with the hammer in hand
+  what the left button does (gold). The panel tip moved up the list so a short panel keeps it; the
+  brush's warning reads "Too heavy: hold Shift for the hammer". Guide text updated in both
+  minigames.
+- **Scores** (perfect / typical of 8): smelt S/High 98.8 / 93.6 before and after; smelt C/Low
+  97.0 / 68.4 before, 97.0 / 68.5 after; sinter S 98.6 / 92.1 both; sinter C 96.4 / 77.2 before,
+  96.4 / 76.7 after.
+- **Tests.** Updated (behaviour Stalker asked to change): `test_grade_only_changes_difficulty` (size
+  instead of `shovel_swing`), `test_every_sway_is_visible_and_truthful` (the C shovel no longer
+  rocks more than the S), `test_calm_carrying_spills_nothing` (all four grades). New:
+  `test_no_shovel_drifts_left_or_right`, `test_a_better_shovel_is_bigger_and_carries_more`,
+  `test_the_coal_hammer_comes_down_where_it_is_aimed`, `test_the_hammer_hint_is_always_on_screen`
+  (smelting), `test_the_hammer_hint_is_on_screen_and_nothing_drifts` (sintering).
+  `tests/capture_smelting.tscn` takes `--op=sinter`.

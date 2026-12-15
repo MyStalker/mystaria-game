@@ -45,6 +45,10 @@ The step lists only `tongs`; the coal shovel the furnace needs is supplied as a 
 implement when the step does not list one. Adding `shovel` to the sinter step's tools would let
 the shovel's grade count as it does in smelting.
 
+Since Dec 15 (Stalker) no shovel and no coal hammer moves left and right by itself; a better
+shovel is bigger and carries more (`shovel_size_exponent`), and the line under the furnace always
+shows "Hold Shift: hammer". All as in smelting's TUNING.md.
+
 The coal hammer (Dec 15) works exactly as in smelting (`coal_durability_per_lump`, `hammer_*`,
 `break_*` in sintering.tres). The sinter step lists no hammer, so the furnace's neutral stand-in
 hammer is used.

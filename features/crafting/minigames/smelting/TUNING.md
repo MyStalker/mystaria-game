@@ -14,18 +14,24 @@ the gold ideal zone.
 The fire bed is a small physics box (`smelting_firebox.gd`, 100 x 60 units):
 
 - **Shovel** (`smelting_shovel.gd`, its own small physics sim in the same units). The blade
-  follows the mouse a little behind (`shovel_follow_rate`, `shovel_max_speed`, `shovel_max_accel`)
-  and goes into the bed chamber under the crucible shelf, always clear of the coal
+  follows the mouse a little behind (`shovel_follow_rate`, `shovel_max_speed`, `shovel_max_accel`;
+  critically damped, so it never swings past the mouse and back, and it never moves left or right
+  by itself: Stalker, Dec 15) and goes into the bed chamber under the crucible shelf, always clear of the coal
   (`shovel_bed_clearance`). Hold left click with the blade on the coal pile: pieces of 0.15 to 0.55
   lumps come onto it, 8 a second, until it holds `shovel_capacity_lumps` (1.5 with the best
-  shovel). Each piece is a body on the blade: gravity, friction against the blade (the shovel's
+  shovel). A better shovel is bigger (Stalker, Dec 15: "Shovels of higher quality should be
+  larger, scooping more coal at once"): blade length, heel and lip are `shovel_blade_length` (40),
+  `shovel_heel_height` (12) and `shovel_lip_*` times power ^ `shovel_size_exponent` (0.75), and the
+  painting is drawn at that size, so a grade C shovel (power 0.70) is 0.77 the size: a 31-unit
+  blade carrying 1.05 lumps. Each piece is a body on the blade: gravity, friction against the blade (the shovel's
   grip) and against the other pieces, a heel at the back and a small lip at the tip. A piece that
   slides past the tip or heel, or is thrown up off the blade, falls. Calm carrying loses nothing; a
   jerk, a hard stop or a blade tilted too far makes coal slide or fly off. Coal that falls into
   the fire bed burns there; coal that falls anywhere else goes back into the pile (the review
   counts both). The mouse wheel tilts the blade 4 degrees a notch, within 24 degrees down and 20 up;
-  the blade also rocks with its own acceleration (`shovel_wobble_*`), and is clamped to the same
-  limits, so it never flips over by itself. A left click anywhere but the pile and bellows tips the
+  the blade also tilts with its own acceleration (`shovel_wobble`, the same for every shovel; it
+  turns the blade about its middle, never sideways), and is clamped to the same limits, so it
+  never flips over by itself. A left click anywhere but the pile and bellows tips the
   load out: the blade turns over to 115 degrees, holds, and comes back. The coal pours off the tip
   (the dashed line), so the blade is held left of where the coal should land. The pack is drawn on
   one whole lump at a time as the shovel needs it.
@@ -45,10 +51,14 @@ The fire bed is a small physics box (`smelting_firebox.gd`, 100 x 60 units):
   `coal_durability_per_lump` (2.5) x the coal it holds, so a 0.55 lump has 1.4, a 0.3 piece 0.75.
   It burns down with the piece (the cracks stay). Pieces under `coal_unbreakable_below` (0.22
   lumps) cannot be broken at all. Hold Shift over the bed with the shovel empty and the hammer
-  replaces the shovel (the shovel is set aside where it is; a loaded shovel must be tipped out
+  replaces the shovel (the line under the furnace always says "Hold Shift: hammer", and what to do
+  next while it is in hand; the panel's tips say it too) (the shovel is set aside where it is; a loaded shovel must be tipped out
   first). Hold left click to wind it back (`hammer_fill_seconds`, 0.5 s to a full wind-up; no
   overcharge, holding longer costs nothing), let go and it swings down (`hammer_swing_seconds`,
-  0.15 s) straight onto whatever lies highest under the aim. A blow does `hammer_hit_damage` (1.0)
+  0.15 s) straight onto whatever lies highest under the aim. It is drawn rising straight up over the
+  aim and coming straight back down (`CraftHammerView` with `straight`; pressing and assembly keep
+  the arc over the shoulder), it never shakes or drifts, and moving the mouse after letting go does
+  not move the blow. A blow does `hammer_hit_damage` (1.0)
   x the hammer's power x charge squared (`hammer_power_exponent`) to the piece under the head
   (`hammer_head_radius`), and `hammer_splash_share` (a quarter) of that to coal touching it
   (`hammer_splash_radius`). A piece breaks only when its durability reaches 0: into 2 or 3 smaller
@@ -77,16 +87,15 @@ bulk melt (6 billets) chokes on ash unless the player brushes as they go.
 | Furnace + bellows precision | ideal zone 30 either side | 21 either side | `ideal_half_width` |
 | Furnace + bellows sway | no draught | a slow 12 degree draught swing | `draught_sway_max`, `draught_period_seconds` |
 | Furnace tier | loses 15 degrees a second | loses 25 (in `stations.tres`) | |
-| Shovel power | carries 1.5 lumps | 1.05 | `shovel_capacity_lumps` |
-| Shovel sway | grips the coal well (0.9) and rocks little (0.22) | grips less (0.7) and rocks more (0.38) with every start and stop, so it spills sooner | `shovel_grip_best` / `_worst`, `shovel_wobble_best` / `_worst` |
+| Shovel power | carries 1.5 lumps on a full-size blade (40 long) | 1.05 on a blade 0.77 the size (31 long) | `shovel_capacity_lumps`, `shovel_size_exponent` |
+| Shovel sway | not used (Stalker, Dec 15: no shovel moves left and right by itself) | the same as the best: grip 0.9, tilt with acceleration 0.22 | `shovel_grip`, `shovel_wobble` |
 | Hammer power | a full blow takes 1.0 off a piece's durability | 0.7, so a lump needs more blows | `hammer_hit_damage` |
 
 Smelt and sinter steps list no hammer, so a neutral stand-in (power 1.00) is used and nothing
 wears; add `hammer` to a step's tools and its grade counts as above.
 
 The brush has no grade of its own yet. Every sway is drawn: the draught needle on the chimney and
-the arrow by the thermometer, the shovel blade rocking and lagging behind the yellow hand mark with
-a dashed line to where the coal will pour, and a hollow marker on the thermometer showing where the
+the arrow by the thermometer, and a hollow marker on the thermometer showing where the
 heat already on its way will take the furnace.
 
 ## What the scripted players score (tests/unit/test_crafting_smelting.gd)
@@ -95,6 +104,10 @@ heat already on its way will take the furnace.
 |---|---|---|
 | Perfect | 99 (S) | 97 (S) |
 | Typical (average of 8) | about 94 (S) | about 68 (B) |
+
+Sintering (tests/unit/test_crafting_sintering.gd): perfect 98.6 / 96.4, typical 92.1 / 76.7. These
+did not move when the shovel's sway gave way to size (Dec 15; before: smelting typical C 68.4,
+sintering typical C 77.2). The bulk melt figures below were not re-measured then.
 
 A bulk melt (6 billets, where lumps stop the brush and the hammer is needed) scores about 71
 perfect / 65 typical with the S kit and 69 / 33 with the C kit (2 of 8 typical runs fail); speed
@@ -113,9 +126,11 @@ they shove stays on its own side, and brush from the heavy side when the fire go
 ## Knobs most likely to need changing after playtesting
 
 - Too hard with the C kit: lower `heat_arrival_seconds_worst` (the biggest lever), raise
-  `credit_falloff_degrees`, raise `shovel_grip_worst` or lower `shovel_wobble_worst`.
-- Shovel too spilly or too forgiving: `shovel_grip_*` (friction on the blade),
-  `shovel_coal_on_coal_grip`, `shovel_wobble_*`, `shovel_heel_height` and `shovel_lip_height` (how
+  `credit_falloff_degrees`.
+- Grades of shovel too alike or too different: `shovel_size_exponent` (0.5 makes the blade's
+  area follow what it carries; higher makes worse shovels look smaller still, with taller heaps).
+- Shovel too spilly or too forgiving: `shovel_grip` (friction on the blade),
+  `shovel_coal_on_coal_grip`, `shovel_wobble`, `shovel_heel_height` and `shovel_lip_height` (how
   much the blade holds back), `shovel_spill_height` (how far a piece may bounce up and still count as
   on the blade), `shovel_max_accel` (how hard the blade can jerk at all).
 - Shovel feels sluggish or twitchy: `shovel_follow_rate`, `shovel_max_speed`.
