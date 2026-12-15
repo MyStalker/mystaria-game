@@ -704,3 +704,16 @@ const WORKSHOP_DOOR_HIGHLIGHT := Color(1, 0.95, 0.6, 0.95)
 ## [scale x, scale y, offset x, offset y] of the rear in the 1312x1199 crucible canvas.
 const SMELT_CRUCIBLE_REAR_FIT := [1.035, 0.706, -17.0, -64.0]
 const SMELT_CRUCIBLE_FRONT_JOINED := "smelt_crucible_foreground_joined"
+
+# --- R3 shovel ---
+## The physics coal shovel (Stalker, Dec 15) drawn side-on from the assembled painting, mirrored so
+## the tip points into the furnace. In the painting's 2088x470 canvas: the tip and the heel (where
+## the scoop meets the socket) along x, and the line the coal rests on along y. The painting is a
+## top-down view, so it is squashed vertically to read as side-on.
+const SMELT_SHOVEL_TIP_X := 40.0
+const SMELT_SHOVEL_HEEL_X := 720.0
+const SMELT_SHOVEL_FLOOR_Y := 330.0
+const SMELT_SHOVEL_SIDE_SQUASH := 0.55
+## The mark where the mouse holds the shovel (it follows a little behind) and the pour line.
+const SMELT_SHOVEL_HAND := Color("e8b923")
+const SMELT_SHOVEL_POUR := Color(1.0, 0.9, 0.6, 0.5)

@@ -115,7 +115,14 @@ func _r(x0: float, y0: float, x1: float, y1: float) -> Rect2:
 	return Rect2(size.x * x0, size.y * y0, size.x * (x1 - x0), size.y * (y1 - y0))
 
 
-func coal_rect() -> Rect2: return _r(0.03, 0.72, 0.22, 0.96)
+## The coal pile: where the simulation has it (SmeltingConfig.coal_pile_rect, firebox units), so
+## the shovel scoops where the pile is drawn.
+func coal_rect() -> Rect2:
+	if game == null or game.shovel == null or size.x <= 0.0:
+		return _r(0.03, 0.72, 0.22, 0.96)
+	var pr := game.shovel.pile_rect
+	var a := to_screen(pr.position)
+	return Rect2(a, pr.size * box_scale())
 
 
 func bellows_rect() -> Rect2:
@@ -738,74 +745,89 @@ func _draw_draught_dial() -> void:
 func _draw_coal() -> void:
 	var r := coal_rect()
 	var count := game.consumable_count(&"coal")
-	var pile := mini(count, 15) if not game.context.practice else 15
-	for i in pile:
-		var row := 0
-		var idx := i
-		var per := 5
-		while idx >= per and per > 1:
-			idx -= per
-			per -= 1
-			row += 1
-		var x := r.position.x + r.size.x * 0.15 + (idx + row * 0.5) * r.size.x * 0.15
-		var y := r.end.y - 18 - row * 14
-		var tex := UiTheme.tex(UiTokens.SMELT_COAL[(i * 5 + row) % UiTokens.SMELT_COAL.size()]) if props() else null
+	# A heap of pieces the size the shovel picks up, filling the pile's area from the bottom; fewer
+	# as the pack runs down (every lump showing in practice).
+	var k := box_scale()
+	var pr := SmeltingFirebox.radius_for((game.cfg.piece_fuel_min + game.cfg.piece_fuel_max) * 0.5, game.cfg.coal_radius_per_lump) * k
+	var spots: Array[Vector2] = []
+	var row := 0
+	while true:
+		var y := r.end.y - pr * (1.0 + 1.5 * row)
+		var half_w := r.size.x * 0.5 - pr - row * pr * 1.2
+		if y < r.position.y + pr * 1.6 or half_w < 0.0:
+			break
+		var n := int(floor(half_w * 2.0 / (pr * 1.7))) + 1
+		for i in n:
+			var x := r.get_center().x + (0.0 if n == 1 else lerpf(-half_w, half_w, float(i) / (n - 1)))
+			spots.append(Vector2(x, y))
+		row += 1
+	var show := spots.size() if game.context.practice else mini(spots.size(), ceili(spots.size() * clampf(count / 12.0, 0.0, 1.0)))
+	for i in show:
+		var c := spots[i]
+		var tex := UiTheme.tex(UiTokens.SMELT_COAL[(i * 5 + 3) % UiTokens.SMELT_COAL.size()]) if props() else null
 		if tex != null:
-			_coal_sprite(tex, Vector2(x, y), 15.0, (fposmod(i * 0.37, 1.0) - 0.5) * 0.8, i % 2 == 0)
+			_coal_sprite(tex, c, pr, (fposmod(i * 0.37, 1.0) - 0.5) * 0.8, i % 2 == 0)
 		else:
-			draw_circle(Vector2(x, y), 11.0, COAL)
-			draw_circle(Vector2(x - 3, y - 3), 4.0, Color("3a383c"))
+			draw_circle(c, pr, COAL)
+			draw_circle(c + Vector2(-pr * 0.3, -pr * 0.3), pr * 0.35, Color("3a383c"))
 	if hover == &"coal":
 		draw_rect(r, HOVER, false, 2.0)
-	var label := "Hold left click: scoop coal" + (" (practice)" if game.context.practice else " (%d left)" % count)
-	_text(Vector2(r.position.x, r.position.y + 2), label, UiTokens.MINIGAME_TEXT, TEXT)
+	var label := "Hold left click here: scoop coal" + (" (practice)" if game.context.practice else " (%d left)" % count)
+	_text(Vector2(r.position.x, r.end.y + 22), label, UiTokens.MINIGAME_TEXT, TEXT)
 
 
-## The shovel at the mouse: its load, and (over the fire bed) where the coal would land. A worse
-## shovel's blade swings away from the mouse; coal lands under the blade.
+## The physics shovel (SmeltingShovel): the blade at its tilt where the simulation has it (a little
+## behind the mouse), the coal on it and falling from it, a mark where the mouse holds it, and,
+## while it carries coal, a dashed line down from where a tip-out would pour.
 func _draw_shovel() -> void:
-	if pointer.x < 0.0 or game.brushing:
+	var sh := game.shovel
+	if sh == null or game.brushing:
 		return
 	var k := box_scale()
-	var blade_x := pointer.x
-	var over_bed := hover == &"firebox"
-	if over_bed:
-		blade_x = to_screen(Vector2(game.landing_x(to_box(pointer).x), 0)).x
-	else:
-		blade_x += game.shovel_offset() * game.cfg.shovel_drop_sway * k
-	var blade := Rect2(blade_x - 22, pointer.y - 8, 44, 14)
+	var b := to_screen(sh.pos)
+	var blade_px := sh.cfg.shovel_blade_length * k
 	var tex := UiTheme.tex(UiTokens.SMELT_SHOVEL) if props() else null
 	if tex != null:
-		# The assembled shovel (phase one fallback): scoop centred on the blade point, handle up
-		# and to the right.
-		var sk := UiTokens.SMELT_SHOVEL_LENGTH / tex.get_size().x
-		draw_set_transform(Vector2(blade_x, pointer.y), -0.32, Vector2(sk, sk))
-		draw_texture(tex, -UiTokens.SMELT_SHOVEL_BLADE)
+		# The painting, mirrored so the tip points right, scaled so its scoop is the blade's length,
+		# squashed to read side-on, turned about the middle of the blade's floor.
+		var sx := blade_px / (UiTokens.SMELT_SHOVEL_HEEL_X - UiTokens.SMELT_SHOVEL_TIP_X)
+		var mid := (UiTokens.SMELT_SHOVEL_TIP_X + UiTokens.SMELT_SHOVEL_HEEL_X) * 0.5
+		draw_set_transform(b, sh.angle, Vector2(-sx, sx * UiTokens.SMELT_SHOVEL_SIDE_SQUASH))
+		draw_texture(tex, -Vector2(mid, UiTokens.SMELT_SHOVEL_FLOOR_Y))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-		blade = Rect2(blade_x - 30, pointer.y - 4, 60, 12)
 	else:
-		draw_line(Vector2(pointer.x + 30, pointer.y - 60), Vector2(blade_x, blade.position.y + 4), Color("8a6a40"), 5.0)
-		draw_rect(blade, Color("8a8e92"))
-		draw_rect(blade, Color("4a4e52"), false, 2.0)
-	var n := game.shovel_load.size()
-	for i in n:
-		var f: float = game.shovel_load[i]
-		var rr := SmeltingFirebox.radius_for(f, game.cfg.coal_radius_per_lump) * k * 0.8
-		var x := blade.position.x + 6 + fposmod(i * 9.0, blade.size.x - 12.0)
-		var y := blade.position.y - rr * 0.7 - (i / 5) * rr
-		var coal_tex := UiTheme.tex(UiTokens.SMELT_COAL[i % UiTokens.SMELT_COAL.size()]) if tex != null else null
+		# Placeholder: the blade's profile and a handle back from the heel.
+		var prof := PackedVector2Array()
+		for q in sh._profile():
+			prof.append(to_screen(sh.to_world(q.x, q.y)))
+		var handle_end := to_screen(sh.to_world(-sh.half_length() - sh.cfg.shovel_blade_length * 1.3, sh.cfg.shovel_heel_height * 2.0))
+		draw_line(prof[0], handle_end, Color("8a6a40"), 5.0)
+		draw_polyline(prof, Color("8a8e92"), 4.0)
+	# Coal on the blade and coal falling off it.
+	for p in sh.pieces:
+		var c := to_screen(p.pos)
+		var r := p.r * k
+		var coal_tex := UiTheme.tex(UiTokens.SMELT_COAL[int(p.look * 60.0) % UiTokens.SMELT_COAL.size()]) if props() else null
 		if coal_tex != null:
-			_coal_sprite(coal_tex, Vector2(x, y), rr, (fposmod(i * 0.61, 1.0) - 0.5) * 0.8, i % 2 == 1)
+			_coal_sprite(coal_tex, c, r, (p.look - 0.5) * 0.7, p.look > 0.5)
 		else:
-			draw_circle(Vector2(x, y), rr, COAL)
-	if over_bed and n > 0:
+			draw_circle(c, r, COAL)
+	var loaded := not sh.is_empty()
+	if loaded and not sh.tipping():
 		var fb := firebox_rect()
-		draw_dashed_line(Vector2(blade_x, blade.end.y), Vector2(blade_x, fb.end.y), Color(1, 0.9, 0.6, 0.5), 2.0, 6.0)
-	if game.shovel_swing > 0.0:
-		# Where the mouse is: the blade swings either side of this.
-		draw_line(Vector2(pointer.x, pointer.y + 10), Vector2(pointer.x, pointer.y + 20), Color("e8b923"), 2.0)
-	var cap := "%.1f / %.1f lumps" % [game.shovel_fuel(), game.shovel_capacity]
-	_text(Vector2(blade.position.x - 40, blade.end.y + 20), cap, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade.size.x + 80)
+		var bx := sh.pour_x()
+		var px := to_screen(Vector2(bx, 0)).x
+		var top := to_screen(sh.tip()).y
+		if px >= fb.position.x and px <= fb.end.x:
+			var land := to_screen(Vector2(bx, game.firebox.surface_y(bx))).y
+			draw_dashed_line(Vector2(px, top), Vector2(px, maxf(land, top)), UiTokens.SMELT_SHOVEL_POUR, 2.0, 6.0)
+	# Where the mouse holds it: the blade follows this a little behind.
+	var hand := to_screen(sh.target)
+	if hand.distance_to(b) > 6.0:
+		draw_arc(hand, 6.0, 0, TAU, 16, UiTokens.SMELT_SHOVEL_HAND, 2.0)
+	if loaded or game.scooping:
+		var cap := "%.1f / %.1f lumps" % [game.shovel_fuel(), game.shovel_capacity]
+		_text(Vector2(b.x - blade_px, b.y + blade_px * 0.5 + 18.0), cap, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade_px * 2.0)
 
 
 ## The heat gauge frame (nine-sliced so its caps keep their shape) around `r`, the strip's rect.
@@ -977,7 +999,9 @@ func _draw_panel() -> void:
 	y += 30
 	var tips := [
 		"Keep the marker in the gold zone.",
-		"Hold left click on the coal, click the bed to drop.",
+		"Hold left click on the coal to fill the shovel.",
+		"Carry it calmly; click over the bed to tip it.",
+		"Mouse wheel tilts the blade a little.",
 		"Keep the coal even across the bed.",
 		"Hold right click to brush away ash.",
 		"Shift + left click smacks big lumps.",
