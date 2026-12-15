@@ -158,7 +158,7 @@ func test_workshop_stands_beside_home_and_opens_with_e() -> void:
 	check(feature.station_in_range(), "Rascal is in range of the workshop")
 	feature.open_screen()
 	check(feature.is_open(), "the crafting screen opens")
-	check(not (feature.screen.get_parent() is LegacyUiRoot), "at native 1080p, not inside the 1280x720 legacy root")
+	check_native_ui(feature.screen, "the crafting screen in the world")
 	check(not world.rascal.input_enabled, "Rascal stops responding to movement while it is open")
 	check(feature.session.vitals.stats != null, "crafting spends survival's mana, food and water")
 	check(feature.session.inventory == world.context.inventory, "and uses Rascal's own inventory")

@@ -629,3 +629,14 @@ const HOME_BED_NAME_WIDTH := 180.0
 const HOME_BED_VALUE_WIDTH := 120.0
 ## How far above the screen's middle the attic's home storage window sits (clear of the vitals).
 const HOME_OVERLAY_LIFT := 72.0
+# --- S12 -----------------------------------------------------------------------------------------
+## Developer tools (DevTheme: F10 debug panel, UI preview tool bar): plain flat boxes, no art.
+const DEV_PANEL_BG := Color(0.059, 0.071, 0.125, 1.0)
+const DEV_EDGE := Color(0.29, 0.259, 0.431, 0.9)
+const DEV_RADIUS := 4
+## The F10 panel's width and its gap from the screen edges (native 1080p px).
+const DEV_PANEL_WIDTH := 720.0
+const DEV_PANEL_MARGIN := 16.0
+## Width of a balance value box, and of the seed box.
+const DEV_SPIN_WIDTH := 150.0
+const DEV_SEED_WIDTH := 190.0

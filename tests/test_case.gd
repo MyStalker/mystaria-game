@@ -24,3 +24,21 @@ func check_near(actual: float, expected: float, tolerance: float, message: Strin
 func physics_frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+## Checks that `control` is laid out natively for the 1920x1080 base: nothing between it and its
+## canvas layer scales it up or down (the old 1280x720 screens were drawn scaled by 1.5). A
+## UiScaleRoot is allowed, since it only applies the player's own UI scale setting.
+func check_native_ui(control: Control, what: String) -> void:
+	if control == null:
+		failures.append("%s: no control to check" % what)
+		return
+	var n: Node = control.get_parent()
+	while n != null:
+		if n is CanvasLayer:
+			if not (n as CanvasLayer).scale.is_equal_approx(Vector2.ONE):
+				failures.append("%s: its canvas layer is scaled %s" % [what, str((n as CanvasLayer).scale)])
+			return
+		if n is Control and not (n is UiScaleRoot) and not (n as Control).scale.is_equal_approx(Vector2.ONE):
+			failures.append("%s: %s above it is drawn scaled %s, not at the native 1080p layout" % [what, n.name, str((n as Control).scale)])
+		n = n.get_parent()

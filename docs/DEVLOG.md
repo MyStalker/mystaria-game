@@ -2184,3 +2184,20 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   expiration previews, the shop's shared storage with bulk-deposit protections and keep
   quantities. Tests `tests/unit/test_home_screens.gd` (+ the attic routing test updated);
   captures `tests/capture_home.tscn` (`--size`, `--variant`).
+## 2026-12-15: UI overhaul S12 (branch claude/ui-wt-s12)
+
+- S12 debug panel and UI preview. The F10 panel is native 1920x1080 in plain developer styling:
+  new `DevTheme` (`ui/theme/dev_theme.gd`; flat palette boxes, UI face at the dense size, gold
+  edge on pressed, no painted art; tokens `UiTokens.DEV_*`), the same rule as the crafting
+  developer drawer. Same tabs, actions and balance rows as before. The UI preview's tool bar uses
+  `DevTheme` too, and new `UiPreviewSections` adds every overhaul component on sample data: HUD
+  (hotbar slot states, quest tracker, R1 info panel, tutorial window, XP and load bars, status
+  buildup), pack / shop / home (filter bar, item grid, rich tooltip, storage, bed), the Hero and
+  Professions pages, dialogue, combat log and Flow Mode, the crafting skin, and the settings
+  screen opened over the preview (Escape closes it first).
+- The 1280x720 shims are gone: `ui/legacy_ui_root.gd` and `ui/legacy_box.gd` deleted, and the
+  HUD's unused `legacy_root` / `add_layer_child()` removed. Tests that checked "not under the
+  legacy root" now use `TestCase.check_native_ui()` (no scaled ancestor up to the canvas layer);
+  the shop one opens the real stall in a world instead of reading the source.
+- Tests `tests/unit/test_debug_panel.gd` (+2); captures `tests/capture_debug_panel.tscn` (new) and
+  `tests/capture_ui_preview.tscn` (now one shot per section plus the settings overlay), `--size`.

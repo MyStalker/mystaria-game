@@ -2,7 +2,9 @@ extends Node
 ## Screenshots of the UI pilot preview (every component and state). Needs a display (xvfb-run).
 ##   godot --path . res://tests/capture_ui_preview.tscn -- --out=/tmp/ui [--size=1920x1080]
 ## Saves <out>_preview_top.png, <out>_preview_buttons.png (the button states, one live button
-## with keyboard focus and one toggled on) and <out>_preview_bottom.png at the window size given.
+## with keyboard focus and one toggled on), one <out>_preview_<part>.png per overhaul section (hud,
+## pack_and_home, character, dialogue, combat, crafting, settings_and_dev), <out>_preview_bottom.png
+## and <out>_preview_settings.png (the settings screen opened over it) at the window size given.
 
 var out := "user://ui"
 
@@ -34,9 +36,19 @@ func _ready() -> void:
 		live[0].grab_focus()
 		await _frames(5)
 		await _shot("preview_buttons")
+	# One shot per overhaul section (UiPreviewSections), each scrolled to the top of the view.
+	for section in preview.find_children("Overhaul*", "", true, false):
+		scroll.scroll_vertical = int((section as Control).get_global_rect().position.y
+			- scroll.get_global_rect().position.y) + scroll.scroll_vertical
+		await _frames(4)
+		await _shot("preview_" + String(section.name).trim_prefix("Overhaul").to_snake_case())
 	scroll.scroll_vertical = 100000
 	await _frames(5)
 	await _shot("preview_bottom")
+	# The settings screen opened from the preview, over it.
+	UiPreviewSections.open_settings(preview)
+	await _frames(5)
+	await _shot("preview_settings")
 	get_tree().quit()
 
 

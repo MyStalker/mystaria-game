@@ -23,7 +23,7 @@ extends CanvasLayer
 ## Every region is native 1920x1080 under native_root, a UiScaleRoot that follows the player's
 ## UI scale (pause menu); text follows the text scale through the shared UiTheme. Prompts, hints,
 ## the controls line and alerts use the theme's HudPrompt / HudHint / HudControls / HudAlert
-## styles on HudMessage pills (F5). Only add_layer_child() still uses the 1280x720 legacy root.
+## styles on HudMessage pills (F5). Nothing on the HUD uses the old 1280x720 layout any more (S12).
 ##
 ## Sound, UI scale and text scale live in the pause menu (Escape, autoload PauseMenu).
 ##
@@ -59,8 +59,6 @@ var quest_tracker: HudQuestTracker
 ## The tutorial window showing now, or null.
 var tutorial_window: HudTutorialWindow
 
-## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
-var legacy_root: LegacyUiRoot
 ## Root for widgets built for the 1920x1080 base with the shared UiTheme: every HUD region. A
 ## UiScaleRoot, so it follows the UI scale setting.
 var native_root: Control
@@ -86,8 +84,6 @@ var _seed_label: Label
 
 func _ready() -> void:
 	layer = 10
-	legacy_root = LegacyUiRoot.new()
-	add_child(legacy_root)
 	native_root = UiScaleRoot.new()
 	native_root.name = "NativeUi"
 	UiTheme.apply(native_root)
@@ -173,13 +169,6 @@ func _ready() -> void:
 ## Adds a full-screen widget built for the 1920x1080 base (the tactical combat HUD).
 func add_native_child(control: Control) -> Control:
 	native_root.add_child(control)
-	return control
-
-
-## Adds a full-screen widget laid out for 1280x720 (combat HUD, bounty prompts). It goes in the
-## legacy root so it keeps its layout at the 1920x1080 base.
-func add_layer_child(control: Control) -> Control:
-	legacy_root.add_child(control)
 	return control
 
 
@@ -422,7 +411,7 @@ static func _style_message(l: Label, variation: StringName) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Legacy 1280x720 label style, kept for the debug panel. HUD regions use make_message_label().
+## Outlined label style, kept for the debug seed and info labels. HUD regions use make_message_label().
 static func make_label(text: String, font_size: int = 13, color: Color = Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text

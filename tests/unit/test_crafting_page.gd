@@ -31,13 +31,11 @@ func _labels(node: Node, out: Array[String] = []) -> Array[String]:
 	return out
 
 
-func test_screen_is_native_not_under_the_legacy_root() -> void:
+func test_screen_is_native_1080p() -> void:
 	var screen := _screen()
 	await get_tree().process_frame
-	var p := screen.get_parent()
-	while p != null:
-		check(not (p is LegacyUiRoot), "no LegacyUiRoot above the crafting screen")
-		p = p.get_parent()
+	check_native_ui(screen, "the crafting screen")
+	check(screen.scale.is_equal_approx(Vector2.ONE), "the crafting screen itself is drawn unscaled")
 	check(screen.theme != null, "the screen carries the crafting theme")
 	check(not screen.dev_drawer.visible, "developer controls start folded away")
 	screen.dev_drawer.toggle()

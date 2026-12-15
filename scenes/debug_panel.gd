@@ -8,6 +8,9 @@ extends CanvasLayer
 ##   Overlays  every debug overlay as a checkbox (all off by default; the F keys toggle the same)
 ##   Balance   the important tuning numbers as editable boxes
 ##
+## Native 1920x1080 in plain developer styling (DevTheme, S12): a flat night panel down the right
+## edge, not the player-facing watercolor skin.
+##
 ## Balance edits change the loaded config resources, so they apply at once and last until the game
 ## is closed. To keep a value, write it into the matching file under res://data/ (docs/TUNING.md
 ## says which). "Reset" puts back the values the game started with.
@@ -42,27 +45,33 @@ var balance_rows: Array = []
 
 func _ready() -> void:
 	layer = 20
+	# Native 1920x1080, plain developer styling (DevTheme), not the player-facing watercolor skin.
+	var host := Control.new()
+	host.name = "DebugUi"
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	DevTheme.apply(host)
+	add_child(host)
 	_root = PanelContainer.new()
 	_root.name = "Panel"
-	_root.add_theme_stylebox_override("panel", Hud.panel_style(Color(0.07, 0.07, 0.1, 0.96), 12))
 	_root.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_root.offset_left = -500
-	_root.offset_right = -12
-	_root.offset_top = 12
-	_root.offset_bottom = -12
+	_root.offset_left = -UiTokens.DEV_PANEL_WIDTH - UiTokens.DEV_PANEL_MARGIN
+	_root.offset_right = -UiTokens.DEV_PANEL_MARGIN
+	_root.offset_top = UiTokens.DEV_PANEL_MARGIN
+	_root.offset_bottom = -UiTokens.DEV_PANEL_MARGIN
 	_root.visible = false
-	add_child(LegacyUiRoot.wrap(_root))
+	host.add_child(_root)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", UiTokens.SPACE_S)
 	_root.add_child(col)
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var title := Hud.make_label("Test and debug settings", 18)
+	var title := _label("Test and debug settings", &"DevTitle")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(_button("Close (F10)", close))
-	_where = Hud.make_label("", 13, Hud.TEXT_DIM)
+	_where = _label("", &"DevNote")
 	col.add_child(_where)
 
 	var tabs := TabContainer.new()
@@ -73,7 +82,7 @@ func _ready() -> void:
 	tabs.add_child(_scroll("Balance", _build_balance()))
 	tabs.get_tab_bar().focus_mode = Control.FOCUS_NONE
 
-	_message = Hud.make_label("", 13, Hud.HINT_COLOR)
+	_message = _label("", &"DevMessage")
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_message)
 	DebugFlags.changed.connect(_on_flag_changed)
@@ -131,7 +140,7 @@ func _build_actions() -> Control:
 	]))
 	_seed_edit = LineEdit.new()
 	_seed_edit.placeholder_text = "seed number"
-	_seed_edit.custom_minimum_size = Vector2(130, 0)
+	_seed_edit.custom_minimum_size = Vector2(UiTokens.DEV_SEED_WIDTH, 0)
 	_seed_edit.text_submitted.connect(func(_t: String) -> void: open_cave_from_seed_box())
 	col.add_child(_row([_seed_edit, _button("Open the cave with this seed", open_cave_from_seed_box)]))
 
@@ -148,8 +157,10 @@ func _build_actions() -> Control:
 	]))
 	var grid := GridContainer.new()
 	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", UiTokens.SPACE_S)
+	grid.add_theme_constant_override("v_separation", UiTokens.SPACE_XS)
 	for pair in STATS:
-		grid.add_child(Hud.make_label(pair[1], 14))
+		grid.add_child(_label(pair[1]))
 		grid.add_child(_button("Empty", func() -> void: _survival().stats.debug_set(pair[0], 0.0)))
 		grid.add_child(_button("Full", func() -> void: _survival().stats.debug_restore(pair[0])))
 	col.add_child(grid)
@@ -161,7 +172,7 @@ func _build_actions() -> Control:
 	]))
 	col.add_child(_heading("Interface"))
 	col.add_child(_row([
-		_button("UI pilot preview (all components and states)", func() -> void: UiPreview.open_over(get_tree())),
+		_button("UI preview (every component and state)", func() -> void: UiPreview.open_over(get_tree())),
 	]))
 	return col
 
@@ -213,23 +224,25 @@ func empty_pack() -> void:
 
 func _build_overlays() -> Control:
 	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", UiTokens.SPACE_S)
 	col.add_child(_note("Every overlay starts switched off. The F keys toggle the same switches."))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("h_separation", UiTokens.SPACE_M)
+	grid.add_theme_constant_override("v_separation", UiTokens.SPACE_XS)
 	col.add_child(grid)
 	for pair in OVERLAYS:
 		var box := Button.new()
 		box.toggle_mode = true
-		box.custom_minimum_size = Vector2(52, 0)
-		Hud.style_button(box)
+		box.custom_minimum_size = Vector2(64, 0)
+		box.focus_mode = Control.FOCUS_NONE
 		box.toggled.connect(func(on: bool) -> void:
 			DebugFlags.set_flag(pair[0], on)
 			box.text = "ON" if on else "off")
 		box.set_pressed_no_signal(DebugFlags.is_on(pair[0]))
 		box.text = "ON" if box.button_pressed else "off"
 		grid.add_child(box)
-		grid.add_child(Hud.make_label(pair[1], 14))
+		grid.add_child(_label(pair[1]))
 		_flag_boxes[pair[0]] = box
 	col.add_child(_button("Switch every overlay off", func() -> void:
 		for f in DebugFlags.FLAGS:
@@ -259,9 +272,10 @@ func _build_balance() -> Control:
 		col.add_child(_heading(section[0]))
 		var grid := GridContainer.new()
 		grid.columns = 2
+		grid.add_theme_constant_override("v_separation", UiTokens.SPACE_XS)
 		col.add_child(grid)
 		for r: Array in rows:
-			var label := Hud.make_label(r[2], 13)
+			var label := _label(r[2])
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(label)
 			grid.add_child(_spin(r[0], r[1], r[3], r[4], r[5], r[6] if r.size() > 6 else Callable()))
@@ -349,7 +363,7 @@ func _spin(object: Object, property: String, lo: float, hi: float, step: float, 
 	spin.max_value = hi
 	spin.step = step
 	spin.allow_greater = true
-	spin.custom_minimum_size = Vector2(110, 0)
+	spin.custom_minimum_size = Vector2(UiTokens.DEV_SPIN_WIDTH, 0)
 	spin.value = object.get(property)
 	var is_int := typeof(object.get(property)) == TYPE_INT
 	spin.value_changed.connect(func(v: float) -> void:
@@ -422,27 +436,40 @@ static func _kind_name(kind: StringName) -> String:
 func _button(text: String, pressed: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	Hud.style_button(b)
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(pressed)
 	return b
 
 
 func _row(controls: Array) -> HFlowContainer:
 	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("h_separation", UiTokens.SPACE_S)
+	row.add_theme_constant_override("v_separation", UiTokens.SPACE_S)
 	for c: Control in controls:
 		row.add_child(c)
 	return row
 
 
+func _label(text: String, variation: StringName = &"") -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	return l
+
+
 func _heading(text: String) -> Label:
-	return Hud.make_label(text, 14, Color(1.0, 0.86, 0.45))
+	var l := _label(text, &"DevHeading")
+	# A little air above each heading, so the sections read apart.
+	l.custom_minimum_size.y = UiTokens.SPACE_XXL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	return l
 
 
 func _note(text: String) -> Label:
-	var l := Hud.make_label(text, 12, Hud.TEXT_DIM)
+	var l := _label(text, &"DevNote")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 420
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 
@@ -450,6 +477,11 @@ func _scroll(tab_name: String, content: Control) -> ScrollContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = tab_name
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Keep the content clear of the scroll bar.
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_right", UiTokens.SPACE_L)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(content)
+	pad.add_child(content)
+	scroll.add_child(pad)
 	return scroll

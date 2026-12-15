@@ -42,7 +42,7 @@ func test_prompt_is_native() -> void:
 	var hud := world.context.hud
 	check(b.prompt != null, "prompt exists")
 	check(hud.native_root.is_ancestor_of(b.prompt), "prompt lives in the native 1080p root")
-	check(not hud.legacy_root.is_ancestor_of(b.prompt), "not in the legacy root")
+	check_native_ui(b.prompt, "the bounty prompt")
 	check_eq(b.prompt.get_theme_font_size("font_size"), UiTokens.FONT_BODY, "prompt uses the body size token")
 	if b.post != null:
 		world.rascal.global_position = b.post.global_position + Vector2(-12, 8)

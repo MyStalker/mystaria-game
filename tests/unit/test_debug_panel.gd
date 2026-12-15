@@ -1,6 +1,7 @@
 extends TestCase
 ## The test and debug panel (Assignment 001 section 15): closed and every overlay off by default,
-## overlays as switches, test actions, and balance values that take effect at once.
+## overlays as switches, test actions, and balance values that take effect at once. S12: native
+## 1080p in plain developer styling, and the UI preview showing every overhaul component.
 
 const MAIN := preload("res://scenes/main.tscn")
 
@@ -190,3 +191,65 @@ func test_balance_values_apply_at_once_and_reset() -> void:
 	for row in panel.balance_rows:
 		check_near(row.spin.value, float(row.object.get(row.property)), 0.0001, "%s box shows the real value" % row.property)
 	await _cleanup()
+
+
+func test_panel_is_native_1080p_in_plain_styling() -> void:
+	await _boot()
+	panel.open()
+	await get_tree().process_frame
+	var root := panel._root
+	check_native_ui(root, "the F10 panel")
+	check_near(root.size.x, UiTokens.DEV_PANEL_WIDTH, 0.5, "the panel is its native 1080p width")
+	check(root.get_parent().theme == DevTheme.theme(), "it is styled by the plain developer theme")
+	var painted := 0
+	for n in root.find_children("*", "", true, false):
+		# (ScrollContainer keeps empty scroll-hint TextureRects of its own; only drawn art counts.)
+		if (n is TextureRect and (n as TextureRect).texture != null and (n as TextureRect).visible) or n is NinePatchRect:
+			painted += 1
+	check_eq(painted, 0, "no painted art in the developer panel")
+	check(root.get_theme_stylebox("panel") is StyleBoxFlat, "a flat panel, not the watercolor frame")
+	var b := _button("Restore all")
+	check(b != null and b.get_theme_stylebox("normal") is StyleBoxFlat, "flat developer buttons")
+	await _cleanup()
+
+
+static func _classes(n: Node, out: Dictionary = {}) -> Dictionary:
+	var s: Script = n.get_script()
+	while s != null:
+		if s.get_global_name() != &"":
+			out[s.get_global_name()] = true
+		s = s.get_base_script()
+	for c in n.get_children():
+		_classes(c, out)
+	return out
+
+
+func test_ui_preview_shows_the_overhaul_components() -> void:
+	var preview := UiPreview.open_over(get_tree())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var found := _classes(preview)
+	for cls in [&"UiHotbarSlot", &"HudQuestTracker", &"HudTutorialWindow", &"UiXpBar", &"UiWeightBar",
+			&"UiStatusOverlay", &"UiNineSlice", &"UiFilterBar", &"UiItemGrid", &"HomeStorageWindow",
+			&"HomeBedPanel", &"HudHeroPage", &"HudProfessionsPage", &"UiDialoguePanel", &"UiDialogueChoice",
+			&"UiDialoguePortrait", &"UiDialogueSymbol", &"UiCombatLog", &"FlowModePanel", &"CraftStepChip",
+			&"CraftRecipeRow", &"CraftVitalsBar", &"UiItemSlot", &"UiResourceBar", &"UiActionSlot",
+			&"UiInitiativePortrait"]:
+		check(found.has(cls), "the preview shows a %s" % cls)
+	check(preview.find_child("OverhaulCrafting", true, false) != null, "with the crafting skin section")
+	var bed := preview.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is HomeBedPanel)
+	check(not bed.is_empty() and bed[0].visible and not bed[0].sleep_button.disabled, "the bed panel has sample stats to preview")
+	# The settings screen opens over the preview; Escape closes it first, then the preview.
+	var settings := UiPreviewSections.open_settings(preview)
+	await get_tree().process_frame
+	check(settings != null and settings.is_visible_in_tree(), "the settings screen opens over the preview")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	preview._input(esc)
+	await get_tree().process_frame
+	check(not is_instance_valid(settings), "Escape closes the settings screen")
+	check(is_instance_valid(preview) and preview.is_inside_tree(), "but not the preview")
+	preview._input(esc)
+	await get_tree().process_frame
+	check(not is_instance_valid(preview), "a second Escape closes the preview")

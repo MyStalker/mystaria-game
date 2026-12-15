@@ -1,10 +1,12 @@
 class_name UiPreview
 extends Control
-## The UI pilot's component preview: every piece of the pilot art built into live Godot controls,
-## in every state, at the 1920x1080 base layout. For checking the art in the engine (alpha on dark
-## and on ivory, slice margins, state geometry, text fit) before more screens move to it.
+## The UI component preview: every piece of the pilot art built into live Godot controls, in every
+## state, and every component built during the UI overhaul (UiPreviewSections: HUD, pack and home,
+## character pages, dialogue, combat, crafting skin, settings and developer styling), at the native
+## 1920x1080 base layout. For checking the art and the components in the engine (alpha on dark and
+## on ivory, slice margins, state geometry, text fit) in one place.
 ##
-## Open it from the F10 panel ("UI pilot preview") or run res://ui/preview/ui_preview.tscn.
+## Open it from the F10 panel ("UI preview") or run res://ui/preview/ui_preview.tscn.
 ## Esc or the Close button closes it. Item stacks and grades here are SAMPLE DATA for the preview,
 ## not game data.
 
@@ -68,12 +70,21 @@ func _ready() -> void:
 	_content.add_child(_controls_section())
 	_content.add_child(_slot_section())
 	_content.add_child(_bar_section())
+	for section in UiPreviewSections.build_all(self):
+		_content.add_child(section)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
+## Escape is taken before the panels shown inside (the bed, storage and Flow Mode panels close on
+## it themselves): it closes the settings screen opened over the preview, else the preview.
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"ui_cancel"):
+		return
+	var settings := get_node_or_null(^"PreviewSettings")
+	if settings != null:
+		settings.queue_free()
+	else:
 		close()
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
 
 
 func close() -> void:
@@ -83,16 +94,23 @@ func close() -> void:
 
 # --- Toolbar -------------------------------------------------------------------------------------
 
+## The preview's own controls are developer tools, in plain styling (DevTheme), so they never
+## read as one of the components on show.
 func _toolbar() -> Control:
+	var bar := PanelContainer.new()
+	DevTheme.apply(bar)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.SPACE_S)
+	bar.add_child(row)
 	var title := Label.new()
-	title.text = "UI pilot preview"
-	title.theme_type_variation = &"HeadingLabel"
+	title.text = "UI preview: components and states"
+	title.theme_type_variation = &"DevTitle"
 	row.add_child(title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	_scale_label = _dense("UI scale 100%")
+	_scale_label = Label.new()
+	_scale_label.text = "UI scale 100%"
 	row.add_child(_scale_label)
 	var slider := HSlider.new()
 	slider.min_value = 0.75
@@ -106,17 +124,16 @@ func _toolbar() -> Control:
 			["1440p", Vector2i(2560, 1440)], ["Ultrawide", Vector2i(2560, 1080)]]:
 		var b := Button.new()
 		b.text = preset[0]
-		b.theme_type_variation = &"SecondaryButton"
-		b.custom_minimum_size = Vector2(120, 48)
+		b.custom_minimum_size = Vector2(110, 0)
 		b.tooltip_text = "Resize the window to %dx%d" % [preset[1].x, preset[1].y]
 		b.pressed.connect(func() -> void: _set_window(preset[1]))
 		row.add_child(b)
 	var close_b := Button.new()
 	close_b.text = "Close"
-	close_b.custom_minimum_size = UiTokens.BUTTON_MIN
+	close_b.custom_minimum_size = Vector2(110, 0)
 	close_b.pressed.connect(close)
 	row.add_child(close_b)
-	return row
+	return bar
 
 
 func _set_ui_scale(v: float) -> void:

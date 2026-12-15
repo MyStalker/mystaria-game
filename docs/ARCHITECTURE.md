@@ -141,8 +141,10 @@ scale setting (75 to 150 %, `AccessibilitySettings.ui_scale()`); text follows th
 that overrides a size). Both sliders are in Settings > Interface. A Label passed to `add_prompt`
 or `add_panel` is restyled (`HudPrompt` / `HudHint`) and put on a `HudMessage` pill that shows and
 hides with the label; `Hud.make_message_label(text, variation)` and `Hud.message_panel()` build the
-same look for readouts and alerts (`HudAlert`, `HudAlertPanel`). `LegacyBox` is no longer used by
-the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `LegacyUiRoot`.
+same look for readouts and alerts (`HudAlert`, `HudAlertPanel`). Nothing in the game uses the old
+1280x720 scaled layout any more (S12 removed its shims and `add_layer_child()`); add full-screen
+widgets with `add_native_child()`. Tests check a screen is native with `TestCase.check_native_ui()`
+(no scaled ancestor between it and its canvas layer, a `UiScaleRoot` aside).
 - Minimap (`features/visibility/minimap.gd`, S02): the I1 ring is drawn unclipped over a clipped
   disc; inside the clip, in order, the I2 backing, the explored cells (`Layer "Cells"`, nearest
   filter) and an overlay with the vignette, I3 markers (16 px) and the player arrow, which turns with
@@ -224,10 +226,25 @@ the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `Lega
   resolution is not built.
 
 ### Debug panel (`scenes/debug_panel.gd`)
-Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept
-in step with the F keys. Balance tab: `SpinBox`es bound to config resource properties; edits apply
-at once (the resources are shared) and `reset_balance()` restores start values. To expose a new
-value, add a row to `_balance_sections()`.
+Lives under Main (survives map changes). Native 1920x1080 (S12): a `PanelContainer` down the right
+edge (`UiTokens.DEV_PANEL_WIDTH`, `DEV_PANEL_MARGIN`) under a full-rect host on its CanvasLayer
+(layer 20), styled by `DevTheme` (`ui/theme/dev_theme.gd`): plain flat boxes from the palette, the UI
+face at the dense size, a gold edge on what is pressed, and no painted art, so developer controls
+never read as player UI (the same rule as the crafting `CraftDevDrawer`). `DevTheme` types:
+`DevTitle`, `DevHeading`, `DevNote`, `DevMessage`; tokens are the `DEV_*` section of `UiTokens`. It
+does not follow the UI or text scale settings. Actions tab: travel, refills, pack and silver, and
+the UI preview. Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept in step with the F
+keys. Balance tab: `SpinBox`es bound to config resource properties; edits apply at once (the
+resources are shared) and `reset_balance()` restores start values. To expose a new value, add a row
+to `_balance_sections()`. Capture: `tests/capture_debug_panel.tscn`.
+
+The UI preview (`ui/preview/ui_preview.gd`, opened from the Actions tab or run on its own) shows the
+pilot art in every state and, from `UiPreviewSections` (`ui/preview/ui_preview_sections.gd`), every
+component built during the overhaul, live on sample data: HUD pieces, pack / shop / home windows,
+the Hero and Professions pages, dialogue, combat log and Flow Mode, the crafting skin, the settings
+screen (opened over the preview) and `DevTheme`. Its tool bar is plain `DevTheme`. Escape closes an
+open settings screen first, then the preview. A new component gets a line in the matching section
+function there. Capture: `tests/capture_ui_preview.tscn` (one shot per section).
 
 ### Crafting (`features/crafting/`)
 Rules are plain classes in `features/crafting/core/` (`CraftRun` drives a run; `CraftSession`
@@ -244,7 +261,7 @@ source-pixel geometry are `UiTokens` constants (section "S09-smelting, S09-forgi
 S09-quenching").
 
 The screen (`features/crafting/ui/`) is presentation only and sits at the native 1920x1080 base
-(no `LegacyUiRoot`). `CraftScreen` is the full-screen profession page: A01 backdrop, header (A02
+(no scaled legacy root). `CraftScreen` is the full-screen profession page: A01 backdrop, header (A02
 title, skill `UiXpBar`, B01 tabs Crafting / Unfinished Projects / Records), body, A06 footer with
 `CraftVitalsBar` (labelled mana and working-stamina `UiResourceBar`s), and a hidden
 `CraftDevDrawer` for test switches. The Crafting tab is `CraftCatalogue` (B05 material dropdown,
@@ -346,7 +363,7 @@ the start area (`config.stall_map_kinds`) and opens `ShopScreen` with E. Prices 
 starting-silver flag live in `ShopFeature.state()`, which survives map changes and restocks after
 a productive expedition (`Events.item_collected` between `expedition_started` and
 `expedition_ended`). Announces `Events.shop_bought` / `shop_sold`.
-`ShopScreen` (S07) is native at 1080p (no `LegacyUiRoot`) on a `UiFrame` in a CanvasLayer: the
+`ShopScreen` (S07) is native at 1080p (no scaled legacy root) on a `UiFrame` in a CanvasLayer: the
 shared `UiFilterBar` over both lists, rows with a `UiItemSlot` (rich `ItemInspection` tooltip),
 price / tariff / offer / appraisal lines, stock as ∞ (stock < 0) or "N left", and an ivory deal
 card with the quantity selector and a preview (`preview_lines()`: appraisal, price or offer,

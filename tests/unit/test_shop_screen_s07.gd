@@ -102,8 +102,26 @@ func test_filter_hides_rows_and_rows_have_rich_tooltips() -> void:
 
 
 func test_screen_is_native() -> void:
-	var src := FileAccess.get_file_as_string("res://features/shop/shop_feature.gd")
-	check(not src.contains("LegacyUiRoot"), "the stall screen no longer goes through the legacy root")
+	SurvivalFeature.reset_persistent_stats()
+	ShopFeature.reset_persistent()
+	CraftingFeature.reset_persistent()
+	var world: World = load("res://world/world.tscn").instantiate()
+	add_child(world)
+	world.start(SandboxMap.build(), &"sandbox")
+	await physics_frames(3)
+	var f := world.features.get_node_or_null(^"Shop") as ShopFeature
+	check(f != null, "shop feature present")
+	if f != null:
+		f.open()
+		await get_tree().process_frame
+		check(f.is_open(), "the stall screen opens")
+		check_native_ui(f.screen, "the stall screen")
+		check_eq(f.screen.size, f.screen.get_viewport().get_visible_rect().size, "it fills the 1080p base area unscaled")
+		f.close()
+	world.queue_free()
+	ShopFeature.reset_persistent()
+	CraftingFeature.reset_persistent()
+	await get_tree().process_frame
 
 
 static func _texts(n: Node) -> Array:
