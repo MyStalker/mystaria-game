@@ -157,7 +157,7 @@ const MINIMAP_MARKER_TURNIN := "ui_minimap_marker_quest_turnin"
 const MINIMAP_MARKER_EXIT := "ui_minimap_marker_exit"
 const MINIMAP_MARKER_CAPTIVE := "ui_minimap_marker_captive"
 
-## Quest tracker J1 (approved): 480x320 source, 32 px nine-slice margins, shown at 1:1.
+## Quest tracker J1 (approved): 480x320 source, 32 px nine-slice margins, shown at half scale (per ASSET_CATALOGUE).
 const QUEST_TRACKER_BACKING := "ui_quest_tracker_backing"
 const QUEST_TRACKER_SIZE := Vector2(480, 320)
 const QUEST_TRACKER_MARGIN := 32
@@ -543,8 +543,8 @@ const QUENCH_SURFACE_NEUTRAL := "quench_liquid_surface_neutral"
 const QUENCH_SUBMERSION_MASK := "quench_submersion_mask"
 const QUENCH_RIPPLES := ["quench_ripple_smooth", "quench_ripple_irregular", "quench_ripple_broken"]
 # --- S05 S07 S10 ---------------------------------------------------------------------------------
-## Equipment slots on the pack window (2 hands, 10 accessories, 1 armour ensemble).
-const EQUIPMENT_SLOT := Vector2(80, 80)
+## Equipment slots on the pack window (2 hands, 10 accessories, 1 armour ensemble) use
+## EQUIPMENT_SLOT from the component sizes section.
 ## Tool belt (professional shortcut references) and small slots in shop rows.
 const SMALL_SLOT := Vector2(72, 72)
 ## Filter symbol toggle (UiFilterBar) and the symbol glyph drawn inside it.

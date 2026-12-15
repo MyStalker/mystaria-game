@@ -78,9 +78,13 @@ func test_player_arrow_turns_with_facing() -> void:
 	await _cleanup()
 
 
+## The arrow eases toward the facing at a fixed turn rate per second, so wait on game time,
+## not a frame count: headless frames can be far shorter than 1/60 s under load.
 func _settle_arrow() -> void:
-	for i in 40:
+	var waited := 0.0
+	while waited < 1.5:
 		await get_tree().process_frame
+		waited += get_process_delta_time()
 
 
 func test_quest_targets_show_only_while_in_sight() -> void:
