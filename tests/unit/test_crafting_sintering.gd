@@ -138,3 +138,35 @@ func test_sintering_breaks_coal_with_the_hammer() -> void:
 	check_eq(blows, 2, "two full blows break a big lump")
 	check(game.lumps_broken >= 1, "it is counted")
 	game.queue_free()
+
+
+# R3 steady (Stalker, Dec 15): the coal hammer's Shift hint is on screen, and neither the shovel nor
+# the hammer moves left and right by itself, in sintering too (it reuses the smelting furnace).
+func test_the_hammer_hint_is_on_screen_and_nothing_drifts() -> void:
+	SmeltingView.furnace_art_enabled = true
+	var stage := Control.new()
+	stage.size = Vector2(1920, 980)
+	add_child(stage)
+	var ctx := CraftBench.context(&"adamantite_billets", &"sinter", {"seed": 7, "kit_grade": CraftGrade.C, "station_tier": &"low"})
+	var game := CraftBench.open(DEF.scene, ctx, stage) as SinteringMinigame
+	var view: SmeltingView = game._view
+	view.size = stage.size
+	view._place_art()
+	check(view is SinteringView, "the sintering view")
+	check(view.bed_hint().begins_with("Hold Shift: hammer"), "the line under the furnace reads Hold Shift: hammer")
+	check(Rect2(Vector2.ZERO, view.size).encloses(view.bed_hint_rect()), "on screen")
+	check(game.guide_lines().any(func(l: String) -> bool: return l.contains("hold Shift")), "and the Guide says it")
+	check(DEF.guide_text.contains("hold Shift"), "and so does the Guide page")
+	check(view.hammer_draw_opts().get("straight", false), "the coal hammer comes straight down")
+	# The shovel held still does not move sideways.
+	var sh := game.shovel
+	game.move_shovel(Vector2(30.0, game.cfg.bot_carry_y))
+	for i in 120:
+		game.advance(1.0 / 60.0)
+	var x0 := sh.pos.x
+	var drift := 0.0
+	for i in 180:
+		game.advance(1.0 / 60.0)
+		drift = maxf(drift, absf(sh.pos.x - x0))
+	check(drift <= 0.01, "a shovel held still stays put (moved %.3f)" % drift)
+	stage.queue_free()

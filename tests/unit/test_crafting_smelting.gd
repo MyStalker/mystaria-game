@@ -192,7 +192,11 @@ func test_grade_only_changes_difficulty() -> void:
 	check_near(best.draught_amplitude, 0.0, 0.001, "no draught at High")
 	check_near(worst.draught_amplitude, 12.0, 0.001, "a 12 degree draught at Low")
 	check(worst.heat_arrival > best.heat_arrival, "worse bellows deliver their heat later")
-	check_near(best.shovel_swing, 0.0, 0.001, "the S shovel does not swing")
+	# Stalker (Dec 15): no shovel moves left and right by itself; a better one is bigger instead.
+	check_near(best.shovel_size, 1.0, 0.001, "the S shovel is full size")
+	check(worst.shovel_size < 0.85, "a C shovel is clearly smaller (%.2f)" % worst.shovel_size)
+	check_near(best.shovel.grip, worst.shovel.grip, 0.0001, "every shovel grips the coal the same")
+	check_near(best.shovel.wobble, worst.shovel.wobble, 0.0001, "and rocks the same")
 	check_near(best.shovel_capacity, 1.5, 0.001, "the S shovel carries 1.5 lumps")
 	check_near(worst.shovel_capacity, 1.05, 0.001, "a C shovel carries less (1.05)")
 	check_eq(worst.melt_seconds, best.melt_seconds, "the work to do never changes with grade")
@@ -225,8 +229,9 @@ func test_every_sway_is_visible_and_truthful() -> void:
 		calm.advance(1.0 / 60.0)
 		check(absf(calm.draught_push) < 0.001 and calm.shovel.angle == 0.0, "no sway at all with the best kit")
 	calm.queue_free()
-	# The shovel's sway is how much it rocks when moved: the same move rocks the C shovel more. The
-	# rocking is the blade's drawn tilt, so the player sees it and can move more gently.
+	# Updated Dec 15 (Stalker: "make the shovel stop moving left to right"): the shovel's grade no
+	# longer adds any sway. The blade still tilts when it is jerked (drawn, so the player sees it),
+	# but every shovel the same: the same move rocks the S and the C shovel alike.
 	var rock := {}
 	for grade in [CraftGrade.S, CraftGrade.C]:
 		var g := _open(_kit(grade, &"high"))
@@ -240,7 +245,8 @@ func test_every_sway_is_visible_and_truthful() -> void:
 			most = maxf(most, absf(g.shovel.angle))
 		rock[grade] = most
 		g.queue_free()
-	check(rock[CraftGrade.C] > rock[CraftGrade.S] * 1.3, "the C shovel rocks more than the S (%.1f vs %.1f degrees)" % [rad_to_deg(rock[CraftGrade.C]), rad_to_deg(rock[CraftGrade.S])])
+	check(rock[CraftGrade.S] > deg_to_rad(2.0), "a jerk still tilts the blade, visibly (%.1f degrees)" % rad_to_deg(rock[CraftGrade.S]))
+	check_near(rock[CraftGrade.C], rock[CraftGrade.S], deg_to_rad(0.5), "and the C shovel no more than the S (%.1f vs %.1f degrees)" % [rad_to_deg(rock[CraftGrade.C]), rad_to_deg(rock[CraftGrade.S])])
 
 
 func test_actions() -> void:
@@ -543,8 +549,8 @@ func test_config_changes_behaviour_without_code() -> void:
 
 func test_calm_carrying_spills_nothing() -> void:
 	# At the scripted players' calm pace, and the typical player's quicker one, there and back
-	# twice, with the best and the worst shovel: a full load arrives whole.
-	for kit: Array in [[CraftGrade.S, &"high"], [CraftGrade.C, &"low"]]:
+	# twice, with every shovel (each a different size since Dec 15): a full load arrives whole.
+	for kit: Array in [[CraftGrade.S, &"high"], [CraftGrade.A, &"high"], [CraftGrade.B, &"low"], [CraftGrade.C, &"low"]]:
 		for haste in [1.0, SmeltingConfig.new().bot_typical_carry_haste]:
 			var game := _open(_kit(kit[0], kit[1]))
 			_fill(game)
@@ -871,3 +877,174 @@ func test_bots_break_lumps_that_stop_the_brush() -> void:
 	check(game.hammer_swings > 0, "the perfect player swings the hammer in a bulk melt (%d blows)" % game.hammer_swings)
 	check(game.lumps_broken > 0, "and breaks lumps (%d)" % game.lumps_broken)
 	game.queue_free()
+
+
+# --- R3 steady (Stalker, Dec 15): "let's make the shovel stop moving left to right in the smelt
+# minigame, same for the new hammer. Be sure instructions are on screen to hold shift to switch to
+# the hammer. Shovels of higher quality should be larger, scooping more coal at once." ----------
+
+const ALL_KITS := [[CraftGrade.S, &"high"], [CraftGrade.A, &"high"], [CraftGrade.B, &"low"], [CraftGrade.C, &"low"]]
+
+
+func test_no_shovel_drifts_left_or_right() -> void:
+	for kit: Array in ALL_KITS:
+		for loaded in [false, true]:
+			var game := _open(_kit(kit[0], kit[1]))
+			var sh := game.shovel
+			var label := "%s shovel, %s" % [CraftGrade.letter(kit[0]), "loaded" if loaded else "empty"]
+			if loaded:
+				_fill(game)
+			# Carried to the bed and held there: it comes to the mouse without swinging past it.
+			# Loaded, at the scripted players' calm pace; empty, the mouse jumps there at once.
+			var hold := _above_bed(game, 50.0)
+			_carry_to(game, [_above_pile(game)])
+			var past := 0.0
+			var s: Dictionary = game.get_meta(&"carry", {})
+			if not loaded:
+				game.move_shovel(hold)
+			for i in 240:
+				if loaded:
+					SmeltingBots._carry(game, s, hold, 1.0 / 60.0, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel)
+				game.advance(1.0 / 60.0)
+				past = maxf(past, sh.pos.x - hold.x)
+			check(past <= 0.01, "it never swings past where the mouse is (%s, %.3f units)" % [label, past])
+			check_near(sh.pos.x, hold.x, 0.05, "and arrives where the mouse holds it (%s)" % label)
+			# Held still for three seconds: not a hair left or right.
+			var x0 := sh.pos.x
+			var drift := 0.0
+			for i in 180:
+				game.advance(1.0 / 60.0)
+				drift = maxf(drift, absf(sh.pos.x - x0))
+			check(drift <= 0.01, "held still it stays put (%s, moved %.3f)" % [label, drift])
+			# Moved only up and down: it moves only up and down.
+			for y: float in [hold.y - 12.0, hold.y + 6.0, hold.y]:
+				game.move_shovel(Vector2(hold.x, y))
+				for i in 40:
+					game.advance(1.0 / 60.0)
+					drift = maxf(drift, absf(sh.pos.x - x0))
+			check(drift <= 0.01, "moved up and down it does not move sideways (%s, %.3f)" % [label, drift])
+			if loaded:
+				check_eq(game.spilled_on_floor + game.spilled_into_bed, 0, "and spills nothing (%s)" % label)
+			game.queue_free()
+
+
+func test_a_better_shovel_is_bigger_and_carries_more() -> void:
+	var stage := Control.new()
+	stage.size = Vector2(1920, 980)
+	add_child(stage)
+	var sizes := []
+	var lengths := []
+	var heels := []
+	var drawn := []
+	var carried := []
+	var counts := []
+	for kit: Array in ALL_KITS:
+		var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"seed": 7, "kit_grade": kit[0], "station_tier": kit[1]})
+		var game := CraftBench.open(DEF.scene, ctx, stage) as SmeltingMinigame
+		game._view.size = stage.size
+		var sh := game.shovel
+		var label := CraftGrade.letter(kit[0])
+		sizes.append(game.shovel_size)
+		lengths.append(sh.blade_length)
+		heels.append(sh.heel_height)
+		drawn.append(game._view.shovel_blade_px())
+		# The physics blade is the drawn one: its floor runs heel to tip over blade_length.
+		var prof := sh._profile()
+		check_near(prof[3].x - prof[0].x, sh.blade_length, 0.001, "the physics blade is as long as the drawn one (%s)" % label)
+		check_near(prof[0].y, sh.heel_height, 0.001, "and its heel as high (%s)" % label)
+		check_near(game._view.shovel_blade_px(), sh.blade_length * game._view.box_scale(), 0.001, "the painting is drawn at the blade's size (%s)" % label)
+		_fill(game)
+		check_near(game.shovel_fuel(), game.shovel_capacity, 0.08, "the %s shovel fills to what it carries (%.2f of %.2f)" % [label, game.shovel_fuel(), game.shovel_capacity])
+		carried.append(game.shovel_fuel())
+		counts.append(sh.load_count())
+		game.queue_free()
+	for i in range(1, ALL_KITS.size()):
+		var a := CraftGrade.letter(ALL_KITS[i - 1][0])
+		var b := CraftGrade.letter(ALL_KITS[i][0])
+		check(sizes[i] < sizes[i - 1], "an %s shovel is bigger than a %s one (%.2f vs %.2f)" % [a, b, sizes[i - 1], sizes[i]])
+		check(lengths[i] < lengths[i - 1] and heels[i] < heels[i - 1], "with a longer blade and a higher heel (%s vs %s)" % [a, b])
+		check(drawn[i] < drawn[i - 1], "and it is drawn bigger (%s %.0f px vs %s %.0f px)" % [a, drawn[i - 1], b, drawn[i]])
+		check(carried[i] < carried[i - 1], "and it carries more coal at once (%s %.2f vs %s %.2f)" % [a, carried[i - 1], b, carried[i]])
+	check(drawn[0] - drawn[3] > 20.0, "the S and C shovels are clearly different sizes on screen (%.0f vs %.0f px)" % [drawn[0], drawn[3]])
+	check(counts[3] >= 2, "a C shovel is still a useful shovel (%d pieces, %.2f lumps)" % [counts[3], carried[3]])
+	stage.queue_free()
+
+
+func test_the_coal_hammer_comes_down_where_it_is_aimed() -> void:
+	var game := _open(_kit(CraftGrade.C, &"low"))
+	var view: SmeltingView = game._view
+	var box := game.firebox
+	var lump := box.add_piece(Vector2(37.0, 8.0), 0.55)
+	for i in 60:
+		box.step(1.0 / 60.0)
+	game.set_hammer_in_hand(true)
+	check(game.start_hammer(Vector2(60.0, 20.0)), "the hammer is taken up and wound")
+	game.aim_hammer(Vector2(lump.pos.x, 20.0))
+	var opts := view.hammer_draw_opts()
+	check(opts.get("straight", false), "the coal hammer is drawn straight up and down, not on an arc")
+	var length := game.cfg.hammer_length
+	var aim := game.hammer_aim.x
+	var worst := 0.0
+	var hits := game.hammer_swings
+	var shook := false
+	for i in 60:
+		game.advance(1.0 / 60.0)
+		var strike := game.hammer_point()
+		var face := CraftHammerView.face_point_for(strike, CraftHammerView.pose_for(game.hammer), length, view.hammer_draw_opts())
+		worst = maxf(worst, absf(face.x - aim))
+		shook = shook or game.hammer.shake_offset() != Vector2.ZERO
+	check(not shook, "it never shakes, however long it is held")
+	check(worst <= 0.0001, "winding up, the head stays right over the aim (off by %.4f)" % worst)
+	var released := game.release_hammer()
+	check_near(float(released.get("x", -1.0)), aim, 0.0001, "let go, it is aimed where the mouse is")
+	# The mouse moving on after the release does not drag the blow sideways.
+	game.aim_hammer(Vector2(80.0, 20.0))
+	var top := INF
+	for i in 30:
+		var strike := game.hammer_point()
+		var face := CraftHammerView.face_point_for(strike, CraftHammerView.pose_for(game.hammer), length, view.hammer_draw_opts())
+		if game.hammer.swinging:
+			worst = maxf(worst, absf(face.x - aim))
+			top = minf(top, face.y)
+		game.advance(1.0 / 60.0)
+	check(worst <= 0.0001, "and it comes straight down onto it (off by %.4f)" % worst)
+	check(top < box.strike_point(aim).y - 1.0, "from above (it was raised)")
+	check_eq(game.hammer_swings, hits + 1, "the blow landed")
+	check(lump.durability < lump.durability_max, "on the lump that was aimed at")
+	# The shared arc (pressing, assembly) is untouched.
+	check(absf(CraftHammerView.face_point_for(Vector2.ZERO, 0.8, 100.0).x) > 10.0, "pressing and assembly keep the arc over the shoulder")
+	game.queue_free()
+
+
+func test_the_hammer_hint_is_always_on_screen() -> void:
+	SmeltingView.furnace_art_enabled = true
+	for stage_size: Vector2 in [Vector2(1920, 980), Vector2(1280, 640)]:
+		var stage := Control.new()
+		stage.size = stage_size
+		add_child(stage)
+		var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"seed": 7, "kit_grade": CraftGrade.C, "station_tier": &"low"})
+		var game := CraftBench.open(DEF.scene, ctx, stage) as SmeltingMinigame
+		var view: SmeltingView = game._view
+		view.size = stage.size
+		view._place_art()
+		var label := "%dx%d" % [stage_size.x, stage_size.y]
+		var hints := [view.bed_hint()]
+		check(view.bed_hint().begins_with("Hold Shift: hammer"), "the line under the furnace reads Hold Shift: hammer (%s)" % label)
+		var r := view.bed_hint_rect()
+		check(Rect2(Vector2.ZERO, view.size).encloses(r), "it is inside the screen (%s, %s)" % [label, str(r)])
+		check(not r.intersects(view.firebox_rect()) and not r.intersects(view.panel_rect()), "clear of the fire bed and the panel (%s)" % label)
+		check(not r.intersects(Rect2(view.coal_rect().position.x, r.position.y, view.coal_rect().size.x + 1.0, r.size.y)) or r.position.x > view.coal_rect().end.x - 1.0, "and beside the coal pile's label (%s)" % label)
+		_fill(game)
+		hints.append(view.bed_hint())
+		game.tip()
+		for i in 90:
+			game.advance(1.0 / 60.0)
+		game.set_hammer_in_hand(true)
+		hints.append(view.bed_hint())
+		game.start_hammer(Vector2(50.0, 20.0))
+		hints.append(view.bed_hint())
+		for h: String in hints:
+			check(h.contains("Shift") and h.contains("hammer"), "every state names Shift and the hammer (%s: %s)" % [label, h])
+		check(game.guide_lines().any(func(l: String) -> bool: return l.contains("Hold Shift")), "the Guide says it too")
+		check(DEF.guide_text.contains("hold Shift for the coal hammer"), "and so does the Guide page")
+		stage.queue_free()

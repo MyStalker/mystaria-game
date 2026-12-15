@@ -3,7 +3,8 @@ extends Control
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
 ##   godot --path . res://tests/capture_smelting.tscn -- --out=/tmp/smelt.png [--kit=c --tier=low
 ##       --seconds=12 --pose=shovel|spill|scoop|brush|brush_left|hammer|cracked|none --size=1920x1080 --stage=WxH
-##       --state=normal|cold|uneven|hot|cooling|pump|done --reduced --full]
+##       --state=normal|cold|uneven|hot|cooling|pump|done --reduced --full --op=smelt|sinter]
+## --op=sinter plays sintering (adamantite billets) on the same furnace instead.
 ## States only stage what the furnace looks like (they move coal or hold the heat the way play
 ## could); the art and effects read the simulation either way. --stage gives the minigame a
 ## smaller stage (a smaller viewport); --full fills the shovel; --reduced turns on reduced effects
@@ -20,6 +21,7 @@ func _ready() -> void:
 	var state := "normal"
 	var stage_size := Vector2.ZERO
 	var full := false
+	var op := &"smelt"
 	AccessibilitySettings.persist = false
 	AccessibilitySettings.reset()
 	for arg in OS.get_cmdline_user_args():
@@ -45,6 +47,8 @@ func _ready() -> void:
 			AccessibilitySettings.set_reduced_effects(true)
 		elif arg == "--full":
 			full = true
+		elif arg.begins_with("--op="):
+			op = StringName(arg.trim_prefix("--op="))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stage := Control.new()
 	if stage_size == Vector2.ZERO:
@@ -54,8 +58,9 @@ func _ready() -> void:
 		stage.position = Vector2(40, 100)
 		stage.size = stage_size
 	add_child(stage)
-	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"kit_grade": kit, "station_tier": tier, "seed": 7})
-	var game := CraftBench.open(CraftMinigames.find(&"smelt").scene, ctx, stage) as SmeltingMinigame
+	var recipe := &"adamantite_billets" if op == &"sinter" else &"boughsteel_billets"
+	var ctx := CraftBench.context(recipe, op, {"kit_grade": kit, "station_tier": tier, "seed": 7})
+	var game := CraftBench.open(CraftMinigames.find(op).scene, ctx, stage) as SmeltingMinigame
 	var view: SmeltingView = game._view
 	if stage_size != Vector2.ZERO:
 		game.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
