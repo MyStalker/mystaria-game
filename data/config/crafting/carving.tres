@@ -14,7 +14,6 @@ shape_names = Dictionary[StringName, String]({
 })
 default_shape = &"haft"
 sever_min_share = 0.05
-handle_trail_cells = 9.0
 rotate_step_degrees = 4.0
 stroke_speed_max = 90.0
 saw_kerf_half_width_best = 0.75

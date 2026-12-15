@@ -137,27 +137,106 @@ func test_config_changes_behaviour_without_code() -> void:
 
 # --- The three tools --------------------------------------------------------------------------------
 
-## R3: moving without turning moved from Shift to Ctrl (Shift is focus now); was
-## test_shift_moves_the_tool_without_turning_it.
-func test_ctrl_moves_the_tool_without_turning_it() -> void:
+## R4 (Stalker: "the ONLY thing that should cause rotation is Q and E. Not mouse movement"):
+## replaces R3's test_ctrl_moves_the_tool_without_turning_it (moving used to turn the tool unless
+## Ctrl was held). Moving now never turns it, with or without Ctrl, and the wheel does nothing.
+func test_mouse_movement_never_turns_the_tool() -> void:
 	var game := _open(_ctx())
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1600, 900)
+	game._layout()
 	game.set_pose(Vector2(20.0, -4.0), 0.0)
-	game.set_rotation_locked(true)
 	game.move_tip(Vector2(20.0, 4.0))
-	check_near(game.angle, 0.0, 0.0001, "with Ctrl held the blade keeps its angle")
-	check_eq(game.tip, Vector2(20.0, 4.0), "but still moves")
-	game.set_rotation_locked(false)
-	game.move_tip(Vector2(20.0, 12.0))
-	check(absf(game.angle) > 0.2, "without Ctrl it turns toward the way it is moved (%.2f)" % game.angle)
+	check_near(game.angle, 0.0, 0.0001, "moving the tool keeps its angle")
+	check_eq(game.tip, Vector2(20.0, 4.0), "but moves it")
+	# Real mouse events: motion in every direction, with and without Ctrl, and the wheel.
+	var at := game.to_screen(Vector2(20.0, 4.0))
+	for k in 40:
+		var ev := InputEventMouseMotion.new()
+		ev.position = at + Vector2(cos(k * 0.7), sin(k * 1.3)) * 30.0 * (k % 5)
+		ev.relative = Vector2(cos(k * 0.7), sin(k * 1.3)) * 30.0
+		ev.ctrl_pressed = k % 2 == 0
+		game._gui_input(ev)
+	check_near(game.angle, 0.0, 0.0001, "mouse motion never turns the tool")
+	for button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = button
+		wheel.pressed = true
+		wheel.position = at
+		game._gui_input(wheel)
+	check_near(game.angle, 0.0, 0.0001, "nor does the mouse wheel")
 	_key(game, KEY_CTRL, true)
-	check(game.rotation_locked, "the Ctrl key locks the turning")
-	check(not game.focus_held, "and does not focus")
-	_key(game, KEY_CTRL, false)
 	_key(game, KEY_SHIFT, true)
-	check(not game.rotation_locked and game.focus_held, "Shift focuses instead of locking the turning")
+	check(game.focus_held, "Shift still focuses")
 	_key(game, KEY_SHIFT, false)
 	check(not game.focus_held, "letting go of Shift ends the focus")
+	_key(game, KEY_CTRL, false)
+	check_near(game.angle, 0.0, 0.0001, "modifier keys turn nothing either")
 	game.queue_free()
+
+
+func test_q_and_e_turn_the_tool() -> void:
+	var game := _open(_ctx())
+	game.set_pose(Vector2(20.0, -4.0), 0.0)
+	var step := deg_to_rad(game.cfg.rotate_step_degrees)
+	_key(game, KEY_E, true)
+	_key(game, KEY_E, false)
+	check_near(game.angle, step, 0.0001, "a tap of E turns the tool one step")
+	_key(game, KEY_Q, true)
+	_key(game, KEY_Q, false)
+	check_near(game.angle, 0.0, 0.0001, "a tap of Q turns it back")
+	# Held: keeps turning on the minigame clock, and stops when let go.
+	_key(game, KEY_E, true)
+	_run(game, 1.0)
+	var held := game.angle
+	var expect := step + deg_to_rad(game.cfg.rotate_hold_degrees_per_second) * (1.0 - game.cfg.rotate_hold_delay_seconds)
+	check_near(held, expect, 0.05, "holding E keeps turning it (%.2f rad)" % held)
+	_key(game, KEY_E, false)
+	_run(game, 0.5)
+	check_near(game.angle, held, 0.0001, "letting go stops it")
+	# Half speed turns it just as far per minigame second.
+	var slow := _open(_ctx(CraftGrade.C, &"low", {"speed": 0.5}))
+	slow.set_pose(Vector2(20.0, -4.0), 0.0)
+	_key(slow, KEY_E, true)
+	var t0 := slow.elapsed()
+	while slow.elapsed() - t0 < 1.0 - 0.0001:
+		slow.advance(1.0 / 60.0)
+	check_near(slow.angle, held, 0.05, "the same turn per minigame second at half speed")
+	slow.queue_free()
+	# A grabbed saw is locked to its line: Q / E do nothing then.
+	game.set_pose(Vector2(4.4, -3.0), PI * 0.5)
+	game.saw_grab()
+	_key(game, KEY_Q, true)
+	_run(game, 0.5)
+	_key(game, KEY_Q, false)
+	check_near(game.angle, PI * 0.5, 0.0001, "a saw in the cut does not turn")
+	game.queue_free()
+
+
+func test_ctrl_q_and_e_turn_the_work_and_r_no_longer_does() -> void:
+	var game := _open(_ctx())
+	var a0 := game.angle
+	_key(game, KEY_R, true)
+	check_eq(game.face, CarvingMinigame.FACE_SIDE, "R no longer turns the work (R4)")
+	_key_ctrl(game, KEY_E)
+	check_eq(game.face, CarvingMinigame.FACE_TOP, "Ctrl + E turns the work a quarter turn")
+	check_near(game.angle, a0, 0.0001, "and leaves the tool's angle alone")
+	_key_ctrl(game, KEY_Q)
+	check_eq(game.face, CarvingMinigame.FACE_SIDE, "Ctrl + Q turns it back")
+	check_eq(game.turns, 2, "two turns")
+	game.queue_free()
+
+
+func _key_ctrl(game: CarvingMinigame, key: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = key
+	ev.keycode = key
+	ev.ctrl_pressed = true
+	ev.pressed = true
+	game._unhandled_input(ev)
+	ev = ev.duplicate()
+	ev.pressed = false
+	game._unhandled_input(ev)
 
 
 func _key(game: CarvingMinigame, key: Key, pressed: bool) -> void:
@@ -534,8 +613,8 @@ func test_turning_the_work_switches_faces() -> void:
 	check(game.engaged, "the saw is in the cut")
 	var side_before := game.faces[0].cells.duplicate()
 	var top_before := game.faces[1].cells.duplicate()
-	_key(game, KEY_R, true)
-	check_eq(game.face, CarvingMinigame.FACE_TOP, "R turns the work to the top face at once")
+	_key_ctrl(game, KEY_E)
+	check_eq(game.face, CarvingMinigame.FACE_TOP, "Ctrl + E turns the work to the top face at once (R before R4)")
 	check(game.block == game.faces[1], "and its grid is the one worked now")
 	check(not game.engaged, "turning lets go of the saw")
 	check_eq(game.faces[0].cells, side_before, "the side face keeps its cuts")
@@ -641,9 +720,37 @@ func test_finishing_shows_the_piece_turning_before_it_is_handed_in() -> void:
 	for k in 120:
 		game.advance(1.0 / 60.0)
 	check_near(game.elapsed(), t, 0.0001, "the clock is stopped while it is looked over (no time, no timeout)")
-	check(absf(game.review_angle - a0) > 0.5, "the piece turns by itself")
+	# R4: only Q / E turn the piece (it used to turn by itself, by dragging and with R).
+	check_near(game.review_angle, a0, 0.0001, "the piece no longer turns by itself")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = Vector2(600, 400)
+	game._gui_input(press)
+	var drag := InputEventMouseMotion.new()
+	drag.position = Vector2(800, 500)
+	drag.relative = Vector2(200, 100)
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	game._gui_input(drag)
 	_key(game, KEY_R, true)
-	check(game.running and game.reviewing, "R turns it a quarter turn")
+	check_near(game.review_angle, a0, 0.0001, "nor by dragging, nor with R")
+	_key(game, KEY_E, true)
+	for k in 30:
+		game.advance(1.0 / 60.0)
+	_key(game, KEY_E, false)
+	var spun := game.review_angle
+	check(spun - a0 > 0.3, "holding E turns it (%.2f rad)" % (spun - a0))
+	game.advance(0.5)
+	check_near(game.review_angle, spun, 0.0001, "and it stops when E is let go")
+	_key(game, KEY_Q, true)
+	for k in 30:
+		game.advance(1.0 / 60.0)
+	_key(game, KEY_Q, false)
+	check_near(game.review_angle, a0, 0.02, "holding Q turns it back")
+	_key_ctrl(game, KEY_E)
+	check_near(wrapf(game.review_angle - a0, -PI, PI), PI * 0.5, 0.02, "Ctrl + E turns it a quarter turn")
+	check(game.running and game.reviewing, "still on the turntable")
+	check_near(game.elapsed(), t, 0.0001, "turning it costs no time")
 	# A perfect carve looks exactly like the target shape; nothing hangs off.
 	var piece := CarvingTurntable.volumes(game._review_boxes)
 	var shape := CarvingTurntable.volumes(game._review_target_boxes)
@@ -715,3 +822,94 @@ func test_both_faces_are_put_down_and_picked_up() -> void:
 		worst = maxf(worst, maxf(absf(side[k] - again.faces[0].cells[k]), absf(top[k] - again.faces[1].cells[k])))
 	check(worst <= 0.5 / 255.0 + 0.0001, "both faces exactly as they were (worst %.4f)" % worst)
 	again.queue_free()
+
+
+# --- R4: the tool bar and up to 99 tools (Stalker's notes after the full demo) -----------------------------
+
+func test_the_tool_bar_has_a_labelled_button_with_icon_and_hotkey_per_tool() -> void:
+	var game := _open(_ctx())
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1600, 900)
+	game._layout()
+	check(game.tool_bar != null and game.tool_bar.visible, "the tool bar is up")
+	check_eq(game.tool_bar.buttons.size(), CarvingMinigame.ROLES.size(), "one button per tool")
+	var labels := {SAW: "Saw", CHISEL: "Chisel", FILE: "File"}
+	for k in CarvingMinigame.ROLES.size():
+		var r: StringName = CarvingMinigame.ROLES[k]
+		var b := game.tool_bar.button_for(r)
+		check(b != null, "a button for %s" % r)
+		check_eq(game.tool_label(r), labels[r], "labelled %s" % labels[r])
+		check_eq(CarvingMinigame.tool_hotkey(r), k + 1, "%s is number %d" % [labels[r], k + 1])
+		check(b.tooltip_text.begins_with("%d  %s" % [k + 1, labels[r]]), "its tooltip names the key and the tool")
+		check(game.cfg.tool_icons.get(r, null) == null, "no final icon yet for %s: the placeholder is drawn" % r)
+		check_eq(b.copies_text(), "4 at hand", "the demo kit's four copies are counted")
+	# The bar sits under the bench, inside the stage, clear of the right-hand column.
+	var bar := Rect2(game.tool_bar.position, game.tool_bar.size)
+	check(bar.end.y <= game.size.y - 100.0 and bar.position.y > game._origin.y + game.block.h * game._cell_px + 60.0, "under the bench (%s)" % bar)
+	check(bar.end.x <= game.size.x - CraftToolTray.WIDTH - 16.0, "clear of the tool tray")
+	# Clicking a button takes that tool.
+	game.tool_bar.button_for(FILE).pressed.emit()
+	check_eq(game.role, FILE, "clicking the File button takes the file")
+	check_eq(game.tool_bar.button_for(FILE).visual_state(), &"selected", "and shows it selected")
+	game.finish()
+	check(not game.tool_bar.visible, "the bar is hidden on the review")
+	game.queue_free()
+
+
+func test_number_keys_select_the_tools() -> void:
+	var game := _open(_ctx())
+	for k in [[KEY_2, CHISEL], [KEY_3, FILE], [KEY_1, SAW], [KEY_KP_3, FILE], [KEY_KP_2, CHISEL]]:
+		_key(game, k[0], true)
+		_key(game, k[0], false)
+		check_eq(game.role, k[1], "key %s picks %s" % [OS.get_keycode_string(k[0]), k[1]])
+	game.queue_free()
+
+
+func test_choosing_a_broken_tool_takes_a_spare() -> void:
+	var ctx := _ctx()
+	var game := _open(ctx)
+	var first := ctx.implement(SAW).copy_index
+	ctx.charge_wear(SAW, ctx.tool_condition(SAW).max / ctx.tool_wear_factor(SAW) + 1.0)
+	check(not game.tool_ready(SAW), "the saw in hand broke")
+	check_eq(game.tool_bar.button_for(SAW).copies_text(), "Broken: 3 spares", "the button says so")
+	_key(game, KEY_2, true)
+	_key(game, KEY_1, true)
+	check_eq(game.role, SAW, "1 takes the saw again")
+	check(game.tool_ready(SAW) and ctx.implement(SAW).copy_index != first, "with a working spare in hand")
+	check_eq(game.working_copies(SAW), 3, "three working saws left")
+	game.queue_free()
+
+
+## "As well as being able to bring up to 99" (R4, read as: carving tools stack to 99, so up to 99
+## of each can be brought to the bench in one slot; a guess, see the R4 notes in TUNING.md).
+func test_up_to_99_carving_tools_can_be_brought_and_are_counted() -> void:
+	var pack := Inventory.new(6)
+	for id in [&"boughsteel_carving_saw", &"adamantite_carving_saw", &"boughsteel_carving_chisel",
+			&"adamantite_carving_chisel", &"boughsteel_file", &"adamantite_file"]:
+		var item := CraftItems.variant(id, CraftGrade.C)
+		check_eq(pack.stack_limit(item), 99, "%s stacks to 99" % id)
+	var left := CraftItems.add(pack, &"boughsteel_carving_saw", 120, CraftGrade.C)
+	check_eq(left, 0, "120 saws fit")
+	check_eq(pack.slots[0].qty, 99, "99 in the first slot")
+	check_eq(pack.slots[1].qty, 21, "the rest in the next")
+	# A session that brings 99 of each carving tool: every copy tracked and counted on the bar.
+	var s := CraftSession.standalone({"kit_grade": CraftGrade.C, "station_tier": &"low"})
+	for id in [&"boughsteel_carving_saw", &"boughsteel_carving_chisel", &"boughsteel_file"]:
+		for st in CraftItems.stacks(s.workshop.rack, id):
+			CraftItems.remove(s.workshop.rack, id, st.qty, st.grade)
+		CraftItems.add(s.workshop.rack, id, 99, CraftGrade.C)
+		check_eq(CraftItems.count(s.workshop.rack, id), 99, "99 %s on the rack" % id)
+	var ctx := CraftBench.context(&"trufula_haft", &"carve", {"session": s, "seed": 7})
+	var game := _open(ctx)
+	for r in CarvingMinigame.ROLES:
+		check_eq(ctx.tool_copies(r).size(), 99, "99 copies of %s tracked" % r)
+		check_eq(game.tool_bar.button_for(r).copies_text(), "99 at hand", "and counted on its button")
+	# Wearing one out still leaves 98.
+	ctx.charge_wear(SAW, ctx.tool_condition(SAW).max / ctx.tool_wear_factor(SAW) + 1.0)
+	game.choose_tool(SAW)
+	check(game.tool_ready(SAW), "a spare is taken")
+	check_eq(game.working_copies(SAW), 98, "98 left")
+	# The Shimmer still holds tools one to a slot (inventory design), only the pack and rack stack.
+	var big := Inventory.starting_pack()
+	check_eq(big.shimmer.stack_limit(CraftItems.variant(&"boughsteel_carving_saw", CraftGrade.C)), 1, "the Shimmer keeps one tool a slot")
+	game.queue_free()

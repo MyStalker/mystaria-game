@@ -61,25 +61,35 @@ extends Resource
 @export var focus_stamina_per_second: float = 2.0
 ## How much of the waste still shows while focusing (alpha 0 to 1).
 @export_range(0.0, 1.0) var focus_waste_alpha: float = 0.2
-## The finished-piece review: degrees per real second the piece turns by itself (visual only;
-## the step's clock is stopped while you look it over).
-@export var review_spin_degrees_per_second: float = 40.0
+## The finished-piece review: degrees per real second the piece turns while Q or E is held
+## (visual only; the step's clock is stopped while you look it over). R4: it no longer turns by
+## itself or with the mouse (Stalker: only Q and E turn things).
+@export var review_spin_degrees_per_second: float = 90.0
 ## The review draws a waste cell as wood hanging off only when this much of it is left; thinner
 ## filed remnants read as clean (they are within the waste tolerance anyway).
 @export_range(0.5, 1.0) var review_waste_min: float = 0.75
-## Degrees a mouse drag of one pixel turns the piece in the review.
-@export var review_drag_degrees_per_pixel: float = 0.6
 ## Final art per shape (Morrie): shown beside the turning piece as "how it should look". Until a
 ## shape has art, the target shape itself is drawn turning there, so a perfect carve matches it.
 ## Hook: put the finished asset here (for example &"haft": the haft's icon or render).
 @export var finished_art: Dictionary[StringName, Texture2D] = {}
 
+@export_group("Tool bar (R4)")
+## Icons for the tool bar buttons, by tool role (&"carving_saw", &"carving_chisel", &"file").
+## Hook for Morrie's bespoke icons: until a role has one, a simple shape is drawn in code.
+@export var tool_icons: Dictionary[StringName, Texture2D] = {}
+## Short names shown on the tool bar buttons, by tool role.
+@export var tool_labels: Dictionary[StringName, String] = {
+	&"carving_saw": "Saw", &"carving_chisel": "Chisel", &"file": "File",
+}
+
 @export_group("Holding the tools")
-## How far behind the tip the handle trails while you move a tool freely (cells). The tool turns
-## to face the way you move it; hold Ctrl to move it without turning (Shift is focus since R3).
-@export var handle_trail_cells: float = 9.0
-## Degrees one Q / E press or one mouse-wheel notch turns the tool.
+## R4 (Stalker): only Q and E turn things. Moving the mouse moves the tool and never turns it;
+## the mouse wheel does nothing. Degrees one Q / E press turns the tool in hand.
 @export var rotate_step_degrees: float = 4.0
+## Holding Q or E keeps turning the tool: after this many minigame seconds held...
+@export var rotate_hold_delay_seconds: float = 0.18
+## ...it turns this many degrees per minigame second until let go.
+@export var rotate_hold_degrees_per_second: float = 90.0
 ## The fastest stroke that counts, for saw and file (cells per second). Faster jiggling does
 ## nothing more: the wood can only be cut so fast.
 ## Visible sway of the tool in hand while it is placed, in cells, with the crudest tool (scaled by
