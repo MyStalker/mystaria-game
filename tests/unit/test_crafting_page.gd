@@ -1,0 +1,165 @@
+extends TestCase
+## The crafting screen's home page (S08) and its shared chrome (S09): it sits at native 1080p,
+## the catalogue filters, searches and folds, the recipe page reads its materials and process
+## from the run without changing it, statuses never rely on colour alone, and the developer
+## controls stay in a closed drawer.
+
+
+func _screen(items: Array = [[&"iron_ore", 12], [&"coal", 6], [&"wooden_handle", 2]]) -> CraftScreen:
+	CraftSettings.persist = false
+	CraftMinigames.force_stand_in = true
+	var session := CraftSession.standalone()
+	for item in items:
+		session.store.add(item[0], item[1])
+	var screen := CraftScreen.new()
+	screen.session = session
+	screen.closable = false
+	add_child(screen)
+	return screen
+
+
+func _cleanup(screen: CraftScreen) -> void:
+	CraftMinigames.force_stand_in = false
+	screen.queue_free()
+
+
+func _labels(node: Node, out: Array[String] = []) -> Array[String]:
+	if node is Label:
+		out.append((node as Label).text)
+	for child in node.get_children():
+		_labels(child, out)
+	return out
+
+
+func test_screen_is_native_not_under_the_legacy_root() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	var p := screen.get_parent()
+	while p != null:
+		check(not (p is LegacyUiRoot), "no LegacyUiRoot above the crafting screen")
+		p = p.get_parent()
+	check(screen.theme != null, "the screen carries the crafting theme")
+	check(not screen.dev_drawer.visible, "developer controls start folded away")
+	screen.dev_drawer.toggle()
+	check(screen.dev_drawer.visible, "the Developer button opens the drawer")
+	_cleanup(screen)
+
+
+func test_catalogue_filters_searches_and_folds() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	var cat := screen._catalogue
+	var everything := cat.visible_recipes().size()
+	check_eq(everything, screen.session.catalog.recipe_list(true).size(), "All materials lists every recipe")
+	cat.filter_material(&"adamantite")
+	for r in cat.visible_recipes():
+		check_eq(r.material, &"adamantite", "the material filter keeps only that material")
+	check(cat.visible_recipes().size() < everything, "and hides the rest")
+	cat.filter_material(CraftCatalogue.ALL_MATERIALS)
+	cat.set_search("pick")
+	check_eq(cat.visible_recipes().map(func(r: CraftRecipe) -> StringName: return r.id), [&"boughsteel_pickaxe"], "search matches names")
+	cat.set_search("")
+	var shown := cat.rows().size()
+	var tools := cat.visible_recipes().filter(func(r: CraftRecipe) -> bool: return CraftCatalogue.category_of(r) == "Tools").size()
+	cat.toggle_category("Tools")
+	check_eq(cat.rows().size(), shown - tools, "folding a category hides its rows")
+	cat.toggle_category("Tools")
+	check_eq(cat.rows().size(), shown, "and unfolding brings them back")
+	_cleanup(screen)
+
+
+func test_materials_match_the_run_and_carry_words() -> void:
+	var screen := _screen([[&"iron_ore", 3], [&"wooden_handle", 2]])
+	await get_tree().process_frame
+	screen._select_recipe(&"boughsteel_pickaxe")
+	var page := screen._recipe_page
+	var needs := page.material_needs()
+	var by_id := {}
+	for n in needs:
+		by_id[n.item_id] = n
+	check_eq(by_id[&"iron_ore"].status, CraftSkin.Status.SHORT, "3 of 6 ore is short")
+	check_eq(by_id[&"coal"].status, CraftSkin.Status.MISSING, "no coal is missing")
+	check_eq(by_id[&"wooden_handle"].status, CraftSkin.Status.READY, "the handle is ready")
+	var short_lines := needs.filter(func(n: Dictionary) -> bool: return n.status != CraftSkin.Status.READY).size()
+	check_eq(short_lines, page.preview.missing_materials().size(), "the page agrees with the run on what is lacking")
+	var words := " ".join(_labels(page))
+	for status in [CraftSkin.Status.READY, CraftSkin.Status.SHORT, CraftSkin.Status.MISSING]:
+		check(words.contains(CraftSkin.status_word(status)), "status '%s' is written, not only coloured" % CraftSkin.status_word(status))
+	check(page._craft.disabled, "Craft waits until everything is in hand")
+	_cleanup(screen)
+
+
+func test_process_nodes_follow_the_chain_length() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	for id in [&"boughsteel_billets", &"boughsteel_pickaxe"]:
+		screen._select_recipe(id)
+		var page := screen._recipe_page
+		check_eq(page.nodes().size(), page.preview.entries.size(), "%s: one node per step, however many" % id)
+	_cleanup(screen)
+
+
+func test_quantity_needs_a_whole_item_record() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	screen._select_recipe(&"boughsteel_billets")
+	var page := screen._recipe_page
+	check_eq(page.max_quantity(), 1, "a first craft is made one at a time")
+	page.set_quantity(5)
+	check_eq(page.quantity, 1, "and the selector will not go higher")
+	screen.dev_drawer.give_materials()
+	screen._start_run(&"boughsteel_billets")
+	for i in 3:
+		if i > 0:
+			screen._enter_step()
+		screen._on_play()
+		var game := screen._minigame as CraftStandInMinigame
+		game.speed_value = 1.0
+		game.precision_value = 1.0
+		game.submit()
+		await get_tree().process_frame
+	screen._go_home()
+	screen._select_recipe(&"boughsteel_billets")
+	page = screen._recipe_page
+	check_eq(page.max_quantity(), UiTokens.CRAFT_QUANTITY_MAX, "with every step recorded, several can be made")
+	page.set_quantity(3)
+	check_eq(page.quantity, 3, "the selector takes it")
+	_cleanup(screen)
+
+
+func test_scroll_handle_and_grade_marks() -> void:
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(100, 2000)
+	var wrapped := CraftScrollBar.wrap(content)
+	wrapped.size = Vector2(140, 400)
+	add_child(wrapped)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar: CraftScrollBar = wrapped.get_child(1)
+	check(bar.needed(), "a long list shows the crystal handle")
+	var channel := bar.size.y
+	check(bar.handle_rect().size.y <= channel * 0.25 + 1.0 and bar.handle_rect().size.y >= channel * 0.15,
+			"the handle stays a short crystal, not the whole track")
+	bar.set_ratio(1.0)
+	await get_tree().process_frame
+	check_near(bar.ratio(), 1.0, 0.01, "dragging to the end scrolls to the end")
+	wrapped.queue_free()
+	check(CraftSkin.grade_has_cross(CraftGrade.F), "F carries a cross")
+	for g in [CraftGrade.C, CraftGrade.B, CraftGrade.A, CraftGrade.S]:
+		check(not CraftSkin.grade_has_cross(g), "%s has its letter and colour only" % CraftGrade.letter(g))
+
+
+func test_failed_chip_has_a_cross() -> void:
+	var screen := _screen()
+	await get_tree().process_frame
+	screen._start_run(&"boughsteel_pickaxe")
+	screen._on_play()
+	var game := screen._minigame as CraftStandInMinigame
+	game.speed_value = 0.1
+	game.precision_value = 0.1
+	game.submit()
+	await get_tree().process_frame
+	var chips := screen._step_bar.chip_states()
+	check(chips[0].cross, "the failed chip shows a cross as well as F")
+	check(not chips[1].cross, "untouched chips do not")
+	_cleanup(screen)

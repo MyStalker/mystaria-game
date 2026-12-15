@@ -1956,3 +1956,29 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   derivatives (B08 and B10 are RGB on black, so their alpha is derived by an edge flood fill).
   Each family folder has an `asset_manifest.json` (source, state, size, SHA-256). Tokens in
   `UiTokens`; `UiTheme.tex()` searches the new families; the UI preview shows each family.
+
+## 2026-12-15: UI overhaul S08 and S09 shared chrome (branch claude/ui-wt-craft)
+
+- S08: the crafting screen left `LegacyUiRoot` and is now the full-screen watercolor profession
+  page at native 1080p, built from the imported crafting art (A01 to A08, B01 to B11) through
+  `CraftSkin` and the new `CRAFT_*` tokens. Header with the A02 title, the skill bar and the three
+  B01 tabs; catalogue with the B05a/b material dropdown, B06 search and B04 folding categories;
+  recipe page with required materials (have / need, a written status and a tick, half disc or
+  cross, so never colour alone), a process strip of one node per chain entry (no fixed count),
+  a B09 quantity selector and the B07/B08 Craft, Guide and Practice buttons; the item art in the
+  right third. Unfinished Projects and Records are their own tabs. The footer shows labelled mana
+  and working-stamina bars (green) with current/max and Leave. Developer switches moved into a
+  plain drawer, closed by default. A07/A08 (Fiery Crystal) is a custom scroll bar.
+- Quantity above 1 repeats the whole item from its records, so it unlocks only once every step
+  has a record (`CraftRun.can_repeat_all`); otherwise it stays at 1. No crafting rule changed.
+- Placeholders (drawn, no new PNGs): E operation icons, D process nodes, connectors and material
+  markers, F item art (the inventory icon at up to 2x with "Illustration to come"). C bars reuse
+  `UiResourceBar`; grade badges are letter plus colour, F with a cross.
+- S09 shared chrome: step bar, step chip, review card and Guide card themed and native. Grades
+  are always letter and colour, F gets a cross; the Guide pauses the minigame clock.
+- Minigames now render in the stage at native size; the per-minigame views are converted
+  separately.
+- Tests: new `test_crafting_page.gd` (native root, catalogue filter/search/fold, materials agree
+  with the run, written statuses, node count follows the chain, quantity rule, scroll handle,
+  F cross); one assertion added to the workshop test. Captures: `tests/capture_crafting.tscn`
+  and `tests/capture_expansion.tscn` take `--size=WxH` and shoot every tab and the drawer.
