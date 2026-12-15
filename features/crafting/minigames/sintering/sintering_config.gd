@@ -13,7 +13,7 @@ extends SmeltingConfig
 ## Not here, because they belong to someone else:
 ##   - heat loss and the hottest the furnace can get: the furnace tier (stations.tres)
 ##   - par time and how many compacts go in: the recipe step (adamantite_billets.tres)
-##   - stamina per pump, shovelful, sweep and smack: stamina.tres (the same as smelting)
+##   - stamina per pump, shovelful, sweep and hammer swing: stamina.tres (the same as smelting)
 
 @export_group("Sintering")
 ## Lowest temperature at which the compacts sinter, with the A forge. Below it, nothing happens.

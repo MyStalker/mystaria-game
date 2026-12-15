@@ -10,8 +10,8 @@ extends Resource
 ##   - heat loss and the hottest the furnace can get: the furnace tier (stations.tres:
 ##     furnace_heat_loss_per_second, furnace_max_temperature)
 ##   - par time: the recipe step (data/recipes/boughsteel_billets.tres, 30 s)
-##   - stamina per pump, shovelful, sweep and smack: stamina.tres (bellows_pump, add_fuel,
-##     ash_scoop; sweeps and smacks pay a share of ash_scoop)
+##   - stamina per pump, shovelful, sweep and hammer swing: stamina.tres (bellows_pump, add_fuel,
+##     ash_scoop; sweeps and swings pay a share of ash_scoop)
 ##
 ## How grade enters (never as a cap on the score, only as harder play):
 ##   bellows power        heat per pump (40 at grade S / High, 28 at C / Low)
@@ -196,7 +196,7 @@ extends Resource
 @export_range(0.1, 1.0) var brush_forward_share: float = 0.7
 ## How far one stroke carries the head, in firebox units.
 @export var brush_reach: float = 12.0
-## Heaviest piece the brush can shove, in lumps. Bigger lumps stop the brush: smack them first.
+## Heaviest piece the brush can shove, in lumps. Bigger lumps stop the brush: break them with the hammer first.
 @export var brush_push_max_fuel: float = 0.35
 ## How hard the bristles shove: the share of the way out of the head a piece is moved on each
 ## solver pass. Lower and the brush jams sooner against a row of coal.
@@ -207,21 +207,45 @@ extends Resource
 ## Share of an `ash_scoop` stamina cost paid for each sweep of the brush.
 @export var brush_stamina_share: float = 0.25
 
-@export_group("Smack")
-## Reach of a shovel smack (Shift + left click), in firebox units.
-@export var smack_radius: float = 6.0
-## Share of a smacked piece's fuel lost as coal powder.
-@export_range(0.0, 1.0) var smack_powder_share: float = 0.25
-## Smallest piece a smack leaves; pieces too small to split turn wholly to powder.
-@export var smack_min_piece_fuel: float = 0.08
+@export_group("Coal hammer")
+## Hit points a piece of coal has per lump of fuel it holds (Stalker, Dec 15: coal has durability
+## and needs the hammer to break). 2.5: a 0.55 lump has 1.4 and takes two full blows of the best
+## hammer, a 0.3 piece has 0.75 and breaks with one good blow, and a weak tap only chips.
+@export var coal_durability_per_lump: float = 2.5
+## Pieces holding less coal than this (lumps) are too small to break further: the hammer does
+## nothing to them (the brush shoves them anyway).
+@export var coal_unbreakable_below: float = 0.22
+## Hit points one full blow of the best hammer (power 1.00) takes off the piece under the head.
+## Scaled by the hammer's power and by how far it was wound back (power = charge squared).
+@export var hammer_hit_damage: float = 1.0
+## Share of a blow the other pieces near the head take (they crack a little).
+@export_range(0.0, 1.0) var hammer_splash_share: float = 0.25
+## How close to where the hammer lands a piece's surface must be to be hit squarely, in firebox
+## units.
+@export var hammer_head_radius: float = 4.0
+## Coal within this of the struck piece's surface (firebox units) takes the splash: touching or
+## nearly touching pieces crack a little too.
+@export var hammer_splash_radius: float = 3.0
+## Seconds from empty to a full wind-up while left click is held (no overcharge: holding longer
+## costs nothing).
+@export var hammer_fill_seconds: float = 0.5
+## Seconds the hammer takes to swing down after the button is let go; the blow lands at the end.
+@export var hammer_swing_seconds: float = 0.15
+## A blow carries charge ^ this of a full blow (2: half a wind-up carries a quarter).
+@export var hammer_power_exponent: float = 2.0
+## Length of the drawn hammer, hand to head, in firebox units (drawing only).
+@export var hammer_length: float = 28.0
+## Share of an `ash_scoop` stamina cost paid for each swing of the hammer.
+@export var hammer_stamina_share: float = 0.5
+## Share of a broken piece's fuel lost as coal powder.
+@export_range(0.0, 1.0) var break_powder_share: float = 0.25
+## Smallest piece a break leaves; a piece whose remains are too small to split turns wholly to
+## powder.
+@export var break_min_piece_fuel: float = 0.08
 ## Coal in one grain of powder, in lumps.
 @export var powder_fuel_per_grain: float = 0.02
 ## Speed the broken pieces fly apart at.
-@export var smack_scatter_speed: float = 40.0
-## Seconds before the shovel can smack again.
-@export var smack_seconds: float = 0.35
-## Share of an `ash_scoop` stamina cost paid for each smack.
-@export var smack_stamina_share: float = 0.5
+@export var break_scatter_speed: float = 40.0
 
 @export_group("Firebox physics")
 ## Size of the fire bed in firebox units (the view scales it to fit under the crucible).
@@ -300,6 +324,9 @@ extends Resource
 @export var bot_brush_speed: float = 25.0
 ## Seconds the typical player takes to notice the fuel or ash needs seeing to.
 @export var bot_chore_delay: float = 1.0
+## How early the typical player lets go of the hammer, as a share of a full wind-up (each swing
+## is let go at 1 minus up to this; the perfect player always winds it fully back).
+@export_range(0.0, 1.0) var bot_hammer_early: float = 0.3
 ## Seconds the typical player stops pumping around each click on the coal pile or ash door (the
 ## hand is on the mouse, the eyes are off the thermometer).
 @export var bot_chore_seconds: float = 0.8

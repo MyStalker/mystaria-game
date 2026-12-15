@@ -4,8 +4,11 @@ extends RefCounted
 ##
 ##   Coal pieces  circles with gravity, momentum and collisions (position-based dynamics). Their
 ##                area follows the fuel they hold, so they shrink as they burn. Once dropped in,
-##                the player can only move them with the brush or break them with the shovel.
-##   Dust         ash from burnt coal and powder from smacked coal. Grains fall straight down
+##                the player can only move them with the brush or break them with the hammer.
+##                Each piece has durability (hit points, more for bigger pieces): hammer blows
+##                wear it down and the piece breaks only when it reaches 0. Tiny pieces cannot be
+##                broken further.
+##   Dust         ash from burnt coal and powder from broken coal. Grains fall straight down
 ##                through the gaps between coal pieces and settle at the bottom in columns,
 ##                sliding off steep heaps. Coal rests on top of the dust, so dust that is left
 ##                there fills the fuel box from the bottom.
@@ -36,6 +39,11 @@ class Piece:
 	var brushed: bool = false
 	## Small per-piece random value for drawing (shape, glow flicker).
 	var look: float = 0.0
+	## Hit points left before a hammer blow breaks it, and what it had undamaged. Both follow the
+	## piece's fuel (coal_durability_per_lump x fuel), so a piece that burns down gets weaker but
+	## keeps its cracks. Set by add_piece().
+	var durability: float = 1.0
+	var durability_max: float = 1.0
 
 
 class Grain:
@@ -76,6 +84,8 @@ var brush_jammed: bool = false
 
 var grains_brushed: int = 0
 var powder_made: int = 0
+## Pieces broken by the hammer.
+var pieces_broken: int = 0
 
 
 func _init(p_cfg: SmeltingConfig, seed: int) -> void:
@@ -206,6 +216,8 @@ func add_piece(pos: Vector2, fuel_lumps: float, vel := Vector2.ZERO) -> Piece:
 	p.prev = p.pos
 	p.vel = vel
 	p.look = rng.randf()
+	p.durability_max = max_durability(fuel_lumps)
+	p.durability = p.durability_max
 	pieces.append(p)
 	return p
 
@@ -240,38 +252,116 @@ func burn(lumps: float) -> void:
 			pieces.remove_at(i)
 		else:
 			p.r = radius_for(p.fuel, cfg.coal_radius_per_lump)
+			# Burning down weakens it in proportion; the cracks (the share lost) stay.
+			var full := max_durability(p.fuel)
+			if p.durability_max > 0.0:
+				p.durability *= full / p.durability_max
+			p.durability_max = full
 
 
-## Smacks the bed at `point` with the shovel: every piece within `radius` breaks into smaller
-## pieces, losing `powder_share` of its fuel as coal powder; pieces already small turn wholly to
-## powder. Returns {"broken": pieces hit, "powder_fuel": lumps turned to powder}.
-func smack(point: Vector2, radius: float) -> Dictionary:
-	var broken := 0
-	var lost := 0.0
-	var hit: Array[Piece] = []
+## Hit points a piece holding `fuel_lumps` of coal starts with: coal_durability_per_lump x fuel,
+## so a big lump takes several full blows and a small piece one decent one.
+func max_durability(fuel_lumps: float) -> float:
+	return maxf(cfg.coal_durability_per_lump * fuel_lumps, 0.001)
+
+
+## True if the hammer can still break this piece (tiny bits cannot be broken further).
+func breakable(p: Piece) -> bool:
+	return p.fuel >= cfg.coal_unbreakable_below
+
+
+## How damaged a piece is, 0 (whole) to 1 (about to break). Always 0 for tiny bits.
+func damage_share(p: Piece) -> float:
+	if not breakable(p) or p.durability_max <= 0.0:
+		return 0.0
+	return clampf(1.0 - p.durability / p.durability_max, 0.0, 1.0)
+
+
+## Where a hammer brought straight down at `x` lands: on top of whatever lies highest there (coal
+## or settled dust), or on the floor.
+func strike_point(x: float) -> Vector2:
+	var cx := clampf(x, 0.0, width)
+	return Vector2(cx, surface_y(cx))
+
+
+## The piece a hammer landing at `point` hits squarely: the nearest piece whose surface is within
+## `head_radius` of it (null if none).
+func piece_under(point: Vector2, head_radius: float) -> Piece:
+	var best: Piece = null
+	var best_d := INF
 	for p in pieces:
-		if p.pos.distance_to(point) <= radius + p.r * 0.5:
-			hit.append(p)
-	for p in hit:
-		pieces.erase(p)
-		broken += 1
-		var powder := p.fuel * cfg.smack_powder_share
-		var rest := p.fuel - powder
-		if rest < cfg.smack_min_piece_fuel * 2.0:
-			powder = p.fuel
-			rest = 0.0
-		lost += powder
-		var grains := maxi(1, roundi(powder / maxf(cfg.powder_fuel_per_grain, 0.0001)))
-		for g in grains:
-			_spawn_grain(p.pos + Vector2(rng.randf_range(-p.r, p.r), rng.randf_range(-p.r, p.r) * 0.5), POWDER)
-		powder_made += grains
-		if rest > 0.0:
-			var parts := clampi(int(rest / cfg.smack_min_piece_fuel), 2, 3)
-			for k in parts:
-				var a := TAU * (k + rng.randf() * 0.5) / parts
-				var off := Vector2(cos(a), sin(a)) * p.r * 0.5
-				add_piece(p.pos + off, rest / parts, off.normalized() * cfg.smack_scatter_speed)
-	return {"broken": broken, "powder_fuel": lost}
+		var d := p.pos.distance_to(point) - p.r
+		if d <= head_radius and d < best_d:
+			best = p
+			best_d = d
+	return best
+
+
+## A hammer blow lands at `point` carrying `damage` hit points. The piece under the head
+## (piece_under) takes all of it; the coal around it (pieces whose surface is within
+## `splash_radius` of that piece's surface, or of `point` if nothing was hit squarely) takes
+## `splash_share` of it: the shock goes through coal that touches. A piece breaks only when its durability reaches 0: into 2 or 3 smaller
+## pieces, losing break_powder_share of its fuel as powder (wholly to powder if what is left is
+## too small to split). Tiny pieces (below coal_unbreakable_below) take no damage. Returns
+## {"hit": the piece hit squarely or null, "damaged": pieces that took damage, "broken": pieces
+## that broke, "powder_fuel": lumps turned to powder}.
+func hammer(point: Vector2, damage: float, head_radius: float, splash_radius: float, splash_share: float) -> Dictionary:
+	var out := {"hit": null, "damaged": 0, "broken": 0, "powder_fuel": 0.0}
+	if damage <= 0.0:
+		return out
+	var main := piece_under(point, head_radius)
+	out.hit = main
+	var struck: Array[Piece] = []
+	var dmg: Array[float] = []
+	for p in pieces:
+		if not breakable(p):
+			continue
+		if p == main:
+			struck.append(p)
+			dmg.append(damage)
+		elif _gap(p, main, point) <= splash_radius:
+			struck.append(p)
+			dmg.append(damage * splash_share)
+	for i in struck.size():
+		var p := struck[i]
+		if dmg[i] <= 0.0:
+			continue
+		out.damaged += 1
+		p.durability = maxf(0.0, p.durability - dmg[i])
+		if p.durability <= 0.0001:
+			out.powder_fuel += _break(p)
+			out.broken += 1
+	return out
+
+
+## Distance between `p`'s surface and the piece hit squarely (or the strike point).
+func _gap(p: Piece, main: Piece, point: Vector2) -> float:
+	if main == null:
+		return p.pos.distance_to(point) - p.r
+	return p.pos.distance_to(main.pos) - p.r - main.r
+
+
+## Breaks a piece into 2 or 3 smaller ones (each starting whole) plus powder. Returns the fuel
+## lost as powder.
+func _break(p: Piece) -> float:
+	pieces.erase(p)
+	pieces_broken += 1
+	var powder := p.fuel * cfg.break_powder_share
+	var rest := p.fuel - powder
+	if rest < cfg.break_min_piece_fuel * 2.0:
+		powder = p.fuel
+		rest = 0.0
+	var grains := maxi(1, roundi(powder / maxf(cfg.powder_fuel_per_grain, 0.0001)))
+	for g in grains:
+		_spawn_grain(p.pos + Vector2(rng.randf_range(-p.r, p.r), rng.randf_range(-p.r, p.r) * 0.5), POWDER)
+	powder_made += grains
+	if rest > 0.0:
+		var parts := clampi(int(rest / cfg.break_min_piece_fuel), 2, 3)
+		for k in parts:
+			var a := TAU * (k + rng.randf() * 0.5) / parts
+			var off := Vector2(cos(a), sin(a)) * p.r * 0.5
+			add_piece(p.pos + off, rest / parts, off.normalized() * cfg.break_scatter_speed)
+	return powder
 
 
 ## One fixed physics step.
