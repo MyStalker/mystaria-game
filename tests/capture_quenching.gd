@@ -2,7 +2,8 @@ extends Control
 ## Plays the quenching minigame with the perfect scripted player for a while and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
 ##   godot --path . res://tests/capture_quenching.tscn -- --out=/tmp/quench.png [--kit=c --tier=low --seconds=6 --slide --steady]
-## --slide shows the buckets sliding with nothing held; --steady shows Shift held.
+## --slide shows the buckets sliding with nothing held; --steady shows Shift held;
+## --size=WxH sets the window (1920x1080 is native).
 
 func _ready() -> void:
 	var out := "user://quenching.png"
@@ -24,6 +25,9 @@ func _ready() -> void:
 			slide = true
 		elif arg == "--steady":
 			steady = true
+		elif arg.begins_with("--size="):
+			var p := arg.trim_prefix("--size=").split("x")
+			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stage := Control.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

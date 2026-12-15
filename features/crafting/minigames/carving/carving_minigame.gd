@@ -755,8 +755,8 @@ func _draw() -> void:
 		return
 	if _cell_px <= 0.0 or (size.x > 0.0 and _origin == Vector2.ZERO):
 		_layout()
-	var font := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), WALL)
+	var font := MinigameArt.font()
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), WALL)
 	var grid := Vector2(block.w, block.h) * _cell_px
 	# Bench top and the clamp (passive: two jaws holding the blank by its ends).
 	var bench := Rect2(_origin.x - 70.0, _origin.y + grid.y + 26.0, grid.x + 140.0, 34.0)

@@ -104,7 +104,7 @@ func flash_strike(point: Vector2, landed: bool) -> void:
 func _draw() -> void:
 	if game == null or game.tray == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("15121a"))
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color("15121a"))
 	_draw_title()
 	_draw_bench()
 	_draw_bin()
@@ -117,7 +117,7 @@ func _draw() -> void:
 
 
 func _font() -> Font:
-	return ThemeDB.fallback_font
+	return MinigameArt.font()
 
 
 func _text(pos: Vector2, s: String, font_size: int = 15, colour: Color = TEXT, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:

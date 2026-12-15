@@ -2081,3 +2081,32 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   with the run, written statuses, node count follows the chain, quantity rule, scroll handle,
   F cross); one assertion added to the workshop test. Captures: `tests/capture_crafting.tscn`
   and `tests/capture_expansion.tscn` take `--size=WxH` and shoot every tab and the drawer.
+## 2026-12-15: S09-smelting, S09-forging, S09-quenching (branch claude/ui-wt-mini)
+
+- S09-smelting: forge VFX v2 over the modular painted furnace pilot (the flat Forge Base stays
+  reference only). `SmeltingFx` reads coal temperature, fuel, pump and brush events and never
+  writes the simulation: every burning coal carries its own flames (they follow it), a few shared
+  flames rise from the largest gaps, more heat means more and taller fire, used-up coal fades, a
+  pump compresses the bellows leather (frame and nozzle stay put), throws a gust and leans the
+  fire. Reduced effects: one steady flame per coal, no gust, no smoke; particles are capped.
+  Smelting delta art: coal pieces, ash, crucible rear/liquid/front with the pool rising with the
+  melt, shovel and brush (head and handle), heat gauge frame/strip/pointer/trends, draught dial,
+  workshop backdrop. Not used: the assembled crucible tongs (smelting has no crucible-tongs
+  action). Tests: `tests/unit/test_smelting_fx.gd` (the handoff's acceptance list).
+- S09-forging: the approved anvil set. The 14x8 grid sits on the painted anvil's face (fitted
+  from the 1060x606 face rect; at 1080p a cell is about 56 px because the whole anvil is shown);
+  metal cells use flat/worked/thin/lump tinted by heat, the charge bar uses track/fill/marker, the
+  landing marker the round hammer face, the rack the slot base (6 slots) and burn overlay, strikes
+  the flash/spark/chip FX; the tongs swap open/grip on the existing 1-second carry. Click mapping
+  and tuning are unchanged. Tests: `tests/unit/test_forging_art.gd`.
+- S09-quenching: the approved reference quench art fills the simulation's wave polygon (blue body
+  for water, the neutral body tinted for oil), the surface strip follows the waves, and a ripple
+  ring marks each part breaking the surface (smooth, irregular, broken with boiling). The
+  submersion mask is not used (the liquid shape comes from the simulation's columns).
+- Captures: `tests/capture_smelting.tscn` (`--size`, `--stage`, `--state`, `--reduced`),
+  `tests/capture_forging.tscn` (`--size`, `--stage`), `tests/capture_quenching.tscn` (`--size`).
+- S09 other views: `MinigameArt` (features/crafting/minigames/shared) puts the workshop backdrop
+  under casting, assembly, alloying, carving and pressing (each keeps its own colour as a wash) and
+  gives them the theme's body font. Their layouts are not yet scaled for native 1080p; casting
+  still draws its code-shape placeholders (no casting art exists yet).
+- Verified: full suite (Linux, Godot 4.7.2 headless), 690 passed, 0 failed.

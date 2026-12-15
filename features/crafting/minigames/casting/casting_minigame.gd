@@ -116,7 +116,7 @@ func _start() -> void:
 	set_score_weights(cfg.speed_weight, cfg.precision_weight)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
-	_font = ThemeDB.fallback_font
+	_font = MinigameArt.font()
 	_visual_rng.seed = context.rng_seed
 
 	# The forge tier's room for error widens (or narrows) the "perfect fill" band.
@@ -711,7 +711,7 @@ const COL_SPLASH := Color(1.0, 0.35, 0.25)
 func _draw() -> void:
 	if cfg == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), COL_WALL)
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), COL_WALL)
 	draw_set_transform(_bench_offset(), 0.0, Vector2.ONE * _bench_scale())
 	draw_rect(Rect2(Vector2(0, 70), Vector2(BENCH_SIZE.x, BENCH_SIZE.y - 100)), COL_BENCH)
 	for i in moulds.size():

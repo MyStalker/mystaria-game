@@ -554,7 +554,8 @@ func _tick(dt: float) -> void:
 		return
 	_update_roar()
 	if _view:
-		_view.queue_redraw()
+		# Presentation only: the fire effects run on the same minigame clock.
+		_view.advance_fx(dt)
 
 
 func _start_stroke() -> bool:

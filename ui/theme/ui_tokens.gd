@@ -442,3 +442,103 @@ const CRAFT_BAND_FORGE := Color("f26b33")
 const CRAFT_BAND_QUENCH := Color("73b3f2")
 ## Width of the Unfinished Projects and Records ledgers.
 const CRAFT_LEDGER_WIDTH := 1240.0
+# --- S09-smelting, S09-forging, S09-quenching (crafting minigame views) -------------------------
+## Smelting forge VFX v2 (assets/ui/smelting/forge), over the modular furnace pilot.
+const SMELT_FX_FLAME := "flame_particle"
+const SMELT_FX_EMBER := "ember_particle"
+const SMELT_FX_SMOKE := "smoke_particle"
+const SMELT_FX_GLOW := "heat_glow"
+const SMELT_FX_GUST := "air_gust"
+const SMELT_FX_SHARED := ["overarching_flame_tall", "overarching_flame_broad"]
+const SMELT_FX_WINDSWEPT := "overarching_flame_windswept"
+const SMELT_BELLOWS_FRAME := "bellows_frame"
+const SMELT_BELLOWS_EXPANDED := "bellows_leather_expanded"
+const SMELT_BELLOWS_COMPRESSED := "bellows_leather_compressed"
+## Bellows layers share a 1774x887 canvas: nozzle flange tip and the leather's centreline.
+const SMELT_BELLOWS_NOZZLE := Vector2(1724, 447)
+## Leather height compressed / expanded (the leather squeezes toward its centreline).
+const SMELT_BELLOWS_SQUEEZE := 0.35
+## Smelting delta v01 (assets/ui/smelting). Shovel and crucible tongs are assembled fallbacks.
+const SMELT_COAL := ["smelt_coal_01", "smelt_coal_02", "smelt_coal_03", "smelt_coal_04",
+		"smelt_coal_05", "smelt_coal_06"]
+const SMELT_ASH := ["smelt_ash_fragment_01", "smelt_ash_fragment_02", "smelt_ash_fragment_03",
+		"smelt_ash_fragment_04", "smelt_ash_fragment_05", "smelt_ash_fragment_06"]
+const SMELT_ASH_FLAKES := ["smelt_ash_flake_01", "smelt_ash_flake_02", "smelt_ash_flake_03",
+		"smelt_ash_flake_04"]
+const SMELT_DUST := ["smelt_ash_dust_01", "smelt_ash_dust_02", "smelt_ash_dust_03",
+		"smelt_ash_dust_04", "smelt_ash_dust_05", "smelt_ash_dust_06"]
+const SMELT_CRUCIBLE_REAR := "smelt_crucible_rear_alpha_candidate_full_canvas"
+const SMELT_CRUCIBLE_FRONT := "smelt_crucible_foreground_full_canvas"
+const SMELT_CRUCIBLE_LIQUID := "smelt_crucible_liquid"
+## Crucible preview stack (handoff): 1312x1199 space, rear at 90% offset (65,7), liquid shown at
+## 1000x420. The liquid's top edge runs from just under the front rim (empty) to FULL (melted).
+const SMELT_CRUCIBLE_CANVAS := Vector2(1312, 1199)
+const SMELT_CRUCIBLE_REAR_SCALE := 0.9
+const SMELT_CRUCIBLE_REAR_OFFSET := Vector2(65, 7)
+const SMELT_CRUCIBLE_LIQUID_SIZE := Vector2(1000, 420)
+const SMELT_CRUCIBLE_LIQUID_TOP_EMPTY := 392.0
+const SMELT_CRUCIBLE_LIQUID_TOP_FULL := 214.0
+const SMELT_SHOVEL := "smelt_shovel_assembled"
+## Middle of the shovel's scoop in its 2088x470 canvas (the blade point the simulation uses).
+const SMELT_SHOVEL_BLADE := Vector2(360, 250)
+const SMELT_SHOVEL_LENGTH := 230.0
+const SMELT_CRUCIBLE_TONGS := "smelt_crucible_tongs_assembled"
+const SMELT_BRUSH_HEAD := "smelt_brush_head"
+const SMELT_BRUSH_HANDLE := "smelt_brush_handle"
+## Ferrule end of the handle (its 1191x213 canvas), joined to the head's top centre.
+const SMELT_BRUSH_FERRULE := Vector2(30, 107)
+const SMELT_HEAT_FRAME := "smelt_heat_frame"
+## Slot inside the heat gauge frame (251x1007 canvas) that the tintable strip fills.
+const SMELT_HEAT_SLOT := Rect2(70, 102, 114, 801)
+const SMELT_HEAT_STRIP := "smelt_heat_tintable_strip"
+const SMELT_HEAT_POINTER := "smelt_heat_pointer"
+const SMELT_HEAT_TREND_UP := "smelt_heat_trend_up"
+const SMELT_HEAT_TREND_DOWN := "smelt_heat_trend_down"
+const SMELT_DIAL_FACE := "smelt_draught_face"
+const SMELT_DIAL_NEEDLE := "smelt_draught_needle"
+const SMELT_DIAL_CAP := "smelt_draught_pivot_cap"
+## Needle pivot (centre of its boss) in its 128x511 crop, and the face's centre in 502x517.
+const SMELT_DIAL_PIVOT := Vector2(64, 454)
+const SMELT_DIAL_CENTRE := Vector2(250, 259)
+const SMELT_BACKDROP := "smelt_workshop_backdrop_candidate"
+## Minigame panel text sizes at 1080p (dense readouts, labels, the step title).
+const MINIGAME_TEXT_SMALL := FONT_DENSE
+const MINIGAME_TEXT := FONT_DENSE + 2
+const MINIGAME_TITLE := FONT_SECTION
+## Translucent wash behind minigame readout panels (over painted backdrops).
+const MINIGAME_PANEL := Color(0.06, 0.07, 0.12, 0.82)
+const MINIGAME_TRACK := Color(0.16, 0.15, 0.2, 1.0)
+## Anvil forging set v01 (assets/ui/forging, approved 2026-12-14).
+const FORGE_ANVIL := "forge_anvil_northlight"
+## The 14x8 work grid on the anvil's flat face, in the anvil's 1659x948 source px.
+const FORGE_ANVIL_FACE := Rect2(400, 170, 1060, 606)
+const FORGE_METAL_FLAT := "forge_metal_flat"
+const FORGE_METAL_WORKED := "forge_metal_worked"
+const FORGE_METAL_LUMP := "forge_metal_lump"
+const FORGE_METAL_THIN := "forge_metal_thin"
+## Cells per repeat of a metal texture across the grid (so the face reads as one sheet).
+const FORGE_METAL_REPEAT := 4
+const FORGE_TONGS_OPEN := "forge_tongs_open"
+const FORGE_TONGS_GRIP := "forge_tongs_grip"
+## Hinge rivet of each tongs painting (1768 wide; about 31% x), the shared anchor for the swap.
+const FORGE_TONGS_HINGE_OPEN := Vector2(548, 171)
+const FORGE_TONGS_HINGE_GRIP := Vector2(552, 138)
+## Where the grip jaws hold the billet, relative to the hinge (grip painting px).
+const FORGE_TONGS_JAW := Vector2(-470, 0)
+const FORGE_TONGS_LENGTH := 360.0
+const FORGE_BAR_TRACK := "forge_bar_track"
+const FORGE_BAR_FILL := "forge_bar_tintable_fill"
+const FORGE_BAR_MARKER := "forge_bar_marker"
+const FORGE_ROUND_MARKER := "forge_round_marker"
+const FORGE_RACK_SLOT := "forge_rack_slot_base"
+const FORGE_BURN := "forge_burn_overlay"
+const FORGE_FX_SPARK := "forge_fx_spark"
+const FORGE_FX_CHIP := "forge_fx_chip"
+const FORGE_FX_FLASH := "forge_fx_flash"
+## Quench reference art (assets/ui/quench, approved_reference).
+const QUENCH_BODY := "quench_liquid_body"
+const QUENCH_BODY_NEUTRAL := "quench_liquid_body_neutral"
+const QUENCH_SURFACE := "quench_liquid_surface"
+const QUENCH_SURFACE_NEUTRAL := "quench_liquid_surface_neutral"
+const QUENCH_SUBMERSION_MASK := "quench_submersion_mask"
+const QUENCH_RIPPLES := ["quench_ripple_smooth", "quench_ripple_irregular", "quench_ripple_broken"]
