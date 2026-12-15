@@ -177,3 +177,66 @@ func _wait_player_turn() -> void:
 		if feature.is_player_turn() and not feature.is_busy():
 			return
 		await get_tree().physics_frame
+
+
+func test_inspect_panel_and_flow_mode_button() -> void:
+	SurvivalFeature.reset_persistent_stats()
+	HeroSheet.reset_persistent()
+	FlowMode.reset()
+	var map := TerrainMap.from_rows(PackedStringArray(ROWS), LEGEND)
+	map.metadata["spawn_cell"] = Vector2i(2, 2)
+	world = WORLD.instantiate()
+	add_child(world)
+	world.start(map, &"underground")
+	feature = get_tree().get_first_node_in_group(&"combat") as CombatFeature
+	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(3, 2))
+	var belt := world.context.tools
+	for i in belt.tools.size():
+		if belt.tools[i].def.id == &"sword":
+			belt.select(i)
+	feature.dice_script = [15, 20, 1, 1]
+	world.rascal.aim_direction = Vector2.RIGHT
+	feature.mouse_cell_override = Vector2i(3, 2)
+	feature.start_swing()
+	await physics_frames(40)
+	await _wait_player_turn()
+	var hud = feature.hud
+	var panel: CombatInspectPanel = hud.inspect_panel()
+	check(not panel.visible, "no panel until a portrait is hovered or clicked")
+	# Rascal (the selected character): exact values.
+	feature.highlight_combatant(feature.encounter.player())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(panel.visible and panel.exact, "Rascal's panel shows exact values (%s, %s)" % [panel.visible, panel.exact])
+	var hp := panel.find_child("Body", true, false).get_child(0).get_child(1) as UiResourceBar
+	check(hp.value_text.contains("/"), "exact health on Rascal (%s)" % hp.value_text)
+	check(UiTheme.tex(UiTokens.INFO_PANEL) != null and panel.size == UiTokens.INFO_PANEL_SIZE, "R1 art at 300x240")
+	# An enemy: condition words, no numbers.
+	feature.highlight_combatant(runt.combatant)
+	await get_tree().process_frame
+	check(panel.visible and not panel.exact, "runt's panel hides exact values")
+	check(not hp.value_text.is_empty() and not hp.value_text.contains("/"), "condition words on the runt (%s)" % hp.value_text)
+	var info := ""
+	for cell in hud._portraits.get_children():
+		if cell.get_meta(&"combatant") == runt.combatant:
+			info = (cell.get_node("Info") as Label).text
+	check(not info.contains("/"), "no exact HP under an enemy portrait (%s)" % info)
+	var view: Rect2 = hud.get_global_rect()
+	check(view.encloses(panel.get_global_rect()), "panel on screen")
+	# Clicking pins it; hovering away keeps it.
+	feature.highlight_combatant(null)
+	hud.pinned = runt.combatant
+	await get_tree().process_frame
+	check(panel.visible and panel.combatant == runt.combatant, "pinned combatant stays inspected")
+	# Flow Mode: toggle only.
+	var bar: HudHotbar = world.context.hud.hotbar
+	check(bar.flow_button.is_visible_in_tree(), "Flow Mode button on the hotbar")
+	check_eq(bar.flow_button.text, "Flow: Off", "off by default")
+	bar.flow_button.button_pressed = true
+	check(FlowMode.state().enabled and bar.flow_button.text == "Flow: On", "click toggles it on")
+	FlowMode.state().set_button_visible(false)
+	check(not bar.flow_button.visible, "hideable")
+	FlowMode.reset()
+	if is_instance_valid(world):
+		world.queue_free()
+	await get_tree().process_frame

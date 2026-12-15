@@ -203,3 +203,19 @@ const HOTBAR_OFFENSIVE_MARK := 18.0
 const HOTBAR_PREVIEW_DOT := 2.5
 ## Combat HUD: gap between the combat log window and the screen edge.
 const COMBAT_LOG_MARGIN := 18.0
+## Combat inspect panel on R1 (300x240 logical): name band, divider rule, body, bars, icons, and
+## where the half-scale up pointer sits relative to the panel's top edge.
+const INSPECT_NAME_SIZE := 20
+const INSPECT_HEADER_TOP := 12.0
+const INSPECT_HEADER_HEIGHT := 30.0
+const INSPECT_RULE_Y := 48.0
+const INSPECT_BODY_TOP := 60.0
+const INSPECT_BAR_HEIGHT := 22.0
+const INSPECT_STATUS_ICON := 20.0
+const INSPECT_POINTER_TOP := -7.0
+## Gap between the initiative row's banner and the inspect panel.
+const INSPECT_GAP := 6.0
+## Group Q rising fill inside initiative portraits (opacity of the health / Shimmer wash).
+const INITIATIVE_FILL_ALPHA := 0.32
+## Flow Mode toggle on the hotbar's top row.
+const FLOW_BUTTON := Vector2(120, 38)

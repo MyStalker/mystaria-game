@@ -78,6 +78,8 @@ var off_hand: UiItemSlot
 var cancel_button: UiActionSlot
 var end_turn_button: TextureButton
 var menu_button: Button
+## Flow Mode's fixed, hideable button (toggle only until the N05 settings exist).
+var flow_button: Button
 var menu: UiFrame
 var banner: UiFrame
 var frame: UiFrame
@@ -143,6 +145,17 @@ func _init() -> void:
 	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pips.draw.connect(_draw_pips)
 	top.add_child(_pips)
+	flow_button = Button.new()
+	flow_button.name = "FlowModeButton"
+	flow_button.theme_type_variation = &"SecondaryButton"
+	flow_button.toggle_mode = true
+	flow_button.custom_minimum_size = UiTokens.FLOW_BUTTON
+	flow_button.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
+	flow_button.focus_mode = Control.FOCUS_NONE
+	flow_button.toggled.connect(_on_flow_toggled)
+	top.add_child(flow_button)
+	FlowMode.state().changed.connect(_sync_flow_button)
+	_sync_flow_button()
 	menu_button = Button.new()
 	menu_button.name = "KeysButton"
 	menu_button.text = "Keys"
@@ -1004,6 +1017,22 @@ func dropped_outside(index: int) -> void:
 	if e.kind == &"item":
 		layout.remove(current_tab(), index)
 		_note("Item button removed")
+
+
+# --- Flow Mode ----------------------------------------------------------------------------------
+
+func _on_flow_toggled(on: bool) -> void:
+	FlowMode.state().set_enabled(on)
+
+
+## Mirrors FlowMode: pressed state, live label (on / off in words, not colour alone), visibility.
+func _sync_flow_button() -> void:
+	var fm := FlowMode.state()
+	flow_button.set_pressed_no_signal(fm.enabled)
+	flow_button.text = "Flow: On" if fm.enabled else "Flow: Off"
+	flow_button.visible = fm.button_visible
+	flow_button.tooltip_text = "Flow Mode is %s\nClick to turn it %s. When it is on, eligible fights will resolve without the tactical screen; its settings and that resolution are not built yet." % [
+		"on" if fm.enabled else "off", "off" if fm.enabled else "on"]
 
 
 # --- Pips -------------------------------------------------------------------------------------
