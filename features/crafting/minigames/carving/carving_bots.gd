@@ -12,6 +12,10 @@ class_name CarvingBots
 ##                between moves and stops filing a little early (sizes in carving.tres)
 ##   severer(), gouger(), idler()   deliberately bad, one per F route (cut through, cut too deep,
 ##                timeout)
+##
+## R3: the work has two faces. Every player carves the side face, turns the work (turn_to) and
+## carves the top face the same way, then finishes; finish() is called again to hand the piece
+## in from the review. Each op carries the face it belongs to and the runner turns to it first.
 
 
 ## The outline as two polylines (top and bottom), with each segment's outward normal.
@@ -110,7 +114,7 @@ static func chip_spots(block: CarvingBlock, chip_len: float, half_width: float, 
 
 # --- Driving one plan ---------------------------------------------------------------------------------
 
-## A player that works through `ops` in order: [{"kind": "saw"|"file"|"chip"|"finish", ...}].
+## A player that works through `ops` in order: [{"kind": "saw"|"file"|"chip"|"finish", "face", ...}].
 ## `noise` (optional) is called as noise.call(op) once per op before it starts and may change it.
 static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable = Callable(), lag: float = 0.0) -> Callable:
 	var st := {"ops": [], "i": 0, "phase": "start", "wait": 0.0, "built": false, "t": 0.0, "start_waste": 0.0, "dir": 1.0}
@@ -125,6 +129,10 @@ static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable 
 			game.finish()
 			return
 		var op: Dictionary = st.ops[st.i]
+		if op.has("face") and game.face != int(op.face) and not game.engaged and not game.hammer.charging:
+			game.turn_to(int(op.face))
+			st.wait = game.cfg.bot_move_seconds
+			return
 		var next := func() -> void:
 			st.i += 1
 			st.phase = "start"
@@ -210,49 +218,54 @@ static func _runner(build: Callable, file_give_up: float = 1.0, think: Callable 
 				game.finish()
 
 
-static func _saw_ops(game: CarvingMinigame, margin: float) -> Array:
+static func _saw_ops(game: CarvingMinigame, margin: float, f: int = 0) -> Array:
 	var ops: Array = []
-	for c in saw_cuts(game.block, game.saw_half_width() + margin):
-		ops.append({"kind": "saw", "from": c.from, "to": c.to})
+	for c in saw_cuts(game.faces[f], game.saw_half_width() + margin):
+		ops.append({"kind": "saw", "from": c.from, "to": c.to, "face": f})
 	return ops
 
 
-static func _file_ops(game: CarvingMinigame) -> Array:
+static func _file_ops(game: CarvingMinigame, f: int = 0) -> Array:
 	var ops: Array = []
-	for s in file_spots(game.block, game.cfg.file_length_cells, game.cfg.file_thickness_cells):
+	var block: CarvingBlock = game.faces[f]
+	for s in file_spots(block, game.cfg.file_length_cells, game.cfg.file_thickness_cells):
 		# Slide the face off the line wherever it would touch the shape (corners).
 		var c: Vector2 = s.centre
 		var d := Vector2.from_angle(s.angle)
 		for k in 8:
-			var m := game.block.face_material(c, d, game.cfg.file_length_cells, game.cfg.file_thickness_cells)
-			if m.target <= 0.0 and _face_clear_of_target(game, c, d):
+			var m := block.face_material(c, d, game.cfg.file_length_cells, game.cfg.file_thickness_cells)
+			if m.target <= 0.0 and _face_clear_of_target(block, game, c, d):
 				break
 			c += (s.n as Vector2) * 0.25
-		ops.append({"kind": "file", "centre": c, "angle": s.angle})
+		ops.append({"kind": "file", "centre": c, "angle": s.angle, "face": f})
 	return ops
 
 
-static func _face_clear_of_target(game: CarvingMinigame, c: Vector2, d: Vector2) -> bool:
-	for cell in game.block.face_cells(c, d, game.cfg.file_length_cells, game.cfg.file_thickness_cells):
-		if game.block.is_target(cell.x, cell.y):
+static func _face_clear_of_target(block: CarvingBlock, game: CarvingMinigame, c: Vector2, d: Vector2) -> bool:
+	for cell in block.face_cells(c, d, game.cfg.file_length_cells, game.cfg.file_thickness_cells):
+		if block.is_target(cell.x, cell.y):
 			return false
 	return true
 
 
 static func perfect() -> Callable:
 	return _runner(func(game: CarvingMinigame) -> Array:
-		var ops := _saw_ops(game, game.cfg.bot_saw_margin_cells)
-		ops.append_array(_file_ops(game))
+		var ops: Array = []
+		for f in 2:
+			ops.append_array(_saw_ops(game, game.cfg.bot_saw_margin_cells, f))
+			ops.append_array(_file_ops(game, f))
 		ops.append({"kind": "finish"})
 		return ops)
 
 
 static func chiseller() -> Callable:
 	return _runner(func(game: CarvingMinigame) -> Array:
-		var ops := _saw_ops(game, game.cfg.bot_saw_margin_cells + 2.5)
-		for s in chip_spots(game.block, game.chip_length(), game.cfg.chip_half_width, 0.6):
-			ops.append({"kind": "chip", "edge": s.edge, "angle": s.angle})
-		ops.append_array(_file_ops(game))
+		var ops: Array = []
+		for f in 2:
+			ops.append_array(_saw_ops(game, game.cfg.bot_saw_margin_cells + 2.5, f))
+			for s in chip_spots(game.faces[f], game.chip_length(), game.cfg.chip_half_width, 0.6):
+				ops.append({"kind": "chip", "edge": s.edge, "angle": s.angle, "face": f})
+			ops.append_array(_file_ops(game, f))
 		ops.append({"kind": "finish"})
 		return ops)
 
@@ -265,30 +278,33 @@ static func typical(seed_value: int = 1) -> Callable:
 		return maxf(0.0, rng.randfn(cfg.typical_think_seconds, cfg.typical_think_seconds * 0.3))
 	return _runner(func(game: CarvingMinigame) -> Array:
 		var gcfg := game.cfg
-		var ops := _saw_ops(game, gcfg.bot_saw_margin_cells + gcfg.typical_extra_margin_cells)
-		ops = ops.duplicate(true)
-		for op in ops:
-			var dir: Vector2 = (op.to - op.from).normalized()
-			var off := dir.orthogonal() * rng.randfn(0.0, gcfg.typical_offset_error_cells)
-			var turn := deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
-			var length: float = (op.from as Vector2).distance_to(op.to)
-			op.from = (op.from as Vector2) + off
-			op.to = (op.from as Vector2) + dir.rotated(turn) * length
-		# Then the chisel, struck by hand: a little off the mark, released a little early or late.
-		var fill := game.hammer.fill_seconds
-		for s in chip_spots(game.block, game.chip_length(), gcfg.chip_half_width, gcfg.typical_chip_gap_cells, gcfg.typical_chip_spacing):
-			var a: float = s.angle + deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
-			var e: Vector2 = (s.edge as Vector2) + Vector2.from_angle(s.angle).orthogonal() * rng.randfn(0.0, gcfg.typical_offset_error_cells)
-			var charge := game.hammer.sweet_centre + rng.randfn(0.0, gcfg.typical_release_error_seconds / maxf(0.01, fill))
-			ops.append({"kind": "chip", "edge": e, "angle": a, "charge": clampf(charge, 0.05, 1.0)})
-		var files := _file_ops(game)
-		for op in files:
-			var n := Vector2.from_angle(op.angle).orthogonal()
-			op.centre = (op.centre as Vector2) + n * rng.randfn(0.0, gcfg.typical_offset_error_cells)
-			op.angle = float(op.angle) + deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
-		ops.append_array(files)
-		ops.append({"kind": "finish"})
-		return ops, cfg.typical_file_give_up, think, cfg.typical_sway_lag_seconds)
+		var all: Array = []
+		for f in 2:
+			var ops := _saw_ops(game, gcfg.bot_saw_margin_cells + gcfg.typical_extra_margin_cells, f)
+			ops = ops.duplicate(true)
+			for op in ops:
+				var dir: Vector2 = (op.to - op.from).normalized()
+				var off := dir.orthogonal() * rng.randfn(0.0, gcfg.typical_offset_error_cells)
+				var turn := deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
+				var length: float = (op.from as Vector2).distance_to(op.to)
+				op.from = (op.from as Vector2) + off
+				op.to = (op.from as Vector2) + dir.rotated(turn) * length
+			# Then the chisel, struck by hand: a little off the mark, released a little early or late.
+			var fill := game.hammer.fill_seconds
+			for s in chip_spots(game.faces[f], game.chip_length(), gcfg.chip_half_width, gcfg.typical_chip_gap_cells, gcfg.typical_chip_spacing):
+				var a: float = s.angle + deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
+				var e: Vector2 = (s.edge as Vector2) + Vector2.from_angle(s.angle).orthogonal() * rng.randfn(0.0, gcfg.typical_offset_error_cells)
+				var charge := game.hammer.sweet_centre + rng.randfn(0.0, gcfg.typical_release_error_seconds / maxf(0.01, fill))
+				ops.append({"kind": "chip", "edge": e, "angle": a, "charge": clampf(charge, 0.05, 1.0), "face": f})
+			var files := _file_ops(game, f)
+			for op in files:
+				var n := Vector2.from_angle(op.angle).orthogonal()
+				op.centre = (op.centre as Vector2) + n * rng.randfn(0.0, gcfg.typical_offset_error_cells)
+				op.angle = float(op.angle) + deg_to_rad(rng.randfn(0.0, gcfg.typical_angle_error_degrees))
+			ops.append_array(files)
+			all.append_array(ops)
+		all.append({"kind": "finish"})
+		return all, cfg.typical_file_give_up, think, cfg.typical_sway_lag_seconds)
 
 
 ## Saws straight across the middle: the haft is cut in two.
@@ -298,12 +314,13 @@ static func severer() -> Callable:
 			{"kind": "finish"}])
 
 
-## Saws off the waste, then files hard right into the shape all round.
+## Saws off the side face's waste, then files hard right into the shape all round it (one face
+## gouged that deep is an F whatever the other face is like).
 static func gouger() -> Callable:
 	return _runner(func(game: CarvingMinigame) -> Array:
 		var ops := _saw_ops(game, game.cfg.bot_saw_margin_cells)
-		for s in file_spots(game.block, game.cfg.file_length_cells, game.cfg.file_thickness_cells, -2.6):
-			ops.append({"kind": "file", "centre": s.centre, "angle": s.angle, "min_time": 2.0})
+		for s in file_spots(game.faces[0], game.cfg.file_length_cells, game.cfg.file_thickness_cells, -2.6):
+			ops.append({"kind": "file", "centre": s.centre, "angle": s.angle, "min_time": 2.0, "face": 0})
 		ops.append({"kind": "finish"})
 		return ops)
 

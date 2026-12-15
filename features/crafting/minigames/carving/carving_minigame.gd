@@ -5,7 +5,7 @@ extends CraftMinigame
 ## until only the shape is left. No fire anywhere: Trufula burns.
 ##
 ##   Saw (1)     bulk removal along a straight line. Move it to the cut: it turns to face the way
-##               you move it, hold Shift to move it without turning, Q / E or the wheel to turn
+##               you move it, hold Ctrl to move it without turning, Q / E or the wheel to turn
 ##               it finely. The dashed line shows where the cut will run (red where it would
 ##               cut into the shape). Hold the left button to grab the handle: the blade locks
 ##               to that line, and moving the mouse back and forth along it saws. A lump cut
@@ -28,6 +28,20 @@ extends CraftMinigame
 ## at once; the work stays as it is and a spare can be taken from the tool tray. The work can be
 ## put down at any time and picked up later (suspend), exactly as it was.
 ##
+## R3 (Stalker's playtest notes, December 15):
+##   * The blank is a Trufula log (rounded, a little irregular, bark outside, end grain at the
+##     sawn ends), not a block; wood outside the log's outline never existed.
+##   * Two working faces, side and top, each with its own grid and target profile. R (or the
+##     "Turn the work" button) turns the piece 90 degrees about its long axis at once. The finished
+##     piece is what both carvings leave; precision is measured over both faces.
+##   * Holding Shift focuses: the waste goes see-through and the target's blocks show as a grid.
+##     It costs working stamina every second (then mana, like any action). Moving a tool without
+##     turning it moved from Shift to Ctrl.
+##   * Finish opens a review: the piece turns on a turntable (both faces put together, waste left
+##     on hanging off as rough bits) beside the target shape or, once Morrie's art exists, the
+##     final asset (CarvingConfig.finished_art). The step's clock is stopped while it is looked
+##     over; "Hand it in" ends the step, "Keep carving" goes back to work.
+##
 ## Grade rules (MINIGAME_INTERFACE.md): a cruder saw cuts a wider kerf, cruder tools take less per
 ## stroke or blow, a worse hammer has a smaller sweet spot. None of it lowers the best score.
 
@@ -40,16 +54,34 @@ const FILE := &"file"
 const HAMMER := &"hammer"
 const ROLES: Array[StringName] = [&"carving_saw", &"carving_chisel", &"file"]
 
+const FACE_SIDE := 0
+const FACE_TOP := 1
+const FACE_NAMES: Array[String] = ["Side face", "Top face"]
+
 var cfg: CarvingConfig
-var block := CarvingBlock.new()
+## The two working faces (side, top), each its own grid and target profile.
+var faces: Array[CarvingBlock] = [CarvingBlock.new(), CarvingBlock.new()]
+## The face being worked (turned toward the player); `block` is that face's grid.
+var face: int = FACE_SIDE
+var block: CarvingBlock = faces[0]
 var shape_id: StringName = &"haft"
+## Shift held: waste see-through, target blocks shown, stamina spent every second.
+var focus_held: bool = false
+var focus_seconds: float = 0.0
+## Finish pressed: the piece is on the turntable and the step's clock is stopped.
+var reviewing: bool = false
+## Turntable angle (radians; 0 shows the side face, PI / 2 the top face).
+var review_angle: float = 0.0
+## What Finish measured: {precision, speed, fail_reason, fail_text}.
+var review_verdict: Dictionary = {}
+var turns: int = 0
 
 ## The tool in hand.
 var role: StringName = SAW
 ## Where the tool's working end is (cells) and which way it points (radians, handle -> tip).
 var tip := Vector2(-6.0, 4.0)
 var angle: float = 0.0
-## Shift held: the tool moves without turning.
+## Ctrl held: the tool moves without turning.
 var rotation_locked: bool = false
 
 ## True while the saw's or the file's handle is held (the tool is locked to its line).
@@ -79,6 +111,16 @@ var message: String = ""
 var tray: CraftToolTray
 var _finish_button: Button
 var _down_button: Button
+var _turn_button: Button
+var _hand_in_button: Button
+var _back_button: Button
+var _review_boxes: Array[Dictionary] = []
+var _review_target_boxes: Array[Dictionary] = []
+var _review_drag: bool = false
+var _focus_segments: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+var _face_images: Array[Image] = [null, null]
+var _face_textures: Array[ImageTexture] = [null, null]
+var _face_drawn: Array[int] = [-1, -1]
 var _rng := RandomNumberGenerator.new()
 var _fx_rng := RandomNumberGenerator.new()
 var _message_time: float = 0.0
@@ -95,11 +137,8 @@ var _swing: float = 0.0
 var _last_mouse := Vector2.INF
 var _held_by_mouse: bool = false
 var _particles: Array[Dictionary] = []
-var _image: Image
-var _texture: ImageTexture
-var _drawn_revision: int = -1
-var _measure_revision: int = -1
-var _measure: Dictionary = {}
+var _measure_revision: Array[int] = [-1, -1]
+var _measures: Array[Dictionary] = [{}, {}]
 var _origin := Vector2.ZERO
 var _cell_px: float = 6.0
 
@@ -116,8 +155,15 @@ func _start() -> void:
 	shape_id = context.step.params.get("shape", cfg.default_shape) if context.step != null else cfg.default_shape
 	if not cfg.shapes.has(shape_id):
 		shape_id = cfg.default_shape
-	block.sever_min_share = cfg.sever_min_share
-	block.setup(cfg.blank_cells_long, cfg.blank_cells_high, cfg.shape(shape_id))
+	var profiles := [cfg.shape(shape_id), cfg.top_shape(shape_id)]
+	for f in 2:
+		var b := faces[f]
+		b.sever_min_share = cfg.sever_min_share
+		b.setup(cfg.blank_cells_long, cfg.blank_cells_high, profiles[f])
+		b.shape_log(_log_params(f))
+		_focus_segments[f] = b.target_grid_segments()
+	face = FACE_SIDE
+	block = faces[face]
 	var hammer_imp := context.implement(HAMMER)
 	hammer.fill_seconds = hammer_imp.by_precision(cfg.charge_fill_seconds_best, cfg.charge_fill_seconds_worst)
 	hammer.sweet_centre = cfg.sweet_centre
@@ -134,6 +180,14 @@ func _start() -> void:
 	select_tool(SAW)
 
 
+## The log's outline settings for face `f` (each face gets its own bumps).
+func _log_params(f: int) -> Dictionary:
+	return {"radius_share": cfg.log_radius_share, "taper": cfg.log_taper, "wobble": cfg.log_wobble_cells,
+		"end_inset": cfg.log_end_inset_cells, "end_wobble": cfg.log_end_wobble_cells, "corner": cfg.log_corner_cells,
+		"min_margin": cfg.log_min_margin_cells, "bark": cfg.bark_cells, "end_grain": cfg.end_grain_cells,
+		"phase": 0.0 if f == FACE_SIDE else 2.4}
+
+
 func _supports_suspend() -> bool:
 	return true
 
@@ -141,7 +195,9 @@ func _supports_suspend() -> bool:
 func _save_state() -> Dictionary:
 	return {
 		"shape": shape_id,
-		"cells": block.cells_to_bytes(),
+		"cells": faces[FACE_SIDE].cells_to_bytes(),
+		"cells_top": faces[FACE_TOP].cells_to_bytes(),
+		"face": face, "turns": turns, "focus_seconds": focus_seconds,
 		"role": role, "tip": tip, "angle": angle,
 		"removed_by": removed_by.duplicate(), "wear_by": wear_by.duplicate(),
 		"overcut_by": overcut_by.duplicate(),
@@ -153,7 +209,18 @@ func _restore_state(state: Dictionary) -> void:
 	if state.get("shape", shape_id) != shape_id:
 		push_warning("CarvingMinigame: unfinished work was for shape %s, not %s" % [state.get("shape"), shape_id])
 	if state.has("cells"):
-		block.cells_from_bytes(state.cells)
+		faces[FACE_SIDE].cells_from_bytes(state.cells)
+	if state.has("cells_top"):
+		faces[FACE_TOP].cells_from_bytes(state.cells_top)
+	# Work put down before the log (R3) was a block: the wood outside the log never existed.
+	for b in faces:
+		b.apply_log_mask()
+	faces[FACE_TOP].sync_columns_from(faces[FACE_SIDE])
+	faces[FACE_SIDE].sync_columns_from(faces[FACE_TOP])
+	face = clampi(int(state.get("face", FACE_SIDE)), FACE_SIDE, FACE_TOP)
+	block = faces[face]
+	turns = state.get("turns", 0)
+	focus_seconds = state.get("focus_seconds", 0.0)
 	tip = state.get("tip", tip)
 	angle = state.get("angle", angle)
 	removed_by = state.get("removed_by", removed_by).duplicate()
@@ -166,8 +233,20 @@ func _restore_state(state: Dictionary) -> void:
 	_say("Picked up where you left off.")
 
 
+## While the finished piece is being looked over the step's clock stands still (so the review
+## costs no time and cannot time out); the turntable turns on real time, which is drawing only.
+func advance(real_delta: float) -> void:
+	if reviewing:
+		if running and not _review_drag:
+			review_angle = wrapf(review_angle + deg_to_rad(cfg.review_spin_degrees_per_second) * real_delta, -PI, PI)
+		queue_redraw()
+		return
+	super.advance(real_delta)
+
+
 func _tick(dt: float) -> void:
 	_sway_time += dt
+	_focus_tick(dt)
 	hammer.tick(dt, _rng)
 	recover = maxf(0.0, recover - dt)
 	_swing = maxf(0.0, _swing - dt * 5.0)
@@ -192,18 +271,82 @@ func _tick(dt: float) -> void:
 
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
-		"Carve the blank down to the dashed outline. Nothing is fired: Trufula burns.",
-		"1 Saw: move it to the cut (it turns the way you move; hold Shift to move it without turning; Q / E or the wheel to turn it). Hold the left button to grab the handle, then move back and forth along the dashed line. Lumps cut free fall off.",
+		"Carve the log down to the dashed outline on both faces. Nothing is fired: Trufula burns.",
+		"R (or Turn the work) turns the piece a quarter turn at once, between the side face and the top face. Each face has its own outline; the finished piece is what both carvings leave.",
+		"Hold Shift to focus: the waste goes see-through and the shape's blocks show. Focusing costs working stamina every second, then mana.",
+		"1 Saw: move it to the cut (it turns the way you move; hold Ctrl to move it without turning; Q / E or the wheel to turn it). Hold the left button to grab the handle, then move back and forth along the dashed line. Lumps cut free fall off.",
 		"2 Chisel: aim it, hold the left button or Space to charge the hammer, let go in the green. The chip comes off in front of the edge, the way the chisel points. Overcharged blows shake it off its mark.",
 		"3 File: lay the face along the surface, hold the left button and move back and forth along it. Move across while filing to go deeper. Takes a thin layer off whatever is exposed.",
 		"Red shows where a tool would cut into the shape. Anything cut inside the outline stays cut.",
 		"Tools wear by the wood they take out. A broken tool stops; click a spare in the tool tray. Put it down keeps the work exactly as it is.",
+		"Finish shows the piece turning so you can look it over (the clock stops). Waste left on shows as rough bits hanging off. Hand it in, or keep carving.",
 	]
 	var speed := context.tool_speed(SAW)
 	var wear := context.tool_wear_factor(SAW)
 	if not is_equal_approx(speed, 1.0) or not is_equal_approx(wear, 1.0):
 		lines.append("These tools cut %s at %d%% speed and wear %sx as fast." % [context.material.display_name if context.material else "it", roundi(speed * 100.0), _num(wear)])
 	return lines
+
+
+# --- Turning the work and focus (R3) -------------------------------------------------------------------
+
+## Turns the work a quarter turn about its long axis, at once: the other face comes up.
+func turn_work() -> void:
+	turn_to(FACE_TOP if face == FACE_SIDE else FACE_SIDE)
+
+
+## Brings face `f` (FACE_SIDE or FACE_TOP) up to work on. False if it cannot turn now.
+func turn_to(f: int) -> bool:
+	if not accepting_input() or reviewing or f == face or f < FACE_SIDE or f > FACE_TOP:
+		return false
+	if engaged:
+		_disengage()
+	if hammer.charging:
+		hammer.cancel()
+	_held_by_mouse = false
+	if block.needs_settle:
+		_settle()
+		if not running:
+			return false
+	face = f
+	block = faces[face]
+	# Ends sawn off on the other face are gone from this one too.
+	var dropped := block.sync_columns_from(faces[1 - face])
+	fell_cells += dropped
+	turns += 1
+	play_sound(&"carve_select")
+	_say("%s up." % FACE_NAMES[face])
+	queue_redraw()
+	return true
+
+
+## The face that is not being worked right now.
+func other_face() -> CarvingBlock:
+	return faces[1 - face]
+
+
+## Starts or stops focusing (Shift). Focus is refused when neither stamina nor mana can pay.
+func set_focus_held(held: bool) -> void:
+	if held and not focus_held:
+		if not accepting_input() or reviewing:
+			return
+		if not context.practice and not context.stamina.can_spend(cfg.focus_stamina_per_second / 60.0):
+			_say("Too tired to focus: wait a moment.")
+			return
+	focus_held = held
+	queue_redraw()
+
+
+## Focus spends working stamina by the minigame second (then mana), so the speed slider changes
+## nothing. When neither can pay any more, focus drops.
+func _focus_tick(dt: float) -> void:
+	if not focus_held:
+		return
+	if not spend_stamina(cfg.focus_stamina_per_second * dt):
+		focus_held = false
+		_say("Too tired to keep focusing: wait a moment.")
+		return
+	focus_seconds += dt
 
 
 # --- Tools: choosing and placing ----------------------------------------------------------------------
@@ -280,7 +423,7 @@ func set_pose(p: Vector2, a: float) -> void:
 	angle = a
 
 
-## Moves the tool's working end to `p`. Unless rotation is locked (Shift), the handle trails
+## Moves the tool's working end to `p`. Unless rotation is locked (Ctrl), the handle trails
 ## behind, so the tool turns to face the way it is moved.
 func move_tip(p: Vector2) -> void:
 	if engaged:
@@ -554,20 +697,36 @@ func _settle() -> void:
 		_spawn_chunk(f)
 		play_sound(&"carve_chunk")
 	block.fallen.clear()
+	# Wherever this face has no wood left in a column, the other face loses it too.
+	fell_cells += other_face().sync_columns_from(block)
 	if block.severed and running:
 		fail(&"severed", "The haft was cut clean through.")
 
 
-## Precision of the piece as it stands (0 to 1).
+## Precision of the piece as it stands (0 to 1), both faces together.
 func precision_now() -> float:
 	return precision_for(measure())
 
 
+## One face measured (cached until it changes).
+func measure_face(f: int) -> Dictionary:
+	if _measure_revision[f] != faces[f].revision:
+		_measures[f] = faces[f].measure()
+		_measure_revision[f] = faces[f].revision
+	return _measures[f]
+
+
+## Both faces together, averaged all round the piece (sums over the two outlines):
+## {excess, overcut, excess_depth, overcut_depth, waste_removed_share, worst_overcut_depth}.
 func measure() -> Dictionary:
-	if _measure_revision != block.revision:
-		_measure = block.measure()
-		_measure_revision = block.revision
-	return _measure
+	var a := measure_face(FACE_SIDE)
+	var b := measure_face(FACE_TOP)
+	var per := float(faces[0].perimeter + faces[1].perimeter)
+	var excess: float = a.excess + b.excess
+	var overcut: float = a.overcut + b.overcut
+	return {"excess": excess, "overcut": overcut, "excess_depth": excess / per, "overcut_depth": overcut / per,
+		"waste_removed_share": 1.0 - excess / maxf(1.0, faces[0].waste_cells + faces[1].waste_cells),
+		"worst_overcut_depth": maxf(a.overcut_depth, b.overcut_depth)}
 
 
 func precision_for(m: Dictionary) -> float:
@@ -576,30 +735,84 @@ func precision_for(m: Dictionary) -> float:
 	return clampf(1.0 - e - o, 0.0, 1.0)
 
 
-## Ends the step and has the piece judged against its shape.
+## Finish: measures the piece and puts it on the turntable to be looked over (the clock stops).
+## Called again while reviewing it hands the piece in (scripted players just call it twice).
 func finish() -> void:
 	if not running:
 		return
+	if reviewing:
+		hand_in()
+		return
 	_disengage()
+	if hammer.charging:
+		hammer.cancel()
+	focus_held = false
 	if block.needs_settle:
 		_settle()
 		if not running:
 			return
+	faces[FACE_TOP].sync_columns_from(faces[FACE_SIDE])
+	faces[FACE_SIDE].sync_columns_from(faces[FACE_TOP])
 	var m := measure()
+	review_verdict = {"precision": precision_for(m), "speed": speed_score_now(), "measure": m}
+	# A face gouged too deep ruins the haft however good the other face is.
+	if m.worst_overcut_depth > cfg.overcut_fail_depth:
+		review_verdict["fail_reason"] = &"overcut"
+		review_verdict["fail_text"] = "The haft was cut away too deep to use."
+	reviewing = true
+	review_angle = 0.0
+	_review_boxes = CarvingTurntable.piece_boxes(faces[FACE_SIDE], faces[FACE_TOP], false, cfg.review_waste_min)
+	_review_target_boxes = CarvingTurntable.piece_boxes(faces[FACE_SIDE], faces[FACE_TOP], true)
+	_update_buttons()
+	queue_redraw()
+
+
+## Ends the step with what Finish measured (the review adds no time).
+func hand_in() -> void:
+	if not running or not reviewing:
+		return
+	var m: Dictionary = review_verdict.measure
 	add_note("Waste left on: %s cells deep on average (%d%% of the waste removed)." % [_num(m.excess_depth), roundi(m.waste_removed_share * 100.0)])
 	add_note("Cut into the shape: %s cells deep on average." % _num(m.overcut_depth))
 	add_note("Saw took out %d, chisel %d, file %d; %d fell away." % [roundi(removed_by[SAW]), roundi(removed_by[CHISEL]), roundi(removed_by[FILE]), fell_cells])
-	if m.overcut_depth > cfg.overcut_fail_depth:
-		fail(&"overcut", "The haft was cut away too deep to use.")
+	if focus_seconds > 0.0:
+		add_note("Focused for %d s." % roundi(focus_seconds))
+	if review_verdict.has("fail_reason"):
+		fail(review_verdict.fail_reason, review_verdict.fail_text)
 		return
-	complete(precision_for(m))
+	complete(review_verdict.precision, review_verdict.speed)
+
+
+## Leaves the review and goes back to carving (nothing changed, the clock runs again).
+func keep_carving() -> void:
+	if not reviewing:
+		return
+	reviewing = false
+	review_verdict = {}
+	_review_drag = false
+	_update_buttons()
+	queue_redraw()
+
+
+## Turns the piece on the review turntable by `radians` (R and dragging).
+func spin_review(radians: float) -> void:
+	if reviewing:
+		review_angle = wrapf(review_angle + radians, -PI, PI)
+		queue_redraw()
+
+
+## The finished art for this shape (Morrie), or null while there is none. Hook: fill
+## CarvingConfig.finished_art; the review then shows it beside the turning piece.
+func reference_art() -> Texture2D:
+	return cfg.finished_art.get(shape_id, null)
 
 
 ## Puts the work down to finish later. Nothing done is lost.
 func put_down(stage: String = "") -> void:
-	if not running:
+	if not running or reviewing:
 		return
 	_disengage()
+	focus_held = false
 	if block.needs_settle:
 		block.settle()
 		block.fallen.clear()
@@ -631,9 +844,20 @@ func to_screen(c: Vector2) -> Vector2:
 func _gui_input(event: InputEvent) -> void:
 	if not accepting_input():
 		return
+	if reviewing:
+		# Drag to turn the finished piece over.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			_review_drag = event.pressed
+			accept_event()
+		elif event is InputEventMouseMotion and _review_drag:
+			spin_review(deg_to_rad(cfg.review_drag_degrees_per_pixel) * (event.relative.y + event.relative.x))
+			accept_event()
+		return
 	if event is InputEventMouseMotion:
 		var p := to_cells(event.position)
-		set_rotation_locked(event.shift_pressed)
+		set_rotation_locked(event.ctrl_pressed)
+		if event.shift_pressed != focus_held:
+			set_focus_held(event.shift_pressed)
 		if engaged:
 			var d := p - (_last_mouse if _last_mouse != Vector2.INF else p)
 			var along := d.dot(direction())
@@ -675,8 +899,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or event.echo or not accepting_input():
 		return
 	var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-	if key == KEY_SHIFT:
+	if key == KEY_CTRL:
 		set_rotation_locked(event.pressed)
+		return
+	if key == KEY_SHIFT:
+		set_focus_held(event.pressed)
+		get_viewport().set_input_as_handled()
+		return
+	if key == KEY_R and event.pressed:
+		if reviewing:
+			spin_review(PI * 0.5)
+		else:
+			turn_work()
+		get_viewport().set_input_as_handled()
+		return
+	if reviewing:
 		return
 	if key == KEY_SPACE:
 		if event.pressed:
@@ -715,6 +952,12 @@ const GOUGE := Color(0.85, 0.22, 0.18)
 const OUTLINE := Color(1.0, 0.85, 0.35)
 const WARN_RED := Color(1.0, 0.3, 0.25)
 const SWEET := Color(0.35, 0.78, 0.4)
+## R3 log placeholder colours: bark on the outside, pale sawn end grain at the ends.
+const BARK := Color(0.32, 0.23, 0.18)
+const BARK_DARK := Color(0.21, 0.15, 0.12)
+const END_GRAIN := Color(0.8, 0.66, 0.46)
+const END_RING := Color(0.6, 0.45, 0.3)
+const FOCUS_GRID := Color(1.0, 0.95, 0.75, 0.35)
 
 
 func _build_ui() -> void:
@@ -725,12 +968,27 @@ func _build_ui() -> void:
 	var box := CraftUi.vbox(6)
 	box.name = "Buttons"
 	add_child(box)
-	_finish_button = CraftUi.button("Finish carving", finish, Vector2(CraftToolTray.WIDTH, 36), "Have the piece judged against the outline.")
+	_turn_button = CraftUi.button("Turn the work (R)", turn_work, Vector2(CraftToolTray.WIDTH, 36), "A quarter turn about its length, at once: work the other face.")
+	_finish_button = CraftUi.button("Finish carving", finish, Vector2(CraftToolTray.WIDTH, 36), "Look the piece over, then hand it in to be judged against the outlines.")
 	_down_button = CraftUi.button("Put it down for later", func() -> void: put_down(), Vector2(CraftToolTray.WIDTH, 32), "Keep the work exactly as it is and carry on later.")
-	box.add_child(_finish_button)
-	box.add_child(_down_button)
+	_hand_in_button = CraftUi.button("Hand it in", hand_in, Vector2(CraftToolTray.WIDTH, 36), "End the step: the piece is judged as it is.")
+	_back_button = CraftUi.button("Keep carving", keep_carving, Vector2(CraftToolTray.WIDTH, 32), "Back to work; the clock runs again.")
+	for b in [_turn_button, _finish_button, _down_button, _hand_in_button, _back_button]:
+		box.add_child(b)
 	resized.connect(_layout)
+	_update_buttons()
 	_layout()
+
+
+func _update_buttons() -> void:
+	if _finish_button == null:
+		return
+	for b in [_turn_button, _finish_button, _down_button]:
+		b.visible = not reviewing
+	for b in [_hand_in_button, _back_button]:
+		b.visible = reviewing
+	if tray != null:
+		tray.visible = not reviewing
 
 
 func _layout() -> void:
@@ -758,18 +1016,25 @@ func _draw() -> void:
 	var font := MinigameArt.font()
 	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), WALL)
 	var grid := Vector2(block.w, block.h) * _cell_px
+	if reviewing:
+		_draw_review(font, grid)
+		return
 	# Bench top and the clamp (passive: two jaws holding the blank by its ends).
 	var bench := Rect2(_origin.x - 70.0, _origin.y + grid.y + 26.0, grid.x + 140.0, 34.0)
 	draw_rect(bench, BENCH)
 	draw_rect(Rect2(bench.position + Vector2(0, bench.size.y - 6.0), Vector2(bench.size.x, 6.0)), BENCH_DARK)
 	_draw_clamp(grid, bench)
 	_draw_block(grid)
+	if focus_held:
+		_draw_focus_grid()
 	_draw_outline()
 	_draw_preview()
 	_draw_particles()
 	_draw_tool()
 	# Text.
-	draw_string(font, Vector2(24, 34), "Carving: %s  (no fire)" % cfg.shape_name(shape_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CraftUi.TEXT)
+	draw_string(font, Vector2(24, 34), "Carving: %s  (no fire)    %s%s" % [cfg.shape_name(shape_id), FACE_NAMES[face],
+		"    Focus" if focus_held else ""], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CraftUi.TEXT)
+	_draw_face_panel(font)
 	draw_string(font, Vector2(24, 60), _hint(), HORIZONTAL_ALIGNMENT_LEFT, size.x - CraftToolTray.WIDTH - 60.0, 15, CraftUi.MUTED)
 	var m := measure()
 	var y := size.y - 92.0
@@ -795,13 +1060,13 @@ func _hint() -> String:
 		SAW:
 			if engaged:
 				return "Move the mouse back and forth along the line to saw. Let go to stop."
-			return "1 Saw: move to the cut (Shift: move without turning; Q / E or wheel: turn). Hold the left button and stroke along the line."
+			return "1 Saw: move to the cut (Ctrl: move without turning; Q / E or wheel: turn). Hold the left button and stroke along the line. R turns the work; hold Shift to focus."
 		CHISEL:
-			return "2 Chisel: aim it at the waste. Hold the left button (or Space), let go in the green: a chip comes off where it points."
+			return "2 Chisel: aim it at the waste. Hold the left button (or Space), let go in the green: a chip comes off where it points. R turns the work."
 		FILE:
 			if engaged:
 				return "Stroke back and forth along the file. Move across it to work deeper. Let go to lift it."
-			return "3 File: lay it along the surface (Shift: move without turning). Hold the left button and stroke along it."
+			return "3 File: lay it along the surface (Ctrl: move without turning). Hold the left button and stroke along it. R turns the work; Shift focuses."
 	return ""
 
 
@@ -829,40 +1094,157 @@ func _draw_clamp(grid: Vector2, bench: Rect2) -> void:
 		draw_circle(Vector2(outer, _origin.y + grid.y * 0.5), 7.0, STEEL)
 
 
-func _cell_colour(i: int, j: int, v: float, is_t: bool) -> Color:
+func _cell_colour(b: CarvingBlock, i: int, j: int, v: float, is_t: bool, focus: bool) -> Color:
 	var grain := 0.5 + 0.5 * sin(float(j) * 1.7 + sin(float(i) * 0.23 + float(j) * 0.4) * 2.0)
+	# Round log: lit across the middle, darker toward the top and bottom edges.
+	var across := (float(j) + 0.5 - b.centre_y()) / maxf(1.0, b.h * 0.5)
+	var round_shade := lerpf(0.62, 1.0, sqrt(maxf(0.0, 1.0 - across * across)))
 	if is_t:
 		var base := HEART.lerp(HEART_DARK, grain * 0.45)
+		base = base.darkened((1.0 - round_shade) * 0.5)
 		if v >= 0.999:
 			return base
 		# Wood gone from inside the outline: a red gouge that never heals.
 		var g := GOUGE.lerp(base, v * 0.6)
 		g.a = 0.55 + 0.45 * v
 		return g
-	var c := RIND.lerp(RIND_DARK, grain * 0.5)
+	var sk := b.skin[j * b.w + i] if b.skin.size() == b.w * b.h else CarvingBlock.SKIN_WOOD
+	var c: Color
+	match sk:
+		CarvingBlock.SKIN_BARK:
+			# Rough bark: dark, streaked along the log.
+			var streak := 0.5 + 0.5 * sin(float(i) * 0.9 + float(j) * 3.1 + sin(float(i) * 0.31) * 2.5)
+			c = BARK.lerp(BARK_DARK, streak * 0.7)
+		CarvingBlock.SKIN_END:
+			# Sawn end grain: pale, with the growth rings showing edge-on.
+			var ring := 0.5 + 0.5 * sin(absf(float(j) + 0.5 - b.centre_y()) * 1.9)
+			c = END_GRAIN.lerp(END_RING, ring * 0.6)
+		_:
+			c = RIND.lerp(RIND_DARK, grain * 0.5)
+	c = c.darkened(1.0 - round_shade)
 	# Filed-down cells show the paler wood beneath.
 	c = c.lerp(HEART_DARK, (1.0 - v) * 0.6)
 	c.a = clampf(v * 1.4, 0.0, 1.0) if v > 0.0 else 0.0
+	if focus:
+		c.a *= cfg.focus_waste_alpha
 	return c
 
 
-func _draw_block(grid: Vector2) -> void:
-	if _image == null or _image.get_width() != block.w:
-		_image = Image.create(block.w, block.h, false, Image.FORMAT_RGBA8)
-		_texture = ImageTexture.create_from_image(_image)
-		_drawn_revision = -1
-	if _drawn_revision != block.revision:
-		for j in block.h:
-			for i in block.w:
-				var v := block.cells[j * block.w + i]
-				var t := block.target[j * block.w + i] == 1
+## The face `f` as a texture (one pixel per cell), redrawn when it or the focus changes.
+func face_texture(f: int, focus: bool = false) -> ImageTexture:
+	var b := faces[f]
+	var key := b.revision * 2 + (1 if focus else 0)
+	if _face_images[f] == null or _face_images[f].get_width() != b.w:
+		_face_images[f] = Image.create(b.w, b.h, false, Image.FORMAT_RGBA8)
+		_face_textures[f] = ImageTexture.create_from_image(_face_images[f])
+		_face_drawn[f] = -1
+	if _face_drawn[f] != key:
+		var img := _face_images[f]
+		for j in b.h:
+			for i in b.w:
+				var v := b.cells[j * b.w + i]
+				var t := b.target[j * b.w + i] == 1
 				if v <= 0.0 and not t:
-					_image.set_pixel(i, j, Color(0, 0, 0, 0))
+					img.set_pixel(i, j, Color(0, 0, 0, 0))
 				else:
-					_image.set_pixel(i, j, _cell_colour(i, j, v, t))
-		_texture.update(_image)
-		_drawn_revision = block.revision
-	draw_texture_rect(_texture, Rect2(_origin, grid), false)
+					img.set_pixel(i, j, _cell_colour(b, i, j, v, t, focus))
+		_face_textures[f].update(img)
+		_face_drawn[f] = key
+	return _face_textures[f]
+
+
+func _draw_block(grid: Vector2) -> void:
+	draw_texture_rect(face_texture(face, focus_held), Rect2(_origin, grid), false)
+
+
+## Focus: the target's blocks drawn as a grid over the see-through waste.
+func _draw_focus_grid() -> void:
+	var segs := _focus_segments[face]
+	if segs.size() < 2:
+		return
+	var pts := PackedVector2Array()
+	pts.resize(segs.size())
+	for k in segs.size():
+		pts[k] = to_screen(segs[k])
+	draw_multiline(pts, FOCUS_GRID, 1.0)
+
+
+## Right column, under the buttons: which face is up (an end-on view of the log with a mark
+## that turns with it) and a small picture of the other face.
+func _draw_face_panel(font: Font) -> void:
+	var box := get_node_or_null("Buttons") as Control
+	if box == null:
+		return
+	var x := box.position.x
+	var y := box.position.y + box.size.y + 14.0
+	var w := CraftToolTray.WIDTH
+	if y + 120.0 > size.y - 100.0:
+		return
+	var c := Vector2(x + 34.0, y + 34.0)
+	var r := 28.0
+	draw_circle(c, r, BARK_DARK)
+	draw_circle(c, r - 4.0, END_GRAIN)
+	for k in range(1, 5):
+		draw_arc(c, (r - 4.0) * k / 5.0, 0.0, TAU, 32, END_RING, 1.0)
+	# The face toward you: side at the front (bottom), top after a quarter turn.
+	var a := PI * 0.5 - face * PI * 0.5
+	draw_arc(c, r + 2.0, PI * 0.5 - 0.6, PI * 0.5 + 0.6, 12, OUTLINE, 3.0)
+	draw_line(c, c + Vector2.from_angle(a) * (r - 4.0), BARK_DARK, 2.0)
+	draw_string(font, Vector2(x + 72.0, y + 26.0), "%s up" % FACE_NAMES[face], HORIZONTAL_ALIGNMENT_LEFT, w - 72.0, 16, CraftUi.TEXT)
+	draw_string(font, Vector2(x + 72.0, y + 46.0), "R: turn to the %s" % FACE_NAMES[1 - face].to_lower(), HORIZONTAL_ALIGNMENT_LEFT, w - 72.0, 13, CraftUi.MUTED)
+	var o := faces[1 - face]
+	var th := Vector2(w, w * float(o.h) / o.w)
+	var rect := Rect2(Vector2(x, y + 74.0), th)
+	draw_rect(rect, Color(0, 0, 0, 0.35))
+	draw_texture_rect(face_texture(1 - face), rect, false)
+	draw_string(font, rect.position + Vector2(0, th.y + 16.0), FACE_NAMES[1 - face], HORIZONTAL_ALIGNMENT_LEFT, w, 13, CraftUi.MUTED)
+
+
+## The review: the piece turning, waste left on as rough bits, beside the target shape (or the
+## final art once it exists).
+func _draw_review(font: Font, grid: Vector2) -> void:
+	draw_string(font, Vector2(24, 34), "Look it over: %s" % cfg.shape_name(shape_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CraftUi.TEXT)
+	draw_string(font, Vector2(24, 60), "The piece turns by itself; drag to turn it, R for a quarter turn. The clock is stopped. Hand it in, or keep carving.",
+		HORIZONTAL_ALIGNMENT_LEFT, size.x - CraftToolTray.WIDTH - 60.0, 15, CraftUi.MUTED)
+	var px := _cell_px
+	var origin := Vector2(_origin.x, _origin.y + grid.y * 0.5)
+	var centre := block.centre_y()
+	# Shadow on the bench.
+	draw_rect(Rect2(_origin.x, _origin.y + grid.y + 26.0, grid.x, 10.0), Color(0, 0, 0, 0.25))
+	CarvingTurntable.draw(self, _review_boxes, review_angle, centre, origin, px, HEART, RIND)
+	# The reference: Morrie's final art when it exists, else the target shape turning in step.
+	var box := get_node_or_null("Buttons") as Control
+	var rx := box.position.x if box != null else size.x - CraftToolTray.WIDTH - 16.0
+	var ry := (box.position.y + box.size.y + 30.0) if box != null else 200.0
+	var rw := CraftToolTray.WIDTH
+	var art := reference_art()
+	draw_string(font, Vector2(rx, ry), "How it should look", HORIZONTAL_ALIGNMENT_LEFT, rw, 16, CraftUi.TEXT)
+	var panel := Rect2(rx, ry + 10.0, rw, rw * 0.5)
+	draw_rect(panel, Color(0, 0, 0, 0.3))
+	if art != null:
+		draw_texture_rect(art, panel, false)
+	else:
+		var rpx := rw / (block.w * 1.15)
+		CarvingTurntable.draw(self, _review_target_boxes, review_angle, centre,
+			Vector2(panel.position.x + rw * 0.04, panel.get_center().y), rpx, HEART, RIND)
+		draw_string(font, panel.position + Vector2(6, panel.size.y - 8.0), "(placeholder until the final art)", HORIZONTAL_ALIGNMENT_LEFT, rw - 12.0, 12, CraftUi.MUTED)
+	# What Finish measured.
+	var m: Dictionary = review_verdict.get("measure", {})
+	if not m.is_empty():
+		var vol := CarvingTurntable.volumes(_review_boxes)
+		var y := size.y - 92.0
+		draw_string(font, Vector2(24, y), "Waste left on %s cells deep    Cut into the shape %s cells deep    Precision %d%%    Time %ds / par %ds" % [
+			_num(m.excess_depth), _num(m.overcut_depth), roundi(float(review_verdict.precision) * 100.0), roundi(elapsed()), roundi(context.par_seconds)],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CraftUi.TEXT)
+		var share := ceili(100.0 * vol.waste / maxf(1.0, vol.waste + vol.target))
+		var within: bool = m.excess_depth <= cfg.excess_tolerance_depth
+		var words := "Clean: nothing left hanging off."
+		if vol.waste > 0.0:
+			words = ("A few bits still hang off, within the tolerance (%d%% of the piece)." if within else "Bits of waste still hang off the piece (%d%% of it).") % share
+		if review_verdict.has("fail_reason"):
+			words = "Cut too deep on one face: this haft will not hold."
+		var warn: bool = review_verdict.has("fail_reason") or (vol.waste > 0.0 and not within)
+		draw_string(font, Vector2(24, y + 26.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CraftUi.WARN if warn else CraftUi.MUTED)
 
 
 func _draw_outline() -> void:

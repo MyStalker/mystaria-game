@@ -17,6 +17,12 @@ extends RefCounted
 ## across a corner drops the whole corner).
 ##
 ## Nothing is ever added back: a target cell that loses material is an overcut for good.
+##
+## R3: the blank is a log. shape_log() rounds it off: cells outside the log's outline hold no
+## wood (they never existed), and `skin` marks the bark on the outside and the end grain at the
+## sawn ends for drawing. The minigame keeps two of these, one per working face (side and top);
+## sync_columns_from() drops waste on one face where the other face has no wood left at all in
+## that column (an end sawn off from the side is gone when the piece is turned over).
 
 ## Cells below this much material count as gone for joins and exposure.
 const PRESENT := 0.5
@@ -46,6 +52,18 @@ var needs_settle: bool = false
 ## Bumped on every change (the minigame redraws its texture when it moves).
 var revision: int = 0
 
+## Drawing only: 0 inner wood, 1 bark, 2 end grain, 255 outside the log (no wood ever).
+const SKIN_WOOD := 0
+const SKIN_BARK := 1
+const SKIN_END := 2
+const SKIN_NONE := 255
+var skin: PackedByteArray = PackedByteArray()
+## The log's outline, per column: [top_y, bottom_y] of the wood (cells; equal when none).
+var log_top: PackedFloat32Array = PackedFloat32Array()
+var log_bottom: PackedFloat32Array = PackedFloat32Array()
+## Log parameters (kept so the outline can be laid again over restored cells).
+var _log: Dictionary = {}
+
 
 ## Builds a fresh blank `p_w` x `p_h` cells and its target from a profile given as shares:
 ## Vector2(share of the blank's length, share of its half height).
@@ -68,6 +86,12 @@ func setup(p_w: int, p_h: int, shape_points: PackedVector2Array) -> void:
 			if inside:
 				target_cells += 1
 	waste_cells = w * h - target_cells
+	skin = PackedByteArray()
+	skin.resize(w * h)
+	skin.fill(SKIN_WOOD)
+	log_top = PackedFloat32Array()
+	log_bottom = PackedFloat32Array()
+	_log = {}
 	perimeter = 0
 	for j in h:
 		for i in w:
@@ -76,6 +100,148 @@ func setup(p_w: int, p_h: int, shape_points: PackedVector2Array) -> void:
 	perimeter = maxi(perimeter, 1)
 	severed = false
 	revision += 1
+
+
+# --- The log ---------------------------------------------------------------------------------------
+
+## Rounds the blank off into a log (call after setup()). `p` keys: radius_share, taper, wobble,
+## end_inset, end_wobble, corner, min_margin, bark, end_grain, phase (a different phase gives
+## the other face its own bumps). Wood outside the outline is removed and never counts: it is
+## neither waste to take off nor overcut. The target always stays inside the log.
+func shape_log(p: Dictionary) -> void:
+	_log = p.duplicate()
+	var phase: float = p.get("phase", 0.0)
+	var cy := centre_y()
+	var r0: float = h * 0.5 * float(p.get("radius_share", 0.9))
+	var taper: float = p.get("taper", 0.08)
+	var wob: float = p.get("wobble", 1.0)
+	var inset: float = p.get("end_inset", 1.5)
+	var end_wob: float = p.get("end_wobble", 0.8)
+	var corner: float = maxf(0.01, p.get("corner", 6.0))
+	var margin: float = p.get("min_margin", 1.0)
+	var bark: float = p.get("bark", 2.2)
+	var end_grain: float = p.get("end_grain", 2.5)
+	log_top.resize(w)
+	log_bottom.resize(w)
+	for i in w:
+		var x := i + 0.5
+		var t := x / w
+		var r := r0 * (1.0 - taper * t)
+		# Long, gentle bumps (a knot here, a dip there), not pixel noise.
+		var bump_top := wob * (0.65 * sin(x * 0.075 + phase) + 0.35 * sin(x * 0.19 + phase * 2.3))
+		var bump_bot := wob * (0.65 * sin(x * 0.065 + phase * 1.7 + 1.0) + 0.35 * sin(x * 0.17 + phase * 0.6))
+		var half_t := half_at(x)
+		# Rounded edges where the bark meets the sawn ends.
+		var x0 := inset
+		var x1 := w - inset
+		var d := maxf(0.0, maxf((x0 + corner) - x, x - (x1 - corner)))
+		var round_cut := corner - sqrt(maxf(0.0, corner * corner - d * d))
+		var rt := minf(r + bump_top - round_cut, h * 0.5)
+		var rb := minf(r + bump_bot - round_cut, h * 0.5)
+		if half_t >= 0.0:
+			rt = maxf(rt, half_t + margin)
+			rb = maxf(rb, half_t + margin)
+		log_top[i] = cy - maxf(0.0, rt)
+		log_bottom[i] = cy + maxf(0.0, rb)
+	for j in h:
+		var y := j + 0.5
+		var x0j := inset + end_wob * (0.5 + 0.5 * sin(y * 0.8 + phase))
+		var x1j := w - inset - end_wob * (0.5 + 0.5 * sin(y * 0.65 + phase * 1.3 + 2.0))
+		for i in w:
+			var k := j * w + i
+			var x := i + 0.5
+			var inside := y >= log_top[i] and y <= log_bottom[i] and x >= x0j and x <= x1j
+			if target[k] == 1:
+				inside = true
+			if not inside:
+				cells[k] = 0.0
+				skin[k] = SKIN_NONE
+				continue
+			var to_side := minf(y - log_top[i], log_bottom[i] - y)
+			var to_end := minf(x - x0j, x1j - x)
+			if to_side < bark:
+				skin[k] = SKIN_BARK
+			elif to_end < end_grain:
+				skin[k] = SKIN_END
+			else:
+				skin[k] = SKIN_WOOD
+	waste_cells = 0
+	for k in w * h:
+		if target[k] == 0 and skin[k] != SKIN_NONE:
+			waste_cells += 1
+	waste_cells = maxi(waste_cells, 1)
+	revision += 1
+
+
+## Lays the log's outline again over restored cells (wood outside it never existed).
+func apply_log_mask() -> void:
+	if skin.size() != w * h:
+		return
+	for k in w * h:
+		if skin[k] == SKIN_NONE:
+			cells[k] = 0.0
+	revision += 1
+
+
+## True if (i, j) is inside the log (there was wood there to begin with).
+func in_log(i: int, j: int) -> bool:
+	return in_bounds(i, j) and (skin.size() != w * h or skin[j * w + i] != SKIN_NONE)
+
+
+## True if column `i` still has any wood (at least PRESENT in some cell).
+func column_has_wood(i: int) -> bool:
+	if i < 0 or i >= w:
+		return false
+	for j in h:
+		if cells[j * w + i] >= PRESENT:
+			return true
+	return false
+
+
+## Drops the waste in every column where `other` (the other face) has no wood left at all: that
+## part of the piece is gone whichever way it is turned. Returns the cells dropped.
+func sync_columns_from(other: CarvingBlock) -> int:
+	if other == null or other.w != w:
+		return 0
+	var dropped := 0
+	for i in w:
+		if other.column_has_wood(i):
+			continue
+		for j in h:
+			var k := j * w + i
+			if cells[k] > 0.0 and target[k] == 0:
+				cells[k] = 0.0
+				dropped += 1
+	if dropped > 0:
+		revision += 1
+	return dropped
+
+
+## Line segments along the boundaries between target cells (cells, for draw_multiline), so the
+## target's blocks can be drawn as a grid while focusing.
+func target_grid_segments() -> PackedVector2Array:
+	var segs := PackedVector2Array()
+	for i in range(1, w):
+		var start := -1
+		for j in h + 1:
+			var both := j < h and target[j * w + i] == 1 and target[j * w + i - 1] == 1
+			if both and start < 0:
+				start = j
+			elif not both and start >= 0:
+				segs.append(Vector2(i, start))
+				segs.append(Vector2(i, j))
+				start = -1
+	for j in range(1, h):
+		var start := -1
+		for i in w + 1:
+			var both := i < w and target[j * w + i] == 1 and target[(j - 1) * w + i] == 1
+			if both and start < 0:
+				start = i
+			elif not both and start >= 0:
+				segs.append(Vector2(start, j))
+				segs.append(Vector2(i, j))
+				start = -1
+	return segs
 
 
 func centre_y() -> float:
