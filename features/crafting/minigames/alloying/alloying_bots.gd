@@ -1,12 +1,16 @@
 class_name AlloyingBots
 ## Scripted players for the alloying minigame, for tests and tuning. Each is a Callable for
 ## CraftBench.play(): player.call(game, dt). They act only through the minigame's public actions
-## (start_pour, stop_pour, start_tip, stop_tip, set_hand, start_stir, stop_stir, finish), as a
-## person does with the mouse and Space.
+## (move_shovel, start_scooping, stop_scooping, tip, tip_cup, set_hand, start_stir, stop_stir,
+## finish), as a person does with the mouse and Space.
 ##
-## Loading goes through the measuring cups like a person: scoop an ingredient into a cup until the
-## scale reads its share of the fill line (from the recipe book), tip the cup into the mixing bin,
-## next ingredient. An amount bigger than a cup is measured in two cupfuls.
+## Loading goes through the shovel and the measuring cups like a person (Dec 15 R4): carry the
+## shovel to the ingredient's supply, scoop until the shovel holds what the cup still needs (at most
+## a shovelful), carry it calmly over the cup and tip it in, again until the scale reads the
+## ingredient's share of the fill line (from the recipe book), then tip the cup into the mixing
+## bin; next ingredient. Grains that miss the cup go back to the supply and are scooped again. The
+## carrying is smelting's (SmeltingBots._carry: speeding up and slowing down calmly, so nothing is
+## spilled), straight from the supply to the point over the cup.
 ##
 ##   perfect     measures each ingredient to exactly its share of the fill line, then stirs the
 ##               whole crucible in rows until it is fully mixed, and tips it out
@@ -81,14 +85,16 @@ class TypicalState:
 			var n := game.mix.kinds()
 			var first := clampf(game.targets[0] + rng.randfn(0.0, cfg.bot_ratio_error), 0.0, 1.0)
 			var rest := 1.0 - game.targets[0]
+			var grain := float(cfg.cells_per_grain)
 			for k in n:
 				var share := first if k == 0 else (game.targets[k] / rest * (1.0 - first) if rest > 0.0 else 0.0)
-				plan.append(roundf(cfg.fill_cells() * share))
+				# The scale reads whole grains off the shovel: they stop at the nearest one.
+				plan.append(roundf(cfg.fill_cells() * share / grain) * grain)
 			stop_at = clampf(rng.randfn(cfg.bot_stop_evenness, cfg.bot_stop_evenness_spread), cfg.evenness_zero, 0.999)
 		if wait > 0.0:
 			wait -= dt
 			return
-		if AlloyingBots._load(game, plan, dt):
+		if AlloyingBots._load(game, plan, dt, game.shovel.cfg.bot_typical_carry_haste):
 			return
 		if game.evenness_now < stop_at:
 			wobble_t -= dt
@@ -107,39 +113,145 @@ class TypicalState:
 
 
 ## Measures and tips toward `plan` (cells of each ingredient in the mixing bin, counting grains
-## in the air): ingredient by ingredient, scoop into a cup until the scale reads what is still
-## needed (at most a cupful), tip that cup into the bin, repeat. True while there is still
-## measuring, tipping or settling to do.
-static func _load(game: AlloyingMinigame, plan: PackedFloat32Array, dt: float) -> bool:
+## in the air): ingredient by ingredient, shovelfuls into a cup until its scale reads what is still
+## needed (at most a cupful), then that cup into the bin; repeat. `haste` scales the carrying pace
+## (the typical player is a little quicker). True while there is still measuring, tipping or
+## settling to do.
+static func _load(game: AlloyingMinigame, plan: PackedFloat32Array, dt: float, haste: float = 1.0) -> bool:
+	var s := _state(game)
+	var sh := game.shovel
+	var sc := sh.cfg
+	var speed := sc.bot_carry_speed * haste
+	var accel := sc.bot_carry_accel * haste
 	if game.tipping >= 0:
 		return true  # the cup tips until it is empty, then stops by itself
-	var per_step := game.handling.scale_speed(game.cfg.pour_cells_per_second) * dt
+	if sh.tipping() or _falling(sh) > 0:
+		# Hold still while it pours; once the blade is empty, head back for the next shovelful.
+		if sh.is_empty() and s.has("next"):
+			_carry(game, s, s.next, dt, speed, accel)
+		else:
+			_carry(game, s, sh.target, dt, speed, accel)
+		return true
+	var held := sh.load_kind()
 	for k in plan.size():
-		var remaining := plan[k] - game.cells_of(k)
-		if remaining <= 0.5 and game.cup_cells_of(k) == 0:
-			continue
-		# Iron in cup 1, coal in cup 2 (and so on), when that cup is free.
+		var need := plan[k] - game.cells_of(k)
 		var cup := k % game.cup_kind.size()
 		if game.cup_cells[cup] > 0 and game.cup_kind[cup] != k:
 			cup = game.cup_for(k)
 		if cup < 0:
 			# Both cups hold something else: tip the first one in.
-			game.stop_pour()
-			game.start_tip(0)
+			game.tip_cup(0)
 			return true
-		var want := minf(remaining, game.cfg.cup_capacity_cells())
-		if game.cup_cells[cup] + per_step * 0.5 < want - 0.5:
-			if game.pouring != k or game.pour_cup != cup:
-				game.start_pour(k, cup)
+		var in_cup := float(game.cup_cells[cup]) if game.cup_kind[cup] == k else 0.0
+		if need <= 0.5 and in_cup <= 0.0 and held != k:
+			continue
+		# A cup holds whole grains: as many as fit under its capacity.
+		var cup_room := float(game.cfg.cup_capacity_cells() / game.cfg.cells_per_grain * game.cfg.cells_per_grain)
+		var want := minf(need, cup_room)
+		var on := game.shovel_cells() if held == k else 0.0
+		if held >= 0 and held != k:
+			# Something else on the blade (a person's slip): tip it back into its own supply.
+			_pour_at(game, s, _supply_pour_point(game, held), dt, speed, accel)
 			return true
-		game.stop_pour()
-		if game.cup_cells[cup] > 0:
-			game.start_tip(cup)
+		# Fill the shovel in the supply with what the cup still needs (at most a shovelful).
+		var fill := minf(want - in_cup, game.shovel_capacity)
+		var full := game.shovel_cells() >= game.shovel_capacity - game.cfg.cells_per_grain * 0.5
+		if in_cup < want - 0.5 and on < fill - 0.5 and not full:
+			if game.scooping:
+				_carry(game, s, _supply_point(game, k), dt, speed, accel)
+				if game.shovel_cells() >= fill - 0.5 or not game.scooping:
+					game.stop_scooping()
+				return true
+			if _carry(game, s, _supply_point(game, k), dt, speed, accel):
+				game.start_scooping(k)
 			return true
-	if game.pouring >= 0:
-		game.stop_pour()
-		return true
+		if game.scooping:
+			game.stop_scooping()   # let go: the shovel holds what the cup needs
+		if on > 0.0:
+			s.next = _supply_point(game, k)
+			_pour_at(game, s, _cup_pour_point(game, cup), dt, speed, accel)
+			return true
+		if in_cup > 0.0:
+			game.tip_cup(cup)
+			return true
+	if game.scooping:
+		game.stop_scooping()
 	return not game.bed.falling.is_empty()
+
+
+## Carries the shovel to `point` (where its pour lands right) and tips it out once it is there and
+## still.
+static func _pour_at(game: AlloyingMinigame, s: Dictionary, point: Vector2, dt: float, speed: float, accel: float) -> void:
+	if _carry(game, s, point, dt, speed, accel):
+		game.tip()
+
+
+## Where to hold the blade to scoop from supply `k`: over its middle, down in the heap.
+static func _supply_point(game: AlloyingMinigame, k: int) -> Vector2:
+	var r := game.supply_box(k)
+	return Vector2(r.get_center().x, r.position.y + r.size.y * 0.3)
+
+
+## Where to hold the blade so a tip-out pours into the middle of cup `cup`: its pour line on the
+## cup's middle, the blade's floor bot_pour_height over the rim.
+static func _cup_pour_point(game: AlloyingMinigame, cup: int) -> Vector2:
+	var r := game.cup_box(cup)
+	var sh := game.shovel
+	return Vector2(r.get_center().x - (sh.pour_x() - sh.pos.x), r.position.y - game.cfg.bot_pour_height)
+
+
+## Where to hold the blade so a tip-out pours back into supply `k`.
+static func _supply_pour_point(game: AlloyingMinigame, k: int) -> Vector2:
+	var r := game.supply_box(k)
+	var sh := game.shovel
+	return Vector2(r.get_center().x - (sh.pour_x() - sh.pos.x), r.position.y - game.cfg.bot_pour_height)
+
+
+## Moves the hand (the mouse) towards `dest` the way a person carries a shovel: speeding up and
+## slowing down at `accel`, no faster than `speed` (smelting's scripted carry, SmeltingBots._carry,
+## for this bench). True once the blade itself is there and still.
+static func _carry(game: AlloyingMinigame, s: Dictionary, dest: Vector2, dt: float, speed: float, accel: float) -> bool:
+	var sh := game.shovel
+	if not s.has("hand"):
+		s.hand = sh.target
+		s.hand_v = Vector2.ZERO
+	var hand: Vector2 = s.hand
+	var hv: Vector2 = s.hand_v
+	var to := dest - hand
+	var dist := to.length()
+	var want := Vector2.ZERO
+	if dist > 0.01:
+		want = to / dist * minf(speed, sqrt(2.0 * accel * dist))
+	var dv := want - hv
+	if dv.length() > accel * dt:
+		dv = dv.normalized() * accel * dt
+	hv += dv
+	hand += hv * dt
+	if (dest - hand).length() < 0.25 and hv.length() <= accel * dt * 2.0:
+		hand = dest
+		hv = Vector2.ZERO
+	s.hand = hand
+	s.hand_v = hv
+	game.move_shovel(hand)
+	# (The blade may be held short of the hand, over the bin or a tub: it counts as there once it
+	# has come to rest where the hand puts it.)
+	return hand == dest and sh.pos.distance_to(sh.target) < 1.5 and sh.vel.length() < 10.0
+
+
+## Grains in the air off the shovel.
+static func _falling(sh: AlloyingShovel) -> int:
+	var n := 0
+	for p in sh.pieces:
+		if not p.on_blade:
+			n += 1
+	return n
+
+
+## The scripted hand's own state, kept on the minigame.
+static func _state(game: AlloyingMinigame) -> Dictionary:
+	if not game.has_meta(&"alloy_bot"):
+		game.set_meta(&"alloy_bot", {})
+	return game.get_meta(&"alloy_bot")
 
 
 ## Rows to sweep the paddle along: back and forth across the crucible, bottom to the fill line.

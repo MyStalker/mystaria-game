@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://features/crafting/minigames/alloying/alloying_config.gd" id="1_cfg"]
 [ext_resource type="Script" path="res://features/crafting/minigames/alloying/alloying_mix_def.gd" id="2_mix"]
+[ext_resource type="Resource" path="res://data/config/crafting/smelting.tres" id="3_shovel"]
 
 [sub_resource type="Resource" id="Mix_boughsteel"]
 script = ExtResource("2_mix")
@@ -23,4 +24,5 @@ parts = PackedFloat32Array(2, 1)
 
 [resource]
 script = ExtResource("1_cfg")
+shovel_config = ExtResource("3_shovel")
 mixes = Array[ExtResource("2_mix")]([SubResource("Mix_boughsteel"), SubResource("Mix_adamantite")])

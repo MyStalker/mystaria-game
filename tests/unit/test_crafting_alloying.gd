@@ -108,13 +108,8 @@ func test_doing_nothing_times_out() -> void:
 
 func test_tipping_out_too_little_is_refused() -> void:
 	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
-	game.start_pour(0, 0)
-	for i in 30:
-		game.advance(1.0 / 60.0)
-	game.stop_pour()
-	game.start_tip(0)
-	for i in 30:
-		game.advance(1.0 / 60.0)
+	_measure(game, 0, 0, 60)
+	_tip_all(game, 0)
 	check(not game.finish(), "a few handfuls cannot be tipped out")
 	check(game.running, "the step goes on")
 	check(game.message.contains("fill"), "the player is told to fill it to the line")
@@ -257,12 +252,64 @@ func _advance(game: AlloyingMinigame, seconds: float) -> void:
 		t += 1.0 / 60.0
 
 
-## Scoops `cells` (about) of ingredient `kind` into `cup`.
-func _measure(game: AlloyingMinigame, kind: int, cup: int, cells: int) -> void:
-	check(game.start_pour(kind, cup), "scooping %s into cup %d starts" % [game.mix.label(kind), cup + 1])
-	while game.cup_cells[cup] < cells and game.pouring >= 0:
+## The scripted hand's carry (AlloyingBots._carry) until the blade is at `point` and still.
+func _carry_to(game: AlloyingMinigame, point: Vector2, haste: float = 1.0) -> bool:
+	var s := AlloyingBots._state(game)
+	var sc := game.shovel.cfg
+	for i in 900:
+		if AlloyingBots._carry(game, s, point, 1.0 / 60.0, sc.bot_carry_speed * haste, sc.bot_carry_accel * haste):
+			return true
 		game.advance(1.0 / 60.0)
-	game.stop_pour()
+	return false
+
+
+## Carries the shovel to supply `kind`, holds left click there until it holds about `cells` (or is
+## full), and lets go.
+func _scoop(game: AlloyingMinigame, kind: int, cells: float) -> void:
+	check(_carry_to(game, AlloyingBots._supply_point(game, kind)), "the shovel reaches the %s supply" % game.mix.label(kind))
+	check(game.start_scooping(kind), "scooping %s starts" % game.mix.label(kind))
+	var s := AlloyingBots._state(game)
+	var sc := game.shovel.cfg
+	while game.scooping and game.shovel_cells() < cells - 0.5:
+		AlloyingBots._carry(game, s, AlloyingBots._supply_point(game, kind), 1.0 / 60.0, sc.bot_carry_speed, sc.bot_carry_accel)
+		game.advance(1.0 / 60.0)
+	game.stop_scooping()
+
+
+## Carries the loaded shovel over `cup`, tips it out and waits until every grain has landed.
+func _pour_into(game: AlloyingMinigame, cup: int) -> bool:
+	check(_carry_to(game, AlloyingBots._cup_pour_point(game, cup)), "the shovel reaches cup %d" % (cup + 1))
+	if not game.tip():
+		return false
+	_settle(game)
+	return true
+
+
+## Holds the hand still until the shovel has tipped out and come back, and nothing is in the air.
+func _settle(game: AlloyingMinigame) -> void:
+	for i in 900:
+		if not game.shovel.tipping() and AlloyingBots._falling(game.shovel) == 0:
+			return
+		_carry_to_once(game, game.shovel.target)
+	check(false, "the shovel settles")
+
+
+func _carry_to_once(game: AlloyingMinigame, point: Vector2) -> void:
+	var sc := game.shovel.cfg
+	AlloyingBots._carry(game, AlloyingBots._state(game), point, 1.0 / 60.0, sc.bot_carry_speed, sc.bot_carry_accel)
+	game.advance(1.0 / 60.0)
+
+
+## Measures about `cells` of ingredient `kind` into `cup` with the shovel, a shovelful at a time
+## (to the nearest grain).
+func _measure(game: AlloyingMinigame, kind: int, cup: int, cells: int) -> void:
+	for trip in 10:
+		var still := float(cells - game.cup_cells[cup])
+		if still < game.cfg.cells_per_grain * 0.5:
+			return
+		_scoop(game, kind, minf(still, game.shovel_capacity))
+		check(_pour_into(game, cup), "the shovelful tips into cup %d" % (cup + 1))
+	check(false, "the cup fills within ten shovelfuls")
 
 
 ## Tips `cup` into the bin until it is empty and lets the grains land.
@@ -271,6 +318,26 @@ func _tip_all(game: AlloyingMinigame, cup: int) -> void:
 	while game.tipping >= 0:
 		game.advance(1.0 / 60.0)
 	_advance(game, game.cfg.fall_seconds + 0.1)
+
+
+## Moves the mouse to `at` (screen) in small steps over `seconds`, the minigame running.
+func _mouse_to(game: AlloyingMinigame, at: Vector2, seconds: float = 1.0) -> void:
+	var from := game._mouse
+	var n := maxi(int(seconds * 60.0), 1)
+	for i in n:
+		var move := InputEventMouseMotion.new()
+		move.position = from.lerp(at, float(i + 1) / n)
+		game._gui_input(move)
+		game.advance(1.0 / 60.0)
+	_advance(game, 0.5)
+
+
+func _click(game: AlloyingMinigame, at: Vector2, pressed: bool = true, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = pressed
+	e.position = at
+	game._gui_input(e)
 
 
 func test_the_bench_has_two_measuring_cups_and_the_mixing_bin() -> void:
@@ -294,13 +361,15 @@ func test_a_cup_refuses_a_second_ingredient() -> void:
 	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
 	_measure(game, 0, 0, 60)
 	var iron := game.cup_cells[0]
-	check(not game.start_pour(1, 0), "coal cannot go into the cup holding iron ore")
-	check_eq(game.pouring, -1, "nothing pours")
+	_scoop(game, 1, 30)
+	check(not _pour_into(game, 0), "a shovel of coal will not tip into the cup holding iron ore")
+	check(not game.shovel.tipping(), "nothing pours")
 	check(game.message.contains("Cup 1 holds iron ore"), "the player is told why: %s" % game.message)
 	_advance(game, 0.3)
 	check_eq(game.cup_cells[0], iron, "the cup still holds only its iron ore")
 	check_eq(game.cup_kind[0], 0, "of one kind")
-	check(game.start_pour(1, 1), "the other cup takes the coal")
+	check(_pour_into(game, 1), "the other cup takes the coal")
+	check_eq(game.cup_kind[1], 1, "cup 2 holds coal")
 	game.queue_free()
 
 
@@ -314,7 +383,9 @@ func test_a_cup_can_be_dumped_or_scooped_back_into_its_supply() -> void:
 	check_eq(game.dump_cup(0), full - scooped, "dumping pours the rest back")
 	check_eq(game.cup_cells[0], 0, "the cup is empty")
 	check_eq(game.cup_kind[0], -1, "and can take any ingredient")
-	check(game.start_pour(1, 0), "such as coal")
+	_scoop(game, 1, 30)
+	check(_pour_into(game, 0), "such as coal")
+	check_eq(game.cup_kind[0], 1, "cup 1 now holds coal")
 	game.queue_free()
 	# Right click on the cup, through the mouse.
 	var g2 := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
@@ -330,44 +401,114 @@ func test_a_cup_can_be_dumped_or_scooped_back_into_its_supply() -> void:
 	g2.queue_free()
 
 
-func test_the_mouse_drags_from_a_supply_into_a_cup_and_a_cup_onto_the_bin() -> void:
+# Stalker (Dec 15 R4): "For dragging on alloy, make it instead so it works off a shovel visibly
+# filling up. Use the same shovels and controls as for smelt." Replaces the old drag test.
+func test_the_mouse_fills_the_shovel_in_a_supply_and_tips_it_into_a_cup() -> void:
 	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
 	_size(game)
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.pressed = true
-	press.position = game.supply_rect(0).get_center()
-	game._gui_input(press)
-	check_eq(game.pouring, -1, "holding on the supply alone pours nothing")
-	var move := InputEventMouseMotion.new()
-	move.position = game.cup_rect(0).get_center()
-	game._gui_input(move)
-	check_eq(game.pouring, 0, "dragged onto cup 1, the iron ore scoops in")
-	check_eq(game.pour_cup, 0, "into that cup")
-	_advance(game, 0.5)
-	move = InputEventMouseMotion.new()
-	move.position = game.crucible_rect().get_center()
-	game._gui_input(move)
-	check_eq(game.pouring, -1, "over the bin a supply pours nothing: it is measured in a cup first")
-	var release := InputEventMouseButton.new()
-	release.button_index = MOUSE_BUTTON_LEFT
-	release.position = move.position
-	game._gui_input(release)
+	game._mouse = game.bench_to_screen(game.shovel.pos)
+	var supply := game.bench_to_screen(AlloyingBots._supply_point(game, 0))
+	_mouse_to(game, supply)
+	check_eq(game.shovel.supply_under(), 0, "the mouse carries the blade into the iron ore")
+	_click(game, supply)
+	check(game.scooping, "holding left click in the supply scoops")
+	_advance(game, 0.8)
+	var on := game.shovel_cells()
+	check(on > 0.0, "the shovel fills (%.0f cells)" % on)
+	_click(game, supply, false)
+	check(not game.scooping, "letting go stops it")
+	_advance(game, 0.3)
+	check_near(game.shovel_cells(), on, 0.5, "and what is on the blade stays there")
+	check_eq(game.shovel.load_kind(), 0, "all of it iron ore")
+	# Over the bin the shovel will not pour: it is measured in a cup first.
+	var bin := game.bench_to_screen(Vector2(game.bin_box().get_center().x, -30.0))
+	_mouse_to(game, bin, 1.5)
+	_click(game, bin)
+	check(not game.shovel.tipping(), "a click over the bin does not tip the shovel")
+	check(game.message.contains("cup first"), "the player is told to measure it: %s" % game.message)
+	_click(game, bin, false)
+	# Over cup 1 a click tips it in.
+	var over_cup := game.bench_to_screen(AlloyingBots._cup_pour_point(game, 0))
+	_mouse_to(game, over_cup, 1.5)
+	_click(game, over_cup)
+	check(game.shovel.tipping(), "a left click over the cup tips the shovel")
+	_click(game, over_cup, false)
+	for i in 300:
+		if not game.shovel.tipping() and AlloyingBots._falling(game.shovel) == 0:
+			break
+		game.advance(1.0 / 60.0)
+	check(game.shovel.is_empty(), "the shovel is empty")
+	check_near(float(game.cup_cells[0]), on, 0.5, "and the cup's scale has all of it")
+	check_eq(game.spilled_grains, 0, "nothing was spilled on the way")
+	# With the shovel empty, a click on the cup tips the cup into the bin.
 	var in_cup := game.cup_cells[0]
-	check(in_cup > 0, "the cup has iron ore in it")
-	press = InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.pressed = true
-	press.position = game.cup_rect(0).get_center()
-	game._gui_input(press)
-	move = InputEventMouseMotion.new()
-	move.position = game.crucible_rect().get_center()
-	game._gui_input(move)
-	check_eq(game.tipping, 0, "the cup dragged onto the bin tips in")
-	_advance(game, 1.5)
+	_click(game, game.cup_rect(0).get_center())
+	check_eq(game.tipping, 0, "a click on the cup tips it in")
+	_advance(game, 2.0)
 	check_eq(game.cup_cells[0], 0, "until it is empty")
 	check_near(game.cells_of(0), float(in_cup), 0.5, "all of it in the bin")
 	game.queue_free()
+
+
+func test_the_shovel_visibly_fills_grain_by_grain() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	check(game.shovel.is_empty(), "the shovel starts empty")
+	check(_carry_to(game, AlloyingBots._supply_point(game, 1)), "it reaches the coal")
+	game.start_scooping(1)
+	var counts := []
+	for i in 4:
+		_advance(game, 0.1)
+		var on_blade := game.shovel.pieces.filter(func(p: SmeltingShovel.Piece) -> bool: return p.on_blade).size()
+		counts.append(on_blade)
+		check_near(game.shovel_cells(), on_blade * float(game.cfg.cells_per_grain), 0.01, "every grain drawn on the blade is what it holds")
+	for i in range(1, counts.size()):
+		check(counts[i] > counts[i - 1], "more grains on the blade the longer it is held (%s)" % str(counts))
+	check(game.shovel.pieces.all(func(p: SmeltingShovel.Piece) -> bool: return p.kind == 1), "all of them coal")
+	check(game.shovel_label().begins_with(game.grams_text(game.shovel_cells())), "the label under the blade reads its load: %s" % game.shovel_label())
+	check(game.shovel_label().contains(game.grams_text(game.shovel_capacity)), "out of what it can carry")
+	_advance(game, 20.0)
+	check(not game.scooping, "a full shovel stops scooping by itself")
+	check(game.shovel_cells() <= game.shovel_capacity + 0.01, "and holds no more than it can carry")
+	game.queue_free()
+
+
+func test_the_shovel_grade_sets_its_size_as_in_smelting() -> void:
+	var best := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	var worst := _open(&"boughsteel", _kit(CraftGrade.C, &"low"))
+	var smelt_def := preload("res://features/crafting/minigames/smelting/minigame.tres")
+	for g: AlloyingMinigame in [best, worst]:
+		var power := g.context.power(&"shovel")
+		check_near(g.shovel_capacity, g.cfg.shovel_capacity_cells * power, 0.001, "capacity is the config's times the shovel's power")
+		var sctx := CraftBench.context(&"boughsteel_billets", &"smelt", _kit(CraftGrade.S if g == best else CraftGrade.C, &"high" if g == best else &"low"))
+		var smelt := CraftBench.open(smelt_def.scene, sctx, self) as SmeltingMinigame
+		check_near(g.shovel_size, smelt.shovel_size, 0.0001, "the same shovel as in smelting (size %.2f)" % g.shovel_size)
+		check_near(g.shovel.blade_length, smelt.shovel.blade_length, 0.0001, "the same blade length")
+		smelt.queue_free()
+	check(worst.shovel_size < best.shovel_size, "a C shovel is smaller (%.2f vs %.2f)" % [worst.shovel_size, best.shovel_size])
+	check(worst.shovel_capacity < best.shovel_capacity, "and carries less (%.0f vs %.0f cells)" % [worst.shovel_capacity, best.shovel_capacity])
+	for g: AlloyingMinigame in [best, worst]:
+		_carry_to(g, AlloyingBots._supply_point(g, 0))
+		g.start_scooping(0)
+		_advance(g, 30.0)
+	check(worst.shovel_cells() < best.shovel_cells(), "so a full C shovelful is less powder (%.0f vs %.0f)" % [worst.shovel_cells(), best.shovel_cells()])
+	best.queue_free()
+	worst.queue_free()
+
+
+# Stalker (Dec 15 R4): "make sure both shovels face the left."
+func test_both_shovels_face_left() -> void:
+	var alloy := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	var smelt_def := preload("res://features/crafting/minigames/smelting/minigame.tres")
+	var smelt := CraftBench.open(smelt_def.scene, CraftBench.context(&"boughsteel_billets", &"smelt", {"seed": 7}), self) as SmeltingMinigame
+	for sh: SmeltingShovel in [alloy.shovel, smelt.shovel]:
+		check_eq(sh.facing, -1.0, "the shovel faces left")
+		check(sh.tip().x < sh.pos.x, "its tip is left of its middle")
+		check(sh.pour_x() < sh.pos.x, "it pours off its left end")
+		check(sh.to_world(-sh.half_length(), 0.0).x > sh.pos.x, "its heel (and handle) is on the right")
+	# The art (which faces left itself) is drawn at one scale both ways, unmirrored.
+	check_eq(UiTokens.SHOVEL_LEFT_SQUASH, 1.0, "the painting is not squashed")
+	alloy.queue_free()
+	smelt.queue_free()
 
 
 func test_the_bin_returns_to_its_supply_only_while_it_holds_one_ingredient() -> void:
@@ -381,9 +522,9 @@ func test_the_bin_returns_to_its_supply_only_while_it_holds_one_ingredient() -> 
 	# A crumb of coal in the iron: it cannot go back.
 	_measure(game, 0, 0, 200)
 	_tip_all(game, 0)
-	_measure(game, 1, 1, 1)
+	_measure(game, 1, 1, game.cfg.cells_per_grain)
 	_tip_all(game, 1)
-	check(game.cells_of(1) >= 1.0, "a crumb of coal went in")
+	check(game.cells_of(1) >= 1.0, "a grain of coal went in")
 	var filled := game.bed.filled()
 	var option := game.bin_return_option()
 	check(not option.ok and not option.transmute, "mixed powder cannot go back to the supplies")

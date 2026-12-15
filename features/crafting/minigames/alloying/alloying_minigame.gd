@@ -4,19 +4,34 @@ extends CraftMinigame
 ## the mixing bin, stir them until the charge is even, then tip it out as an alloy charge for the
 ## furnace. Both the proportions and the evenness make up precision.
 ##
-## The bench (Stalker's playtest, Dec 15): three containers.
+## The bench (Stalker's playtest, Dec 15): three containers, and the shovel (Dec 15 R4: "For
+## dragging on alloy, make it instead so it works off a shovel visibly filling up. Use the same
+## shovels and controls as for smelt."). The controls are smelting's:
+##   Move the mouse                the shovel follows, a little behind (smelting's own shovel,
+##                                 AlloyingShovel: same blade, grip, tilt and grade sizes, facing
+##                                 left)
+##   Hold left click on a supply   scoop that ingredient onto the blade, grain by grain, until it
+##                                 is full or you let go; the grains sit on the blade by friction
+##   Mouse wheel                   tilt the blade a little (limited either way; it never flips)
+##   Left click elsewhere          tip the shovel out: the grains pour off the tip (the dashed
+##                                 line) into the cup under it, where its scale weighs them
+##   Left click a cup              (shovel empty) tip the whole cup into the mixing bin below it
+##   Right click a cup             scoop a little back out of it into its supply
+##   Hold left click in the bin    (shovel empty) stir with the paddle
+##   Space                         tip the charge out and end the step
 ##   Cups   two measuring cups, each on a scale that weighs it live. A cup holds one ingredient
-##          at a time: hold left click on a supply and drag onto a cup to scoop into it. A cup
-##          can be dumped back into its supply at any time (its button) and right click scoops a
-##          little back out. Cups never mix: pouring a second ingredient into a cup is refused.
-##   Bin    the mixing crucible. Drag a cup onto it (hold left click) to tip the cup in; the
-##          grains fall where the cup is held. "Empty the bin" returns its contents to the supply
-##          only while it holds one ingredient; once a second one is in (a crumb of coal in the
-##          iron) it cannot go back, unless Rascal has learned transmutation, which separates it
-##          back into the supplies for mana.
-##   Mix    hold left click in the bin and move the mouse: the paddle blends what it passes
-##          through. A heavy charge (Adamantite) drags the paddle: half speed, slow to get going.
-##   Tip    Space (or the button) tips the charge out and ends the step.
+##          at a time: a tip-out of another ingredient over it is refused, and stray grains of
+##          another ingredient bounce off it. Its Dump back button pours it all back.
+##   Bin    the mixing crucible. A tip-out from the shovel straight over it is refused: measure it
+##          in a cup first. Grains spilled off a clumsily carried shovel over it do fall in,
+##          unmeasured (a guess). "Empty the bin" returns its contents to the supply only while
+##          it holds one ingredient; once a second one is in (a crumb of coal in the iron) it
+##          cannot go back, unless Rascal has learned transmutation, which separates it back into
+##          the supplies for mana.
+##   Mix    the paddle blends what it passes through. A heavy charge (Adamantite) drags the
+##          paddle: half speed, slow to get going.
+## Grains spilled anywhere else go back to their supply. Shovel grade only makes play harder (a
+## smaller shovel, more trips); it never touches the score.
 ## The proportion bars show what is in the bin but no longer the target: the small recipe book on
 ## the bench (click it; Escape or a click closes it) lists each alloy's proportions by Quality
 ## tier and grade.
@@ -50,10 +65,24 @@ var show_ratio_target: bool = false
 var cup_kind := PackedInt32Array()
 var cup_cells := PackedInt32Array()
 
-## Ingredient being scooped from its supply, or -1, and the cup it goes into.
-var pouring: int = -1
-var pour_cup: int = -1
-var _pour_acc: float = 0.0
+## The shovel (smelting's, on alloying's bench): blade, tilt and the grains on it (physics).
+var shovel: AlloyingShovel
+## How big the blade is against the best one (1.0): shovel power ^ shovel_size_exponent, as in
+## smelting.
+var shovel_size: float = 1.0
+## Cells one shovelful carries (shovel_capacity_cells x shovel power).
+var shovel_capacity: float = 200.0
+## True while left click is held in a supply (grains come onto the blade while it is in one).
+var scooping: bool = false
+## Grains that fell off the shovel before it was tipped: on the floor or off a cup (back to their
+## supply), and into the mixing bin unmeasured.
+var spilled_grains: int = 0
+var spilled_into_bin: int = 0
+## Shovelfuls tipped out.
+var shovelfuls: int = 0
+var _scoop_kind: int = -1
+var _scoop_acc: float = 0.0
+var _phys_accum: float = 0.0
 var _load_cells_unpaid: float = 0.0
 ## Cup being tipped into the bin, or -1, and the column its grains fall at.
 var tipping: int = -1
@@ -84,10 +113,7 @@ var message: String = ""
 var book_open: bool = false
 var book_spread: int = 0
 
-## What the mouse is carrying while left click is held: {"what": &"supply"|&"cup", "index": i}.
-var _carry: Dictionary = {}
-## What the carried thing is over (so a refusal is said once, not every frame).
-var _carry_over: String = ""
+## Last mouse position (screen).
 var _mouse := Vector2.ZERO
 
 var _tip_button: Button
@@ -112,6 +138,7 @@ func _start() -> void:
 	cup_cells.resize(cup_kind.size())
 	hand = Vector2(cfg.bed_columns * 0.5, cfg.fill_rows * 0.5)
 	paddle = hand
+	_build_shovel()
 	set_score_weights(cfg.speed_weight, cfg.precision_weight)
 	message = _hint()
 	_build_buttons()
@@ -119,7 +146,8 @@ func _start() -> void:
 
 func _tick(dt: float) -> void:
 	_sound_cooldown = maxf(_sound_cooldown - dt, 0.0)
-	_step_pour(dt)
+	_step_scoop(dt)
+	_step_shovel(dt)
 	_step_tip(dt)
 	bed.step(dt, cfg.fall_seconds)
 	_step_paddle(dt)
@@ -139,15 +167,19 @@ func _hint() -> String:
 			return "Fully mixed. Press Space to tip the charge out."
 		return "Keep stirring through the whole charge until the evenness bar reaches its marker."
 	if tipping >= 0:
-		return "Tipping cup %d into the mixing bin. Let go to stop." % (tipping + 1)
-	if pouring >= 0:
-		return "Scooping %s into cup %d. Watch the scale and let go when it reads right." % [mix.label(pouring).to_lower(), pour_cup + 1]
+		return "Tipping cup %d into the mixing bin." % (tipping + 1)
+	if scooping and shovel.supply_under() >= 0:
+		return "Scooping %s onto the shovel: %s on it. Let go when it holds what you need." % [mix.label(shovel.supply_under()).to_lower(), grams_text(shovel_cells())]
+	if shovel.tipping():
+		return "Tipping the shovel out."
+	if not shovel.is_empty():
+		return "Carry the shovel calmly over a cup and left click to tip it in (%s of %s on it)." % [grams_text(shovel_cells()), mix.label(shovel.load_kind()).to_lower()]
 	var loaded := bed.filled() + bed.falling.size()
 	if loaded < cfg.fill_cells() * cfg.min_fill_share:
 		for c in cup_kind.size():
 			if cup_cells[c] > 0:
-				return "Drag cup %d onto the mixing bin to tip it in, or right click it to scoop a little back." % (c + 1)
-		return "Hold left click on a supply and drag onto a cup to measure it. The recipe book has the proportions."
+				return "Left click cup %d to tip it into the mixing bin, or right click it to scoop a little back." % (c + 1)
+		return "Hold left click in a supply to fill the shovel, then tip it into a cup to weigh it. The recipe book has the proportions."
 	if mix_quality() < 1.0:
 		return "Loaded. Now hold left click in the mixing bin and move the mouse to stir."
 	return "Fully mixed. Press Space to tip the charge out."
@@ -162,10 +194,11 @@ func _warn(text: String) -> void:
 func _guide_lines() -> Array[String]:
 	var lines: Array[String] = []
 	lines.append("%s: the recipe book on the bench (bottom left) lists its proportions. Each share counts as exact within %.1f points." % [mix.display_name, ratio_tolerance * 100.0])
-	lines.append("Hold left click on a supply and drag onto a measuring cup to scoop into it; the scale under the cup weighs it. A cup holds one ingredient at a time.")
+	lines.append("The shovel works as at the furnace: it follows the mouse a little behind. Hold left click with it in a supply to fill it (%s with this shovel; let go sooner for less), carry it calmly over a measuring cup and left click to tip it in; the grains pour off the tip (the dashed line). The scale under the cup weighs them. A cup holds one ingredient at a time." % grams_text(shovel_capacity))
+	lines.append("Carry it calmly: a jerk, a hard stop or tilting it too far throws grains off. They go back to their supply, unless they fall into the mixing bin. The mouse wheel tilts the blade a little. A better shovel is bigger and carries more.")
 	lines.append("Right click a cup to scoop a little back out. Its Dump back button pours it all back into the supply.")
-	lines.append("Drag a cup onto the mixing bin to tip it in. The bin only goes back to the supply while it holds one ingredient%s." % (" (or transmute it apart, for mana)" if context.transmutation_known else ""))
-	lines.append("Hold left click in the bin and move to stir. Fully mixed at %d%% evenness." % roundi(evenness_full * 100.0))
+	lines.append("With the shovel empty, left click a cup to tip it into the mixing bin. The bin only goes back to the supply while it holds one ingredient%s." % (" (or transmute it apart, for mana)" if context.transmutation_known else ""))
+	lines.append("With the shovel empty, hold left click in the bin and move to stir. Fully mixed at %d%% evenness." % roundi(evenness_full * 100.0))
 	lines.append("Space tips the charge out. Put it down keeps it for later.")
 	var heavy := handling.describe()
 	if heavy != "":
@@ -199,37 +232,95 @@ func _restore_state(state: Dictionary) -> void:
 
 # --- Actions (scripted players call these too) ------------------------------------------------------
 
-## Starts scooping ingredient `kind` from its supply into cup `cup` (-1: the cup already holding
-## it, else the first empty one). Refused, with a message, when that cup holds another
-## ingredient or is full.
-func start_pour(kind: int, cup: int = -1) -> bool:
-	if not accepting_input() or kind < 0 or kind >= mix.kinds():
+## Moves the shovel: where the player holds it (the mouse), in bench units. The blade follows
+## with a little lag (smelting's shovel). Held still while stirring.
+func move_shovel(at: Vector2) -> void:
+	if shovel == null or stirring:
+		return
+	shovel.move_to(at)
+
+
+## Tilts the held blade by `steps` mouse wheel notches (positive tips it down), within its limits.
+func tilt_shovel(steps: float) -> void:
+	if not accepting_input():
+		return
+	shovel.turn(steps)
+
+
+## Starts scooping (left button held in a supply). While it is held and the blade is in a supply,
+## grains of that ingredient come onto the blade in _tick() and settle there, until the shovel holds
+## what it can carry or the button is let go (stop_scooping()). `kind` -1: whichever supply the
+## blade is in. False, with a message, if the shovel is full or holds another ingredient.
+func start_scooping(kind: int = -1) -> bool:
+	if not accepting_input() or shovel.tipping():
 		return false
-	if cup < 0:
-		cup = cup_for(kind)
-	if cup < 0 or cup >= cup_kind.size():
-		_warn("Both cups hold other ingredients. Tip one into the mixing bin or dump it back first.")
+	if kind < 0:
+		kind = shovel.supply_under()
+	if kind < 0 or kind >= mix.kinds():
 		return false
-	if cup_kind[cup] >= 0 and cup_kind[cup] != kind:
-		_warn("Cup %d holds %s. A measuring cup takes one ingredient: tip it into the bin or dump it back first." % [cup + 1, mix.label(cup_kind[cup]).to_lower()])
-		stop_pour()
+	var held := shovel.load_kind()
+	if held >= 0 and held != kind:
+		_warn("The shovel holds %s: tip it into a cup (or back into its supply) first." % mix.label(held).to_lower())
 		return false
-	if cup_cells[cup] >= cfg.cup_capacity_cells():
-		_warn("Cup %d is full." % (cup + 1))
-		stop_pour()
+	if shovel_cells() >= shovel_capacity - cfg.cells_per_grain * 0.5:
+		_warn("The shovel is full. Carry it over a cup and left click to tip it in.")
 		return false
-	if pouring != kind or pour_cup != cup:
-		_pour_acc = 0.0
-	pouring = kind
-	pour_cup = cup
 	stop_tip()
 	stirring = false
+	scooping = true
+	_scoop_kind = kind
 	return true
 
 
-func stop_pour() -> void:
-	pouring = -1
-	pour_cup = -1
+func stop_scooping() -> void:
+	scooping = false
+
+
+## Cells of powder on the shovel.
+func shovel_cells() -> float:
+	return shovel.load_cells() if shovel else 0.0
+
+
+## The line drawn under the blade while it holds powder: what is on it, out of what it can carry.
+func shovel_label() -> String:
+	return "%s / %s on the shovel" % [grams_text(shovel_cells()), grams_text(shovel_capacity)]
+
+
+## Tips the shovel out (left click away from the supplies and, with it empty, the cups and the
+## bin): the blade turns past its limit, the grains slide off the tip and fall, then the blade comes
+## back. Refused (false, with a message) when the shovel is empty or already tipping, when it would
+## pour straight into the mixing bin (measure it in a cup first), and over a cup that holds another
+## ingredient or is full.
+func tip() -> bool:
+	if not accepting_input() or shovel.tipping():
+		return false
+	if shovel.is_empty():
+		_warn("The shovel is empty: hold left click with it in a supply first.")
+		return false
+	var at := shovel.pour_target()
+	var kind := shovel.load_kind()
+	match at.where:
+		&"bin":
+			_warn("Measure it in a cup first, then tip the cup into the mixing bin.")
+			return false
+		&"cup":
+			var c: int = at.index
+			if cup_cells[c] > 0 and cup_kind[c] >= 0 and cup_kind[c] != kind:
+				_warn("Cup %d holds %s. A measuring cup takes one ingredient: tip it into the bin or dump it back first." % [c + 1, mix.label(cup_kind[c]).to_lower()])
+				return false
+			if cup_cells[c] >= cfg.cup_capacity_cells():
+				_warn("Cup %d is full." % (c + 1))
+				return false
+	scooping = false
+	shovel.start_tip()
+	shovelfuls += 1
+	play_sound(&"alloy_pour")
+	return true
+
+
+## Left click on a cup with the shovel empty: tips the whole cup into the mixing bin under it.
+func tip_cup(cup: int) -> bool:
+	return start_tip(cup)
 
 
 ## Starts tipping cup `cup` into the mixing bin, its grains falling at `column` (-1: under the
@@ -238,9 +329,9 @@ func start_tip(cup: int, column: float = -1.0) -> bool:
 	if not accepting_input() or cup < 0 or cup >= cup_kind.size():
 		return false
 	if cup_cells[cup] <= 0:
-		_warn("Cup %d is empty. Drag an ingredient onto it from its supply first." % (cup + 1))
+		_warn("Cup %d is empty. Tip a shovelful into it from a supply first." % (cup + 1))
 		return false
-	stop_pour()
+	stop_scooping()
 	stirring = false
 	if tipping != cup:
 		_tip_acc = 0.0
@@ -356,7 +447,7 @@ func set_hand(at: Vector2) -> void:
 func start_stir() -> void:
 	if not accepting_input():
 		return
-	stop_pour()
+	stop_scooping()
 	stop_tip()
 	stirring = true
 	paddle = hand
@@ -375,7 +466,7 @@ func finish() -> bool:
 	if not accepting_input():
 		return false
 	bed.land_all()
-	stop_pour()
+	stop_scooping()
 	stop_tip()
 	stop_stir()
 	if bed.filled() < cfg.fill_cells() * cfg.min_fill_share:
@@ -385,6 +476,10 @@ func finish() -> bool:
 	var even := bed.evenness()
 	add_note("Proportions: %s (target %s)." % [_shares_text(bed.settled_shares()), _shares_text(targets)])
 	add_note("Mixing: %d%% even (fully mixed at %d%%)." % [roundi(even * 100.0), roundi(evenness_full * 100.0)])
+	if spilled_grains > 0:
+		add_note("Grains spilled off the shovel back to their supply: %d" % spilled_grains)
+	if spilled_into_bin > 0:
+		add_note("Grains spilled off the shovel into the mixing bin, unmeasured: %d" % spilled_into_bin)
 	var heavy := handling.describe()
 	if heavy != "":
 		add_note(heavy)
@@ -405,9 +500,13 @@ func finish() -> bool:
 func put_down() -> void:
 	if not accepting_input():
 		return
-	stop_pour()
+	stop_scooping()
 	stop_tip()
 	stop_stir()
+	# Grains still on the shovel go back to their supply (a guess: only the cups and the bin are
+	# kept with the unfinished work).
+	shovel.pieces.clear()
+	scooping = false
 	var fill := clampf(float(bed.filled()) / cfg.fill_cells(), 0.0, 1.0)
 	var stage := "Loading" if fill < cfg.min_fill_share else "Mixing"
 	suspend(stage, 0.5 * fill + 0.5 * mix_quality(), precision_now())
@@ -417,7 +516,7 @@ func put_down() -> void:
 ## the book is part of the work; the Guide is the pause).
 func open_book() -> void:
 	book_open = true
-	_end_carry()
+	stop_scooping()
 	stop_stir()
 	_refresh_buttons()
 	queue_redraw()
@@ -583,8 +682,6 @@ func _empty_cup(cup: int) -> void:
 	cup_kind[cup] = -1
 	if tipping == cup:
 		stop_tip()
-	if pour_cup == cup:
-		stop_pour()
 
 
 func _pay_mana(amount: float) -> void:
@@ -594,29 +691,110 @@ func _pay_mana(amount: float) -> void:
 	result.mana_spent += amount
 
 
-func _step_pour(dt: float) -> void:
-	if pouring < 0 or pour_cup < 0:
+## Builds the shovel: smelting's, sized by the shovel's power as there, on this bench.
+func _build_shovel() -> void:
+	# The alloy step lists the shovel since Dec 15 R4. A step that does not (an older recipe) uses
+	# a neutral stand-in, as sintering does for its furnace shovel.
+	if context.rules != null and not context.implements.has(&"shovel"):
+		context.implements[&"shovel"] = CraftImplements.stand_in(context.rules, &"shovel")
+	var sc := cfg.shovel_settings()
+	var power := context.power(&"shovel")
+	shovel_capacity = cfg.shovel_capacity_cells * power
+	shovel_size = pow(maxf(power, 0.05), sc.shovel_size_exponent)
+	shovel = AlloyingShovel.new(sc, context.rng_seed + 13)
+	shovel.set_size(shovel_size)
+	shovel.grip = sc.shovel_grip
+	shovel.wobble = sc.shovel_wobble
+	shovel.bin = bin_box()
+	shovel.bin_clearance = cfg.bin_clearance
+	shovel.scale_overhang = cfg.scale_overhang
+	shovel.supplies.clear()
+	for k in mix.kinds():
+		shovel.supplies.append(supply_box(k))
+	shovel.cups.clear()
+	for c in cup_kind.size():
+		shovel.cups.append(cup_box(c))
+	shovel.bounds = bench_bounds()
+	shovel.bin_top = bin_surface_y
+	var first := supply_box(0)
+	shovel.place(Vector2(first.get_center().x, first.position.y - 20.0))
+
+
+func _step_scoop(dt: float) -> void:
+	if not scooping or shovel.tipping():
 		return
-	# A scoop of heavy powder is manipulation too: half speed for Adamantite.
-	_pour_acc += handling.scale_speed(cfg.pour_cells_per_second) * dt
-	while _pour_acc >= 1.0:
-		if cup_cells[pour_cup] >= cfg.cup_capacity_cells():
-			_warn("Cup %d is full." % (pour_cup + 1))
-			stop_pour()
+	var k := shovel.supply_under()
+	if k < 0 or k != _scoop_kind:
+		return
+	# Heavy powder (Adamantite) is slower to scoop: manipulation speed.
+	_scoop_acc += handling.scale_speed(cfg.scoop_grains_per_second) * dt
+	while _scoop_acc >= 1.0:
+		_scoop_acc -= 1.0
+		var room := shovel_capacity - shovel_cells()
+		if room < cfg.cells_per_grain * 0.5:
+			scooping = false
 			return
 		if _load_cells_unpaid >= cfg.stamina_load_cells:
 			if not spend_stamina_for(&"alloy_load"):
-				_warn("Too tired to lift the scoop. Wait a moment for your stamina.")
-				stop_pour()
+				_warn("Too tired to lift the shovel. Wait a moment for your stamina.")
+				scooping = false
 				return
 			_load_cells_unpaid -= cfg.stamina_load_cells
-		_pour_acc -= 1.0
-		_load_cells_unpaid += 1.0
-		cup_kind[pour_cup] = pouring
-		cup_cells[pour_cup] += 1
-	if _sound_cooldown <= 0.0:
-		play_sound(&"alloy_pour")
-		_sound_cooldown = 0.25
+		_load_cells_unpaid += cfg.cells_per_grain
+		var g := shovel.scoop_piece(float(cfg.cells_per_grain), cfg.grain_radius)
+		g.kind = k
+		if _sound_cooldown <= 0.0:
+			play_sound(&"alloy_pour")
+			_sound_cooldown = 0.25
+
+
+## The shovel on fixed physics steps (smelting's rate), then whatever fell off it.
+func _step_shovel(dt: float) -> void:
+	var h := 1.0 / maxf(shovel.cfg.physics_steps_per_second, 1.0)
+	_phys_accum += dt
+	while _phys_accum >= h:
+		_phys_accum -= h
+		shovel.step(h)
+		_collect_grains()
+
+
+## Grains that came off the shovel: into a cup (its scale weighs them), into the mixing bin, or back
+## to their supply. Grains that did not come off in a tip-out count as spilled.
+func _collect_grains() -> void:
+	if shovel.landed.is_empty():
+		return
+	var tipped := shovel.tipping()
+	var in_supply := shovel.supply_under() >= 0
+	var spilled := 0
+	for hit in shovel.landed:
+		var g: SmeltingShovel.Piece = hit.piece
+		var cells := roundi(g.fuel)
+		match hit.where:
+			&"cup":
+				var c: int = hit.index
+				var fits := cup_kind[c] < 0 or cup_cells[c] <= 0 or cup_kind[c] == g.kind
+				if fits and cup_cells[c] + cells <= cfg.cup_capacity_cells():
+					cup_kind[c] = g.kind
+					cup_cells[c] += cells
+				else:
+					spilled += 1
+					_warn("Cup %d cannot take it: it bounced back to its supply." % (c + 1) if not fits else "Cup %d is full: it spilled back to its supply." % (c + 1))
+			&"bin":
+				var col := (g.pos.x - bin_box().position.x) / cfg.cell_units()
+				for i in cells:
+					bed.drop(g.kind, col + bed.rng.randf_range(-1.0, 1.0))
+				poured[g.kind] += cells
+				spilled_into_bin += 1
+				_warn("Grains fell off the shovel into the mixing bin, unmeasured: carry it more gently.")
+			&"supply":
+				if not tipped and not in_supply:
+					spilled += 1
+			_:
+				spilled += 1
+	shovel.landed.clear()
+	if spilled > 0 and not tipped:
+		spilled_grains += spilled
+		_warn("Grains fell off the shovel: carry it more gently.")
 
 
 func _step_tip(dt: float) -> void:
@@ -718,72 +896,56 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_mouse = event.position
 		set_hand(screen_to_bed(event.position))
-		_update_carry(event.position)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		var cup := cup_at(event.position)
+		move_shovel(screen_to_bench(event.position))
+		return
+	if not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	_mouse = mb.position
+	if not mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			stop_scooping()
+			stop_stir()
+		accept_event()
+		return
+	# The wheel tilts the blade (down tips it towards pouring), within its limits.
+	if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		tilt_shovel((1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0) * maxf(mb.factor, 1.0))
+		accept_event()
+		return
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		var cup := cup_at(mb.position)
 		if cup >= 0:
 			scoop_back(cup)
 		accept_event()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse = event.position
-		set_hand(screen_to_bed(event.position))
-		if event.pressed:
-			if book_rect().has_point(event.position):
-				open_book()
-			elif supply_at(event.position) >= 0:
-				_carry = {"what": &"supply", "index": supply_at(event.position)}
-				_carry_over = ""
-				_update_carry(event.position)
-			elif cup_at(event.position) >= 0:
-				var cup := cup_at(event.position)
-				if cup_cells[cup] <= 0:
-					_warn("Cup %d is empty. Drag an ingredient onto it from its supply first." % (cup + 1))
-				else:
-					_carry = {"what": &"cup", "index": cup}
-					_carry_over = ""
-					_update_carry(event.position)
-			elif crucible_rect().grow(12.0).has_point(event.position):
-				start_stir()
-		else:
-			_end_carry()
-			stop_stir()
-		accept_event()
-
-
-## The mouse carries a scoop from a supply or a cup: act on what it is over.
-func _update_carry(at: Vector2) -> void:
-	if _carry.is_empty():
 		return
-	var over := ""
-	var cup := cup_at(at)
-	if cup >= 0 and _carry.what == &"supply":
-		over = "cup%d" % cup
-	elif crucible_rect().grow(12.0).has_point(at):
-		over = "bin"
-	if _carry.what == &"cup" and over == "bin" and tipping == _carry.index:
-		set_tip_column(screen_to_bed(at).x)
-	if over == _carry_over:
+	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	_carry_over = over
-	if _carry.what == &"supply":
-		if over.begins_with("cup"):
-			start_pour(_carry.index, cup)
-		else:
-			stop_pour()
-			if over == "bin":
-				_warn("Measure it in a cup first, then tip the cup into the mixing bin.")
+	set_hand(screen_to_bed(mb.position))
+	var empty := shovel.is_empty() and not shovel.tipping()
+	if book_rect().has_point(mb.position):
+		open_book()
+	elif supply_at(mb.position) >= 0:
+		start_scooping(supply_at(mb.position))
+	elif empty and cup_at(mb.position) >= 0:
+		tip_cup(cup_at(mb.position))
+	elif empty and crucible_rect().grow(12.0).has_point(mb.position):
+		start_stir()
 	else:
-		if over == "bin":
-			start_tip(_carry.index, screen_to_bed(at).x)
-		else:
-			stop_tip()
+		tip()
+	accept_event()
 
 
-func _end_carry() -> void:
-	_carry = {}
-	_carry_over = ""
-	stop_pour()
-	stop_tip()
+## The line under the bench that names the controls for what is in hand (as smelting's line under
+## the furnace does).
+func controls_hint() -> String:
+	if stirring:
+		return "Stirring: move the mouse through the charge. Let go of left click to stop."
+	if shovel.tipping():
+		return "Tipping the shovel out"
+	if not shovel.is_empty():
+		return "Left click over a cup: tip the shovel into it     Mouse wheel: tilt     Hold left click in its supply: more"
+	return "Hold left click in a supply: fill the shovel     Left click a cup: tip it into the bin     Hold left click in the bin: stir     Space: tip the charge out"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -795,34 +957,82 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Layout -------------------------------------------------------------------------------------
 
 func _work_area() -> Rect2:
-	return Rect2(Vector2(0, 70), Vector2(maxf(size.x - PANEL_WIDTH - 20.0, 400.0), maxf(size.y - 90.0, 300.0)))
+	return Rect2(Vector2(0, 70), Vector2(maxf(size.x - PANEL_WIDTH - 20.0, 400.0), maxf(size.y - 110.0, 300.0)))
 
 
-## Where the cups and the bin stand: the work area right of the supplies.
-func _bench_area() -> Rect2:
+# The bench in bench units (x right, y down; the mixing bin's rim is y 0, the bin runs from x 0 to
+# bin_width). The physics (the shovel and its grains) works in these units and never depends on
+# the screen; the drawing maps them onto the work area with one uniform scale.
+
+## The mixing bin.
+func bin_box() -> Rect2:
+	return Rect2(Vector2.ZERO, Vector2(cfg.bin_width, cfg.bin_depth()))
+
+
+## Supply tub of ingredient `kind`, left of the bin.
+func supply_box(kind: int) -> Rect2:
+	return Rect2(Vector2(cfg.supply_left + kind * (cfg.supply_width + cfg.supply_gap), cfg.supply_top), Vector2(cfg.supply_width, cfg.supply_depth))
+
+
+## Measuring cup `cup` (its rim at the top), on its scale above the bin.
+func cup_box(cup: int) -> Rect2:
+	var x := cup_column(cup) * cfg.cell_units()
+	return Rect2(Vector2(x - cfg.cup_width * 0.5, cfg.cup_top), Vector2(cfg.cup_width, cfg.cup_height))
+
+
+## Where the shovel may go, and what the drawing fits on screen.
+func bench_bounds() -> Rect2:
+	var left := cfg.supply_left - 12.0
+	var right := cfg.bin_width + 34.0
+	var top := cfg.cup_top - 58.0
+	return Rect2(Vector2(left, top), Vector2(right - left, cfg.floor_y - top))
+
+
+## Top of the powder in the mixing bin at x (bench units, y down).
+func bin_surface_y(x: float) -> float:
+	var col := clampi(int(x / cfg.cell_units()), 0, bed.cols - 1)
+	return cfg.bin_depth() - bed.heights[col] * cfg.cell_units()
+
+
+## Screen pixels per bench unit.
+func bench_scale() -> float:
 	var area := _work_area()
-	var left := SUPPLY_WIDTH + 30.0
-	return Rect2(area.position + Vector2(left, 0), Vector2(area.size.x - left, area.size.y))
+	var b := bench_bounds()
+	return minf(area.size.x / b.size.x, (area.size.y - 30.0) / b.size.y)
+
+
+func bench_to_screen(p: Vector2) -> Vector2:
+	var area := _work_area()
+	var b := bench_bounds()
+	var k := bench_scale()
+	var origin := Vector2(area.position.x + (area.size.x - b.size.x * k) * 0.5, area.position.y) - b.position * k
+	return origin + p * k
+
+
+func screen_to_bench(p: Vector2) -> Vector2:
+	var area := _work_area()
+	var b := bench_bounds()
+	var k := bench_scale()
+	var origin := Vector2(area.position.x + (area.size.x - b.size.x * k) * 0.5, area.position.y) - b.position * k
+	return (p - origin) / k
+
+
+func _bench_rect(r: Rect2) -> Rect2:
+	var a := bench_to_screen(r.position)
+	return Rect2(a, bench_to_screen(r.end) - a)
 
 
 func cell_size() -> float:
-	var bench := _bench_area()
-	return minf(bench.size.x * 0.85 / cfg.bed_columns, bench.size.y * 0.52 / cfg.bed_rows)
+	return cfg.cell_units() * bench_scale()
 
 
 func crucible_rect() -> Rect2:
-	var bench := _bench_area()
-	var cs := cell_size()
-	var w := cs * cfg.bed_columns
-	var h := cs * cfg.bed_rows
-	return Rect2(Vector2(bench.position.x + (bench.size.x - w) * 0.5, bench.end.y - h - 20.0), Vector2(w, h))
+	return _bench_rect(bin_box())
 
 
-## The supply of ingredient `kind`: down the left of the bench.
+## The supply of ingredient `kind` on screen.
 func supply_rect(kind: int) -> Rect2:
-	var area := _work_area()
-	var h := minf(84.0, (area.size.y - 140.0) / maxf(mix.kinds(), 1.0) - 14.0)
-	return Rect2(area.position + Vector2(14.0, 14.0 + kind * (h + 14.0)), Vector2(SUPPLY_WIDTH, h))
+	return _bench_rect(supply_box(kind))
 
 
 func supply_at(at: Vector2) -> int:
@@ -832,26 +1042,16 @@ func supply_at(at: Vector2) -> int:
 	return -1
 
 
-## Space above the bin the cups and their scales stand in.
-func _cup_zone() -> Rect2:
-	var bench := _bench_area()
-	var cr := crucible_rect()
-	return Rect2(Vector2(cr.position.x, bench.position.y), Vector2(cr.size.x, cr.position.y - bench.position.y - 14.0))
-
-
-## The body of measuring cup `cup` (on its scale, above the bin).
+## The body of measuring cup `cup` on screen (on its scale, above the bin).
 func cup_rect(cup: int) -> Rect2:
-	var zone := _cup_zone()
-	var h := clampf(zone.size.y - 90.0, 50.0, 170.0)
-	var w := clampf(h * 0.9, 60.0, 150.0)
-	var x := crucible_rect().position.x + cup_column(cup) * cell_size()
-	return Rect2(Vector2(x - w * 0.5, zone.position.y + 26.0), Vector2(w, h))
+	return _bench_rect(cup_box(cup))
 
 
 ## The scale cup `cup` stands on, with its readout.
 func scale_rect(cup: int) -> Rect2:
 	var r := cup_rect(cup)
-	return Rect2(Vector2(r.position.x - 20.0, r.end.y + 2.0), Vector2(r.size.x + 40.0, 46.0))
+	var over := cfg.scale_overhang * bench_scale()
+	return Rect2(Vector2(r.position.x - over, r.end.y + 2.0), Vector2(r.size.x + over * 2.0, maxf(r.size.y * 0.42, 30.0)))
 
 
 func cup_at(at: Vector2) -> int:
@@ -864,7 +1064,7 @@ func cup_at(at: Vector2) -> int:
 ## The little recipe book lying on the bench, bottom left.
 func book_rect() -> Rect2:
 	var area := _work_area()
-	return Rect2(Vector2(area.position.x + 30.0, area.end.y - 96.0), Vector2(104.0, 76.0))
+	return Rect2(Vector2(area.position.x + 30.0, area.end.y - 76.0), Vector2(104.0, 76.0))
 
 
 ## The open book, over the bench.
@@ -960,19 +1160,21 @@ func _draw() -> void:
 	var font := MinigameArt.font()
 	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color(0.09, 0.08, 0.1))
 	draw_string(font, Vector2(18, 26), message, HORIZONTAL_ALIGNMENT_LEFT, size.x - PANEL_WIDTH - 30, 17, Color(0.95, 0.92, 0.85))
-	draw_string(font, Vector2(18, 48), "%s alloy: drag from a supply onto a cup, drag a cup onto the bin, hold in the bin to stir, Space to tip it out." % mix.display_name,
+	draw_string(font, Vector2(18, 48), "%s alloy: fill the shovel in a supply, tip it into a cup to weigh it, tip the cups into the bin, stir, Space to tip it out." % mix.display_name,
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - PANEL_WIDTH - 30, 13, Color(0.7, 0.72, 0.78))
 	for k in mix.kinds():
 		_draw_supply(k, font)
 	_draw_crucible(font)
 	for c in cup_kind.size():
 		_draw_scale(c, font)
-		if c != tipping and not (_carry.get("what") == &"cup" and _carry.get("index") == c):
+		if c != tipping:
 			_draw_cup(c, cup_rect(c), 0.0, font)
 	_draw_falling()
 	_draw_carried(font)
 	_draw_paddle()
+	_draw_shovel(font)
 	_draw_book_closed(font)
+	_draw_controls_hint(font)
 	_draw_panel(font)
 	if book_open:
 		_draw_book_open(font)
@@ -981,16 +1183,26 @@ func _draw() -> void:
 func _draw_supply(k: int, font: Font) -> void:
 	var r := supply_rect(k)
 	var col := mix.colour(k)
-	var lit := pouring == k
-	# A wooden supply tub heaped with the ingredient (placeholder).
-	draw_rect(r, Color(0.22, 0.18, 0.15))
-	draw_rect(Rect2(r.position + Vector2(8, 26), r.size - Vector2(16, 34)), col.darkened(0.1))
-	for i in 11:
-		var px := r.position.x + 14.0 + fmod(float(i) * 37.0, r.size.x - 28.0)
-		draw_circle(Vector2(px, r.position.y + 30.0 + float(i % 3) * 5.0), 5.0, col.lightened(0.08 * (i % 2)))
-	draw_rect(r, Color(1, 0.85, 0.45) if lit else Color(0.5, 0.42, 0.34), false, 3.0 if lit else 2.0)
-	draw_string(font, r.position + Vector2(6, 18), mix.label(k), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 14, Color(0.95, 0.92, 0.85))
-	draw_string(font, Vector2(r.position.x + 6, r.end.y - 6), "supply", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 11, Color(0.85, 0.8, 0.7, 0.8))
+	var lit := scooping and shovel.supply_under() == k
+	# A wooden supply tub heaped with the ingredient's grains (placeholder), the size the shovel
+	# picks them up.
+	var gr := cfg.grain_radius * bench_scale()
+	draw_rect(r, UiTokens.ALLOY_TUB)
+	var heap := Rect2(r.position + Vector2(4, 4), r.size - Vector2(8, 8))
+	draw_rect(Rect2(heap.position + Vector2(0, gr), heap.size - Vector2(0, gr)), col.darkened(0.15))
+	var step := gr * 1.7
+	var rows := int(heap.size.y / step)
+	for j in rows:
+		var n := int(heap.size.x / step)
+		for i in n:
+			var h := float((i * 37 + j * 91 + k * 13) % 17) / 16.0
+			var c := heap.position + Vector2((i + 0.5 + (0.5 if j % 2 else 0.0)) * step, heap.end.y - (j + 0.5) * step)
+			if c.x > heap.end.x - gr * 0.5:
+				continue
+			draw_circle(c, gr, col.lightened(0.12 * h).darkened(0.1 * (1.0 - h)))
+	draw_rect(r, Color(1, 0.85, 0.45) if lit else UiTokens.ALLOY_TUB_RIM, false, 3.0 if lit else 2.0)
+	draw_string(font, Vector2(r.position.x - 10, r.position.y - 8), mix.label(k), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 20, 15, Color(0.95, 0.92, 0.85))
+	draw_string(font, Vector2(r.position.x - 20, r.end.y + 18), "Hold left click: scoop", HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40, 12, Color(0.85, 0.8, 0.7, 0.85))
 
 
 ## A measuring cup (placeholder): a tapered tin cup with tick marks, filled to its contents.
@@ -1014,7 +1226,10 @@ func _draw_cup(c: int, r: Rect2, tilt: float, font: Font) -> void:
 		var y := hh - r.size.y * i / 5.0
 		draw_line(Vector2(-hw * 0.95 + 4, y), Vector2(-hw * 0.95 + 16, y), Color(0.85, 0.85, 0.9, 0.7), 1.5)
 	body.append(body[0])
-	var lit := pour_cup == c or tipping == c
+	var lit := tipping == c
+	if not lit and shovel != null and not shovel.is_empty() and not shovel.tipping():
+		var at := shovel.pour_target()
+		lit = at.where == &"cup" and at.index == c
 	draw_polyline(body, Color(1, 0.85, 0.45) if lit else Color(0.78, 0.8, 0.86), 3.0 if lit else 2.0)
 	# Handle and pouring lip.
 	draw_arc(Vector2(hw + 6, -hh * 0.15), hh * 0.36, -PI * 0.5, PI * 0.5, 12, Color(0.78, 0.8, 0.86), 4.0)
@@ -1035,33 +1250,76 @@ func _draw_scale(c: int, font: Font) -> void:
 	draw_string(font, Vector2(screen.position.x, screen.position.y + screen.size.y - 6), grams_text(cup_cells[c]), HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, 20, Color(0.55, 1.0, 0.55))
 
 
-## What the mouse (or a scripted player) carries: a scoop from a supply pouring into a cup, or a
-## cup tipped over the bin.
+## A cup being tipped into the mixing bin, turned over above where its powder falls.
 func _draw_carried(font: Font) -> void:
-	if pouring >= 0 and pour_cup >= 0:
-		var r := cup_rect(pour_cup)
-		var col := mix.colour(pouring)
-		var lip := Vector2(r.get_center().x + 6, r.position.y - 30)
-		draw_colored_polygon(PackedVector2Array([lip + Vector2(-22, -10), lip + Vector2(14, -16), lip + Vector2(18, 4), lip + Vector2(-16, 8)]), Color(0.55, 0.5, 0.44))
-		draw_line(lip + Vector2(16, -6), lip + Vector2(58, -30), Color(0.45, 0.36, 0.26), 5.0)
-		var surface := r.end.y - clampf(float(cup_cells[pour_cup]) / cfg.cup_capacity_cells(), 0.0, 1.0) * r.size.y
-		for i in 7:
-			var y := lerpf(lip.y + 6.0, surface, fmod(elapsed() * 3.0 + i / 7.0, 1.0))
-			draw_rect(Rect2(Vector2(lip.x - 8 + (i % 3) * 5, y), Vector2(4, 4)), col.lightened(0.15))
 	var cup := tipping
-	var tilt := -1.1
-	var at := Vector2.ZERO
-	if cup >= 0:
-		var cr := crucible_rect()
-		at = Vector2(bed_to_screen(Vector2(tip_column, 0)).x + cup_rect(cup).size.x * 0.55, cr.position.y - cup_rect(cup).size.y * 0.35)
-	elif _carry.get("what") == &"cup":
-		cup = _carry.index
-		tilt = 0.0
-		at = _mouse
 	if cup < 0:
 		return
+	var cr := crucible_rect()
 	var r := cup_rect(cup)
-	_draw_cup(cup, Rect2(at - r.size * 0.5, r.size), tilt, font)
+	var at := Vector2(bed_to_screen(Vector2(tip_column, 0)).x + r.size.x * 0.55, cr.position.y - r.size.y * 0.35)
+	_draw_cup(cup, Rect2(at - r.size * 0.5, r.size), -1.1, font)
+
+
+## The shovel (smelting's painting, facing left; SmeltingView.draw_shovel_art), the grains on it and
+## falling from it, the mark where the mouse holds it, what it carries, and, while loaded, a
+## dashed line down from where a tip-out would pour. Put aside while stirring.
+func _draw_shovel(font: Font) -> void:
+	var sh := shovel
+	if sh == null:
+		return
+	var k := bench_scale()
+	if not stirring:
+		var b := bench_to_screen(sh.pos)
+		var blade_px := sh.blade_length * k
+		var tex := UiTheme.tex(UiTokens.SMELT_SHOVEL)
+		if tex != null:
+			SmeltingView.draw_shovel_art(self, tex, b, sh, blade_px)
+		else:
+			var prof := PackedVector2Array()
+			for q in sh._profile():
+				prof.append(bench_to_screen(sh.to_world(q.x, q.y)))
+			draw_line(prof[0], bench_to_screen(sh.to_world(-sh.half_length() - sh.blade_length * 1.3, sh.heel_height * 2.0)), Color("8a6a40"), 5.0)
+			draw_polyline(prof, Color("8a8e92"), 4.0)
+	for p in sh.pieces:
+		if stirring and p.on_blade:
+			continue
+		var c := bench_to_screen(p.pos)
+		var col := mix.colour(maxi(p.kind, 0))
+		var r := p.r * k
+		draw_circle(c, r, col.darkened(0.25))
+		draw_circle(c - Vector2(r, r) * 0.15, r * 0.78, col.lightened(0.05 + 0.1 * p.look))
+		draw_circle(c - Vector2(r, r) * 0.35, r * 0.25, col.lightened(0.35))
+	if stirring:
+		return
+	var b2 := bench_to_screen(sh.pos)
+	if not sh.is_empty() and not sh.tipping():
+		var px := bench_to_screen(Vector2(sh.pour_x(), 0)).x
+		var top := bench_to_screen(sh.tip()).y
+		var at := sh.pour_target()
+		var land := crucible_rect().position.y
+		if at.where == &"cup":
+			land = cup_rect(at.index).position.y
+		elif at.where == &"supply":
+			land = supply_rect(at.index).position.y
+		var ok: bool = at.where != &"bin"
+		draw_dashed_line(Vector2(px, top), Vector2(px, maxf(land, top)), UiTokens.ALLOY_POUR_LINE if ok else Color(1.0, 0.45, 0.35, 0.6), 2.0, 6.0)
+	var hand_at := bench_to_screen(sh.target)
+	if hand_at.distance_to(b2) > 6.0:
+		draw_arc(hand_at, 6.0, 0, TAU, 16, UiTokens.ALLOY_HAND, 2.0)
+	if (not sh.is_empty() or scooping) and not sh.tipping():
+		var blade_px2 := sh.blade_length * k
+		# Above the blade, clear of the cup labels and the tub names under it.
+		draw_string(font, Vector2(b2.x - blade_px2, b2.y - blade_px2 * 0.55 - 6.0), shovel_label(), HORIZONTAL_ALIGNMENT_CENTER, blade_px2 * 2.0, 13, Color(0.8, 0.8, 0.84))
+
+
+## The controls line under the bench (as smelting's under the furnace): always drawn while the
+## step runs; what it says follows what is in hand.
+func _draw_controls_hint(font: Font) -> void:
+	if not running:
+		return
+	var area := _work_area()
+	draw_string(font, Vector2(area.position.x + 150.0, area.end.y + 26.0), controls_hint(), HORIZONTAL_ALIGNMENT_CENTER, area.size.x - 160.0, 15, UiTokens.ALLOY_HINT)
 
 
 func _draw_crucible(font: Font) -> void:
@@ -1100,6 +1358,8 @@ func _draw_falling() -> void:
 
 
 func _draw_paddle() -> void:
+	if not stirring:
+		return
 	var p := bed_to_screen(paddle)
 	var rad := cfg.paddle_radius * cell_size()
 	var colour := Color(0.72, 0.58, 0.38) if stirring else Color(0.72, 0.58, 0.38, 0.45)
