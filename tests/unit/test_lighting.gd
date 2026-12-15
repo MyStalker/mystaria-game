@@ -1,6 +1,6 @@
 extends TestCase
-## Live lighting (features/lighting): the light field, sight that needs light, the off-hand
-## lantern and its L shutter, enemies that need light to notice Rascal, and projected actor
+## Live lighting (features/lighting): the light field, sight that needs light, the carried
+## lantern (hung at the belt since R4, no hand) and its L shutter, enemies that need light to notice Rascal, and projected actor
 ## shadows for Rascal and the runt.
 
 const WORLD := preload("res://world/world.tscn")
@@ -105,12 +105,15 @@ func test_light_field_follows_mining() -> void:
 
 # --- In the world --------------------------------------------------------------------------
 
-func test_rascal_starts_with_a_lit_lantern_in_the_off_hand() -> void:
+# R4 lantern (Stalker: "you don't need an off hand slot for it"): the lantern is carried in the
+# pack and hangs at the belt; the off hand starts empty.
+func test_rascal_starts_with_a_lit_lantern_at_the_belt() -> void:
 	_make_world()
 	await physics_frames(2)
 	var tools: ToolBelt = world.context.tools
-	check(tools.off_hand_light() != null, "the oil lantern is worn in the off hand")
-	check(tools.light_on(), "and it starts lit")
+	check(tools.carried_lantern(world.context.inventory) != null, "the oil lantern is carried")
+	check(tools.off_hand == null, "not in the off hand")
+	check(tools.lit_lantern(world.context.inventory) != null, "and it starts lit")
 	check(world.rascal.find_child("CarriedLantern", false, false) != null, "Rascal carries the lantern")
 	check(_lighting() != null, "lighting runs underground")
 	await _teardown()
@@ -131,7 +134,7 @@ func test_sight_needs_light_and_the_shutter_hides_tiles() -> void:
 	check(not vis.is_cell_visible(Vector2i(9, 2)), "in line of sight but dark: not seen")
 	lighting.toggle_lantern()
 	await physics_frames(2)
-	check(not world.context.tools.light_on(), "the shutter closed")
+	check(world.context.tools.lit_lantern(world.context.inventory) == null, "the shutter closed")
 	check(not vis.is_cell_visible(Vector2i(4, 2)), "lantern shut: the tile beside him is dark")
 	check(vis.is_cell_visible(world.context.terrain.metadata["spawn_cell"]), "his own tile is always seen")
 	# A light elsewhere lights its own patch, and Rascal sees it from the dark.
@@ -147,17 +150,21 @@ func test_sight_needs_light_and_the_shutter_hides_tiles() -> void:
 	await _teardown()
 
 
-func test_unequipping_the_lantern_puts_out_its_light() -> void:
+# R4 lantern: the lantern is a carried item now, so it goes out when it leaves the pack (it was
+# "taken off the off hand" before).
+func test_a_lantern_that_leaves_the_pack_puts_out_its_light() -> void:
 	_make_world()
 	await physics_frames(2)
 	_only_the_lantern()
-	var item := world.context.tools.take_off_hand()
+	var inv := world.context.inventory
+	var item := world.context.tools.carried_lantern(inv)
+	check(item != null and item.id == &"oil_lantern", "carrying the lantern")
+	inv.remove(item, 1)
 	await physics_frames(2)
-	check(item != null and item.id == &"oil_lantern", "took the lantern off")
 	check(not _lighting().is_cell_lit(Vector2i(3, 2)), "no lantern, no light")
-	world.context.tools.wear_off_hand(item)
+	inv.add(item, 1)
 	await physics_frames(2)
-	check(_lighting().is_cell_lit(Vector2i(3, 2)), "worn again, lit again")
+	check(_lighting().is_cell_lit(Vector2i(3, 2)), "carried again, lit again")
 	await _teardown()
 
 

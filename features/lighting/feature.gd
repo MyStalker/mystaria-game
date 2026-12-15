@@ -8,8 +8,10 @@ extends Node
 ##   mining, so walls cast real rock shadows and dug holes let light through.
 ## - ActorShadowLayer: every node in group &"casts_shadow" (Rascal, the runt, any future enemy)
 ##   casts a soft shadow away from each light that reaches it.
-## - CarriedLantern: the off-hand lantern on Rascal; L opens or closes its shutter. It starts lit
-##   and reaches 6.2 tiles, at least half the screen at the default zoom.
+## - CarriedLantern: the lantern Rascal carries, hung at his belt (no hand needed); its hotbar
+##   button or L opens or closes its shutter. It starts lit and reaches 6.2 tiles, at least half
+##   the screen at the default zoom. A second CarriedLantern (`torch`) is the torch held in his
+##   off hand: only a held torch gives light (R4 lantern).
 ## - EnemyLantern: every enemy carries one, `enemy_lantern_ratio` (0.85) as strong as Rascal's.
 ## - Lamps: standing oil lanterns scattered at random (seeded per cave) until the fixed lights
 ##   (wall torch, exit lantern, lamps) keep `lamp_coverage` (a quarter) of the open floor lit.
@@ -30,6 +32,8 @@ var field: LightField
 var occluders: LightOccluderField
 var shadows: ActorShadowLayer
 var lantern: CarriedLantern
+## The torch in Rascal's off hand (a CarriedLantern on the off-hand source).
+var torch: CarriedLantern
 var ambient: CanvasModulate
 var fire: CaveFire
 ## Every attackable standing lamp (the exit lantern and the scattered ones), broken or not.
@@ -70,7 +74,10 @@ func setup(p_context: WorldContext) -> void:
 	if context.tools != null:
 		lantern = CarriedLantern.new()
 		context.rascal.add_child(lantern)
-		lantern.setup(context.rascal, context.tools)
+		lantern.setup(context.rascal, context.tools, context.inventory, CarriedLantern.SOURCE_LANTERN)
+		torch = CarriedLantern.new()
+		context.rascal.add_child(torch)
+		torch.setup(context.rascal, context.tools, context.inventory, CarriedLantern.SOURCE_OFF_HAND)
 
 	# One ambient for the world: reuse the cave art's if it made one.
 	ambient = context.world.get_node_or_null("CaveAmbient") as CanvasModulate
@@ -93,7 +100,7 @@ func setup(p_context: WorldContext) -> void:
 
 
 func _exit_tree() -> void:
-	for n in [occluders, shadows, lantern, fire]:
+	for n in [occluders, shadows, lantern, torch, fire]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -339,11 +346,11 @@ func enemies_need_light() -> bool:
 	return field != null and config.enemies_need_light
 
 
-## Opens or closes the carried lantern's shutter. Returns whether it is now lit.
+## Opens or closes the carried lantern's shutter (no hand needed). Returns whether it is now lit.
 func toggle_lantern() -> bool:
-	if context.tools == null or context.tools.off_hand_light() == null:
+	if context.tools == null or context.tools.carried_lantern(context.inventory) == null:
 		return false
-	var lit := context.tools.toggle_light()
+	var lit := context.tools.toggle_lantern(context.inventory)
 	update_now()
 	return lit
 

@@ -34,8 +34,11 @@ extends VBoxContainer
 ##   only a missing requirement goes red with its x. Range, stance or "not your turn" never turn
 ##   a pip red. Hovering spends nothing.
 ## - Anything can be rearranged by dragging it to another slot (it swaps) unless the lock is on.
-##   Usable items (potions, food, rope, supports) dragged in from the pack become item buttons
-##   that reuse the item's art; dragging an item button off the bar removes it.
+##   Usable items (potions, food, rope, supports, lights) dragged in from the pack become item
+##   buttons that reuse the item's art; dragging an item button off the bar removes it.
+## - Lights (R4, Stalker 2026-12-15): a lantern's button opens or closes its shutter (lit slot:
+##   warm glow) without using a hand; a torch's button takes it into the off hand (or puts it
+##   back), and only a torch held in the off hand gives light. The off-hand slot shows the torch.
 ## - Keys belong to slots by position on the page (BG3): 1-9 and 0 on the top row by default,
 ##   End Turn on Space, the tabs on F1 / F2. The Keys menu has Rebind keys (closes the menu, then
 ##   point at any button or tab and press a key to add it; a button can have several; Esc clears
@@ -339,7 +342,7 @@ func _build_hands() -> Control:
 	off_hand.empty_label = "Off hand"
 	off_hand.focus_mode = Control.FOCUS_NONE
 	off_hand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	off_hand.hint_lines = PackedStringArray(["Nothing can go in the off hand yet."])
+	off_hand.hint_lines = PackedStringArray(["Empty. A torch's hotbar button takes it in the off hand."])
 	row.add_child(off_hand)
 	row.add_child(_divider())
 	return row
@@ -919,6 +922,9 @@ func _show_slot(s: UiHotbarSlot, e: Variant, pool: Dictionary = {}) -> void:
 			var quick := HotbarItems.quick_access(context.inventory, item)
 			s.from_shimmer = quick
 			s.retrieval = not quick and s.count > 0
+			if item is LightItemDef:
+				_show_light_slot(s, item as LightItemDef)
+				return
 			var req := requirement_for(e) if in_combat_mode() else {}
 			s.pips = HotbarCost.icon_states(req, pool, live) if not req.is_empty() else PackedStringArray()
 			s.pip_attack = bool(req.get("attack", false))
@@ -927,6 +933,27 @@ func _show_slot(s: UiHotbarSlot, e: Variant, pool: Dictionary = {}) -> void:
 			s.tooltip_text = _item_tooltip(s.index, item, s.count, quick, req, pool)
 			if not req.is_empty() and HotbarCost.is_missing_line(req, pool):
 				s.missing_line = HotbarCost.cost_line(req, pool)
+
+
+## A lantern or torch button: lit glow while it gives light, no retrieval cost (a lantern hangs at
+## the belt; a torch can't be taken in hand in combat at all), its own tooltip.
+func _show_light_slot(s: UiHotbarSlot, item: LightItemDef) -> void:
+	var tools := context.tools
+	var held := tools.off_hand == item
+	if held:
+		s.count += 1
+	s.lit = tools.lit_lantern(context.inventory) == item if ToolBelt.is_lantern(item) else held
+	s.retrieval = false
+	s.from_shimmer = false
+	s.pips = PackedStringArray()
+	s.pip_attack = false
+	if ToolBelt.is_lantern(item):
+		# GUESS (R4 lantern): toggling the shutter is free in combat, on Rascal's turn.
+		s.disabled = in_combat_mode() and not rebind_mode and (combat == null or not combat.is_player_turn())
+	else:
+		s.disabled = in_combat_mode() and not rebind_mode
+	s.set_pressed_no_signal(false)
+	s.tooltip_text = _light_tooltip(s.index, item, s.count, s.lit)
 
 
 ## The belt tool a Tools slot stands for (the n-th of its kind for duplicates).
@@ -960,6 +987,16 @@ func _refresh_hands() -> void:
 			lines.append("Durability %d / %d" % [held.durability, held.def.max_durability])
 		main_hand.hint_lines = lines
 	main_hand.equipped = held != null
+	var off := context.tools.off_hand
+	if off == null:
+		off_hand.show_stack(null)
+		off_hand.hint_lines = PackedStringArray(["Empty. A torch's hotbar button takes it in the off hand.",
+				"A lantern needs no hand: its hotbar button opens the shutter."])
+	else:
+		off_hand.show_stack({ "item": off, "qty": 1 })
+		off_hand.hint_lines = PackedStringArray(["In Rascal's off hand%s." % (": burning" if context.tools.light_on() else ""),
+				"Press its hotbar button again to put it away."])
+	off_hand.equipped = off != null
 
 
 func _refresh_combat() -> void:
@@ -1042,6 +1079,25 @@ func _tool_tooltip(index: int, tool: ToolInstance) -> String:
 		lines.append("Click or press its key to take it in hand.")
 	lines.append(_key_line(index))
 	lines.append("» Drag to rearrange")
+	return "\n".join(lines)
+
+
+func _light_tooltip(index: int, item: LightItemDef, n: int, lit: bool) -> String:
+	var lines := PackedStringArray([item.display_name])
+	if ToolBelt.is_lantern(item):
+		lines.append("Lit: the shutter is open." if lit else ("Shutter closed." if n > 0 else "None carried"))
+		lines.append("Free: spends no actions." if in_combat_mode() else "Hangs at the belt: no hand needed.")
+		lines.append("Click or press its key (or L) to open or close the shutter.")
+	else:
+		lines.append("Burning in the off hand." if lit else ("Carried: %d" % n if n > 0 else "None carried"))
+		lines.append("Only gives light held in the off hand.")
+		if in_combat_mode():
+			lines.append("You can't change what's in your hands in the middle of combat.")
+		else:
+			lines.append("Click or press its key to put it away." if lit else "Click or press its key to take it in the off hand.")
+	lines.append("Light reaches %.1f tiles." % item.light_radius_tiles)
+	lines.append(_key_line(index))
+	lines.append("» Drag to rearrange, drag off the bar to remove")
 	return "\n".join(lines)
 
 
@@ -1196,6 +1252,8 @@ func activate(index: int) -> String:
 
 ## Uses an item button: in combat through the combat rules, otherwise straight away.
 func use_item(item: ItemDef) -> String:
+	if item is LightItemDef:
+		return use_light(item as LightItemDef)
 	if in_combat_mode() and combat != null:
 		var action: StringName = HotbarItems.ITEM_ACTIONS.get(item.id, &"")
 		if action != &"":
@@ -1211,6 +1269,46 @@ func use_item(item: ItemDef) -> String:
 	var msg := HotbarItems.use_overworld(context.inventory, stats, item)
 	_note(msg)
 	return msg
+
+
+## A lantern's button opens or closes its shutter (no hand, free); a torch's button takes it into
+## the off hand or puts it back (not in combat, like changing tools). Returns what happened:
+## "lit", "shuttered", "held", "stowed", or why nothing changed.
+func use_light(item: LightItemDef) -> String:
+	var tools := context.tools
+	if ToolBelt.is_lantern(item):
+		if in_combat_mode() and combat != null and not combat.is_player_turn():
+			_note("Wait for your turn")
+			return "not your turn"
+		if context.inventory == null or context.inventory.count(item) <= 0:
+			_note("No %s carried" % item.display_name.to_lower())
+			return "none"
+		var lit: bool = tools.toggle_lantern(context.inventory, item)
+		_update_lights()
+		_note("%s lit" % item.display_name if lit else "%s shuttered" % item.display_name)
+		return "lit" if lit else "shuttered"
+	if in_combat_mode():
+		_note("You can't change what's in your hands in the middle of combat")
+		return "locked"
+	var r := tools.take_torch(context.inventory, item)
+	match r:
+		"held":
+			_note("%s in the off hand" % item.display_name)
+		"stowed":
+			_note("%s put away" % item.display_name)
+		"full":
+			_note("No room in the pack")
+		_:
+			_note("No %s carried" % item.display_name.to_lower())
+	_update_lights()
+	return r
+
+
+## Re-traces the lights now so a toggled lantern lights (or darkens) the same frame.
+func _update_lights() -> void:
+	var lighting := get_tree().get_first_node_in_group(&"lighting") if is_inside_tree() else null
+	if lighting != null and lighting.has_method(&"update_now"):
+		lighting.update_now()
 
 
 func _note(text: String) -> void:

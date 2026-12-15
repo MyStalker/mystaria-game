@@ -6,6 +6,7 @@ extends UiActionSlot
 ##   item    the item's own art (BG3-style item button), its count, the item-button ring, and a
 ##           grey retrieval pip when using it in combat costs +1 action (not in the Shimmer or on
 ##           the bandolier) or the Shimmer mark when it is free to take out
+##           A light's button (lantern, torch) glows warm while it gives light (`lit`).
 ##   empty   a faint slot that still takes drops
 ## The key plate in the top-left corner shows the slot's first key ("+1" when it has more),
 ## orange when that key is also on another button. In rebind mode every slot gets a dashed
@@ -74,6 +75,14 @@ var in_hand := false:
 	set(v):
 		if v != in_hand:
 			in_hand = v
+			queue_redraw()
+## A light's button while it gives light (lantern shutter open, torch in the off hand): a warm
+## glow behind the art and an amber ring. Drawn in code (placeholder until Morrie paints a lit
+## state for the slot).
+var lit := false:
+	set(v):
+		if v != lit:
+			lit = v
 			queue_redraw()
 ## Cost pips under the icon (HotbarCost states); empty draws none. The last one is the attack
 ## sunburst when `pip_attack` is set.
@@ -172,6 +181,8 @@ func _draw_thing(r: Rect2, st: StringName) -> void:
 	var dim := st == &"disabled" or (kind == &"item" and count == 0)
 	var tint := Color(0.62, 0.62, 0.66, 0.55) if dim else Color.WHITE
 	var icon_rect := Rect2(size * 0.14, size * 0.72)
+	if lit:
+		_draw_lit_glow(r)
 	var art := UiTheme.item_icon(item)
 	if art != null:
 		draw_texture_rect(art, icon_rect, false, tint)
@@ -193,12 +204,39 @@ func _draw_thing(r: Rect2, st: StringName) -> void:
 	if kind == &"tool" and in_hand:
 		var ring := r.grow(-3)
 		draw_rect(ring, UiTokens.GOLD, false, 2.0)
+	if lit:
+		draw_rect(r.grow(-3), UiTokens.LIT_SLOT_RING, false, 2.0)
+		_draw_lit_flame()
 	if kind == &"tool" and tool != null and tool.def.max_durability > 0 and tool.def.tool_type == ToolDef.ToolType.PICKAXE:
 		var ratio := clampf(float(tool.durability) / tool.def.max_durability, 0.0, 1.0)
 		var bar := Rect2(Vector2(8, size.y - 9), Vector2(size.x - 16, 4))
 		draw_rect(bar, Color(0, 0, 0, 0.7))
 		var c := Color(0.95, 0.35, 0.3) if ratio <= 0.15 else (Color(1.0, 0.78, 0.35) if ratio <= 0.4 else Color(0.55, 0.85, 0.55))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), c)
+
+
+## Warm light behind a lit lantern or torch: soft rings fading out from the centre.
+func _draw_lit_glow(r: Rect2) -> void:
+	var c := r.get_center() + Vector2(0, -r.size.y * 0.04)
+	var steps := 8
+	for i in steps:
+		var t := 1.0 - float(i) / steps
+		draw_circle(c, r.size.x * 0.47 * t, Color(UiTokens.LIT_SLOT_GLOW, UiTokens.LIT_SLOT_GLOW.a / steps * 2.2))
+
+
+## A small flame in the bottom-left corner of a lit light's button (reads without colour too).
+func _draw_lit_flame() -> void:
+	var base := Vector2(13, size.y - 7)
+	var h := 15.0
+	var w := 5.5
+	var outer := PackedVector2Array([base + Vector2(0, -h), base + Vector2(w, -h * 0.35), base + Vector2(w * 0.6, 0),
+			base + Vector2(-w * 0.6, 0), base + Vector2(-w, -h * 0.35)])
+	draw_colored_polygon(outer, UiTokens.LIT_SLOT_RING)
+	outer.append(outer[0])
+	draw_polyline(outer, UiTokens.INK, 1.2, true)
+	var inner := PackedVector2Array([base + Vector2(0, -h * 0.55), base + Vector2(w * 0.45, -h * 0.15),
+			base + Vector2(0, -1.5), base + Vector2(-w * 0.45, -h * 0.15)])
+	draw_colored_polygon(inner, UiTokens.IVORY)
 
 
 func _placeholder(rect: Rect2, tint: Color) -> void:

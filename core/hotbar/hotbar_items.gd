@@ -13,9 +13,11 @@ const ITEM_ACTIONS := { &"rope": &"capture", &"wooden_support": &"interact" }
 const EFFECT_NAMES := { "health": "health", "mana": "mana", "food": "food", "water": "water" }
 
 
-## Whether an item can sit on the hotbar: consumables (potions, food, rope) and placeables.
+## Whether an item can sit on the hotbar: consumables (potions, food, rope), placeables and lights
+## (a lantern toggles its shutter, a torch goes to the off hand; HudHotbar.use_light).
 static func is_usable(item: ItemDef) -> bool:
-	return item != null and item.category in [ItemDef.Category.CONSUMABLE, ItemDef.Category.PLACEABLE]
+	return item != null and (item.category in [ItemDef.Category.CONSUMABLE, ItemDef.Category.PLACEABLE] \
+			or item is LightItemDef)
 
 
 ## Carried anywhere (pack + Shimmer).

@@ -65,8 +65,11 @@ func test_carried_weight_includes_tools_and_tiers_follow_shares() -> void:
 	var belt := ToolBelt.starting_kit()
 	var load := CarryLoad.new(pack, belt)
 	load.capacity = 100.0
+	# R4 lantern: the lantern is no longer in the off hand (it is a pack item); an off-hand torch
+	# still counts.
+	belt.off_hand = Defs.item(&"torch")
 	var tools_w := belt.tools[0].def.weight + belt.tools[1].def.weight + belt.off_hand.weight
-	check_near(load.carried(), tools_w, 0.001, "carried tools and the off-hand lantern count toward the load")
+	check_near(load.carried(), tools_w, 0.001, "carried tools and the off-hand torch count toward the load")
 	check_eq(load.tier(70.0), CarryLoad.Tier.COMFORTABLE, "70% comfortable")
 	check_eq(load.tier(90.0), CarryLoad.Tier.BURDENED, "90% burdened")
 	check_eq(load.tier(110.0), CarryLoad.Tier.OVERLOADED, "110% overloaded")

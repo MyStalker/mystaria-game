@@ -53,6 +53,10 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 		features.add_child(node)
 		if node.has_method("setup"):
 			node.setup(context)
+	if inventory == null:
+		# A fresh game: the lit oil lantern (hotbar, no hand needed) and a torch for the off hand,
+		# after the features' own starting items so those keep their pack slots.
+		ToolBelt.starting_lights(context.inventory)
 	Events.world_ready.emit(context)
 
 

@@ -46,6 +46,12 @@ const TABS := [
 ## The combat tab's starting order (top row, so keys 1-8 by default).
 const DEFAULT_COMBAT := [&"quick_attack", &"full_attack", &"dash", &"double_dash",
 	&"half_parry", &"full_parry", &"interact", &"capture"]
+## The Tools tab starts with the oil lantern's button in slot 4 (key 4), after the starting
+## tools (pickaxe 1, prospector 2, the sword the combat feature adds 3: they fill the first free
+## slots). GUESS (R4 lantern): on the bar from the start so the
+## shutter is one key away; the player can move or remove it like any item button.
+const DEFAULT_LANTERN := &"oil_lantern"
+const DEFAULT_LANTERN_SLOT := 3
 
 ## tab id -> Array (row_count(tab) * COLUMNS) of entry Dictionaries or null.
 var pages: Dictionary = {}
@@ -53,6 +59,9 @@ var pages: Dictionary = {}
 var scroll: Dictionary = {}
 ## Dragging can't rearrange the bar while locked (the dock's lock button).
 var locked := false
+## The lantern button has been offered once (saved in the view). A save from before lanterns
+## lived on the hotbar gets it once (seed_lantern); one the player removed stays removed.
+var lantern_seeded := true
 
 
 func _init() -> void:
@@ -94,6 +103,8 @@ func reset_tab(tab: StringName, notify: bool = true) -> void:
 	if tab == &"combat":
 		for i in DEFAULT_COMBAT.size():
 			page[i] = entry(&"action", DEFAULT_COMBAT[i])
+	if tab == &"tools":
+		page[DEFAULT_LANTERN_SLOT] = entry(&"item", DEFAULT_LANTERN)
 	pages[tab] = page
 	if notify:
 		changed.emit()
@@ -306,7 +317,7 @@ func view_to_dict() -> Dictionary:
 	for tab in pages:
 		r[String(tab)] = row_count(tab)
 		sc[String(tab)] = get_scroll(tab)
-	return { "rows": r, "scroll": sc, "locked": locked }
+	return { "rows": r, "scroll": sc, "locked": locked, "lantern_seeded": lantern_seeded }
 
 
 ## Applies a saved view. Row counts never drop a row that holds something.
@@ -326,6 +337,7 @@ func view_from_dict(v: Dictionary) -> void:
 		if not tab_info(StringName(tab)).is_empty() and typeof(sc[tab]) in [TYPE_INT, TYPE_FLOAT]:
 			set_scroll(StringName(tab), int(sc[tab]), false)
 	locked = bool(v.get("locked", false))
+	lantern_seeded = bool(v.get("lantern_seeded", false))
 	changed.emit()
 
 
@@ -354,4 +366,21 @@ func from_dict(d: Dictionary) -> void:
 			var free := combat.find(null)
 			if free >= 0:
 				combat[free] = entry(&"action", id)
+	lantern_seeded = false
 	changed.emit()
+
+
+## Gives a layout saved before lanterns lived on the hotbar the lantern's button once: slot 4 of
+## the Tools tab when free, else its first free slot. Nothing happens when it is already on a tab
+## or was offered before. Returns whether it was added.
+func seed_lantern() -> bool:
+	if lantern_seeded:
+		return false
+	lantern_seeded = true
+	if not DEFAULT_LANTERN in item_ids():
+		var p := page(&"tools")
+		var at := DEFAULT_LANTERN_SLOT if p[DEFAULT_LANTERN_SLOT] == null else p.find(null)
+		if at >= 0:
+			p[at] = entry(&"item", DEFAULT_LANTERN)
+	changed.emit()
+	return true

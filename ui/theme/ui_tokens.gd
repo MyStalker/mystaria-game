@@ -792,3 +792,9 @@ const FOOT_BAR_ICON := 7.0
 ## Room kept between a HUD notification (XP feed, alerts, hints) and an open panel it slides past
 ## (HudPlacement).
 const HUD_PLACEMENT_GAP := 8.0
+
+# --- R4 lantern ---
+## A hotbar light button while it gives light (lantern shutter open, torch held): glow behind the
+## art and the ring round the slot (UiHotbarSlot.lit). Placeholder colours until a painted state.
+const LIT_SLOT_GLOW := Color(1.0, 0.74, 0.36, 0.7)
+const LIT_SLOT_RING := Color(1.0, 0.78, 0.42, 0.95)
