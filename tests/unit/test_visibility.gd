@@ -252,6 +252,11 @@ func test_feature_runs_underground_and_skips_other_kinds() -> void:
 
 func test_excavation_updates_sight_before_next_frame() -> void:
 	_make_world(TWO_ROOMS)
+	# Underground, only lit cells are seen: light the far room (the light cannot reach Rascal's
+	# side through the rock until the break).
+	var lamp := PointLightSource.new(4.0)
+	lamp.position = Vector2(6.5, 2.5) * Grid.TILE_SIZE
+	world.add_child(lamp)
 	await physics_frames(2)
 	var f := _feature()
 	check(not f.is_cell_visible(Vector2i(7, 2)), "ore hidden before digging")

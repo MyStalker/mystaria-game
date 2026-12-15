@@ -17,6 +17,8 @@ everything here is presentation and can be switched off.
    - `--seed=N` repeats a cave exactly (12345 and 777 are the two checked seeds).
    - `--peaceful` turns off wandering enemies for a quiet walk.
    - `--classic-cave` shows the old tile art for comparison.
+   - `--classic-ore` draws coal with the old boulder sprite on every coal cell (the A control
+     for Morrie's ore pilot) instead of the face seam.
    - F9 rolls a new cave in game, as before.
 3. Walk with WASD, Shift to sprint. The exit is the painted timber frame with the oil lantern;
    press E there to leave.
@@ -46,7 +48,15 @@ Other side rooms get a small kobold camp (bedroll, fire pit, crate, rope) or dry
 - `cave_ground_view.gd` + `cave_ground.gdshader`: one quad that paints the floor and rock tops
   from a small per-cell texture; it updates when a cell is dug or collapses.
 - `cave_wall_view.gd`: the far-wall faces (rock with open floor below), drawn from a seamless
-  strip of each terrain, with end pieces and ore overlays for coal, iron and tungsten.
+  strip of each terrain, with end pieces and ore overlays for iron and tungsten (and for coal
+  with `--classic-ore`). A stone/earth switch too short for the T00 join is blended over half a
+  cell each side instead of a hard seam.
+- `cave_ore_face_view.gd`: the coal seam (Morrie's T06 crop, `assets/environment/cave/ore/`)
+  laid over the face of exposed `coal_ore_rock` only, never the rock top, floor or a hidden vein.
+  Stamps sit on a world-anchored grid, so a run reads as one seam, nothing moves on reload, and
+  mining one cell takes away only that face's pieces. Coal still mines and drops as before.
+- Lighting (torches, the lantern, rock and actor shadows, sight needing light) is its own
+  feature: see `docs/LIGHTING.md`.
 - `cave_decal_view.gd`, `cave_light.gd`, `cave_dressing_plan.gd`, `cave_art_library.gd`.
 - `world/terrain_view.gd` gained `hide_tile_art()`: painted terrain tiles keep their collision
   but draw nothing, so the painted layers show instead. Tiles the art does not cover (rubble,
@@ -74,9 +84,9 @@ python3 tools/cave_art/extract_cave_art.py <folder with the six unzipped packs> 
 
 ## Known issues (v0)
 
-- Hard seams where earth meets stone in a short wall run (too short for the join piece).
+- Short earth/stone switches are blended, not given a proper join piece.
+- Coal exposed only from the side or from above (no face) shows nothing until a face opens.
 - Outer (convex) rock corners have no dedicated art; they show the plain rock top.
 - Props are flat pictures with no collision, so Rascal walks through the mine cart and crates.
 - Remembered (fogged) areas show the current painted floor, not a frozen copy.
 - Prop anchors were set by eye from the sheets; a few may sit a few pixels high or low.
-- The dim ambient tint also slightly darkens the fog layer.

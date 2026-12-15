@@ -68,6 +68,10 @@ var _swing_t := 0.0
 const SWING_RECOVERY_SECONDS := 0.25
 var _recovery_t := 0.0
 var _swing_target: EnemyActor
+## A standing lamp the current overworld swing will hit (only when no enemy is in reach).
+var _swing_lamp: CaveLight
+## Combatants who already took fire buildup this turn (Stalker: 50 each turn they move through fire).
+var _fire_buildup_taken := {}
 var _swing_visual: Node2D
 var _armed: Dictionary = {}
 ## Individual ids are unique for the whole session (XP is awarded once per id, and the ledger is
@@ -303,10 +307,13 @@ func start_swing() -> bool:
 	var sword := context.tools.find(&"sword")
 	_swing_t = sword.def.swing_interval if sword else 0.225
 	_swing_target = _pick_swing_target()
+	_swing_lamp = _pick_swing_lamp() if _swing_target == null else null
 	context.rascal.movement_locked = true
 	Events.tool_swung.emit(&"sword", context.rascal.global_position)
 	if _swing_target != null:
 		context.rascal.face_toward(_swing_target.global_position)
+	elif _swing_lamp != null:
+		context.rascal.face_toward(_swing_lamp.global_position)
 	return true
 
 
@@ -331,9 +338,60 @@ func _pick_swing_target() -> EnemyActor:
 	return best
 
 
+## A standing lamp in sword reach, in a clear line and roughly where Rascal aims, or null.
+func _pick_swing_lamp() -> CaveLight:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	if lighting == null or not lighting.has_method(&"standing_lamps"):
+		return null
+	var rc := rascal_cell()
+	var mouse := _mouse_cell()
+	var best: CaveLight = null
+	var best_score := -INF
+	for l: CaveLight in lighting.standing_lamps():
+		if Combatant.gap_cells(rc, 1, l.cell, 1) > hero.reach_tiles():
+			continue
+		if not LineOfSight.clear(context.terrain, rc, l.cell):
+			continue
+		var dir := (l.global_position - context.rascal.global_position).normalized()
+		var score := dir.dot(context.rascal.aim_direction) + (2.0 if l.cell == mouse else 0.0)
+		if score > best_score and score > -0.2:
+			best_score = score
+			best = l
+	return best
+
+
+## The overworld swing lands on a lamp: an ordinary attack roll against the lamp; it does not
+## start combat.
+func _strike_lamp(lamp: CaveLight) -> void:
+	if lamp == null or not is_instance_valid(lamp) or lamp.is_broken:
+		return
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	var defense: int = lighting.config.lamp_defense if lighting != null else 5
+	var enc := _new_encounter()
+	var r := enc.strike_object(enc.player(), lamp.cell, Encounter.QUICK_ATTACK, "the lamp", defense,
+			config.overworld_attacks_always_hit, false)
+	if not r.ok:
+		return
+	_present_lamp_hit(lamp, r)
+
+
+func _present_lamp_hit(lamp: CaveLight, r: Dictionary) -> void:
+	if not r.hit:
+		overlay.float_text(lamp.global_position, "Miss", Color(0.85, 0.85, 0.85))
+		return
+	overlay.float_text(lamp.global_position, "%d" % r.damage, Color(1, 0.95, 0.6))
+	Audio.play(&"impact_soft", lamp.global_position)
+	lamp.take_damage(r.damage)
+
+
 func _resolve_swing() -> void:
 	var target := _swing_target
 	_swing_target = null
+	var lamp := _swing_lamp
+	_swing_lamp = null
+	if target == null and lamp != null and not in_combat:
+		_strike_lamp(lamp)
+		return
 	if target == null or in_combat or target.combatant.state != Combatant.State.ACTIVE:
 		return
 	var enc := _new_encounter()
@@ -385,7 +443,7 @@ func _overworld_enemies(delta: float) -> void:
 			continue  # stunned, or still reacting to having just noticed Rascal
 		if not c.aware:
 			var n: float = a.get_meta(&"notice", 0.0)
-			if LineOfSight.sees(context.terrain, c.cell, rc, def.notice_tiles):
+			if LineOfSight.sees(context.terrain, c.cell, rc, def.notice_tiles) and _lit(rc):
 				n += delta
 				if n >= def.notice_seconds:
 					c.aware = true
@@ -395,7 +453,7 @@ func _overworld_enemies(delta: float) -> void:
 			a.set_meta(&"notice", n)
 			a.stamina.regen(c.pool, def, delta)
 			continue
-		if not LineOfSight.sees(context.terrain, c.cell, rc, c.vision_tiles):
+		if not LineOfSight.sees(context.terrain, c.cell, rc, c.vision_tiles) or not _lit(rc):
 			a.stamina.update(c.pool, def, false)
 			a.stamina.regen(c.pool, def, delta)
 			continue
@@ -658,6 +716,8 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 		var c := a.combatant
 		if enc.combatants.has(c) or c.state != Combatant.State.ACTIVE or a.stun_time > 0.0:
 			continue
+		if not _lit(rascal_cell()):
+			continue
 		if (c.aware and LineOfSight.sees(context.terrain, c.cell, rascal_cell(), c.vision_tiles)) \
 				or LineOfSight.sees(context.terrain, c.cell, rascal_cell(), c.def.notice_tiles):
 			enc.add(c)
@@ -743,12 +803,16 @@ func _on_ended(outcome: Encounter.Outcome) -> void:
 	context.camera.target = r
 	Events.combat_ended.emit(outcome)
 	if outcome == Encounter.Outcome.DEFEAT:
-		# Nobody may re-engage the knocked-out Rascal while he is dragged back (fixes a second
-		# fight, and a second return-to-start, starting inside the 2 s window).
-		_knocked_out = true
-		_flash_message("Rascal was knocked out. Dragged back to the start...")
-		r.input_enabled = false
-		get_tree().create_timer(2.0, false).timeout.connect(_after_defeat)
+		_knock_out_rascal()
+
+
+## Rascal is knocked out: nobody may re-engage him while he is dragged back (fixes a second fight,
+## and a second return-to-start, starting inside the 2 s window).
+func _knock_out_rascal() -> void:
+	_knocked_out = true
+	_flash_message("Rascal was knocked out. Dragged back to the start...")
+	context.rascal.input_enabled = false
+	get_tree().create_timer(2.0, false).timeout.connect(_after_defeat)
 
 
 func _after_defeat() -> void:
@@ -780,8 +844,19 @@ func can_end_combat() -> bool:
 func _sees(h: Combatant, p: Combatant) -> bool:
 	if not LineOfSight.sees(context.terrain, h.cell, p.cell, h.vision_tiles):
 		return false
+	if not _lit(p.cell):
+		return false
 	# Approved: combined steam/smoke concealment of -10 or worse blocks direct vision.
 	return environment == null or not environment.env.blocks_vision(h.cell, p.cell)
+
+
+## Where the lighting feature makes perception need light (underground), only a lit cell can be
+## seen; everywhere else every cell counts as lit. Line of sight still applies on top.
+func _lit(cell: Vector2i) -> bool:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	if lighting == null or not lighting.enemies_need_light():
+		return true
+	return lighting.is_cell_lit_now(cell)
 
 
 func _carry_active() -> bool:
@@ -799,6 +874,7 @@ func is_busy() -> bool:
 
 
 func _on_turn_started(c: Combatant) -> void:
+	_fire_buildup_taken.erase(c)
 	hud.rebuild_portraits()
 	if c.is_player:
 		context.camera.target = context.rascal
@@ -810,6 +886,11 @@ func _on_turn_started(c: Combatant) -> void:
 
 func _on_turn_ended(c: Combatant) -> void:
 	selected_action = &""
+	# Combat time for fire: each turn is a slice of the 6 s round, so a fire lit mid-round burns
+	# until the same point of the next round.
+	var fire := _cave_fire()
+	if fire != null and encounter != null:
+		fire.age_turns(1.0 / float(maxi(1, encounter.order.size())))
 	if c.is_player and structure != null:
 		for z in structure.system.zones.duplicate():
 			if _armed.has(z):
@@ -1021,7 +1102,10 @@ func click_cell(cell: Vector2i) -> String:
 	match selected_action:
 		Encounter.QUICK_ATTACK, Encounter.FULL_ATTACK:
 			if who == null or not me.is_hostile_to(who):
-				_flash_message("Pick an enemy")
+				var lamp := _lamp_at(cell)
+				if lamp != null:
+					return _attack_lamp(me, lamp)
+				_flash_message("Pick an enemy or a lamp")
 				return "no target"
 			var r := encounter.attack(me, who, selected_action)
 			if not r.ok:
@@ -1190,6 +1274,7 @@ func _on_tactical_collapse(zone: CaveInSystem.Zone) -> void:
 # --- Presentation ---------------------------------------------------------------------------
 
 func _on_moved(c: Combatant, path: Array[Vector2i]) -> void:
+	_fire_buildup(c, path)
 	var speed := config.move_anim_tiles_per_second / maxf(config.animation_speed_scale, 0.05)
 	if c.is_player:
 		_busy = maxf(_busy, _move_rascal_visual(path, speed))
@@ -1406,3 +1491,86 @@ class SwordSwing:
 		var p := r.global_position
 		draw_line(p, p + Vector2.from_angle(ang) * BLADE_PX, Color(0.9, 0.92, 1.0), 3.0)
 		draw_arc(p, BLADE_PX - 4.0, base - 1.2, ang, 16, Color(1, 1, 1, 0.35), 2.0)
+
+
+# --- Lamps and fire (lighting feature) ------------------------------------------------------
+
+func _cave_fire() -> CaveFire:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	return lighting.fire if lighting != null and "fire" in lighting else null
+
+
+func _lamp_at(cell: Vector2i) -> CaveLight:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	return lighting.lamp_at(cell) if lighting != null and lighting.has_method(&"lamp_at") else null
+
+
+## Attack action aimed at a lamp in combat: costs the attack like any other.
+func _attack_lamp(me: Combatant, lamp: CaveLight) -> String:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	var r := encounter.strike_object(me, lamp.cell, selected_action, "the lamp", lighting.config.lamp_defense)
+	if not r.ok:
+		_flash_message(r.reason)
+		return r.reason
+	selected_action = &""
+	context.rascal.face_toward(lamp.global_position)
+	_present_lamp_hit(lamp, r)
+	return "attacked lamp"
+
+
+## A lamp broke (the lighting feature has already set the 3x3 block alight): everyone standing in
+## that block takes the lamp's fire damage. In combat through the encounter; out of combat through
+## a throwaway encounter, like a stray arrow, so the same pools and log are used.
+func lamp_burst(lamp: CaveLight, area: Array) -> void:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	var dmg: int = lighting.config.lamp_burst_damage if lighting != null else 50
+	var cells := {}
+	for c: Vector2i in area:
+		cells[c] = true
+	var enc := encounter if in_combat and encounter != null else null
+	if enc == null:
+		if _knocked_out:
+			return
+		enc = _new_encounter()
+	var me := enc.player()
+	var victims: Array[Combatant] = []
+	if cells.has(me.cell):
+		victims.append(me)
+	for a in enemies:
+		var c := a.combatant
+		if not (c.state == Combatant.State.ACTIVE or c.state == Combatant.State.INCAPACITATED):
+			continue
+		for oc in c.cells():
+			if cells.has(oc):
+				victims.append(c)
+				break
+	for v in victims:
+		var dealt := enc.environment_damage(v, dmg, "burning lamp oil")
+		var pos := context.rascal.global_position if v == me else actor_for(v).global_position
+		overlay.float_text(pos, "%d" % dealt, Color(1.0, 0.55, 0.2))
+		if v != me:
+			var a := actor_for(v)
+			a.alert_time = maxf(a.alert_time, 1.2)
+			v.aware = true
+			if v.state == Combatant.State.INCAPACITATED:
+				Events.enemy_incapacitated.emit(a.global_position)
+	if enc != encounter and me.state == Combatant.State.KNOCKED_OUT:
+		_knock_out_rascal()
+
+
+## Moving through fire in combat: `fire_buildup` (50) Burning buildup, once per turn per creature.
+## Out of combat there is no buildup (statuses only exist in combat in Mystaria).
+func _fire_buildup(c: Combatant, path: Array[Vector2i]) -> void:
+	var fire := _cave_fire()
+	if fire == null or not in_combat or encounter == null or _fire_buildup_taken.has(c) or fire.tiles.is_empty():
+		return
+	for step in path:
+		var hit := false
+		for dy in c.footprint:
+			for dx in c.footprint:
+				if fire.is_burning(step + Vector2i(dx, dy)):
+					hit = true
+		if hit:
+			_fire_buildup_taken[c] = true
+			encounter.apply_status(c, &"burning", fire.config.fire_buildup)
+			return

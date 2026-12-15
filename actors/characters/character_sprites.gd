@@ -82,6 +82,18 @@ static func draw_character(canvas: CanvasItem, character: StringName, dir: int, 
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## What ActorShadowLayer needs to cast this character's shadow (see that class): the sprite, its
+## draw rect with the feet at the origin, the world feet and the body height. {} if no sprite.
+static func shadow_caster_info(character: StringName, dir: int, feet_world: Vector2) -> Dictionary:
+	var tex := texture_for(character, dir)
+	if tex == null:
+		return {}
+	var size := world_size(tex)
+	var tiles := size.x / TILE_CANVAS.x
+	var foot := FOOT * tiles
+	return { "texture": tex, "rect": Rect2(-foot, size), "feet": feet_world, "height": foot.y * 0.85 }
+
+
 ## Soft oval shadow under the feet, `tiles` wide footprint.
 static func draw_shadow(canvas: CanvasItem, feet: Vector2, tiles: float = 1.0) -> void:
 	canvas.draw_set_transform(feet, 0.0, Vector2(1.0, 0.36) * tiles)

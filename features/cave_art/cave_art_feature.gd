@@ -27,6 +27,7 @@ var library: CaveArtLibrary
 var plan: CaveDressingPlan
 var ground: CaveGroundView
 var walls: CaveWallView
+var ore_faces: CaveOreFaceView
 var decal_view: CaveDecalView
 var art_root: Node2D
 var prop_nodes: Array[Sprite2D] = []
@@ -63,6 +64,10 @@ func setup(p_context: WorldContext) -> void:
 	walls = CaveWallView.new()
 	walls.setup(map, ground, library)
 	tv.add_child(walls)
+	ore_faces = CaveOreFaceView.new()
+	ore_faces.setup(map, walls)
+	ore_faces.visible = not walls.classic_coal
+	walls.add_child(ore_faces)
 
 	art_root = Node2D.new()
 	art_root.name = "CaveArtOccluders"

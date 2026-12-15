@@ -6,6 +6,7 @@ extends Node
 ##   get_tree().get_first_node_in_group(&"visibility").is_cell_visible(cell)
 ## Nodes in group &"hidden_when_unseen" (future NPCs, monsters) are hidden while their cell is not
 ## visible. Visibility is not enemy detection: never derive detection rules from it.
+## Where the lighting feature runs (underground), a cell in line of sight is seen only while lit.
 
 const CONFIG_PATH := "res://data/config/visibility.tres"
 
@@ -19,6 +20,9 @@ var minimap: Minimap
 var _last_eye := Vector2.INF
 var _last_extent := 0.0
 var _update_queued := false
+## The lighting feature, when the map has one and sight needs light.
+var lighting: Node
+var _dirty_light := false
 
 
 func setup(p_context: WorldContext) -> void:
@@ -46,12 +50,25 @@ func setup(p_context: WorldContext) -> void:
 		context.hud.add_corner_panel(minimap)
 
 	context.terrain.cell_changed.connect(_on_terrain_changed)
+	# Lighting is set up before this feature (alphabetical): only lit cells can be seen.
+	lighting = get_tree().get_first_node_in_group(&"lighting")
+	var ambient := context.world.get_node_or_null("CaveAmbient") as CanvasModulate
+	if ambient != null:
+		fog.set_ambient(ambient.color)
+	if lighting != null and lighting.sight_needs_light():
+		vis.light_filter = lighting.is_cell_lit
+		lighting.field.changed.connect(_on_light_changed)
+	else:
+		lighting = null
 	refresh()
 
 
 ## Recomputes sight now from Rascal's position.
 func refresh() -> void:
 	_update_queued = false
+	if lighting != null:
+		lighting.update_now()  # a teleport moved Rascal's lantern since the lights last updated
+	_dirty_light = false
 	_last_eye = context.rascal.global_position
 	_last_extent = sight_extent()
 	vis.max_sight_tiles = _last_extent
@@ -83,12 +100,17 @@ func _physics_process(_delta: float) -> void:
 	if vis == null:
 		return
 	# Features run after Props in the tree, so Rascal has already moved this frame.
-	if vis.needs_update() \
+	if vis.needs_update() or _dirty_light \
 			or context.rascal.global_position.distance_to(_last_eye) >= config.recompute_distance_px \
 			or absf(sight_extent() - _last_extent) > 0.5:
 		refresh()
 	else:
 		_apply_hidden_group()
+
+
+func _on_light_changed() -> void:
+	# The lighting feature runs just before this one each physics frame; refresh in the same frame.
+	_dirty_light = true
 
 
 func _on_terrain_changed(_cell: Vector2i) -> void:

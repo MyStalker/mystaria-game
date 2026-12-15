@@ -41,12 +41,14 @@ func refresh_capacity(hero: HeroSheet = null) -> void:
 	capacity = maxf(capacity_for(hero if hero != null else HeroSheet.get_persistent(), config), 1.0)
 
 
-## Weight of the carried tools (the held one and the rest of the belt).
+## Weight of the carried tools (the held one, the rest of the belt and the off hand).
 func tools_weight() -> float:
 	var total := 0.0
 	if tools != null:
 		for t in tools.tools:
 			total += t.def.weight
+		if tools.off_hand != null:
+			total += tools.off_hand.weight
 	return total
 
 

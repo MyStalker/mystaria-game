@@ -36,10 +36,17 @@ func setup(p_vis: VisibilityMap, config: VisibilityConfig) -> void:
 	_material.set_shader_parameter(&"remembered_tint", config.remembered_tint)
 	_material.set_shader_parameter(&"unseen_color", config.unseen_color)
 	material = _material
+	# Fog is not a surface: lanterns must not light it up.
+	light_mask = 0
 	vis.changed.connect(_on_changed)
 	DebugFlags.changed.connect(_on_debug_flag)
 	set_debug_view(DebugFlags.is_on(&"line_of_sight"))
 	queue_redraw()
+
+
+## The world's ambient (CanvasModulate colour) the remembered greys are compensated for.
+func set_ambient(color: Color) -> void:
+	_material.set_shader_parameter(&"ambient", Vector3(color.r, color.g, color.b))
 
 
 func set_debug_view(on: bool) -> void:
