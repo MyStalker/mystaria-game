@@ -40,8 +40,23 @@ The fire bed is a small physics box (`smelting_firebox.gd`, 100 x 60 units):
   moved. It destroys any dust it touches and shoves light coal along, never up. A piece over
   `brush_push_max_fuel` (0.35) stops it, and so does a row of coal pressed together
   (`brush_shove`, `brush_jam_overlap`).
-- **Smack.** Shift + left click breaks every piece near the mouse into 2 or 3 smaller ones, losing
-  a quarter of the fuel as powder. Powder chokes the fire like ash and the brush destroys it.
+- **Coal hammer** (Stalker, Dec 15: coal has durability and needs a hammer to break; it replaces
+  the old Shift + click shovel smack). Every piece of coal has durability (hit points):
+  `coal_durability_per_lump` (2.5) x the coal it holds, so a 0.55 lump has 1.4, a 0.3 piece 0.75.
+  It burns down with the piece (the cracks stay). Pieces under `coal_unbreakable_below` (0.22
+  lumps) cannot be broken at all. Hold Shift over the bed with the shovel empty and the hammer
+  replaces the shovel (the shovel is set aside where it is; a loaded shovel must be tipped out
+  first). Hold left click to wind it back (`hammer_fill_seconds`, 0.5 s to a full wind-up; no
+  overcharge, holding longer costs nothing), let go and it swings down (`hammer_swing_seconds`,
+  0.15 s) straight onto whatever lies highest under the aim. A blow does `hammer_hit_damage` (1.0)
+  x the hammer's power x charge squared (`hammer_power_exponent`) to the piece under the head
+  (`hammer_head_radius`), and `hammer_splash_share` (a quarter) of that to coal touching it
+  (`hammer_splash_radius`). A piece breaks only when its durability reaches 0: into 2 or 3 smaller
+  pieces, losing `break_powder_share` (a quarter) of its fuel as powder. So a big lump takes two
+  full blows, a small piece one good blow, and weak taps only chip. Cracks are drawn over the
+  coal in three steps as the durability drops (placeholder, drawn in code), and the piece under
+  the head shows a ring and its durability bar. Each swing pays `hammer_stamina_share` of
+  `ash_scoop`. Powder chokes the fire like ash and the brush destroys it.
 
 A run of 2 billets needs about one extra shovelful. One billet is easy even without brushing; a
 bulk melt (6 billets) chokes on ash unless the player brushes as they go.
@@ -64,6 +79,10 @@ bulk melt (6 billets) chokes on ash unless the player brushes as they go.
 | Furnace tier | loses 15 degrees a second | loses 25 (in `stations.tres`) | |
 | Shovel power | carries 1.5 lumps | 1.05 | `shovel_capacity_lumps` |
 | Shovel sway | grips the coal well (0.9) and rocks little (0.22) | grips less (0.7) and rocks more (0.38) with every start and stop, so it spills sooner | `shovel_grip_best` / `_worst`, `shovel_wobble_best` / `_worst` |
+| Hammer power | a full blow takes 1.0 off a piece's durability | 0.7, so a lump needs more blows | `hammer_hit_damage` |
+
+Smelt and sinter steps list no hammer, so a neutral stand-in (power 1.00) is used and nothing
+wears; add `hammer` to a step's tools and its grade counts as above.
 
 The brush has no grade of its own yet. Every sway is drawn: the draught needle on the chimney and
 the arrow by the thermometer, the shovel blade rocking and lagging behind the yellow hand mark with
@@ -77,11 +96,17 @@ heat already on its way will take the furnace.
 | Perfect | 99 (S) | 97 (S) |
 | Typical (average of 8) | about 94 (S) | about 68 (B) |
 
+A bulk melt (6 billets, where lumps stop the brush and the hammer is needed) scores about 71
+perfect / 65 typical with the S kit and 69 / 33 with the C kit (2 of 8 typical runs fail); speed
+falls because par stays 30 s. These numbers did not move with the coal hammer (Dec 15): the
+perfect player needs 3 blows a bulk melt where it smacked twice.
+
 The typical player reads the thermometer 0.3 s late and up to 14 degrees off, ignores the hollow
 marker and the draught, keeps pumping while carrying but not while scooping, tipping or brushing,
 carries the shovel a quarter faster than the perfect player (`bot_typical_carry_haste`, still calm
-enough to lose nothing), tips it up to 10 units off, and brushes once the ash reaches 1.2 (`bot_*`
-settings). Both carry with a hand that speeds up and slows down smoothly (`bot_carry_speed`,
+enough to lose nothing), tips it up to 10 units off, brushes once the ash reaches 1.2, and lets the hammer go up to
+`bot_hammer_early` (0.3) of a wind-up early (`bot_*` settings). Both break a lump that stops the
+brush with the hammer (the perfect player always with full blows) and then carry on brushing. Both carry with a hand that speeds up and slows down smoothly (`bot_carry_speed`,
 `bot_carry_accel`) at `bot_carry_y` in the bed chamber. Both brush from each wall towards the middle, stopping short of it so the coal
 they shove stays on its own side, and brush from the heavy side when the fire goes lopsided.
 
@@ -99,6 +124,10 @@ they shove stays on its own side, and brush from the heavy side when the fire go
   (it jams less), make the head bigger (`brush_width`, `brush_height`).
 - Coal too bouncy or too sticky: `coal_grip`, `coal_floor_friction`, `coal_max_side_speed`.
 - Ash too punishing, or not enough: `airflow_loss_per_ash`, `ash_per_coal`.
+- Coal too tough or too brittle: `coal_durability_per_lump` (blows a lump takes),
+  `hammer_hit_damage`, `coal_unbreakable_below` (smallest piece that can still break),
+  `hammer_splash_share` (how much neighbours crack). Hammer feels slow: `hammer_fill_seconds`,
+  `hammer_swing_seconds`; weak swings too weak or too strong: `hammer_power_exponent`.
 - Costs too much mana: lower the costs in `stamina.tres` (`bellows_pump`, `add_fuel` per
-  shovelful; each sweep pays `brush_stamina_share` and each smack `smack_stamina_share` of
+  shovelful; each sweep pays `brush_stamina_share` and each hammer swing `hammer_stamina_share` of
   `ash_scoop`).

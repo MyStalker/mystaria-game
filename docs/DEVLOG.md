@@ -2418,3 +2418,42 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   `test_calm_carrying_spills_nothing`, `test_a_hard_jerk_spills_coal`,
   `test_the_shovel_never_flips_without_a_click`, `test_the_shovel_is_deterministic_for_a_seed`.
   Captures: `tests/capture_smelting.tscn --pose=shovel|spill|scoop`.
+
+## R3 coalhammer: 2026-12-15: coal has durability and needs the hammer to break (branch claude/ui-wt-r3-coalhammer)
+
+- **Ask.** Stalker (Dec 15): "When you hold shift in blacksmithing and click on coal, the coal
+  breaks. I want this coal to have durability and need to be hit with a hammer in order to break."
+  Applies to Smelting and Sintering (the same furnace).
+- **Durability.** Every coal piece in `SmeltingFirebox` now carries `durability` and
+  `durability_max` (`coal_durability_per_lump` x its fuel, 2.5 a lump: a 0.55 lump has 1.4, a 0.3
+  piece 0.75). Burning down scales both, so cracks stay. Pieces under `coal_unbreakable_below`
+  (0.22) cannot be broken. `firebox.smack()` is gone; `firebox.hammer(point, damage, head, splash,
+  share)` damages the piece under the head fully and coal touching it by a quarter, and breaks a
+  piece (2 or 3 pieces plus a quarter as powder, as before) only when its durability reaches 0.
+- **The hammer.** Holding Shift with an empty shovel takes up the coal hammer (the shovel is set
+  aside where it is; a loaded shovel must be tipped out first, the same rule as the brush). Shift
+  + hold left click winds it back with the shared `CraftHammerCharge` (no overcharge, power =
+  charge squared, 0.15 s swing on the minigame clock), drawn with `CraftHammerView` over the bed
+  with its face on the coal it will land on, a ring and durability bar on that piece and a
+  wind-up meter. Damage = `hammer_hit_damage` x hammer power x swing power. Smelt and sinter steps
+  list no hammer, so `SmeltingMinigame._start` puts in a neutral stand-in (`CraftImplements.stand_in`,
+  power 1.00, no wear), as sintering already did for the shovel. Each swing pays
+  `hammer_stamina_share` (0.5) of `ash_scoop`.
+- **Cracks.** Placeholder cracks drawn in code over the coal art, in three steps as durability
+  drops (`SmeltingView.crack_stage`), each piece along its own lines.
+- **Bots.** When a lump stops the brush they put it down, wind the hammer fully back (typical:
+  up to `bot_hammer_early` early), swing until the lump breaks, and brush on from where they
+  stopped. Scores unchanged within noise (perfect/typical, before -> after): smelt S/High
+  98.8/93.7 -> 98.8/93.6, C/Low 97.0/68.0 -> 97.0/68.4; bulk 6 billets S 71.4/64.8 -> 71.4/65.1,
+  C 69.4/32.7 -> 69.4/32.5; sinter S 98.6/92.2 -> 98.6/92.1, C 96.4/77.7 -> 96.4/77.2.
+- **Settings.** New "Coal hammer" group in `SmeltingConfig` (also `sintering.tres`); removed
+  `smack_radius`, `smack_seconds`; renamed `smack_powder_share`, `smack_min_piece_fuel`,
+  `smack_scatter_speed`, `smack_stamina_share` to `break_powder_share`, `break_min_piece_fuel`,
+  `break_scatter_speed`, `hammer_stamina_share`.
+- Tests: `test_actions` and `test_brush_shoves_light_coal_and_stops_at_heavy_lumps` updated (no
+  smack); new `test_coal_durability_scales_with_size`, `test_a_weak_tap_does_not_break_a_big_lump`,
+  `test_full_swings_break_a_big_lump`, `test_the_hammer_cannot_be_overcharged`,
+  `test_the_hammer_waits_for_an_empty_shovel_and_hits_neighbours_a_little`,
+  `test_the_coal_hammer_is_deterministic_for_a_seed`, `test_bots_break_lumps_that_stop_the_brush`,
+  and sintering's `test_sintering_breaks_coal_with_the_hammer`. Captures:
+  `tests/capture_smelting.tscn --pose=hammer|cracked`.

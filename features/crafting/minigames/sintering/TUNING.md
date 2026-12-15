@@ -44,3 +44,7 @@ the fire die.
 The step lists only `tongs`; the coal shovel the furnace needs is supplied as a neutral built-in
 implement when the step does not list one. Adding `shovel` to the sinter step's tools would let
 the shovel's grade count as it does in smelting.
+
+The coal hammer (Dec 15) works exactly as in smelting (`coal_durability_per_lump`, `hammer_*`,
+`break_*` in sintering.tres). The sinter step lists no hammer, so the furnace's neutral stand-in
+hammer is used.
