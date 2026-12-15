@@ -11,8 +11,8 @@ extends RefCounted
 ## Settings only. The pre-combat simulation that would read them is not built (the design leaves
 ## its abstractions, risk estimator and threshold semantics open), so nothing in combat reads this
 ## state and turning Flow Mode on changes no outcome. Bosses stay exempt whatever is set here.
-## The limit defaults and range below are provisional UI values, not tuning: the design says the
-## defaults, ranges and threshold semantics remain to validate.
+## Stalker set the limit defaults to 10% health and 10% mana (2026-12-15). The range and the
+## threshold semantics are still UI choices that the design leaves open.
 ## The panel that edits this is FlowModePanel (features/combat/flow_mode_panel.gd).
 
 signal changed
@@ -24,14 +24,14 @@ const ENEMY_AMBUSH := &"enemy_ambush"
 const OPENINGS: Array[StringName] = [PARTY_AMBUSH, NORMAL, ENEMY_AMBUSH]
 ## Approved initial defaults (on / on / off).
 const DEFAULT_ELIGIBLE := { PARTY_AMBUSH: true, NORMAL: true, ENEMY_AMBUSH: false }
-## Limits: whole percent of the maximum. Provisional (see the header).
+## Limits: whole percent of the maximum. Defaults 10% / 10% (Stalker, 2026-12-15).
 const LIMIT_MIN := 5
 const LIMIT_MAX := 100
 const LIMIT_STEP := 5
 const DEFAULT_HP_LIMIT_ON := true
-const DEFAULT_HP_LIMIT := 25
+const DEFAULT_HP_LIMIT := 10
 const DEFAULT_MP_LIMIT_ON := true
-const DEFAULT_MP_LIMIT := 50
+const DEFAULT_MP_LIMIT := 10
 
 const PATH := "user://flow_mode.cfg"
 const SECTION := "flow_mode"

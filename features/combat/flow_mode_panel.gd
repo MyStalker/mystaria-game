@@ -10,8 +10,8 @@ extends UiFrame
 ##   Flow Mode                                    [toggle] On
 ##   (one line: what it does, and that resolution is not built yet)
 ##   Use Flow Mode when            [x] We ambush the enemies  [x] Ordinary  [ ] Enemies ambush us
-##   Hand control back when        [x] Health lost reaches  ----o----  25% of max
-##                                 [x] Mana spent reaches   ------o--  50% of max
+##   Hand control back when        [x] Health lost reaches  o--------  10% of max
+##                                 [x] Mana spent reaches   o--------  10% of max
 ##   Bosses always use the tactical screen.
 ##   Button and key                [x] Show the Flow Mode button on the hotbar
 ##                                 F: tap to turn Flow Mode on or off, hold for these settings
