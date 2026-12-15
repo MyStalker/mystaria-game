@@ -2525,3 +2525,32 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   outline pixels pick it, just outside it is found, and a view click on each object opens it once.
 - **Captures.** `tests/capture_attic.tscn` at `--resolution 1920x1080`, before/after crops of the
   chest, bed and furnace edges, day and night, near, on, click pulse and reduced effects.
+
+## HUD v05 dock: 2026-12-15: painted dock, scrolling rows, F1/F2 tab keys, cost pips (branch claude/ui-wt-hud-dock)
+
+Morrie's v05 painted dock, checkpoints 1 and 2 of `assets/ui/hud_v05/00_README.md`.
+
+- **Skin.** The dock is the washed window as a nine-slice (26 px margins on the 512x240 source;
+  the 2x art above 1.25 density, drawn at half scale so padding stays logical). Tab chips,
+  Flow/Keys/lock/row buttons and the message line use the washed plate. No gold perimeter.
+  `HudDockStyle` (a StyleBox) and `HudDockSkin` in `world/hud/`; tokens under `# --- HUD dock ---`.
+- **Header.** "In hand", Combat/Tools F1 and Wakecraft F2 chips with live key labels, "ROWS a-b / n",
+  the action pool, Flow, Keys, lock, - row / + row. End Turn's hourglass, title and key label sit in
+  one inner box with a bottom inset; a long rebound label ellipsises inside it.
+- **Rows.** Two rows visible; each tab has 2-8 rows (4 by default, a guess), scrolled by scrollbar,
+  wheel over the grid, PageUp/PageDown (`hotbar_row_up/down`) and keyboard focus. Scroll per tab,
+  row count and the lock are saved in HotbarState's `view`. Slot index = row*12+col, so keys and
+  bindings stay with their slot.
+- **Tab keys.** F1 (Tools out of combat, Combat in combat) and F2 (Wakecraft) are Keybinds targets
+  mirrored onto `hotbar_tab_primary/wakecraft`, rebindable in Keys. Debug overlays moved to
+  Ctrl+F1 / Ctrl+F2 with exact modifier matching, so one key never fires both. Old keybind saves
+  get F1/F2 only where those keys are free.
+- **Cost pips.** `HotbarCost` (core/hotbar) turns the resolver's cost (`CombatFeature.action_requirement`,
+  `item_requirement`, `action_pool`; `Encounter.uses_attack`) into pips: a diamond per action, a
+  sunburst only for the attack. Hover or focus previews the same cost in the pool; only a missing
+  requirement is red with its ×; range/stance blockers never are. pip_states() is no longer clamped.
+  Tooltips carry "Spends ...", "1 more action needed." or "Already attacked this turn.".
+- **Combat log.** Starts collapsed in a fight when it has to rise above the dock (150% UI).
+- **Tests.** `test_hud_dock_v05.gd` (7). Updated: `test_hotbar` (slot count follows rows; the
+  offensive mark is now the sunburst pip) and `test_combat_ui_pack` (one divider, not two).
+- **Captures.** `tests/capture_hud_v05.tscn` (`--size`, `--ui`, `--reduced`).

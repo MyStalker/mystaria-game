@@ -132,7 +132,9 @@ func test_overworld_tools_tab_keys_and_hands() -> void:
 	check_eq(bar.current_tab(), &"tools", "out of combat the Tools tab shows")
 	check(not bar.tab_buttons.has(&"combat"), "no Combat tab out of combat")
 	check(bar.tab_buttons.has(&"wakecraft"), "Wakecraft tab ready")
-	check_eq(bar.slots.size(), 24, "24 slots")
+	# v05 dock: a tab has DEFAULT_ROWS rows of twelve, two showing (was a fixed 24).
+	check_eq(bar.slots.size(), bar.layout.slot_count(&"tools"), "one slot per place on the page")
+	check_eq(bar.layout.row_count(&"tools"), HotbarLayout.DEFAULT_ROWS, "starts with the default rows")
 	check_eq(bar.slot_text(1), belt.tools[1].def.display_name, "second tool in slot 2")
 	check_eq(bar.press_key(KEY_2), "tool %s" % belt.tools[1].def.id, "key 2 takes it in hand")
 	check_eq(belt.selected_index, 1, "selected")
@@ -319,8 +321,11 @@ func test_attacks_are_marked_and_the_log_never_covers_end_turn() -> void:
 	for s in bar.slots:
 		var e: Variant = bar.layout.get_entry(bar.current_tab(), s.index)
 		var offensive: bool = e != null and e.kind == &"action" and e.id in Encounter.OFFENSIVE
-		var mark := s.get_node(^"OffensiveMark") as Control
-		check_eq(mark.visible, offensive, "slot %d offensive mark" % s.index)
+		# v05: the attack shows as the sunburst at the end of the cost row under the icon (it
+		# replaced the old corner mark).
+		check_eq(s.pip_attack, offensive, "slot %d sunburst" % s.index)
+		if offensive:
+			check_eq(s.pips[s.pips.size() - 1], HotbarCost.FULL, "slot %d sunburst lit at rest" % s.index)
 		if offensive:
 			marked += 1
 	check(marked >= 2, "quick and full attack marked (%d)" % marked)

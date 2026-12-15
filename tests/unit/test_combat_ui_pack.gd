@@ -138,7 +138,9 @@ func test_tactical_hud_uses_the_pack() -> void:
 	check(bar.cancel_button.icon_id == "icon_action_cancel", "Cancel slot")
 	var dividers := bar.find_children("*", "TextureRect", true, false).filter(func(r: TextureRect) -> bool:
 		return r.texture == UiTheme.tex("ui_hotbar_divider_vertical") and r.is_visible_in_tree())
-	check_eq(dividers.size(), 2, "two divider textures")
+	# v05 dock (Stalker's HUD brief): one divider between the hands and the grid; the old second
+	# divider before End Turn is gone, End Turn sits in its own inner box.
+	check_eq(dividers.size(), 1, "the hand divider texture")
 	# Initiative row: placeholders in the slots, live names, current-turn overlay.
 	var ids := []
 	var current := 0
