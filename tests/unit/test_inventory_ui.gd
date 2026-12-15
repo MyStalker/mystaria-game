@@ -312,9 +312,9 @@ func test_character_page_shows_stats_and_xp() -> void:
 	MiningFeature.persistent_xp = 130
 	var window := world.hud.inventory_window
 	window.visible = true
-	window.show_page(1)
+	window.show_page(2)
 	await physics_frames(2)
-	check_eq(window.current_page(), 1, "character page open")
+	check_eq(window.current_page(), 2, "professions page open")
 	check_eq(window.xp_bars.size(), XpTracks.all().size(), "one XP bar per track")
 	var mining: UiXpBar = null
 	for b in window.xp_bars:

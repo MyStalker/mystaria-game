@@ -2142,3 +2142,21 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   value `CombatConfig.animation_speed_scale`), visual equivalents for audio cues, and every
   automation setting (no automatic drinking exists yet). Gameplay and Automation say "none yet".
 - Tests `tests/unit/test_settings_screen.gd`; captures `tests/capture_settings.tscn` (`--size`).
+## 2026-12-15: UI overhaul N03 (branch claude/ui-wt-n03)
+
+- N03 character and progression: the pack window's Character page became two pages, Hero and
+  Professions (tabs Pack / Hero / Professions). Hero: hero level, combat XP bar, the five
+  attributes with what each one feeds (found by asking the rules with a raised copy of the sheet),
+  combat gear, and eight derived numbers (health, mana, weapon damage, attack bonus, agility,
+  defense, armor, carrying capacity), each with a breakdown that adds up to the rule's own result
+  and "what one more point does" lines computed by the rules (`HeroStats`). Professions: a
+  symbol-first tile per implemented profession (mining, blacksmithing, from `XpTracks`), the tier
+  guide and blacksmithing step records (best grade by hand, XP an improvement would still pay;
+  repeats pay nothing) from `ProfessionSummary`.
+- Not built, waiting on game systems (no rules in code): unspent attribute points, allocation with
+  preview and explicit confirmation, innate/allocated split, training points and their rank/cost
+  previews (no Training tab), advisory builds, permanent bonuses linked to the journal. Skill
+  feeds no rule yet and says so. Mana is the survival setting (no attribute formula yet).
+- `XpTracks.crafting` now rounds XP into a level down, so a bar never reads full before the level.
+- Tests `tests/unit/test_character_screen.gd`; captures `tests/capture_inventory.tscn` (`_hero`,
+  `_hero_attack`, `_professions`, `_professions_mining`) at 1080p and 720p.

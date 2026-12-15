@@ -176,6 +176,15 @@ the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `Lega
   "Not yet decided") around a placeholder figure, the Shimmer below it, then `UiFilterBar`,
   `UiItemGrid` (the pack), the tool belt and the load bar. Hover / focus / drag of something that
   can be held lights the hand slots (`two_handed` lights both).
+- Hero and Professions pages (N03) replace the old Character page; tabs Pack / Hero /
+  Professions (`PAGE_TABS`). `HudHeroPage` shows hero level and combat XP, the five attributes
+  with what each feeds, and every derived number with a selectable breakdown; the numbers come
+  from `HeroStats` (`world/hud/hero_stats.gd`), which only takes apart what `HeroSheet`,
+  `CombatRules`, `CarryLoad` and the survival settings compute. `HudProfessionsPage` shows one
+  symbol-first tile per skill track in `XpTracks` (only implemented professions) and, for
+  crafting professions, the tier guide and step records from `ProfessionSummary`
+  (`CraftProgress` + `CraftRecordsXpConfig`). No allocation, training or advisory-build controls
+  exist until those rules are in code; a Training tab is one more `PAGE_TABS` entry then.
 - Shared item UI, reused by the shop and later storage and crafting: `UiFilterBar` (symbol-first
   combinable filters + search; `matches(item, grade)`), `UiItemGrid` (scrollable slot grid;
   owners wire slots through a `configure(slot, index, stack)` callable), `UiItemTooltip` (draws a

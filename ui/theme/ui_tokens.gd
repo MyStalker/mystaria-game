@@ -591,3 +591,25 @@ const SETTINGS_CHOICE := Vector2(120, 48)
 ## Key reference grids (Controls): the name column and the key column (long key lists wrap).
 const SETTINGS_KEY_NAME_WIDTH := 200.0
 const SETTINGS_KEY_WIDTH := 160.0
+# --- N03 (Hero and Professions pages of the pack window) ----------------------------------------
+## Ivory character card on the Hero page.
+const CHAR_CARD_WIDTH := 360.0
+## The list of derived numbers (one selectable row each) beside the breakdown panel.
+const CHAR_STAT_LIST_WIDTH := 300.0
+const CHAR_STAT_ROW_HEIGHT := 44.0
+## Selectable rows and tiles: hover wash, selected wash and its gold edge, the breakdown panel.
+const CHAR_ROW_HOVER := Color(0.29, 0.259, 0.431, 0.45)
+const CHAR_ROW_SELECTED := Color(0.137, 0.165, 0.275, 0.92)
+const CHAR_ROW_EDGE := GOLD
+const CHAR_ROW_RADIUS := 8
+const CHAR_PANEL_BG := Color(0.059, 0.071, 0.125, 0.72)
+const CHAR_PANEL_BORDER := Color(0.29, 0.259, 0.431, 0.9)
+## "What one more point would do" lines in the breakdown.
+const CHAR_PER_POINT := STAMINA
+## Symbol-first profession tiles: tile width, badge (symbol ring) size.
+const PROFESSION_TILE_WIDTH := 420.0
+const PROFESSION_BADGE := Vector2(84, 84)
+## Step record chips on the Professions page (grade letter chip, the chip's cell width).
+const RECORD_GRADE_CHIP := Vector2(36, 36)
+const RECORD_STEP_WIDTH := 132.0
+const RECORD_NONE := Color(0.29, 0.259, 0.431, 0.6)

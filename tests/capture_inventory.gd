@@ -3,7 +3,9 @@ extends Node
 ## highlight and load preview, the XP feed and the HUD load bar. Needs a display (xvfb-run).
 ##   godot --path . --resolution 1920x1080 res://tests/capture_inventory.tscn -- --out=/tmp/inv
 ## Saves <out>_pack.png, _tooltip.png (rich item tooltip, tool filter on, hands lit for the
-## hovered pickaxe), _drag.png, _heavy.png, _character.png and _feed.png.
+## hovered pickaxe), _drag.png, _heavy.png, _hero.png (Hero page, health breakdown),
+## _hero_attack.png (attack bonus breakdown), _professions.png (blacksmithing tiers and records),
+## _professions_mining.png and _feed.png. Add --resolution 1280x720 for the small layout.
 
 var out := "user://inv"
 
@@ -91,6 +93,7 @@ func _ready() -> void:
 	# Heavy: lots of adamantite pushes the load into the overloaded tier.
 	inv.add(Defs.item(&"tungsten_ore"), 220)
 	# A weaker hero (only for this shot) so the same load reads as overloaded.
+	var strength := HeroSheet.get_persistent().str_attr
 	HeroSheet.get_persistent().str_attr = 3.0
 	ctx.carry_load.refresh_capacity()
 	var away: Vector2 = to_window * Vector2(1900, 1000)
@@ -100,9 +103,31 @@ func _ready() -> void:
 	await _frames(10)
 	await _shot("heavy")
 
+	HeroSheet.get_persistent().str_attr = strength
+	ctx.carry_load.refresh_capacity()
 	window.show_page(1)
 	await _frames(10)
-	await _shot("character")
+	await _shot("hero")
+	window.hero_page.select(&"attack")
+	await _frames(6)
+	await _shot("hero_attack")
+
+	# Professions: a few blacksmithing steps passed by hand at different grades.
+	var rules := CraftRules.load_default()
+	var catalog := CraftCatalog.load_default()
+	var progress := CraftingFeature.progress()
+	for done: Array in [[&"boughsteel_billets", &"smelt", CraftGrade.A], [&"boughsteel_billets", &"cast", CraftGrade.S],
+			[&"boughsteel_pickaxe", &"forge", CraftGrade.B], [&"boughsteel_pickaxe", &"quench", CraftGrade.C],
+			[&"boughsteel_tongs", &"forge", CraftGrade.S]]:
+		var recipe := catalog.recipe(done[0])
+		progress.award_manual(rules, catalog, recipe, recipe.step(done[1]), done[2])
+	window.show_page(2)
+	window.professions_page.select(&"blacksmithing")
+	await _frames(10)
+	await _shot("professions")
+	window.professions_page.select(&"mining")
+	await _frames(6)
+	await _shot("professions_mining")
 	window.visible = false
 
 	# XP feed: a mining gain and a combat gain.

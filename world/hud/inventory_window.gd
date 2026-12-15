@@ -1,14 +1,16 @@
 class_name HudInventoryWindow
 extends UiFrame
-## Rascal's pack in full (Tab or I), in the dark watercolor UI (1920x1080 layout). Two pages:
+## Rascal's pack in full (Tab or I), in the dark watercolor UI (1920x1080 layout). Three pages:
 ##
 ##   Pack       equipment and pack combined (INVENTORY_DESIGN.md, approved inventory UI): the
 ##              13 equipment positions around a placeholder figure (2 hands, 10 accessories,
 ##              1 armour ensemble), the three weightless Shimmer slots below the figure, the
 ##              symbol filter bar (UiFilterBar), the scrollable pack grid (UiItemGrid), the tool
 ##              belt (professional shortcuts) and the load bar.
-##   Character  his attributes and carrying capacity in the display face, and one XP bar per
-##              track (combat and every skill, from XpTracks).
+##   Hero       (N03, HudHeroPage) his hero level and combat XP, the five attributes and what
+##              each feeds, and every derived number with an inspectable breakdown (HeroStats).
+##   Professions (N03, HudProfessionsPage) one symbol-first tile per implemented profession
+##              (XpTracks), with its tier guide and step records (ProfessionSummary).
 ##
 ## Mouse:
 ##   click         a pack stack goes to the Shimmer, a Shimmer stack back to the pack;
@@ -44,6 +46,14 @@ const UNDECIDED := [&"accessory_9", &"accessory_10"]
 const HINT_EQUIP := "» Right-click: take in hand"
 const HINT_STOW := "» Right-click: stow in the pack"
 const HINT_DRAG := "» Drag to move. Click: to the Shimmer and back"
+## Pages: Pack (0), Hero (1), Professions (2). A Training page joins when training has rules.
+const PAGE_TABS := ["Pack", "Hero", "Professions"]
+const PAGE_TITLES := ["Rascal's pack", "Hero sheet", "Rascal's professions"]
+const PAGE_HINTS := [
+	"Drag items to move them.   Click: to the Shimmer and back.   Right-click: equip or stow a tool.   Tab or I closes this.",
+	"Select a number to see what adds up to it.   Tab or I closes this.",
+	"Select a profession to see its tiers and step records.   Tab or I closes this.",
+]
 
 var inventory: Inventory
 var tools: ToolBelt
@@ -63,7 +73,14 @@ var page_tabs: Array[Button] = []
 var search_box: LineEdit
 var close_button: Button
 var weight_bar: UiWeightBar
-var xp_bars: Array[UiXpBar] = []
+var hero_page: HudHeroPage
+var professions_page: HudProfessionsPage
+## Every XP bar on the character pages: combat (Hero page), then one per profession.
+var xp_bars: Array[UiXpBar]:
+	get:
+		var out: Array[UiXpBar] = [hero_page.xp_bar]
+		out.append_array(professions_page.xp_bars)
+		return out
 
 var _pages: Array[Control] = []
 var _belt_col: HBoxContainer
@@ -71,8 +88,7 @@ var _pack_title: Label
 var _shimmer_title: Label
 var _shimmer_row: HBoxContainer
 var _tool_labels: Array[Label] = []
-var _stats_box: GridContainer
-var _xp_col: VBoxContainer
+var _title: Label
 var _hint: Label
 var _hovered: UiItemSlot
 
@@ -88,16 +104,16 @@ func _init() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", UiTokens.SPACE_L)
 	col.add_child(head)
-	var title := Label.new()
-	title.text = "Rascal's pack"
-	title.theme_type_variation = &"DisplayTitle"
-	head.add_child(title)
+	_title = Label.new()
+	_title.text = PAGE_TITLES[0]
+	_title.theme_type_variation = &"DisplayTitle"
+	head.add_child(_title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	var page_group := ButtonGroup.new()
-	for i in 2:
-		var tab := _tab(["Pack", "Character"][i], page_group, i == 0)
+	for i in PAGE_TABS.size():
+		var tab := _tab(PAGE_TABS[i], page_group, i == 0)
 		tab.custom_minimum_size = Vector2(150, UiTokens.TAB_MIN.y)
 		tab.pressed.connect(show_page.bind(i))
 		head.add_child(tab)
@@ -114,14 +130,16 @@ func _init() -> void:
 	var pack_page := _build_pack_page()
 	col.add_child(pack_page)
 	_pages.append(pack_page)
-	var char_page := _build_character_page()
-	char_page.visible = false
-	col.add_child(char_page)
-	_pages.append(char_page)
+	hero_page = HudHeroPage.new()
+	professions_page = HudProfessionsPage.new()
+	for page: Control in [hero_page, professions_page]:
+		page.visible = false
+		col.add_child(page)
+		_pages.append(page)
 
 	_hint = Label.new()
 	_hint.theme_type_variation = &"DenseLabel"
-	_hint.text = "Drag items to move them.   Click: to the Shimmer and back.   Right-click: equip or stow a tool.   Tab or I closes this."
+	_hint.text = PAGE_HINTS[0]
 	col.add_child(_hint)
 	visibility_changed.connect(refresh)
 
@@ -237,42 +255,6 @@ func _equipment_slot(id: StringName, label: String) -> UiItemSlot:
 	return slot
 
 
-func _build_character_page() -> Control:
-	var body := HBoxContainer.new()
-	body.name = "CharacterPage"
-	body.add_theme_constant_override("separation", UiTokens.SPACE_XL)
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"IvoryPanel"
-	card.custom_minimum_size = Vector2(380, 0)
-	body.add_child(card)
-	var left := VBoxContainer.new()
-	card.add_child(left)
-	var name_label := Label.new()
-	name_label.text = "Rascal"
-	name_label.theme_type_variation = &"DisplayInkLabel"
-	name_label.add_theme_font_size_override("font_size", UiTokens.FONT_TITLE)
-	left.add_child(name_label)
-	_stats_box = GridContainer.new()
-	_stats_box.columns = 2
-	_stats_box.add_theme_constant_override("h_separation", UiTokens.SPACE_XL)
-	_stats_box.add_theme_constant_override("v_separation", UiTokens.SPACE_S)
-	left.add_child(_stats_box)
-
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.custom_minimum_size = Vector2(cell_width() * COLUMNS, 0)
-	body.add_child(right)
-	var t := Label.new()
-	t.text = "Experience"
-	t.theme_type_variation = &"DisplayTitle"
-	t.add_theme_font_size_override("font_size", UiTokens.FONT_SECTION)
-	right.add_child(t)
-	_xp_col = VBoxContainer.new()
-	_xp_col.add_theme_constant_override("separation", UiTokens.SPACE_L)
-	right.add_child(_xp_col)
-	return body
-
-
 static func cell_width() -> float:
 	return UiTokens.INVENTORY_SLOT.x + UiTokens.SPACE_S
 
@@ -297,12 +279,16 @@ func bind(p_inventory: Inventory, p_tools: ToolBelt, p_load: CarryLoad = null) -
 
 
 func show_page(index: int) -> void:
-	# Both pages take the pack page's size, so the window never jumps when switching.
+	# Every page takes the pack page's size, so the window never jumps when switching.
 	if _pages[0].visible and _pages[0].size.y > 0.0:
-		_pages[1].custom_minimum_size.y = _pages[0].size.y
+		for i in range(1, _pages.size()):
+			_pages[i].custom_minimum_size = _pages[0].size
 	for i in _pages.size():
 		_pages[i].visible = i == index
 		page_tabs[i].set_pressed_no_signal(i == index)
+	_title.text = PAGE_TITLES[index]
+	_hint.text = PAGE_HINTS[index]
+	_hint.remove_theme_color_override("font_color")
 	refresh()
 
 
@@ -340,8 +326,9 @@ func refresh() -> void:
 	if inventory == null or not visible:
 		return
 	_belt_signature = _belt_sig()
-	if current_page() == 1:
-		_fill_character()
+	if current_page() != 0:
+		hero_page.refresh()
+		professions_page.refresh()
 		return
 	_fill_hands()
 	_fill_belt()
@@ -593,7 +580,7 @@ func _say(text: String) -> void:
 		var shown := text
 		tree.create_timer(2.5).timeout.connect(func() -> void:
 			if is_instance_valid(_hint) and _hint.text == shown:
-				_hint.text = "Drag items to move them.   Click: to the Shimmer and back.   Right-click: equip or stow a tool.   Tab or I closes this."
+				_hint.text = PAGE_HINTS[current_page()]
 				_hint.remove_theme_color_override("font_color"))
 
 
@@ -693,50 +680,6 @@ func _tool_text(t: ToolInstance) -> String:
 	if t.def.tool_type == ToolDef.ToolType.PICKAXE:
 		return "Durability %d / %d   %s" % [t.durability, t.def.max_durability, weight]
 	return ("In hand   " if tools != null and tools.selected() == t else "Carried   ") + weight
-
-
-# --- Character page -------------------------------------------------------------------------
-
-func _fill_character() -> void:
-	for c in _stats_box.get_children():
-		_stats_box.remove_child(c)
-		c.queue_free()
-	var hero := HeroSheet.get_persistent()
-	var rows := [
-		["Level", str(hero.progression.level())],
-		["Strength", _attr(hero.str_attr)],
-		["Endurance", _attr(hero.end_attr)],
-		["Dexterity", _attr(hero.dex_attr)],
-		["Intellect", _attr(hero.int_attr)],
-		["Skill", _attr(hero.skl_attr)],
-		["Health", str(hero.max_hp())],
-		["Carrying", CarryLoad.format_lb(carry_load.capacity) if carry_load != null else "-"],
-	]
-	for r: Array in rows:
-		var k := Label.new()
-		k.text = r[0]
-		k.theme_type_variation = &"DisplayInkLabel"
-		k.add_theme_color_override("font_color", UiTokens.TEXT_ON_IVORY_DIM)
-		_stats_box.add_child(k)
-		var v := Label.new()
-		v.text = r[1]
-		v.theme_type_variation = &"DisplayInkLabel"
-		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_stats_box.add_child(v)
-	var tracks := XpTracks.all()
-	while xp_bars.size() < tracks.size():
-		var b := UiXpBar.new()
-		_xp_col.add_child(b)
-		xp_bars.append(b)
-	for i in xp_bars.size():
-		xp_bars[i].visible = i < tracks.size()
-		if i < tracks.size():
-			xp_bars[i].show_track(tracks[i])
-
-
-static func _attr(v: float) -> String:
-	return str(int(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
 
 
 # --- Pieces ---------------------------------------------------------------------------------
