@@ -12,7 +12,7 @@ label = "Chest"
 hint = "Open your pack"
 focus_order = 0
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_storage.png", &"night": "res://assets/interiors/attic/night/attic_mask_storage.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_storage.png", &"night": "res://assets/interiors/attic/night/attic_sdf_storage.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_storage_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_storage_subpx.png"}
 
 [sub_resource type="Resource" id="hot_smelting"]
 script = ExtResource("2_hot")
@@ -21,7 +21,7 @@ label = "Furnace and bellows"
 hint = "Smithing: smelt ore"
 focus_order = 1
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_smelting.png", &"night": "res://assets/interiors/attic/night/attic_mask_smelting.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_smelting.png", &"night": "res://assets/interiors/attic/night/attic_sdf_smelting.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_smelting_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_smelting_subpx.png"}
 
 [sub_resource type="Resource" id="hot_exit"]
 script = ExtResource("2_hot")
@@ -30,7 +30,7 @@ label = "Trapdoor"
 hint = "Down to the shop floor"
 focus_order = 2
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_exit.png", &"night": "res://assets/interiors/attic/night/attic_mask_exit.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_exit.png", &"night": "res://assets/interiors/attic/night/attic_sdf_exit.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_exit_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_exit_subpx.png"}
 
 [sub_resource type="Resource" id="hot_bed"]
 script = ExtResource("2_hot")
@@ -39,7 +39,7 @@ label = "Bed"
 hint = "Rest"
 focus_order = 3
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_bed.png", &"night": "res://assets/interiors/attic/night/attic_mask_bed.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_bed.png", &"night": "res://assets/interiors/attic/night/attic_sdf_bed.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_bed_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_bed_subpx.png"}
 
 [sub_resource type="Resource" id="hot_casting"]
 script = ExtResource("2_hot")
@@ -48,7 +48,7 @@ label = "Casting table"
 hint = "Smithing: cast moulds"
 focus_order = 4
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_casting.png", &"night": "res://assets/interiors/attic/night/attic_mask_casting.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_casting.png", &"night": "res://assets/interiors/attic/night/attic_sdf_casting.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_casting_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_casting_subpx.png"}
 
 [sub_resource type="Resource" id="hot_quenching"]
 script = ExtResource("2_hot")
@@ -57,7 +57,7 @@ label = "Quench barrel"
 hint = "Smithing: quench"
 focus_order = 5
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_quenching.png", &"night": "res://assets/interiors/attic/night/attic_mask_quenching.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_quenching.png", &"night": "res://assets/interiors/attic/night/attic_sdf_quenching.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_quenching_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_quenching_subpx.png"}
 
 [sub_resource type="Resource" id="hot_forging"]
 script = ExtResource("2_hot")
@@ -66,7 +66,7 @@ label = "Anvil"
 hint = "Smithing: forge"
 focus_order = 6
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_forging.png", &"night": "res://assets/interiors/attic/night/attic_mask_forging.png"}
-sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_forging.png", &"night": "res://assets/interiors/attic/night/attic_sdf_forging.png"}
+sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_forging_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_forging_subpx.png"}
 
 [sub_resource type="Resource" id="light_lantern"]
 script = ExtResource("3_light")
