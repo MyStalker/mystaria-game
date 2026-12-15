@@ -2578,3 +2578,23 @@ of checkpoint 1 in `assets/ui/hud_v05/00_README.md`). No more big bars across th
 - **Tests.** New `tests/unit/test_hud_v05_portraits.gd` (7 tests). Updated for the changed layout:
   `test_hud.gd` (vitals at the top left) and `test_hud_rework.gd` (food and water fade while
   Health and Mana stay fixed). Captures: `tests/capture_hud_v05_portraits.tscn`.
+
+## R4 whittle: 2026-12-15: carving turns only on Q / E, a tool bar with numbered buttons, tools stack to 99 (branch claude/ui-wt-r4-whittle)
+
+Stalker after the full demo: "the ONLY thing that should cause rotation is Q and E. Not mouse
+movement", bespoke buttons for whittling's selectable tools (labelled, icons, number hotkeys),
+"as well as being able to bring up to 99". Notes in `features/crafting/minigames/carving/TUNING.md` (R4).
+
+- **Q / E only.** Q / E turn the tool in hand (tap one step, hold to keep turning, on the minigame
+  clock); Ctrl + Q / E turn the work a quarter turn (was R); in the review Q / E turn the piece while
+  held (it no longer spins by itself or by dragging). Mouse movement never turns the tool, the wheel
+  does nothing. Guess: tool and work share Q / E, told apart by Ctrl.
+- **Tool bar.** `CarvingToolBar` under the bench: Saw / Chisel / File buttons with a placeholder
+  icon on the action-slot art, the hotkey number on a badge, copies at hand and wear. Number keys
+  and the buttons take a spare when the copy in hand is broken. `CarvingConfig.tool_icons` is the
+  hook for Morrie's icons.
+- **Up to 99.** Carving saws, chisels and files (both metals) stack to 99 (was 1). Guess at
+  "bring up to 99": how many of each tool can be brought to the bench.
+- **Tests.** `test_crafting_carving.gd`: R3's Ctrl test replaced (moving never turns; Q / E turn;
+  Ctrl + Q / E turn the work, R no longer does; review turns only on Q / E), plus tool bar, number
+  keys, broken-tool spare and 99-stack tests. Captures: `tests/capture_carving_r4.tscn`.
