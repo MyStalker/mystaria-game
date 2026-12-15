@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SurfaceConfig" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="SurfaceConfig" load_steps=7 format=3]
 
 ; Surface mining area settings. docs/SURFACE_TUNING.md explains every value in plain words.
 
@@ -15,9 +15,9 @@ tiles_max = 3
 min_tiles_from_arrival = 6.0
 prefer_far = 0.0
 
-[sub_resource type="Resource" id="Rule_copper"]
+[sub_resource type="Resource" id="Rule_trufula"]
 script = ExtResource("2_rule")
-terrain_id = &"copper_node"
+terrain_id = &"trufula_root_node"
 nodes_min = 3
 nodes_max = 5
 tiles_min = 1
@@ -25,9 +25,19 @@ tiles_max = 2
 min_tiles_from_arrival = 10.0
 prefer_far = 0.3
 
-[sub_resource type="Resource" id="Rule_ruby"]
+[sub_resource type="Resource" id="Rule_iron"]
 script = ExtResource("2_rule")
-terrain_id = &"ruby_node"
+terrain_id = &"iron_node"
+nodes_min = 3
+nodes_max = 5
+tiles_min = 1
+tiles_max = 2
+min_tiles_from_arrival = 10.0
+prefer_far = 0.3
+
+[sub_resource type="Resource" id="Rule_adamantite"]
+script = ExtResource("2_rule")
+terrain_id = &"adamantite_node"
 nodes_min = 1
 nodes_max = 2
 tiles_min = 1
@@ -47,6 +57,6 @@ arrival_clearing_tiles = 4.0
 trees = 45
 outcrops = 7
 outcrop_size = Vector2i(3, 8)
-node_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_copper"), SubResource("Rule_ruby")])
+node_rules = Array[ExtResource("2_rule")]([SubResource("Rule_coal"), SubResource("Rule_trufula"), SubResource("Rule_iron"), SubResource("Rule_adamantite")])
 node_gap_tiles = 2
 node_clearance_tiles = 1

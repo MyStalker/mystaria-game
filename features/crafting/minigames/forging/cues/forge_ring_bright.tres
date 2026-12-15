@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3]
+
+[ext_resource type="Script" path="res://audio/sound_cue.gd" id="1_cue"]
+[ext_resource type="AudioStream" path="res://features/crafting/minigames/forging/cues/forge_ring_bright_1.wav" id="2_s"]
+[ext_resource type="AudioStream" path="res://features/crafting/minigames/forging/cues/forge_ring_bright_2.wav" id="3_s"]
+[ext_resource type="AudioStream" path="res://features/crafting/minigames/forging/cues/forge_ring_bright_3.wav" id="4_s"]
+
+[resource]
+script = ExtResource("1_cue")
+streams = Array[AudioStream]([ExtResource("2_s"), ExtResource("3_s"), ExtResource("4_s")])
+volume_db = -3.0
+volume_variation_db = 1.0
+pitch_variation = 0.04
+positional = false
+min_interval = 0.0

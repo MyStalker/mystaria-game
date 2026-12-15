@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 id = &"runt"
 display_name = "Kobold runt"
+character_id = &"kobold_runt"
+portrait = &"portrait_kobold_runt"
 level = 1
 role = &"Horde"
 max_hp = 45
@@ -20,3 +22,4 @@ xp = 2
 footprint = 1
 boss = false
 color = Color(0.78, 0.55, 0.35, 1)
+ai_profile = &"swarm"

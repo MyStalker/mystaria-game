@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CraftStationDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_station_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"workbench"
+display_name = "Workbench"
+part_slots = Array[StringName]([])
+part_names = Dictionary[StringName, String]({})
+placeholder_color = Color(0.6, 0.45, 0.28, 1)
+description = "Fits heads to handles."

@@ -164,19 +164,27 @@ func test_obstacles_block_movement() -> void:
 	check(r.global_position.x < Grid.cell_to_world(Vector2i(5, 1)).x - 15.0, "stopped by obstacle")
 
 
-func test_facing_follows_vertical_movement() -> void:
+func test_facing_follows_movement_four_ways() -> void:
 	_make_world(OPEN_ROOM)
 	var r := world.rascal
 	r.move_intent_override = Vector2.UP
 	await physics_frames(3)
-	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "moving up faces away")
+	check_eq(r.facing, FacingDir.UP, "moving up faces up")
 	r.move_intent_override = Vector2(-1, 0.1)
 	await physics_frames(3)
-	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "mostly sideways keeps vertical facing")
-	check(r.facing_left, "faces left")
+	check_eq(r.facing, FacingDir.LEFT, "mostly sideways faces left")
+	check(r.facing_left, "leans left")
+	r.move_intent_override = Vector2(1, 1).normalized()
+	await physics_frames(3)
+	check_eq(r.facing, FacingDir.RIGHT, "diagonal from the side: keeps the side view")
+	r.move_intent_override = Vector2(1, -1).normalized()
+	await physics_frames(3)
+	check_eq(r.facing, FacingDir.RIGHT, "diagonal sharing the current axis: no flicker")
 	r.move_intent_override = Vector2.DOWN
 	await physics_frames(3)
-	check_eq(r.facing, Rascal.Facing.TOWARD_CAMERA, "moving down faces camera")
+	check_eq(r.facing, FacingDir.DOWN, "moving down faces down")
+	check(not r.facing_left, "last lean was right")
+	check_eq(r.visual.get("facing"), FacingDir.DOWN, "visual shows the same facing")
 
 
 func test_movement_events() -> void:
@@ -218,11 +226,13 @@ func test_face_toward_point_with_dead_zone() -> void:
 	_make_world(OPEN_ROOM)
 	var r := world.rascal
 	r.face_toward(r.global_position + Vector2(-20, -30))
-	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "target above: faces away")
-	check(r.facing_left, "target left: faces left")
-	r.face_toward(r.global_position + Vector2(3, 3), 4.0)
-	check_eq(r.facing, Rascal.Facing.AWAY_FROM_CAMERA, "inside dead zone: unchanged")
+	check_eq(r.facing, FacingDir.UP, "target mostly above: faces up")
+	check(r.facing_left, "target left: leans left")
+	r.face_toward(r.global_position + Vector2(3, 2), 4.0)
+	check_eq(r.facing, FacingDir.UP, "inside dead zone: unchanged")
 	check(r.facing_left, "inside dead zone: still left")
 	r.face_toward(r.global_position + Vector2(10, 40), 4.0)
-	check_eq(r.facing, Rascal.Facing.TOWARD_CAMERA, "target below: faces camera")
-	check(not r.facing_left, "target right: faces right")
+	check_eq(r.facing, FacingDir.DOWN, "target below: faces down")
+	check(not r.facing_left, "target right: leans right")
+	r.face_toward(r.global_position + Vector2(-50, 5), 4.0)
+	check_eq(r.facing, FacingDir.LEFT, "target beside: faces left")

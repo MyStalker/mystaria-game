@@ -3,7 +3,7 @@ extends TestCase
 const MAIN := preload("res://scenes/main.tscn")
 
 
-func test_main_scene_boots_sandbox() -> void:
+func test_main_scene_boots_hub() -> void:
 	var ready_ctx: Array = []
 	var cb := func(ctx: WorldContext) -> void: ready_ctx.append(ctx)
 	Events.world_ready.connect(cb)
@@ -14,7 +14,7 @@ func test_main_scene_boots_sandbox() -> void:
 	check_eq(ready_ctx.size(), 1, "world_ready emitted once")
 	if ready_ctx.size() == 1:
 		var ctx: WorldContext = ready_ctx[0]
-		check_eq(ctx.kind, &"sandbox", "sandbox kind")
+		check_eq(ctx.kind, &"hub", "the game starts in the test hub")
 		check(ctx.rascal != null and ctx.inventory != null and ctx.hud != null, "context populated")
 		var tile := ctx.terrain_view.layer.get_cell_atlas_coords(Vector2i(0, 0))
 		check_eq(tile.x, Defs.terrain_index(&"stone"), "tile layer mirrors map")

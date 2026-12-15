@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/forging/forging_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/forging.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"forge"
+display_name = "Forging"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "Hover the anvil and click as the ring closes. Hit the side of a thick lump to push its extra metal that way, its centre to spread it. Push the spare metal off the end and chisel it away. Space or click the forge to reheat. Press Done when the match is high."

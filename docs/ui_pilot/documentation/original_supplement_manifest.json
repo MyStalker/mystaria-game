@@ -1,0 +1,326 @@
+{
+  "reference": "Fantasy UI Asset Sheet.webp",
+  "status": "integration candidates; not Godot validated",
+  "assets": [
+    {
+      "asset_id": "ui_slot_disabled",
+      "path": "assets/ui/slots/ui_slot_disabled.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Standalone disabled slot; use shared hit region.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_filtered",
+      "path": "assets/ui/slots/ui_slot_filtered.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Filtered slot hatch; optional presentation, no gameplay rule.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_badge_lock",
+      "path": "assets/ui/icons/ui_badge_lock.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_badge_attention",
+      "path": "assets/ui/icons/ui_badge_attention.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_badge_favorite",
+      "path": "assets/ui/icons/ui_badge_favorite.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_badge_equipped",
+      "path": "assets/ui/icons/ui_badge_equipped.png",
+      "source_px": [
+        64,
+        64
+      ],
+      "runtime_px": [
+        32,
+        32
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "bottom-right",
+      "notes": "Approximate detached silhouette; inspect matte at scale.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_badge_stack_count",
+      "path": "assets/ui/slots/ui_badge_stack_count.png",
+      "source_px": [
+        192,
+        80
+      ],
+      "runtime_px": [
+        96,
+        40
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "bottom-right",
+      "notes": "Blank count container; render quantity text dynamically; candidate scalable width.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_s",
+      "path": "assets/ui/slots/ui_grade_ribbon_s.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_a",
+      "path": "assets/ui/slots/ui_grade_ribbon_a.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_b",
+      "path": "assets/ui/slots/ui_grade_ribbon_b.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_c",
+      "path": "assets/ui/slots/ui_grade_ribbon_c.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_grade_ribbon_f",
+      "path": "assets/ui/slots/ui_grade_ribbon_f.png",
+      "source_px": [
+        96,
+        96
+      ],
+      "runtime_px": [
+        48,
+        48
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "top-left",
+      "notes": "Recolored blank ribbon; render grade letter dynamically; F also requires dynamic cross.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_overlay_danger",
+      "path": "assets/ui/slots/ui_slot_overlay_danger.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_overlay_valid",
+      "path": "assets/ui/slots/ui_slot_overlay_valid.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_overlay_marked",
+      "path": "assets/ui/slots/ui_slot_overlay_marked.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_overlay_special",
+      "path": "assets/ui/slots/ui_slot_overlay_special.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Translucent tint; semantic use subject to existing gameplay rules (purple reserved for magical emphasis).",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_helper_compare",
+      "path": "assets/ui/slots/ui_slot_helper_compare.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_helper_placement",
+      "path": "assets/ui/slots/ui_slot_helper_placement.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_helper_add",
+      "path": "assets/ui/slots/ui_slot_helper_add.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    },
+    {
+      "asset_id": "ui_slot_helper_discard",
+      "path": "assets/ui/slots/ui_slot_helper_discard.png",
+      "source_px": [
+        192,
+        192
+      ],
+      "runtime_px": [
+        96,
+        96
+      ],
+      "alpha": "straight RGBA",
+      "anchor": "center",
+      "notes": "Optional UI helper, not a new game mechanic; approximate alpha extraction.",
+      "approval": "derived from approved visual reference; extraction not artist-reviewed or engine-tested"
+    }
+  ]
+}

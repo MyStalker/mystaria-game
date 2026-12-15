@@ -4,7 +4,7 @@ extends TestCase
 
 const LEGEND := {
 	".": &"floor", ",": &"soft_earth", "#": &"stone", "H": &"hard_rock",
-	"$": &"copper_ore_rock", "r": &"rubble", "B": &"bedrock",
+	"$": &"iron_ore_rock", "r": &"rubble", "B": &"bedrock",
 }
 const CONFIG := preload("res://features/mining/mining_config.tres")
 
@@ -44,7 +44,7 @@ func test_strike_counts_and_damage_stages() -> void:
 	var expected := {
 		&"soft_earth": [2, 4],
 		&"stone": [1, 2, 3, 4],
-		&"copper_ore_rock": [1, 1, 2, 2, 3, 4],
+		&"iron_ore_rock": [1, 1, 2, 2, 3, 4],
 		&"hard_rock": [1, 1, 2, 2, 2, 3, 3, 4],
 	}
 	for id: StringName in expected:
@@ -92,7 +92,7 @@ func test_ore_awarded_only_on_break() -> void:
 	var map := _map(["...", "..$", "..r", "..#"])
 	var inv := Inventory.new()
 	var ex := Excavation.new(map, inv, CONFIG)
-	var ore := Defs.item(&"copper_ore")
+	var ore := Defs.item(&"iron_ore")
 	var collected: Array = []
 	var cb := func(id: StringName, qty: int, _p: Vector2) -> void: collected.append([id, qty])
 	Events.item_collected.connect(cb)
@@ -104,7 +104,7 @@ func test_ore_awarded_only_on_break() -> void:
 	check_eq(r.status, Excavation.Status.BROKE, "sixth strike breaks ore rock")
 	check_eq(inv.count(ore), 1, "one ore awarded on break")
 	check_eq(r.collected, 1, "result reports collection")
-	check_eq(ex.xp_total, Defs.terrain(&"copper_ore_rock").mining_xp, "mining xp counted")
+	check_eq(ex.xp_total, Defs.terrain(&"iron_ore_rock").mining_xp, "mining xp counted")
 	# Rubble and stone yield nothing.
 	for i in 2:
 		ex.strike(Vector2i(2, 2), pick, _at(Vector2i(1, 2)))
@@ -113,7 +113,7 @@ func test_ore_awarded_only_on_break() -> void:
 		ex.strike(Vector2i(2, 3), pick, _at(Vector2i(1, 3)))
 	check(not map.is_solid(Vector2i(2, 3)), "stone broken")
 	Events.item_collected.disconnect(cb)
-	check_eq(collected, [[&"copper_ore", 1]], "item_collected only for the ore")
+	check_eq(collected, [[&"iron_ore", 1]], "item_collected only for the ore")
 	check_eq(inv.count(ore), 1, "rubble and stone gave no ore")
 
 

@@ -6,6 +6,379 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-12: Lanternwood display font and combined build
+
+Branch `claude/project-thread-mcgoci`: PR 32 + PR 33 (facing) + PR 36 (hotbar, which includes
+PR 34) + PR 35 (blacksmithing tuning), merged together, plus the final display face.
+
+- Lanternwood (Stalker's approved artwork) replaces the Cinzel placeholder in
+  `UiTokens.FONT_DISPLAY`; Cinzel is removed. The .ttf was traced from the raster handoff with
+  `assets/fonts/tools/build_lanternwood.py` (upsample, smooth, potrace, normalise to cap 700 /
+  x-height 513 on a 1000 em). 193 glyphs: A-Z, a-z, tabular 0-9 (one 600-unit advance),
+  punctuation, symbols, the accented Latin set (accents composed onto the main letters where they
+  separate cleanly; ÅÆÇØŒ æçøœ traced whole), constructed straight quotes, degree, middle dot,
+  .notdef, and the silver mark at U+E000 (`UiTokens.SILVER_GLYPH`, not wired to prices yet).
+  Basic kerning (AV, LT, To, Y., ...) in GPOS.
+- The display face falls back to Alegreya for anything it lacks (`$`, backtick, other scripts).
+- Licence: the face is the project's own (`assets/fonts/Lanternwood-LICENSE.txt`), not OFL.
+- Merge: only `docs/DEVLOG.md` conflicted (both entries kept).
+- Open: spacing and kerning are a first pass from heuristics; the source letters are about 45 px
+  tall, so outlines are smoothed rather than redrawn.
+
+## 2026-12-12: Unified hotbar (BG3 model) with rebindable keys
+
+Branch `claude/project-thread-jbmi9o`, on top of the inventory polish (PR 34).
+
+- One hotbar for the overworld and combat (`HudHotbar`, native 1080p, bottom centre): hands panel
+  (main hand = the tool in hand, off hand empty for now), tabs, 2 rows x 12 slots. Out of combat
+  the Tools tab holds every carried tool (the old `HudToolBar` is gone). Combat closes the Tools
+  tab and opens the Combat tab with all eight actions, the pips, Cancel and End Turn; ending combat
+  switches back. Wakecraft is in both and empty. Tabs are data (`HotbarLayout.TABS`).
+- Rearranging: drag any slot onto another (swap). Usable items (consumables and placeables) dragged
+  from the pack or Shimmer become item buttons with the item's own art and count; dragging one off
+  the bar removes it. Actions and tools can't be removed, only moved.
+- Keys: slots own their keys by position. Defaults 1-9, 0 on the top row, Space on End Turn.
+  The Keys button opens the hotbar menu: Rebind keys (closes the menu; point at a button and press a
+  key to add it; several keys per button; Esc clears the pointed-at button; Esc with nothing
+  pointed at, or Done, finishes), Reset keys, Reset layout. A key on two buttons is warned about in
+  the banner, with orange key plates, and with a hint when pressed (the first button wins). Binding
+  a key that is also a game control (E, Tab...) adds a note. Saved to `user://hotbar.cfg`.
+- Item costs: using an item in combat costs 1 action, +1 unless it is in the Shimmer (or on the
+  bandolier, not designed yet). The +1 shows as a grey pip on the button and in the tooltip. Capture
+  now follows the same rule: a rope in the Shimmer makes it cost 1 instead of 2.
+- Tooltips: actions (cost, what it does, why it's unavailable, keys), tools (durability, in hand),
+  items (effect, count, where it is and what it costs to take out, keys), empty slots.
+- Placeholder items for testing: `trail_bread` (+35 food) and `healing_draught` (+40 health), with
+  `ItemDef.use_effects`. The hub pantry tops them up to 3 and 2.
+- Removed the `tool_1..3` and `end_turn` input actions: the hotbar runs bound keys itself.
+- Assumptions: the bandolier is a second quick-access set beside the Shimmer (hook:
+  `HotbarItems.quick_access`); keys belong to slot positions like BG3, so a key keeps its slot when
+  the slot's contents change tabs.
+- Verified: new `tests/unit/test_hotbar.gd` (9 tests); updated HUD / combat tests; full suite (see
+  the PR); screenshots with `tests/capture_hotbar.tscn`.
+
+---
+
+## 2026-12-12: Inventory, weight and XP polish
+
+Branch `claude/project-thread-h3cmzm`, on top of the final combined build (PR 32).
+
+- Frames: the watercolor wash no longer shows outside the gold border (it was drawn to the canvas
+  edge while the gold line sits 2 to 20 px inside it). `UiTheme` pulls the wash in with negative
+  expand margins, so every MainFrame and HudFrame window is fixed at once.
+- Tabs and buttons: each state's art paints its body at slightly different bounds (the selected tab
+  is 7 px narrower). Padding is now measured per state from the texture's alpha
+  (`UiTheme.body_pad`), so a tab no longer changes size when selected.
+- Drag and drop: `UiItemSlot` is a drag source and drop target through Godot's own drag and drop,
+  with `ItemDragData` as the payload, a see-through drag ghost and valid / danger drop highlights.
+  `Inventory.transfer_to_slot` moves, tops up or swaps, honouring Shimmer stack limits. The hotbar
+  can accept the same drags (`ItemDragData.is_usable()` marks potions, food and placeables).
+- Equip and stow: right-click (or drag) takes a tool from the pack or Shimmer into Rascal's hands,
+  or stows a carried tool in the pack. Stowed tools keep their instance (durability, grade).
+  Crafted Boughsteel pickaxes are equipped the same way. Refused during combat. Repairs reach
+  stowed tools; combat no longer adds a second sword when the first is stowed.
+- Weight: `CarryLoad` totals the pack and carried tools (the Shimmer is weightless) against a
+  capacity from STR, END, DEX and INT, and gives the encumbrance tier. `InventoryFeature` applies
+  it: burdened sprinting costs more, overloaded is slower with no sprint, straining is slower
+  still, and above 150% mining and ground pickups stop (`Inventory.collect`). Unit weights now
+  follow `INVENTORY_DESIGN.md`.
+- `UiWeightBar`: tier name and colour, carried / capacity, ticks at 75 / 100 / 125%, a tooltip with
+  every tier, and a preview of the change while hovering or dragging (into the Shimmer is
+  weightless). In the pack window and, compact, in the HUD pack panel.
+- XP: `XpTracks` puts combat XP, mining and blacksmithing in one shape; `UiXpBar` shows any of them
+  (badge with level, bar, numbers). New Character page in the pack window; `HudXpFeed` pops a slim
+  bar up under the minimap whenever a track gains XP. Mining levels use a provisional curve.
+- Display font: Cinzel (OFL) as a placeholder in `UiTokens.FONT_DISPLAY`, one path to swap. Used for
+  the pack title, character stats, XP bars and the bounty (quest) panel.
+- Verified: new `tests/unit/test_inventory_ui.gd`; full suite (see the PR); screenshots with
+  `tests/capture_inventory.tscn` at 1080p. Untested: real hardware, real mouse drags by hand
+  (drags are tested through the drag API, not a physical mouse).
+- Open: off-hand gear and the other equipment slots don't exist yet (the off hand is an outline);
+  the water reservoir still shows kg; bag capacity and unlimited pack slots are not done.
+
+## 2026-12-12: Blacksmithing tuning and forge tiers
+
+Branch `claude/project-thread-3uxs7u`, on top of the final combined build (PR 32). Stalker's
+playtest notes of 2026-12-12.
+
+- **Forge tiers.** The forge is one bought station (item `forge`, never crafted) whose grade sets
+  every station's tier: C, B, A, S. The A forge is the old starting tuning. A new tier value,
+  `tolerance` (C 0.70, B 0.85, A 1.00, S 1.20), widens or narrows every minigame's forgiving
+  zones (`CraftMinigameContext.tolerance()`). Bought at Mel's stall (C 150 to S 600 silver), it
+  installs at once; only better forges are offered. Test panel: one Forge row.
+- **Quench.** An S needs every part in the green; anything outside caps the step at A. Half (or
+  more) green with the rest in the yellow is at least an A. Green parts score 0.95 to 1.00.
+  Minigames can now set `grade_floor` / `grade_cap` on their result. Shift locks the head's angle
+  only; it still moves with the mouse.
+- **Forge S check.** The perfect script reached S (20 s of a 30 s par), but a script with human aim
+  and half a second of thought per blow needed about 40 s even with the S kit, so S was out of
+  reach for people. Forge par is now 40 s on every recipe; that script now gets S with the S kit
+  and A to high B with the C kit. New test: `test_a_skilled_player_can_reach_s`.
+- **Cast.** `spare_metal_share` 0.4 → 0: the crucible holds exactly what the moulds need, so any
+  metal splashed, spilled or missed is metal a mould will lack, and it can run dry (an F if a
+  mould is under 80 %). Typical-script averages with the C kit dropped a lot (billets 9, pick head
+  61); S kit 76 / 83. One value to soften if it is too hard.
+- **Assemble.** Every blow bends the handle a little (less as it goes home). Move the hammer
+  (mouse, or A and D) square over the leaning handle's top: a square blow in the green straightens
+  it; landing beyond the top overcorrects past straight, landing short leans it further. A green
+  or orange dot shows if the hammer is square. Placeholder swing-down (motion streaks, no frames)
+  and a new hit sound, `craft_assemble_hit`.
+- Verified: full suite (Linux, Godot 4.7.2 headless), 518 passed, 0 failed. Untested: Windows
+  hardware, and how the exact-metal cast feels to a person.
+
+## 2026-12-12: Final combined build with the combat UI pack
+
+Branch `claude/project-thread-o855k8`: the combined build plus the UI pilot (PR 26), casting into
+the pick head mould (27), the assembly step (28), playtest fixes (29), forgiving quenching (30) and
+the forging charge bar (31), with the combat UI + inventory pack 1.1 on top. Full write-up:
+`docs/combat_ui_pack/INTEGRATION_REPORT.md`.
+
+- Hotbar: icon action slots with live cost pips and names, Cancel slot, painted action / offensive
+  pips with a static preview state, round End Turn, divider textures.
+- Initiative row: layered portraits (question-mark placeholders under stable ids), party / enemy
+  frames, current-turn overlay, state badges. `EnemyDef.portrait` added (asset id).
+- Minimalist bars with symbols and live numbers; Shimmer fill for the Guard; sprint overlay over
+  mana. The pilot's mirrored-frame workaround is gone (the new frame is closed).
+- Eight item icons (rope, wooden support, sword, basic pickaxe, prospector, Trufula root, coal,
+  Adamantite) in the hotbar, pack, tooltips and prospector symbols.
+- d20 mark in the combat log; hit chance plate over targets.
+- Verified: new `test_combat_ui_pack.gd`; full suite (see PR); screenshots at 720p, 1080p, 1440p.
+  Untested: real hardware.
+- Merge notes: `docs/CRAFTING_TUNING.md` pickaxe row combines the casting route (27) with the
+  assembly par time (28); dev log entries from both sides kept.
+
+## 2026-12-11: UI pilot integration (1920x1080, shared theme, pack window)
+
+Branch `claude/project-thread-xvl8ii`, on top of the combined build. Full write-up, asset findings
+and processing decisions: `docs/ui_pilot/INTEGRATION_REPORT.md`.
+
+- Base layout 1920x1080 (approved in UI_REFERENCE_DIRECTION.md); window opens at 1600x900. The camera
+  zooms by 1.5 so world framing is unchanged; tiles and simulation untouched.
+- Screens not yet reskinned keep their 1280x720 layout inside `LegacyUiRoot` (scaled to fit).
+- Shared `UiTheme` built from the pilot art; Alegreya + Source Sans 3 bundled with OFL notices.
+- Pack window (Tab) rebuilt in the new style; survival bars use the painted bars; UI pilot preview
+  in F10 > Actions > Interface.
+- Verified: unit tests (see PR); renders at 720p, 900p, 1080p, 16:10, ultrawide and 1440p on a
+  software renderer. Untested: performance on real hardware.
+- Deviation: none from approved design. The pack grid still shows the prototype's slot capacity
+  (the weight-limited inventory is not built yet); nothing in the art fixes a capacity.
+
+
+## 2026-12-11: Combined build, playtest fixes (Stalker)
+
+### Changed
+- **Overworld attacks that connect always hit** (`CombatConfig.overworld_attacks_always_hit`, on).
+  A sword swing that reaches an enemy, a hunter arrow that reaches Rascal and an arrow that touches
+  another creature hit regardless of the d20; the roll still decides a natural 20 critical. Tactical
+  attacks still roll normally.
+- **Mel's stall sells rope**: 2 silver each, never runs out, not bought back (price provisional;
+  restraint pricing is still open in the design). Same rope item that Capture uses.
+- **Incapacitated enemies stay upright and pulse red** (they can still attack) instead of lying down.
+  Dead enemies still lie with a red cross; captives stand bound.
+
+### Tested
+- Full suite (Linux, Godot 4.7.2 headless): **475 passed, 0 failed**, no script errors. New:
+  `test_overworld_swing_that_connects_always_hits` (natural 2 still hits),
+  `test_miss_does_not_start_combat_when_rolls_decide` (option off), `test_mel_sells_rope_for_captures`,
+  `test_incapacitated_enemy_pulses_red_upright`.
+
+## 2026-12-11: Forging: hold-to-charge hammer, wider sway, faster reheat
+
+Branch `claude/forging-charge-1797014929`, on top of the combined build (`claude/project-thread-z0n5m0`).
+Only forging changed (plus one shared class), following Stalker's second playtest.
+
+### What changed
+- **Hold to charge.** The timing ring is gone. Hold the left mouse button and a charge bar under
+  the cursor fills (0.6 s for a standard hammer, 0.5 light, 0.8 heavy). Let go in the green sweet
+  spot (centre 75 %, half-width 0.10 with a High anvil down to 0.06 with a Low one) for a full
+  blow; earlier carries less power. Past the sweet spot the hammer rattles: the landing point
+  jumps to a new random spot every 0.03 s, up to 0.6 cells at a full bar. Power is not lost by
+  overcharging, only aim.
+- **Shared `CraftHammerCharge`** (`features/crafting/minigame/craft_hammer_charge.gd`) holds the
+  charge, sweet spot and rattle on the minigame clock, with its own tests. The assembly thread is
+  using the same class.
+- **Wider figure 8:** C 1.2 cells (twice the old C), B 0.6 (the old C), A 0.3, S none. Set per
+  grade in `forging.tres` (`sway_cells_c` / `_b` / `_a`).
+- **Heat rises twice as fast:** reheat through the band takes 1 s High / 1.25 s Low (was 2 / 2.5).
+- **Forge starts from the cast pick head.** When the step's input is a casting (casting PR 27's
+  `boughsteel_pick_head_casting`), the workpiece starts in the target shape: thick body heavy,
+  edges short, more even for a better casting grade, same total metal as a billet. Even the best
+  casting starts at about 67 % match, so Done on a raw casting is still an F. Billet recipes are
+  unchanged. Checked with PR 27 merged locally: the full suite passes with both.
+- Scripted players: the perfect player lets go at the sweet spot's centre; the typical one lets go
+  with a 0.07 error and steers against the sway 0.3 s late (a reaction lag instead of a share of
+  the sway, since the sway now moves at one speed whatever its size).
+
+### Verified (Linux, Godot 4.7.2)
+- Full suite: 479 passed, 0 failed. New tests: the charge class (5), overcharge rattle in
+  forging, sweet-spot release lands on target with grade C, early release is weaker, grade S holds
+  still up to the spot, sway sizes per grade, reheat 1 s / 1.25 s, mouse press charges and release
+  strikes.
+- Perfect player still scores S on every shape with the C kit. Typical player: about 90 with the
+  S kit, 67 with the C kit.
+
+### Untested
+- Feel with a real mouse. Sweet spot size, charge time and rattle size are first guesses.
+
+---
+
+## 2026-12-11: Combined build (blacksmithing + combat Milestones 1 to 3)
+
+Branch `claude/project-thread-z0n5m0`: main (combat M1) + the blacksmithing integration branch
+`claude/project-thread-2egz3v` + PRs 19, 20, 21, 23, 24 (blacksmithing) and 22, 25 (combat). Not
+merged into main.
+
+### Integration decisions
+- HUD: the blacksmithing HUD layout wins. Combat's `set_tool_panels_hidden` now hides the tool bar,
+  tool readouts, structural alerts and the controls line (the old tool panels no longer exist).
+- Surface art: the new ore set (iron, adamantite, trufula sprigs) redrawn on transparent backgrounds,
+  as combat M1 asked; copper and ruby node art removed.
+- Debug panel: maximum health steps by 1 (it rounded M1's 151 to 150).
+- Start area: the test hub. Dame Vespera's post has a fixed hub cell beside the cave entrance
+  (`HubMap` letter V) and is still placed in the practice room. The combat feature now also runs in
+  the hub (no enemies spawn there) so captives follow Rascal home as before.
+- F12 was both "back to the hub" and "spawn a runt"; the runt spawner is now Shift+F12.
+- `--environment-test` caves get no natural expedition enemies, so the scenario stays repeatable.
+- Encounter: environment concealment (M3) and ranged attacks / stray arrows (M2) combined in
+  `_resolve_attack`; new rounds keep the environment tick and M2's `can_act()` order filter.
+- Tests: the survival, HUD and shop world tests now wait for parsed input to flush on process
+  frames (they double-fired or missed it under the heavier combined world).
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` -> **472 passed, 0 failed**. Screenshots
+under Xvfb (hub, crafting, combat, bounty, environment) ran with no script errors and were checked
+by eye. Windows build: `Mystaria-Windows-combined.zip` with Combat, Bounty and Environment Test
+launchers.
+
+### Known
+- In the hub the taller top-left HUD column (bounty panel, reservoir line) covers the pantry
+  station's label when the camera is at the spawn; walking left reveals it.
+
+---
+
+## 2026-12-11: Assignment 002, Milestone 3 (environment, no spells)
+
+Scope per the assignment's milestone split: the layered terrain simulation, puddles, rivers, deep
+water, ice, steam and smoke, tactical time, and the implement reservoir. Wakecraft spells are not
+built (the current additive MP-to-Power conversion is still missing from the Codex), but every medium
+operation a spell needs exists as a plug-in. Breakable walls, burial and Kharak cave-ins stay in
+Milestone 4. Enemy AI code is untouched.
+
+### Implemented
+- `core/environment/TacticalEnvironment`: independent layers (structure via the shared map, surface,
+  liquid, ice, atmosphere, hazard). Water in puddle units (Codex Nov 18: one full tile = 3 puddles).
+  Puddles never stack or hinder walking; excess spreads to the nearest dry tiles in Euclidean
+  (circular) order through open ground; rivers absorb what reaches them and supply 3 units per tile,
+  refreshed every round; deep pools are finite; nowhere to spread = it pools (never deleted).
+- Deep water, rivers and ice are difficult on the tactical grid (cost 2), so enemy pathing respects
+  them without AI changes. Ice is its own layer, separate from the Freeze status.
+- Steam: one unit makes 9 tiles, first the 3x3 square, the rest radially; no stacking (refresh);
+  60 s = 10 rounds. Smoke the same way (lifetime provisional). Each tile on the sightline costs
+  -1 (steam) / -2 (smoke) Attack, shown in the hit preview and the roll log; -10 blocks direct
+  attacks and hostile vision (End Combat and joins).
+- Tactical time: one environment round per combat round after the first; real seconds outside
+  combat (6 s per round). The opening overworld attack already sees steam and smoke.
+- `WaterReservoir`: potable, refills from deep water and rivers walked through (overworld and
+  tactical moves), pour/transfer/drink debit real volume, dry weight and water mass tracked
+  separately. HUD line "Reservoir water n/3 (kg)". Persists across maps like the inventory.
+- Cave-ins: rubble clears steam/smoke/surface/hazard on its tile and displaces water and ice to the
+  nearest open tile. Pending cave-ins are mirrored into the HAZARD layer (`&"collapse"`) so AI and
+  spells can query them without reaching into the structure feature.
+- Spell plug-ins: `deposit_water`, `overshoot_cell` (missed medium attacks land on the last open tile
+  before a wall, seeded), `take_water`, `add_ice`, `freeze_puddle`, `melt_ice_within` (30 ft),
+  `vaporize`, `make_steam`, `add_smoke`. `clone()` for Flow Mode's temporary evaluation.
+- Repeatable scenario `-- --environment-test` (cave seed 12345): river, deep pool, puddles, ice,
+  steam, smoke and a test runt behind the steam. Placeholder drawing for every layer.
+
+### Test results (Linux, Godot 4.7.2 headless, 2026-12-11)
+`godot --headless --path . res://tests/test_runner.tscn` -> **222 passed, 0 failed** (199 existing,
+23 new: `test_environment_layers.gd` 15, `test_environment_combat.gd` 8). Covered: Codex unit scale,
+no stacking and nearest-first spreading, 3x3 radial spread, river absorption and pools, sealed-pocket
+pooling, river refresh by round and by real time, difficult terrain, freeze and 30 ft melt with
+conservation, 3x3 steam lasting exactly 10 rounds, radial excess steam without stacking, sightline
+concealment sums and the -10 block, seeded overshoot, cave-in displacement, hazards and clone
+independence, reservoir refill/pour/transfer/weight; in combat: move costs on ice/deep/river vs
+puddles, steam penalty in preview and roll, -10 blocks attacks, ageing per round; in a real World:
+clock pause in combat, refill on a tactical move through a river, hostile vision blocked by smoke,
+pending cave-ins on the hazard layer and cleared after the collapse, and the scenario is identical on
+two runs. `-- --environment-test` ran 200 frames headless with no errors; screenshots under Xvfb
+(`tests/capture_environment.tscn`) checked by eye.
+
+### Provisional values (in `data/config/environment.tres`)
+Deep pool 3 units per tile, spread limit 12 tiles, smoke 60 s, observer tile not counted on the
+sightline, reservoir 3 units (one full tile), implement 1 kg dry, 1 kg per unit of water.
+
+### Open / not built
+- Wakecraft spells, MP costs and Power: blocked on the current additive MP-to-Power formula.
+- Hydration-unit to medium-unit conversion, transfer action costs, source priority: open in canon,
+  so drinking from the reservoir is not yet wired to survival water.
+- No carry-weight system exists, so reservoir weight is tracked but not applied.
+- Fire is not in the slice; fire + water -> steam and ash is left for when fire exists.
+- Steam does not condense back to water (open in canon); `vaporized` counts converted units.
+- Remembered (out-of-sight) tiles do not show water yet.
+- The cave generator makes no water; rivers and pools come from the scenario until Milestone 4's
+  River Kharak arena or a generation pass adds them.
+## 2026-12-11: Assignment 002, Milestone 2, enemy behavior and capture
+
+Branch `claude/project-thread-j44jk2`, based on main after PR 18. Plan, interpretations and open
+questions: `docs/COMBAT_M2_PLAN.md`.
+
+### Implemented
+- **Enemy AI profiles** (`core/combat/combat_ai.gd`): runts swarm and spread around Rascal for Pressure;
+  miners and Kharak-stat enemies close in and prefer Full Attacks; hunters keep their distance, step away
+  from adjacent foes (one disengage attempt per turn), find a firing line and shoot up to 10 tiles.
+  Incapacitated enemies stay put and only attack what is already in reach.
+- **Ranged attacks and stray arrows** (`Encounter`): bow range and clear line required; a missed shot
+  flies on and the first creature in its path (friend or foe) gets a fresh roll; rock stops it.
+- **Overworld hunters**: hold at range, back off inside 4 tiles, shoot arrows that lead Rascal
+  (`Ballistics.lead`). An arrow reaching Rascal is the hunter's opening attack (once; hit starts combat,
+  enemy ambush if the hunter was out of sight; miss flies on). Arrows can strike other kobolds.
+- **Enemy sprint on MP** (`EnemyStamina`): chasing enemies sprint while MP is above half and stop at half.
+- **Capture**: Capture action (2 actions with a pack rope: retrieve + tie) on an adjacent incapacitated
+  enemy, or E beside her out of combat. Captives leave the fight, become persistent entities that walk
+  behind Rascal and travel between maps. Rascal starts with one rope. Capture tutorial on the first
+  eligible enemy.
+- **Bounties** (`BountyLedger`, `features/bounty/`): placeholder Dame Vespera post in the start area
+  (E delivers all captives, completes the active contract, accepts the next). Four sequential contracts
+  from data; contract XP 4/8/14/20 and silver 75/120/180/300 once. Bounty panel on the HUD.
+- **XP**: once per individual (incapacitation or death); capture, later death and delivery add nothing.
+  Fixed a Milestone 1 bug: enemy ids restarted on every map, so a new runt could share an id with an
+  earlier one and lose its XP. Ids are now unique for the session.
+- Fixed a Milestone 1 bug found by the new battle soak test: during the 2 s after a knockout, a
+  still-active enemy could start a second fight with the knocked-out Rascal and trigger a second
+  return to the start. Enemies now wait until he is back home.
+- **Natural spawns**: ordinary caves get three enemy groups chosen by the active contract (no Kharak).
+- **Placeholder art and sound**: per-archetype three-quarter kobolds with mirroring (runt, miner with
+  helmet lamp and pick, hunter with hood, bow and quiver, horned 2x2 Kharak with cape), bound captives,
+  sprint lines, arrows and tracers; reused cues for bow (swing), capture (support place) and delivery
+  (collect).
+
+### Tested
+- Full suite (Linux, Godot 4.7.2 headless): **228 passed, 0 failed**, no script errors. 30 new tests in
+  `test_combat_m2_core.gd` and `test_combat_m2_world.gd`: approved profiles, each AI profile, Kharak
+  2x2 approach, range and line rules, stray arrow hits and rock stop, lead aim math, enemy sprint
+  stop at half, capture rules and costs, captives skip turns and cannot be attacked, XP once across
+  incapacitation / capture / death / delivery, contracts sequential and banked, contract XP once,
+  unique Kharak retire, the full 400 XP route to level 5 and 675 silver, spawn plan determinism,
+  starting rope once, unique ids across maps, tactical capture through the action bar with the
+  tutorial, overworld capture and escort following, captives travelling home and Vespera completing
+  the contract, overworld arrows leading Rascal and striking another kobold, enemy sprint in the
+  world, natural spawns, the `--bounty-test` scenario, and a soak test of a mixed four-enemy battle
+  over three dice seeds.
+- Screenshots under Xvfb (`tests/capture_bounty.tscn`): archetype line-up with an arrow in flight,
+  Capture targeting with the tutorial, captives following Rascal to Vespera.
+- `-- --bounty-test` and an ordinary `-- --seed=777` cave ran 600 frames headless with no errors.
+
+**Not verified:** Windows play feel, how hunters feel to chase, arrow speed and sprint numbers in play.
+
+### Repeatable test scenario
+`godot --path . -- --bounty-test` (cave seed 12345, combat dice seed 7): two runts together about 6
+tiles from Rascal, a miner about 14 tiles along the cave, a hunter about 22. The runt contract is active
+and Rascal has his rope. F9 / exits then give ordinary caves with natural spawns; E at Vespera's post
+in the start area delivers.
+
+---
+
 ## 2026-12-11: Combat Milestone 1, playtest feedback (Stalker)
 
 ### Changed
@@ -132,6 +505,387 @@ overworld speed 3 tiles/s; reset guard 6 s; placeholder sounds reuse pickaxe/imp
 - Enemies are unaware placeholder runts that stand still until they notice Rascal (overworld AI is
   Milestone 2). Incapacitated runts keep acting after their stunned turn at -4 / half damage, per
   the design doc; capture is Milestone 2.
+## 2026-12-11: Forging feel: steady figure-8 sway, hammer direction, tongs, strain
+
+Branch `claude/project-thread-4ae1i3`, on top of the integration build (`claude/project-thread-2egz3v`).
+Only forging changed, following Stalker's playtest notes.
+
+### What changed
+- **Sway.** The landing point no longer springs around the aim with every ring. It travels a
+  steady figure 8 at one speed (`sway_speed_cells_per_second` 0.5) for every tool; worse tools
+  trace a bigger 8 (`sway_cells_worst` 0.6 at grade C, about 0.4 at B, 0.2 at A) and grade S
+  tools do not sway. The 8 is drawn faintly around the cursor and the ring still sits exactly
+  where the blow lands.
+- **Timing.** Because timing no longer moves the blow, a mistimed click now moves less metal
+  (down to `mistimed_power_share` 0.5). This keeps the ring meaningful. *Deviation:* the notes
+  did not say what timing should do once sway stopped depending on it; this is my reading.
+- **Hammer direction flipped.** Metal travels away from the hammer: hit the top of a lump and it
+  goes down, the left side and it goes right.
+- **Hold Space to reheat.** Holding Space (or the mouse on the forge) makes the tongs carry the
+  piece into the fire over `tongs_seconds` (1 s); letting go carries it back the same way. The
+  Space key cap on the forge lights while held, with "Hold Space to reheat" / "Let go to take it
+  out" under it and a tongs progress bar. No blows while the piece is in the tongs.
+- **Strain.** A strain bar under the heat gauge rises in the fire (full in 3.2 s). Above 75 % it
+  costs 25 % precision a second. Out of the fire it falls twice as fast as heat.
+- **Heat falls 50 % slower:** `cool_seconds_high` / `_low` 10 / 8 → 15 / 12.
+- Scripted players steer against the sway (the typical one follows 70 % of it), aim at the far
+  side of a lump, and leave the fire before the strain limit.
+
+### Verified (Linux, Godot 4.7.2)
+- `godot --headless --path . res://tests/test_runner.tscn`: all passed (see the PR for the count).
+  New forging tests: steady figure 8 (constant speed, full width, half height, crosses the
+  middle), grade S holds still, blows drive metal away from the hammer, tongs timing in and out,
+  strain rise / limit / damage / twice-as-fast fall, heat 15 s / 12 s.
+- Perfect player still scores S on every shape with the C kit; typical player averages about 98
+  with the S kit and 67 with the C kit.
+- Screenshots: `res://tests/capture_forging.tscn` under Xvfb.
+
+### Untested
+- Feel with a real mouse on Windows: sway speed and size are first guesses for playtesting.
+
+---
+
+## 2026-12-11: Integration build, ores, Wave 4 hub and blacksmithing together
+
+Branch `claude/project-thread-2egz3v`. One playable build from every open branch, merged in this
+order on top of main: ore swap (PR 10), Wave 4 HUD, hub and Windows build (PR 16), crafting core
+(PR 13), smelting (PR 14), shop and silver (PR 15), quenching (PR 11), casting (PR 12), forging
+(PR 17). Only the docs conflicted (`README.md`, `docs/ARCHITECTURE.md`, `docs/DEVLOG.md`); both
+sides were kept. No code conflicts.
+
+### Changes made during integration
+- `tests/unit/test_inventory.gd`: the Shimmer stack-limit test took the alphabetically first
+  material and assumed one pack slot holds 50 of it. With the new ores that is Adamantite
+  (stacks to 20), so the test now uses the material with the biggest stack. Game code unchanged.
+- README: the workshop row now says it is in the hub.
+
+### Verified (Linux, Godot 4.7.2)
+- `godot --headless --path . res://tests/test_runner.tscn`: 353 passed, 1 failed before the test
+  fix above; the inventory file then passed 7 of 7.
+- In the real game (main scene under Xvfb): the hub shows the four workshop stations (furnace,
+  casting bench, forge, workbench) in the middle row and Mel's stall below them. E at the furnace
+  opens the workshop; Boughsteel billets played the real smelting then casting minigames, and the
+  Boughsteel pickaxe played forging, quenching and then the automatic assembly. E at the stall
+  opens the shop.
+- The Windows export's pack, run with the Linux engine, registers all four minigames and boots
+  with no errors. **Not verified:** the .exe itself on Windows.
+
+### Open
+- The workshop stations and the stall have no name labels over them, unlike the hub's own
+  stations.
+
+---
+
+## 2026-12-11: Mined materials become coal, Trufula root, iron and Adamantite
+
+Branch `claude/project-thread-n5rsam`. Stalker's decision of 2026-12-11: keep coal, put Trufula
+where copper was, add iron as rare as Trufula, and put Adamantite where ruby was, with new colours
+and prospector symbols. On a decision card Stalker chose "Root seams, worked cold" for Trufula:
+the Codex makes Trufula a cultivated wood that cannot go near fire, so in the caves it is
+**Trufula root**, woody seams in the rock. The Codex was read and not changed.
+
+### Changes
+- **Four materials, underground and on the surface.** Copper and ruby are gone.
+
+  | Material | Item id | Cave terrain | Surface node | Strikes | XP | Colour | Badge |
+  |---|---|---|---|---|---|---|---|
+  | Coal (unchanged) | `coal` | `coal_ore_rock` | `coal_node` | 5 | 4 | near-black | C |
+  | Trufula root | `trufula_root` | `trufula_root_rock` | `trufula_root_node` | 12 | 20 | pale green | T |
+  | Iron ore | `iron_ore` | `iron_ore_rock` | `iron_node` | 6 | 10 | rust red | I |
+  | Adamantite ore | `adamantite_ore` | `adamantite_ore_rock` | `adamantite_node` | 8 | 30 | violet | A |
+
+- **Item ids match the blacksmithing design** (`BLACKSMITHING_DESIGN.md`, PR 9): `iron_ore` and
+  `coal` are what its first pickaxe needs, and cave Trufula is `trufula_root`.
+- **Caves** (`data/config/cave_generation.tres`): Trufula root takes copper's rule unchanged
+  except that it runs in longer seams (`elongation` 2.5 instead of 1.5). Iron is a new rule with
+  the same numbers as Trufula root. Adamantite takes ruby's rule unchanged: rare, 1 to 3 tiles,
+  last quarter of the path, within 10 tiles of it. Coal is still first, so the guaranteed veins
+  by the entrance are coal. Nothing in `core/generation/` needed a code change.
+- **Surface** (`data/config/surface_mining.tres`): the same swap. Iron nodes use the same numbers
+  as Trufula root nodes; Adamantite sits where ruby did (1 or 2 single-tile nodes, 22+ tiles out).
+- **Trufula root is drawn as wood, not as ore.** Underground it is a rock tile with pale green
+  roots running through it (`data/terrain/art/trufula_root_rock.png`, set as the terrain's
+  `texture`); the roots leave each tile at the middle of every edge so a seam joins up. On the
+  surface it is a few small sprigs coming up from a root ("Trufula sprig"); mining one digs out
+  Trufula root. It is still mined like ore.
+- **Trufula root is twice as hard as iron**: 12 strikes against 6 with the basic pickaxe,
+  underground and on the surface (Stalker, 2026-12-11, after the first version of this change
+  had it at 6). It gives twice the XP too: 20 against iron's 10 ("for now", Stalker,
+  2026-12-11).
+- **Why it is underground**: the seams are the roots of a massive Trufula tree in the plot
+  (Stalker, 2026-12-11). Small sprigs on the surface come from the same roots.
+- **Prospector symbols** come from the item data, so each material now has its own badge: its
+  colour and its initial. The prospector lists softest first, so a scan that finds all four
+  shows C, I, A, T. No change to `features/prospector/`.
+- **Start area**: its two ore patches are now iron.
+- Guides updated: `docs/CAVE_TUNING.md`, `docs/SURFACE_TUNING.md`, `docs/ARCHITECTURE.md`.
+
+### More to mine than before
+Iron is an addition, not a replacement, so totals go up. A default 5-screen cave now averages
+about 170 tiles to mine (103 coal, 31 Trufula root, 31 iron, 5 Adamantite; 20 seeds), up from
+about 137. A surface visit averages about 28 (14 coal, 6 Trufula root, 6 iron, 1 or 2 Adamantite;
+300 seeds), up from about 21. The first pickaxe in the blacksmithing design needs 6 iron ore and
+3 coal, so one cave supplies several.
+
+### Test results (Linux, Godot 4.7.2 headless)
+`godot --headless --path . res://tests/test_runner.tscn` → **164 passed, 0 failed** (161 before;
+3 new), run again after the hardness and sprig changes. New and changed checks: the eight mineral terrains drop exactly the four items; copper and
+ruby no longer exist; four different colours and badge letters; the Trufula seam has its root
+tile; Trufula root takes 12 strikes and gives 20 XP, iron 6 and 10, in the caves and on the
+surface; the cave and surface configs list the four
+materials in order with iron's rule equal to Trufula root's; over 60 cave seeds iron and Trufula
+root have the same number of veins and tiles within a tenth (5.0 veins per cave each, mean size
+6.2 and 6.1), every cave has both, Adamantite is 1 to 3 tiles and never earlier than 0.75 of the
+path; the prospector names coal, Adamantite and Trufula root in a cone (softest first) and leaves
+out iron outside it; all four mine with the ore impact and drop one item.
+The main scene ran 120 frames headless with no errors in the start area, in a cave
+(`-- --seed=12345`) and on the surface (`-- --surface --seed=5`). Screenshots of the four cave
+tiles, the four badges over Rascal and the four surface nodes were checked by eye under Xvfb.
+**Not verified:** Windows, and how the colours read on Stalker's screen.
+
+### Decisions and placeholders
+- **Colours are placeholders.** The Codex gives no colour for Trufula, iron ore or Adamantite.
+  Pale green for Trufula root follows the blacksmithing design; rust red and violet were picked
+  to be easy to tell apart from each other, from coal and from grey rock.
+- **Trufula root still uses the ore impact sound and particles** when struck. A woody sound would
+  suit it better; that belongs to the audio feature and was left alone.
+- **Hardness and XP**: iron takes copper's 6 strikes and 10 XP, Adamantite takes ruby's 8 strikes
+  and 30 XP. Trufula root takes 12 strikes for 20 XP, twice iron on both.
+- **A full Trufula vein is slow work**: 12 strikes a tile is 3 food and 6 water per tile at the
+  current work cost, and 12 of the basic pickaxe's 200 durability.
+- **Not touched** (Wave 4 HUD and integration work is running in parallel): `world/hud.gd`,
+  `scenes/`, `autoload/`, `project.godot`, feature code. Three comments in `features/mining/`
+  that said "Copper ore" now say "Iron ore".
+
+### Open questions for creative direction
+1. ~~Should Trufula root be as hard to mine as iron, or softer?~~ Answered: twice as hard.
+2. ~~Is Trufula root wanted on the surface?~~ Answered: yes, as small sprigs.
+3. The colours: pale green, rust red and violet. Any you would rather have?
+4. ~~Should Trufula root give more XP than iron?~~ Answered: twice as much for now (20).
+
+## 2026-12-11: Wave 4, HUD, inventory, test hub, debug panel, Windows build and acceptance (sections 13, 15, 16, 18)
+
+Branch `claude/project-thread-44y0gf`. Merged with main after the blacksmithing, inventory and
+combat design documents landed (design documents only; no code conflicts). Ore types and cave
+generation were left alone (a separate thread is swapping the ores); every new test avoids
+naming a specific ore.
+
+### Implemented
+- **Final HUD** (`world/hud.gd`, `world/hud/`). The Hud now owns the layout and features add widgets
+  to named regions. Top left: health, mana with the sprint reserve as a pale strip along its bottom
+  edge, food, water. Top centre: structural warnings (amber "Unstable roof" near unsafe ground, red
+  pulsing "CAVE-IN!" countdown under a falling roof, orange "Cave-in nearby" otherwise). Top right:
+  the existing minimap. Bottom centre: tool bar (number key, name, selected tool outlined in gold,
+  pickaxe durability bar that turns amber then red, "WORN OUT" at zero), the prospector's latest
+  reading in green or red just above it, "E: ..." prompts, one shared hint line, and one line of
+  controls for what is selected. Bottom right: pack summary (each item and how many, slots used,
+  FULL), the Shimmer slots and the mining XP counter. Bottom left: the sound button. Clicking a HUD
+  button or the open pack never digs or places a support.
+- **Minimal inventory** (`core/inventory/`). Pack size from `data/config/inventory.tres` (12 slots).
+  Three weightless **Shimmer** slots beside the pack, with the prototype stack limits from the new
+  `INVENTORY_DESIGN.md` (raw materials 20, consumables 10, tools and large items 1 per slot).
+  **Tab** or **I** opens the pack window: tools with durability, every pack slot, the Shimmer slots;
+  click a stack to move it into the Shimmer or back. Items in the Shimmer still count as carried.
+  Full pack: ore still drops on the floor (unchanged, Stalker's earlier rule).
+- **Mining XP counter.** Counts across maps for the session; shown in the pack panel.
+- **Test hub** (`features/hub/`, `scenes/main.gd`). The game now opens in a lit room with labelled
+  stations, used with E: cave entrance (new cave every time), trail to the surface, pantry and well
+  (refill everything), anvil (repair), timber pile (5 supports), test board (debug panel), ore bin
+  (empties carried ore into a running tally), practice room (the old hand-made room), bed (sleep).
+  Ways back: exit door at the far end of a cave, a ladder at the cave entrance, the surface
+  signpost, a door in the practice room, F12 from anywhere.
+- **Debug panel** (F10 or the test board). Actions: travel (hub, new cave, cave by seed, surface,
+  practice room), restore all, repair, +5 supports, wear out the pickaxe, hurt Rascal, empty or fill
+  each stat, fill or empty the pack. Overlays: a switch for every debug overlay (grid, line of
+  sight, stability, hidden ore, seed, info text, stat buttons), all off at start and kept in step
+  with the F keys. Balance: about 40 values (movement, survival, sprint, mining, every pickaxe and
+  the prospector, every rock's hardness, stability and cave-ins, sight, pack size, hub), live, with
+  a reset button.
+- **Docs.** `docs/TUNING.md` (where every number lives, in plain words, plus the pack, Shimmer, hub
+  and panel settings), README rewritten with Windows launch steps, the hub, every control and the
+  screen layout; ARCHITECTURE updated (maps and hub, HUD regions, debug panel).
+- **Windows build.** `export_presets.cfg` (Windows x86_64, one `Mystaria.exe` with the game
+  embedded, test files left out). Exported with the official 4.7.2 templates: 110 MB, about 40 MB
+  zipped.
+
+### Section 16 acceptance (Linux, Godot 4.7.2, 2026-12-11)
+`tests/unit/test_acceptance.gd` plays each criterion in the real game: WASD, Shift, the mouse
+buttons, number keys and E arrive as input events, the mouse is aimed by moving it, and results are
+read from the running game. Rascal is only teleported to set a scene up (to a rock face, a vein,
+the exit door). `tests/acceptance_visual.tscn` checks drawn pixels under Xvfb.
+
+| # | Criterion | Result | How it was exercised |
+|---|---|---|---|
+| 1 | Moves smoothly without snapping | **Pass** | Held D+S: no frame moves more than a quarter tile, he passes between tile centres, diagonal speed equals walking speed, he stops off-centre and stays there, walls stop him. |
+| 2 | Walking and sprinting distinct | **Pass** | 4 tiles/s walking, 8 sprinting; different footstep sounds; back to walking on release. |
+| 3 | Sprint consumption depends on danger | **Pass (approved change)** | Stalker replaced this: sprint always drains the reserve. Measured: cost follows distance sprinted, walking costs nothing, empty reserve draws mana, empty mana drops him to a walk. |
+| 4 | Reserve regenerates through walking | **Pass** | 2 to 6 in one second of walking at 4/s, none while sprinting, walking costs no food, water or mana. Also refills standing still (approved change). |
+| 5 | Mining consumes work, can exhaust mana | **Pass** | Real digging: food and water fall 1 to 2 per strike; with neither, 1.5 mana per strike; at no mana the strike is refused, the HUD says too tired, and he walks back. |
+| 6 | Walls obstruct vision | **Pass** | Rock behind a wall face is unseen; every visible open tile has a clear sight line; breaking the face shows the next tile at once. |
+| 7 | Explored terrain becomes monochrome | **Pass** | After walking away the entrance room is remembered and drawn from the snapshot; a change out of sight stays out of memory until seen. Pixels: 28 of 28 remembered tiles monochrome, 22 were coloured while seen. |
+| 8 | Hidden deposits not seen through walls | **Pass** | Standing 2.8 tiles from a buried vein and walking round it: no ore tile seen, remembered or on the minimap; pixels: 11 of 11 drawn black. |
+| 9 | Prospector gives useful direction | **Pass** | Clicked toward a vein: positive reading, HUD line and tone; the other way: negative. No terrain revealed. Surface arrow within 14 degrees of the nearest node. |
+| 10 | Terrain visibly deteriorates | **Pass** | Stone struck four times: light, heavy, nearly destroyed, broken; overlay shows each; pixels change at every stage and darken; damage stays after walking away. |
+| 11 | Terrain types need different effort | **Pass** | Real digging: soft earth 2, stone 4, hard rock 8 strikes, ore rock more than stone; each with its own impact sound. |
+| 12 | Large veins uncovered and harvested | **Pass** | Dug out a whole connected vein of 5+ tiles found from the entrance, bracing as he went: one ore per tile, XP per tile, HUD shows the haul, part of it was hidden at first. |
+| 13 | Pickaxes degrade | **Pass** | One durability per strike, HUD follows; at 0 it says WORN OUT, digging stops, he keeps it; F8 repair restores it. |
+| 14 | Supports prevent instability | **Pass** | Dug tiles 1 to 3 stable, 4 unstable (HUD warns); held right mouse to place a support, tile 4 became stable and 3 more tiles dug safely; a tunnel elsewhere was unaffected; a spare support came down and back into the pack. |
+| 15 | Cave-ins warn in time to escape | **Pass** | Digging a fifth tile started a 3 s warning with countdown, rumble and marked tiles; he walked out in time, then the roof fell (after at least 2.5 s) and he lost no health. |
+| 16 | Cave-ins damage and relocate safely | **Pass** | Stayed under it: 70 damage, moved to an explored open tile joined on foot to his passage, outside the rubble, within 10 tiles, and walked away. At 0 health he still moves (approved: nothing happens). |
+| 17 | Rubble can't generate resources | **Pass** | Dug the rubble out, let it fall, dug again, three rounds: 2 strikes each, no items, no XP, pack unchanged. |
+| 18 | Surface mining works without cave-ins | **Pass** | Mined three nodes: same pickaxe wear, work cost and pack; cracks progress; no warnings or rumble after four seconds on dug ground; right mouse does nothing there. |
+| 19 | Placeholder sounds play appropriately | **Pass** | Every sound in section 14 was heard beside its action across the run, always on a player with a sound loaded; cave-in sound only for real cave-ins. |
+| 20 | Leaving permits a new expedition | **Pass** | E at the cave entrance, dig, E at the exit door: back in the hub, old cave gone; next entry has a new seed and different veins; ladder and F9 work too. |
+| 21 | Launches without errors, standalone | **Pass, with a limit** | The exported game (from `Mystaria.exe`) launched in the hub, a cave, the surface and the practice room with no script errors, and was played with real X11 keyboard and mouse input (walk to the cave, E, dig, Tab, F10). It ran on Linux with the same 4.7.2 engine; the Windows executable itself could not be started here (Wine crashes in this cloud machine before running any program). |
+
+Whole suite: `godot --headless --path . res://tests/test_runner.tscn` → **208 passed, 0 failed**
+(about 4 minutes). New: acceptance 20, HUD 9, inventory 7, hub 6, debug panel 5. Visual checks:
+`acceptance_visual.tscn` 13 of 13 passed. Screenshots of the hub, HUD, pack window and panel taken
+under Xvfb with `tests/capture_hud.tscn` and checked by eye.
+
+**Not verified:** running on real Windows (only the Linux engine on the exported game); real-mouse
+feel of the HUD; how the hub feels to use.
+
+### Known issues
+- Godot prints "resources still in use" at exit only when forced to quit (`--quit-after`, or the
+  process killed). Closing the window goes through the audio thread's clean shutdown.
+- `--quit-after` style headless runs print an ALSA error here because the machine has no sound
+  card; Godot falls back to silent audio.
+
+### Configurable values (prototype, not balance)
+`data/config/inventory.tres`: pack 12 slots, Shimmer 3 slots, Shimmer stacks 20 / 10 / 1.
+`data/config/hub.tres`: use range 1.4 tiles, 5 supports per visit, zoom out one step in the hub,
+ladder at cave entrances on. Every other value is unchanged and listed in `docs/TUNING.md`.
+
+### Architectural decisions
+- The Hud owns layout through regions, so features never position widgets and the screen stays
+  consistent as features are added.
+- The debug panel edits the shared config resources directly, so a change applies everywhere at
+  once with no reload; values reset on restart unless copied into the file.
+- Hub actions live in `HubActions`, shared by the stations and the panel, so both do the same thing.
+- The game starts in the hub; the old hand-made room stays as the practice room.
+- Shared files touched: `world/hud.gd` (rewritten), `world/world.gd` (pack from config),
+  `scenes/main.gd` (hub start, F12, F10, practice room), `project.godot` (F12, Tab/I),
+  `autoload/events.gd` (three request signals), `autoload/debug_flags.gd` (seed flag),
+  `autoload/audio.gd` (sound button moved bottom left), and small HUD wiring in the mining,
+  prospector, structure, survival, surface and expedition features. `MiningPanel` was folded into
+  the HUD tool bar, hint line and XP counter.
+
+### Deviations from approved design
+- **Pack slots, not weight.** The assignment asks for configurable capacity; `INVENTORY_DESIGN.md`
+  (approved after the assignment) wants a weight-limited pack with unlimited distinct slots. The
+  prototype keeps slots and the full-pack drop rule; the weight model is left for the inventory
+  work.
+- **Sprint danger range overlay retired.** Stalker's change means sprinting always costs the
+  reserve, so there's no danger zone to draw; F6 now shows the stat buttons. The panel says so.
+- Supports given at cave start and from the timber pile rather than crafted (unchanged).
+
+### Open questions for creative direction
+1. Should wooden supports count as "large items" (one per Shimmer slot) or stack like materials?
+   Now: large, one per slot.
+2. Is the hub layout (stations around one room) what you want to test from, or would you prefer
+   a menu?
+3. Mining XP is only a counter for now. Should it be kept between play sessions (saving)?
+
+## 2026-12-11: Crafting core, step bar and test workshop (BLACKSMITHING_DESIGN.md, thread 1)
+
+Branch `claude/project-thread-xgknzg`. Folder `features/crafting/`, configs
+`data/config/crafting/`, content `data/recipes/`, `data/stations/`, new `data/items/` files,
+plain-language guide `docs/CRAFTING_TUNING.md`, minigame contract
+`features/crafting/MINIGAME_INTERFACE.md`.
+
+### Implemented
+- **Minigame plug-in interface.** `CraftMinigame` base class, `CraftMinigameContext` (step,
+  inputs, material, implements with power, precision and visible sway, own config, shared clock,
+  working stamina), `CraftMinigameResult` (speed and precision scores, seconds, stamina, mana,
+  consumables, failure and why). A minigame registers itself with a `minigame.tres` in its own
+  folder; nothing shared is edited. `CraftBench` runs one headlessly for scripted players, and
+  `features/crafting/bench/minigame_bench.tscn` plays one by hand.
+- **Stand-in minigame.** Two sliders (speed, precision), a stamina slider and a Fail button, used
+  for every step until the real minigames register.
+- **Recipes as steps.** Six recipes (billets, pickaxe, hammer, chisel, shovel, tongs) as data. A
+  run shows the whole chain from what Rascal holds: billets he already has show as done in their
+  colour and the run starts after them; missing billets add their own smelt and cast steps.
+- **Grades.** Score = 50% speed + 50% precision; S 90, A 75, B 55, C 35, else F. A step cannot
+  beat its worst graded input, so an item carries its lowest step grade. F stops the run; the
+  step's inputs are lost and half the metal comes back as scrap, which replaces ore in a charge.
+  Molten metal cannot be stored: smelting and casting run back to back.
+- **Graded items, Quality 1.** Grades ride on the existing inventory: each grade of an item is
+  its own stack (two B billets stack, a B and an S do not) through `CraftItems`, with no change
+  to `Inventory`.
+- **Stations** (furnace with bellows, casting bench with crucible and moulds, forge with anvil and
+  quench tank, workbench) as data with Low and High tiers and part slots. Tools are Rascal's best
+  of each design on the workshop rack or in his pack.
+- **Tool grade never caps the score.** Grades only change the power and precision a minigame
+  is handed. Tested: perfect play is an S with the C kit on Low stations.
+- **Working stamina** (30% of max mana, refills 1 per minigame second, then real mana) and work
+  units through survival's `try_spend_work` (a pickaxe is 14 units of food and water).
+- **Minigame clock and speed slider** (100 / 85 / 70 / 50%): everything in a minigame runs on it,
+  so a slowed run scores the same. The Guide pauses it.
+- **Records and repetition.** Every pass stores a record with grade, input grade, equipment and
+  costs. Repeat one step or the whole item in one click; it needs equal or better inputs and
+  equipment, reproduces the grade and costs (with recorded time crediting stamina), pays no XP.
+  Three kept per step: best grade and cheapest per grade, pinned ones never dropped.
+- **XP and levels.** XP only for a new or improved manual grade (40 / 60 / 80 / 100% of the
+  step's value). 500 XP in the slice tier over 20 levels (22.5 per level); 450 XP reaches level
+  21, which opens the next tier. Level cap 300.
+- **Transmutation** ("Just fucking transmute it"), hidden until learned: perfect speed and
+  accuracy, no tools or station, step work units × 3 mana, no XP, its own repeatable record, and
+  it cannot beat a lower-grade input.
+- **Screens.** Step bar across the top (gold S, green A, yellow B, red C, dark F with a cross,
+  grey pending, bright outline on the current step, a pip with the best grade still possible and
+  the reason on hover). Quality review after every step (speed and precision bars, score, grade,
+  what limited it, tools used, XP, new record, costs; Continue or Stop here). Guide card (steps,
+  temperature bands by colour and number, which tool suits which job, speed setting). Mana bar
+  with the stamina strip. Practice mode for any step (nothing used or recorded).
+- **Test workshop.** The four stations stand beside Rascal's home in the start area; E opens the
+  workshop. Its test panel switches each station Low or High, swaps the tool kit between grades
+  C, B, A and S, sets minigame speed, unlocks transmutation, forces the stand-in, gives
+  materials and refills mana. A crafted pickaxe can be equipped from the carried list. Also
+  runnable alone: `features/crafting/workshop/test_workshop.tscn`.
+- **Crafted pickaxe as a tool.** `CraftTools.make_tool_instance` turns a graded pickaxe into a
+  normal `ToolInstance` (C 1.00 / 200, B 1.35 / 280, A 1.70 / 340, S 2.00 / 400), so mining
+  feels a better pickaxe with no change to mining.
+- **Placeholder sound.** Eleven original synthesised cues (open, step start, one per grade, new
+  record, assembly, transmute, stand-in), generated by
+  `features/crafting/audio/tools/generate_crafting_audio.py`. Silent in headless runs.
+- **Progress** (records, XP, learned transmutations, silver at 0) and the workshop outlive a
+  world, and `CraftProgress` saves to and loads from a dictionary, ready for saving.
+
+### Tested
+- Headless: 58 crafting tests in `tests/unit/test_crafting_*.gd` (contract, rules, screens and
+  world placement, every crafting script compiles) plus the whole existing suite: 219
+  passed, 0 failed.
+- Screenshots under Xvfb (`tests/capture_crafting.tscn`): the workshop beside home, the workshop
+  screen, the step bar mid-run with a review, the stand-in, the Guide, the choice card with a
+  record and transmutation.
+- Not tested by a human yet. Nothing has been played on Windows.
+
+### Shared files touched (small and additive)
+- `autoload/events.gd`: a Crafting section with five signals.
+- `tests/test_runner.gd`: a test file that does not compile now counts as a failure. Before, its
+  tests were silently reported as passing.
+- `data/items/`: fifteen new item files (billets, scrap, heads, tools, handle, oil).
+
+### Deviations and decisions
+- **`iron_ore` fallback.** The cave ore thread adds `iron_ore`. Until it lands, crafting uses a
+  stand-in definition in `features/crafting/data/fallback_items/`; once the real item exists the
+  real one wins automatically. The fallback can then be deleted.
+- **The basic pickaxe is not renamed yet** (thread 7's job). Crafted pickaxes are separate
+  `boughsteel_pickaxe` items; equipping one replaces the belt's pickaxe.
+- **The speed slider is on the Guide card and the test panel.** There is no options menu yet.
+- **No new input actions.** Space is read directly by minigames; E opens the workshop.
+- **Design documents that landed on main during this work** (COMMERCE, INVENTORY,
+  PROGRESSION_RECOVERY) are followed where they touch the core: silver is a two-decimal number;
+  a step uses the lowest grade of an input that will do, with a tick box for the best; a tier
+  spans 20 levels instead of 10, since the slice's content should be worth about 20 profession
+  levels. Multi-tile pickaxe coverage (A two tiles, S four) belongs to mining and is not built
+  here.
+- **Assembly with no graded inputs** takes grade B (`CraftRun.UNGRADED_AUTOMATIC_GRADE`). Never
+  happens in the slice.
+
+### Open questions
+- None blocking. The numbers in `docs/CRAFTING_TUNING.md` all wait for playtesting.
 
 ---
 

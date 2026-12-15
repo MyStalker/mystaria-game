@@ -13,6 +13,8 @@ var blocked: Dictionary = {}
 ## CombatConfig.difficult_terrain also count.
 var difficult: Dictionary = {}
 var difficult_terrain: Array[StringName] = []
+## Shared layered environment (deep water, rivers and ice are difficult). Optional.
+var environment: TacticalEnvironment
 ## Live occupants (Array of Combatant); kept by Encounter.
 var occupants: Array = []
 ## Search limit so a huge open cave never costs much.
@@ -47,7 +49,9 @@ func fits(c: Vector2i, fp: int, mover: Combatant = null) -> bool:
 
 
 func is_difficult(c: Vector2i) -> bool:
-	return difficult.has(c) or difficult_terrain.has(terrain.get_terrain(c).id)
+	if difficult.has(c) or difficult_terrain.has(terrain.get_terrain(c).id):
+		return true
+	return environment != null and environment.is_difficult(c)
 
 
 ## Cost of moving a footprint onto top-left `c` (2 if any newly entered cell is difficult).

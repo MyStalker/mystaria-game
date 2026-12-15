@@ -13,3 +13,6 @@ enum Category { MATERIAL, TOOL, PLACEABLE, CONSUMABLE }
 @export var placeholder_color: Color = Color.WHITE
 @export var icon: Texture2D
 @export_multiline var description: String = ""
+## What using it does (hotbar item buttons): stat -> amount, for "health", "mana", "food",
+## "water". Empty for items with no use of their own.
+@export var use_effects: Dictionary = {}

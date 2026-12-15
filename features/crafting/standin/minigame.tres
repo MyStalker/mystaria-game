@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/standin/standin_minigame.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"stand_in"
+display_name = "Stand-in"
+scene = ExtResource("2_scene")
+guide_text = "Stand-in step: set the Speed and Precision sliders to the scores the real minigame would have reported, then press Finish step."

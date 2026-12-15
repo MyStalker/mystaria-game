@@ -1,0 +1,2740 @@
+{
+  "pack": "Mystaria Combat UI + Inventory incremental pack",
+  "version": "1.1",
+  "approval_date": "2026-12-11",
+  "status": "All 50 original requested asset IDs supplied, including four temporary portraits; engine integration untested",
+  "assets": [
+    {
+      "asset_id": "ui_action_slot_normal",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_normal.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "b84c85c73ca260cacad716f1986e481478b636a2152d3b0c32eaa238b56717c4"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_normal.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "3dd354de461fd7a70a2849830274d8bc3c81ba5e22f2f0f61c1c3a484ac73fac"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_action_slot_hover",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_hover.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "4a5073e4552f1a5300db6b224a544caa82882b49db33a66814c5e585c3168ffd"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_hover.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "81aec04ed3ae6061913e18dbcccaaf641aa6da85761592f78d0f43d1407f0668"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_action_slot_pressed",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_pressed.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "650d8fe23b49939b9c9c97558a8d796e4c712a5eacb1788e380e4f051fe5939c"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_pressed.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "38d8020ebaa7a1acf16cc2709da22ae163bc3f6d7038b6708b376e68cb6f5558"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_action_slot_selected",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_selected.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "2e6e77a6db022784b40bb57b4363aca3f1e025c2ddcdeb33f7e00be6e53fbf90"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_selected.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "3a6a13766e57acbb0384eb709a361eb6ca27cee9073b4810731401c28e2fae11"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_action_slot_disabled",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_disabled.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "a14f317445e59551938402dad69d40075a61eb05e134c12b02aff19b916188a8"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_disabled.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "46a8bf1f0b0e63b962e732036a04cc173141b0206a4271b7a76a9f948c7c7961"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_action_slot_focused",
+      "family": "Action slots",
+      "source_art": "A01_slots",
+      "notes": "Same 112/56 px body box; no baked symbol.",
+      "files": {
+        "source": {
+          "path": "source/ui_action_slot_focused.png",
+          "dimensions": [
+            128,
+            128
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            120,
+            120
+          ],
+          "sha256": "6de6bf384352bc84ab5f85428207fec6d53656709bc82602ea07e33a090de644"
+        },
+        "runtime": {
+          "path": "runtime/ui_action_slot_focused.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            60,
+            60
+          ],
+          "sha256": "62b9fdb6ee6925450db3f300002c316727e813c962ea07f5c2057f27fe0383ca"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_quick_attack",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_quick_attack.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            88,
+            87
+          ],
+          "sha256": "8d0eed3b0683f95135df49237a0bd707a0a655cbcfe74011af45668817ae3fc5"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_quick_attack.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            44
+          ],
+          "sha256": "f785973ddc3cc29be1c30e723e743c65dcb6f3e99f8ea3682f6330402ca2886c"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_full_attack",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_full_attack.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            10,
+            88,
+            85
+          ],
+          "sha256": "6ce36d37769fd35381f414dfa72d517b46e1d1be5b7dd83fa574c9c5bad2fe4a"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_full_attack.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            5,
+            44,
+            42
+          ],
+          "sha256": "4ddcb22c69f23bbd6272905b905cd363227ba2182f1fe5573907dedbc7ee2dac"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_dash",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_dash.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            17,
+            88,
+            79
+          ],
+          "sha256": "b4e799145f44e205ee26dacd3865e1492608831cec60ea9b89303cbeab41e012"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_dash.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            8,
+            44,
+            39
+          ],
+          "sha256": "1bc1583e87c3a68441e7e8a8236ebd4bfd46ff3541ae80eaa9391f584c0e387d"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_double_dash",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_double_dash.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            14,
+            88,
+            82
+          ],
+          "sha256": "7d01539fedbb0a71a105131fe314c0279fce2660b92d95126685b5d16d6cac50"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_double_dash.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            7,
+            44,
+            41
+          ],
+          "sha256": "147a4b4eacd0aa2070093f3700b1a82391fa2928ca3c9276f938129251860728"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_half_parry",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_half_parry.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            87,
+            88
+          ],
+          "sha256": "db85b06c53fa57fe9c6092a49893918b6a50f69af5df25fc903295eafc7a57a6"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_half_parry.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            44
+          ],
+          "sha256": "fcdf4c09474ac2d7889eeb8833d3984f6736fe993cc12470a44c30f0af438e98"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_full_parry",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_full_parry.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            88,
+            87
+          ],
+          "sha256": "b9587526cefd974f342623f2c35597c8a8a4718868d6fea1424193ac65e791c4"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_full_parry.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            43
+          ],
+          "sha256": "8658d6a1c9c31bca7e6b00cf74c1e9b3401c2cd6fa9058ab87575fa0adc3f4f4"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_support",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_support.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            9,
+            88,
+            87
+          ],
+          "sha256": "f392e927a3f9403fb99ea6de3bce89d1bede30a56fb42b40bdccfa95bd67e832"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_support.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            43
+          ],
+          "sha256": "2087e2d5a50a124292685b64d0be8d3755b5a56822ccf581adb368929e0d0628"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_capture",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_capture.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            88,
+            87
+          ],
+          "sha256": "0c4db012958b2fe03685af587f7e4d58c001726602ba868665a66742d8d8e0bb"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_capture.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            43
+          ],
+          "sha256": "578166698b87398bec3beb16a141dbe0f547c06e32309b560d28e55cadbbb4b9"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_end_turn",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_end_turn.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            18,
+            8,
+            77,
+            88
+          ],
+          "sha256": "03619991f75fa39a30253035b260612663cb62e66de1deda4ff68813711a019b"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_end_turn.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            9,
+            4,
+            38,
+            44
+          ],
+          "sha256": "13fb84d130a1090b569d79533ff6cd62eab48c9b1bfce721c1210f5565818cc3"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_action_cancel",
+      "family": "Action icons",
+      "source_art": "A02_action_icons",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_action_cancel.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            9,
+            88,
+            87
+          ],
+          "sha256": "9530446003c2fc954de2dd10e2376516ef5fb1bb9f4518088ec4b07c8c9ae414"
+        },
+        "runtime": {
+          "path": "runtime/icon_action_cancel.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            44,
+            43
+          ],
+          "sha256": "39623db1024aa85473b4f9d5dbcacc63e568d233b15ca99c466204e4f8497494"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_action_full",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_action_full.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "9320bccb5facfe65bdbc4f9b1050cfb44f1e2c4445de6c114865c44da83c0f76"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_action_full.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "be0e6dfe74dbccc4f0819285bf4d25df15b34a71422400efb09b5e95657da04b"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_action_preview",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "Static preview: darkened inner pigment, bright border retained.",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_action_preview.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "cf8b78888fb15ff60bc1e307474fa6cd05791ef1ede483c58fde83831f003f35"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_action_preview.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "19a1a219dd566ed68ead1dd48780749dff9ac3d3a38b4d10a66fc7619a8a65b0"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_action_empty",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_action_empty.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "dce9f66729b5e26dcc0cb36ed496d2129d213593ca3c4ec0ab6d5962c80363e5"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_action_empty.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "3e599f94492958723637bce62a72fe7d2588864b36330ead0c94ee8bcfbe61ed"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_offensive_full",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_offensive_full.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "88da43a0a18e72ef0752fba604e0606cce34ef5b85aceb40fbf83580edcacc2c"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_offensive_full.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "15a98f765dcdab538570ff4eca7a731d1112c8cbd43d35bbd26c3eafe15744ed"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_offensive_preview",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "Static preview: darkened inner pigment, bright border retained.",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_offensive_preview.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "b8e89cf1cdf7446ff081cbdc852a2f1934e3e415a6c7e4ed1a547eff8f049918"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_offensive_preview.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "5177a5498d591b65a1df4cf312bef2e2a58adf9fbb365328833f22e9dc4d8ea8"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_pip_offensive_empty",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_pip_offensive_empty.png",
+          "dimensions": [
+            64,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            56,
+            56
+          ],
+          "sha256": "fd0fb983d94881c564e3d0b49de4acf8baa1bc8a62a2470ed6e4e9e6baac6212"
+        },
+        "runtime": {
+          "path": "runtime/ui_pip_offensive_empty.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            28,
+            28
+          ],
+          "sha256": "cfa5106f22532dc9ac6a496e75c104c8321c8b7f04b6153199677148f81fc196"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_cost_pip_small",
+      "family": "Action pips",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_cost_pip_small.png",
+          "dimensions": [
+            32,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            9,
+            8,
+            23,
+            24
+          ],
+          "sha256": "2a4d8d08250815de9cf9c117fdc2d5cacf78bc5adcd5c684818139936c3c0b47"
+        },
+        "runtime": {
+          "path": "runtime/ui_cost_pip_small.png",
+          "dimensions": [
+            16,
+            16
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            11,
+            12
+          ],
+          "sha256": "d9b5e04ba3b2d1f42830f714461a570ab6aac245fe08867716d9f31545a6826b"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_button_end_turn_normal",
+      "family": "End Turn buttons",
+      "source_art": "A03_markers_controls",
+      "notes": "Aligned circular body, cropped diffuse halo; hourglass baked, no lettering. Do not overlay duplicate icon.",
+      "files": {
+        "source": {
+          "path": "source/ui_button_end_turn_normal.png",
+          "dimensions": [
+            192,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            9,
+            184,
+            184
+          ],
+          "sha256": "1945d90b8cf2b007bb3f07db92518ffb804ef74fd7be0bfaa2ab0f7f2a12bb57"
+        },
+        "runtime": {
+          "path": "runtime/ui_button_end_turn_normal.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            92,
+            92
+          ],
+          "sha256": "3a2e060d189b82c06fb43b033fa94009de9280bd4c617fdb5ac7a577ba0df99d"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_button_end_turn_hover",
+      "family": "End Turn buttons",
+      "source_art": "A03_markers_controls",
+      "notes": "Aligned circular body, cropped diffuse halo; hourglass baked, no lettering. Do not overlay duplicate icon.",
+      "files": {
+        "source": {
+          "path": "source/ui_button_end_turn_hover.png",
+          "dimensions": [
+            192,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            184,
+            184
+          ],
+          "sha256": "3a86bd1b7d9c9129326c7fbc31aefdea820f9ddc73fa38312d79e226a153391d"
+        },
+        "runtime": {
+          "path": "runtime/ui_button_end_turn_hover.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            92,
+            92
+          ],
+          "sha256": "b59fccb0fb68bbaa4e7160c49bd8544a6c8e961ca7589dc9d711ca4aebaaece5"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_button_end_turn_pressed",
+      "family": "End Turn buttons",
+      "source_art": "A03_markers_controls",
+      "notes": "Aligned circular body, cropped diffuse halo; hourglass baked, no lettering. Do not overlay duplicate icon.",
+      "files": {
+        "source": {
+          "path": "source/ui_button_end_turn_pressed.png",
+          "dimensions": [
+            192,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            180,
+            184
+          ],
+          "sha256": "a8dc61e92af9aa416e6d16b0b87b84433fe5f086ffe2f96b7c25f729c421b50a"
+        },
+        "runtime": {
+          "path": "runtime/ui_button_end_turn_pressed.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            91,
+            92
+          ],
+          "sha256": "841d444feba9947d7b6a6071b5775a279c2d6d8d9c510a182f4cba408ccf8cf9"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_button_end_turn_disabled",
+      "family": "End Turn buttons",
+      "source_art": "A03_markers_controls",
+      "notes": "Aligned circular body, cropped diffuse halo; hourglass baked, no lettering. Do not overlay duplicate icon.",
+      "files": {
+        "source": {
+          "path": "source/ui_button_end_turn_disabled.png",
+          "dimensions": [
+            192,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            184,
+            184
+          ],
+          "sha256": "a4124544ecfc64f7d4b03b6072882006fd0e67f4e4177c75954ef2ef22ce25a9"
+        },
+        "runtime": {
+          "path": "runtime/ui_button_end_turn_disabled.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            92,
+            92
+          ],
+          "sha256": "717b7904c6e1fd7e03a23beb8707b12fa7cdc2f580d1e3d865d9dc7b03db5456"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_button_end_turn_focused",
+      "family": "End Turn buttons",
+      "source_art": "A03_markers_controls",
+      "notes": "Aligned circular body, cropped diffuse halo; hourglass baked, no lettering. Do not overlay duplicate icon.",
+      "files": {
+        "source": {
+          "path": "source/ui_button_end_turn_focused.png",
+          "dimensions": [
+            192,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            184,
+            184
+          ],
+          "sha256": "e6dd4188b1aef59bb315066609cc2c989ae42311ed089f68578ab9568930a3f5"
+        },
+        "runtime": {
+          "path": "runtime/ui_button_end_turn_focused.png",
+          "dimensions": [
+            96,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            92,
+            92
+          ],
+          "sha256": "1afff9730cb42c2ce0aa835837c5902c5a6fdc2c7751f66c0268b4112d382f89"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_portrait_frame_party",
+      "family": "Initiative",
+      "source_art": "B01_initiative",
+      "notes": "Bannerless gold/laurel frame; use ivory portrait backing separately.",
+      "files": {
+        "source": {
+          "path": "source/ui_portrait_frame_party.png",
+          "dimensions": [
+            144,
+            144
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            136,
+            136
+          ],
+          "sha256": "870dd0e8e7121fc0763c69dd7724457a4ba69df1a7bdfe987b434741f9aa688c"
+        },
+        "runtime": {
+          "path": "runtime/ui_portrait_frame_party.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            68,
+            68
+          ],
+          "sha256": "7de160857d8c454f4a9cc6a655288ef9b17f7dc7215664d9315fbd34f5b35267"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_portrait_frame_enemy",
+      "family": "Initiative",
+      "source_art": "B01_initiative",
+      "notes": "Bannerless dark bone/black frame.",
+      "files": {
+        "source": {
+          "path": "source/ui_portrait_frame_enemy.png",
+          "dimensions": [
+            144,
+            144
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            136,
+            136
+          ],
+          "sha256": "ff498b76fc4c222ff908cfd664302ba8eef6b138ac1b9bc4bc240ff940017056"
+        },
+        "runtime": {
+          "path": "runtime/ui_portrait_frame_enemy.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            68,
+            68
+          ],
+          "sha256": "51bfd813aebd9ac3ddb7fc53ec1bb0ed9346e27b8535b228ba3e32a373b765c4"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_portrait_overlay_current",
+      "family": "Initiative",
+      "source_art": "B01_initiative",
+      "notes": "Static gold overlay; transparent center.",
+      "files": {
+        "source": {
+          "path": "source/ui_portrait_overlay_current.png",
+          "dimensions": [
+            144,
+            144
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            136,
+            136
+          ],
+          "sha256": "ddf0fb259c12065ab3f956d5d3a84c3af8f0732e138ec71c74b58a00043e6cf0"
+        },
+        "runtime": {
+          "path": "runtime/ui_portrait_overlay_current.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            68,
+            68
+          ],
+          "sha256": "7d63b68aae1aaefb175279411cb98d1b490c73a5d37ae2eebdec09cbdb0c2f1b"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_badge_state_incapacitated",
+      "family": "Status badges",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_badge_state_incapacitated.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            40,
+            40
+          ],
+          "sha256": "a17c330e2dbe9066aef7dc72cacb9b98a8c6bbcc082f1b5d022b9d1334117bd7"
+        },
+        "runtime": {
+          "path": "runtime/ui_badge_state_incapacitated.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "c0110787f254d5d2f7e72e186e8efb2d1a8dc6d4822e805f149b076f7d0b0989"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_badge_state_dead",
+      "family": "Status badges",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_badge_state_dead.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            40,
+            40
+          ],
+          "sha256": "2e851826a42981a0ab517b843fc7d56ae7a3bb03da50a6ceb5d621d1c2e9ad2c"
+        },
+        "runtime": {
+          "path": "runtime/ui_badge_state_dead.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "287e885dec06fc7f39584c6329f811fac7d7a5ed85739c618bba3edcc6f5c732"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_badge_state_knocked_out",
+      "family": "Status badges",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_badge_state_knocked_out.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            40,
+            40
+          ],
+          "sha256": "5bc7d73d3f225980d5199908f783f33b4ca3b48b09b3660a435c154b0ee614c0"
+        },
+        "runtime": {
+          "path": "runtime/ui_badge_state_knocked_out.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "3a009e173e6440c173d31a8f94518ede3c7e3ba15b728c0ae1ddd39820d132e7"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_badge_state_captured",
+      "family": "Status badges",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/ui_badge_state_captured.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            40,
+            40
+          ],
+          "sha256": "9dd5b66aacd2e999f041fa95b821af8251e3e36b20f70d974c3e043f52a945c9"
+        },
+        "runtime": {
+          "path": "runtime/ui_badge_state_captured.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "f1e5f6307cb510b7449986506a854d15269726e3fce221e7deb99d07af4dc909"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_log_d20",
+      "family": "Extras",
+      "source_art": "A03_markers_controls",
+      "notes": "",
+      "files": {
+        "source": {
+          "path": "source/icon_log_d20.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            39,
+            40
+          ],
+          "sha256": "83df802ec7f840abac86fe3a23c820aebd388d1e4f9acacfa877713f83e39eea"
+        },
+        "runtime": {
+          "path": "runtime/icon_log_d20.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "2a0a2523fe51ebe9709d106d6553c257adc49fb5b3eb84e8ba6e6904d328c1e8"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_hit_chance_plate",
+      "family": "Extras",
+      "source_art": "A03_markers_controls",
+      "notes": "Use live number, no baked text.",
+      "files": {
+        "source": {
+          "path": "source/ui_hit_chance_plate.png",
+          "dimensions": [
+            128,
+            64
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            13,
+            120,
+            50
+          ],
+          "sha256": "2fa32adfd4b5db2ffa8fabe843c035475ce0f549cae9c8bdbf55b54b97d4195e"
+        },
+        "runtime": {
+          "path": "runtime/ui_hit_chance_plate.png",
+          "dimensions": [
+            64,
+            32
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            7,
+            60,
+            25
+          ],
+          "sha256": "52e215aa541c20ceef1e9a9211127894e23b349bfb42eb0cb8a7abe80d88d72a"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_hotbar_divider_vertical",
+      "family": "Extras",
+      "source_art": "D01_dividers",
+      "notes": "Narrow asset exception: 2/1 px horizontal padding, 8/4 vertical; stretched shaft, preserved caps.",
+      "files": {
+        "source": {
+          "path": "source/ui_hotbar_divider_vertical.png",
+          "dimensions": [
+            16,
+            192
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            2,
+            8,
+            14,
+            184
+          ],
+          "sha256": "ac40f5c537fde67b93520204422412f6172d929b58c402dd98b45ae57e2ed7c4"
+        },
+        "runtime": {
+          "path": "runtime/ui_hotbar_divider_vertical.png",
+          "dimensions": [
+            8,
+            96
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            4,
+            7,
+            92
+          ],
+          "sha256": "c5edec27a45139f5626328da59ee70275242f22c96e034665e77dc0e9a56b911"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_frame_gold",
+      "family": "Resource bars",
+      "source_art": "E01_minimal_bars",
+      "notes": "Full 2px logical rim; common 20px interior. Scalable texture, no external padding.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_frame_gold.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            512,
+            48
+          ],
+          "sha256": "ca5475dff16c7b4f41ca14b04741a51d80848c1f621f1e76f25d48a7893191fc"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_frame_gold.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "e3ac504e7bfc2ef9f13b3b2c9abfc032b4a7543e090299ffc8664a27cf11ea58"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_track_dark",
+      "family": "Resource bars",
+      "source_art": "E01_minimal_bars",
+      "notes": "Dark track, same rounded inner mask as fills.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_track_dark.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "cdc712aeb6e8f4623a377ab195eeb5c513918e07f210ea9b91d43ccf699bab43"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_track_dark.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "5223064f197c341efc9cba86eece2447e42eaafcbabfe492d2541a4e8bbcf688"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_health",
+      "family": "Resource bars",
+      "source_art": "E01_minimal_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_health.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "5096477c578c7cd49faf213a0218dc623bd8d033c062b0d479553d7a39165c9e"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_health.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "8eee63c252d8418cdd6432498c84008f8da3df061501740a8dda42426c21a6d3"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_mana",
+      "family": "Resource bars",
+      "source_art": "E01_minimal_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_mana.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "a8e44a532acf4e22b06dc704a341b7955ddf9e27c4ae4e04239499c043d32e29"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_mana.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "1fbdbb17e67a9ad33d11564709ad14f0c7ce1c10803bf0d536704ab5bcb538dd"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_shimmer",
+      "family": "Resource bars",
+      "source_art": "E01_minimal_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_shimmer.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "3d76e8dc30e2c58fd14d1cd591190118c4af237314c6fad8d50dc8fe44fdc689"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_shimmer.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "c54ead396f096ab2a890bb1401e7307b38a32dcc9ff2978b092f29954e166238"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_hydration",
+      "family": "Resource bars",
+      "source_art": "E02_remaining_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_hydration.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "b32980a9c19693d2e1bfd2546d123598e8fa4f29bb03f7ee6cd1579df8dee8b9"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_hydration.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "c09cb7b897c03be2d3a6926ae28924b65a2094a45d83f40d5d823d49f494d4d4"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_nourishment",
+      "family": "Resource bars",
+      "source_art": "E02_remaining_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_nourishment.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "2eb079feb8335e97963c9a773aa02c49b4d8e0377c43b7b7da374dc3c36cc16f"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_nourishment.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "7363bb61fd130fd5fcfc1a1db5286e29181a73764a73475426c7dc35747f7ae7"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_fill_working_stamina",
+      "family": "Resource bars",
+      "source_art": "E02_remaining_bars",
+      "notes": "Common 20px interior; runtime clip horizontally, no baked percentage.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_fill_working_stamina.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            1,
+            1,
+            511,
+            47
+          ],
+          "sha256": "6a9c5221cbe68cd6a2bfb82c644873779b2f5bd42fbd70f60db28476b5fff430"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_fill_working_stamina.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "d7734c4aa36956d64aa4781a2568f8b34a4f84024576dd9cd369dfe90ff7d9b3"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "ui_bar_overlay_sprint",
+      "family": "Resource bars",
+      "source_art": "derived from approved E02 translucent overlay",
+      "notes": "Reconstructed neutral static translucent reserve overlay; clip over mana; no independent bar.",
+      "files": {
+        "source": {
+          "path": "source/ui_bar_overlay_sprint.png",
+          "dimensions": [
+            512,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            2,
+            2,
+            510,
+            46
+          ],
+          "sha256": "7192b2a6281e420c2ae906002e7a69cff4a915086d315c47a31b2cbbf038f13a"
+        },
+        "runtime": {
+          "path": "runtime/ui_bar_overlay_sprint.png",
+          "dimensions": [
+            256,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            256,
+            24
+          ],
+          "sha256": "e1bbd312e8bfa05d8faadd1ba353c6ee4b8bf8b1b013b40a6fe81a6d40b24031"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_health",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_health.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            10,
+            40,
+            38
+          ],
+          "sha256": "5b99809496c6cb2d094116a7b29442a1900ffe584406c1497380bc7b0c6c44ba"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_health.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            5,
+            20,
+            19
+          ],
+          "sha256": "801ae78c6e2b4903903dbae622d685ad4c32c808c1614fa05ff3e9567b4cb052"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_mana",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_mana.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            11,
+            8,
+            36,
+            40
+          ],
+          "sha256": "31c21b4749ed4583b08180021477582017104d8515ee40a38fd04afbdfd8dbaa"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_mana.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            5,
+            4,
+            18,
+            20
+          ],
+          "sha256": "edb230561f13b39804a4e1aeb39ebafea5cefc76b01d85ded430be06f7a2d5c2"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_shimmer",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_shimmer.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            8,
+            40,
+            40
+          ],
+          "sha256": "41b1a556dec60a600dc6314c0ad7e7116af581afb7bb7d42cb59d9926fbd8459"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_shimmer.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            20
+          ],
+          "sha256": "7ebe0b14f1faa1c1d1161e66e11b1789f144a57bb3d75d4334704a2c38554bb3"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_hydration",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_hydration.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            11,
+            40,
+            37
+          ],
+          "sha256": "8c5287d6468493ff4bfcef048bdae0d63e93fbff4e5225919c18941390e26e03"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_hydration.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            5,
+            20,
+            18
+          ],
+          "sha256": "dea0ba646b1e1c6b6de87b2bf182a3b43abbb066bd77d67622e23bd8437b7ad1"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_nourishment",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_nourishment.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            9,
+            40,
+            39
+          ],
+          "sha256": "9d81012112f6be4ad6482917ad81125011bf4e5a997b8d71bd037285b74b7189"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_nourishment.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            19
+          ],
+          "sha256": "d9a4acc51a938734d5c8e9bb11695a00a7ba2d99e9efeef294c4b7d21808e626"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "icon_resource_working_stamina",
+      "family": "Resource symbols",
+      "source_art": "E02_remaining_bars",
+      "notes": "Recommended on-screen symbol 12\u201316 logical px, not full bar height.",
+      "files": {
+        "source": {
+          "path": "source/icon_resource_working_stamina.png",
+          "dimensions": [
+            48,
+            48
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            9,
+            40,
+            39
+          ],
+          "sha256": "913be431c2585f01363487bf53ad47359252ae76b2650c130b6e4ca0b3997278"
+        },
+        "runtime": {
+          "path": "runtime/icon_resource_working_stamina.png",
+          "dimensions": [
+            24,
+            24
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            20,
+            19
+          ],
+          "sha256": "94c47f0e51c2310a2ea2603d6d546f009b738413a245e4d5fd2d5c3b32d7159a"
+        }
+      },
+      "status": "approved artwork; processed texture; engine test pending"
+    },
+    {
+      "asset_id": "item_rope",
+      "display_name": "Rope",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "42b085e0-9a41-4a46-9ccc-6d8e2f054d6b",
+      "design": "Two-loop natural fiber bundle, open interiors.",
+      "existing_item_resource": null,
+      "proposed_runtime_path": "res://assets/items/item_rope.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_rope.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            146,
+            35,
+            1198,
+            1128
+          ],
+          "sha256": "0f954a28caf2cc9529aa99785e19490843c1063bbe2f715977ca0b54069a32bd"
+        },
+        "source": {
+          "path": "source/item_rope.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            25,
+            13,
+            230,
+            243
+          ],
+          "sha256": "893ccd7f439d57ae5bc13a0f7043ef18e6a5a18610d36d042f211bbb4fe7c269"
+        },
+        "runtime": {
+          "path": "runtime/item_rope.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            8,
+            4,
+            72,
+            76
+          ],
+          "sha256": "8a5383f305b8d75e97cbdd754e36b6e6a9327fcd5fa460fa85a588e6ced1068e"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_wooden_support",
+      "display_name": "Wooden mining support",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "06ca8d38-3600-4e9d-966a-2c568314da16",
+      "design": "Assembled timber arch with four metallic nail heads.",
+      "existing_item_resource": "data/items/wooden_support.tres",
+      "proposed_runtime_path": "res://assets/items/item_wooden_support.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_wooden_support.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            21,
+            1220,
+            1218
+          ],
+          "sha256": "043a51c776ab4c4d00374379c270685333699b03c4115825be485298241cde91"
+        },
+        "source": {
+          "path": "source/item_wooden_support.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            13,
+            16,
+            243,
+            239
+          ],
+          "sha256": "f4c88e3e0d6be670b916bf933c1358428850c430f5a6fa1a11248d924c0148ed"
+        },
+        "runtime": {
+          "path": "runtime/item_wooden_support.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            5,
+            76,
+            75
+          ],
+          "sha256": "e8472fccb134166fa94c0f609935807b0460bf768886b401e41f2f210b46efd0"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_sword",
+      "display_name": "Basic sword",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "1a356d39-f125-4d8d-9998-1349cd01bdb7",
+      "design": "Chipped, rusted blade, leather grip; no white fabric.",
+      "existing_item_resource": "data/items/sword.tres",
+      "proposed_runtime_path": "res://assets/items/item_sword.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_sword.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            1224,
+            1254
+          ],
+          "sha256": "4f365017ef71e3fbb2e9be80a45ecdcb2cabd1b8e49a7c4b66b23cdbfe1bd112"
+        },
+        "source": {
+          "path": "source/item_sword.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            16,
+            13,
+            239,
+            243
+          ],
+          "sha256": "efaf6ade10abc79667cfafa8deea989286ed6508ebfd9566e60f3cc93b0c35f0"
+        },
+        "runtime": {
+          "path": "runtime/item_sword.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            5,
+            4,
+            75,
+            76
+          ],
+          "sha256": "9d2130874f5bf314a3310e950cebcf6dd6c6aa8772cbfa9551ec6ee12fee233e"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_basic_pickaxe",
+      "display_name": "Basic pickaxe",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "595422fa-21dd-410d-9b03-eefa9b63b86a",
+      "design": "One broken head end, straight weathered haft.",
+      "existing_item_resource": "data/items/basic_pickaxe.tres",
+      "proposed_runtime_path": "res://assets/items/item_basic_pickaxe.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_basic_pickaxe.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            21,
+            1240,
+            1214
+          ],
+          "sha256": "82aa182ea45eb2bbf620020b712dbce661202a3541765e1b19281ef6f718d391"
+        },
+        "source": {
+          "path": "source/item_basic_pickaxe.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            30,
+            13,
+            225,
+            243
+          ],
+          "sha256": "d1c6f0842e054f06ae5ed48c45a6b872359fa4645e98af8a038a7742390930df"
+        },
+        "runtime": {
+          "path": "runtime/item_basic_pickaxe.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            9,
+            4,
+            70,
+            76
+          ],
+          "sha256": "78d79992b3a62e4ee71e2bd4ef09f520d6f014baed12853525b9509be3e9b086"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_prospector",
+      "display_name": "Prospector",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "b82872c8-9b9b-4193-a859-e13f06f10db7",
+      "design": "Brass compass, ivory dial, teal side aperture.",
+      "existing_item_resource": "data/items/prospector.tres",
+      "proposed_runtime_path": "res://assets/items/item_prospector.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_prospector.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            0,
+            1253,
+            1254
+          ],
+          "sha256": "c7d0d7b2ce0148f48f440b50632fa5c98054737bb3039337cf7e644cb0cc32c8"
+        },
+        "source": {
+          "path": "source/item_prospector.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            35,
+            13,
+            220,
+            243
+          ],
+          "sha256": "c657fcc7b34af41183000b07752e5099e4a3665ad655a8900e1e526362d103ef"
+        },
+        "runtime": {
+          "path": "runtime/item_prospector.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            11,
+            4,
+            69,
+            76
+          ],
+          "sha256": "b25e616ee7e46e172587275a9989e49003936ab6fe2051e22ba3fc7e8a6c6dcc"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_trufula_root",
+      "display_name": "Trufula root",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "50ed181f-89f7-462f-be2d-a75b8eb854b6",
+      "design": "Brown rootwood with pale exposed grain; no glow.",
+      "existing_item_resource": null,
+      "proposed_runtime_path": "res://assets/items/item_trufula_root.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_trufula_root.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            33,
+            1228,
+            1228
+          ],
+          "sha256": "f6873b9e63ab8770b5103e290a8eb3296e06e9b09e7c4727d1b4a5fd5e55d169"
+        },
+        "source": {
+          "path": "source/item_trufula_root.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            13,
+            22,
+            243,
+            233
+          ],
+          "sha256": "890f18d0f02673a36aa00e141e505fdad88ceb92956d04320a295e6ad6697fc7"
+        },
+        "runtime": {
+          "path": "runtime/item_trufula_root.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            7,
+            76,
+            73
+          ],
+          "sha256": "2dd1f4ac6d797cd4c02efb9109840cc4b6029be227e4a06f9f1cfbb1874b7236"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_coal",
+      "display_name": "Coal",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "ac3e0877-cb5a-4077-860c-0f942e7e9db6",
+      "design": "Three rounded charcoal lumps.",
+      "existing_item_resource": "data/items/coal.tres",
+      "proposed_runtime_path": "res://assets/items/item_coal.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_coal.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            31,
+            1227,
+            1254
+          ],
+          "sha256": "5bb9b97e6ff27edeca69e700b7dc582ecc7b2408ad3a64eaa91698430c4e136a"
+        },
+        "source": {
+          "path": "source/item_coal.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            13,
+            24,
+            243,
+            231
+          ],
+          "sha256": "622b0ffc951bdcad0edc68679eb00f2a08037c4061cbd0b3d913e3f9cff465a3"
+        },
+        "runtime": {
+          "path": "runtime/item_coal.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            7,
+            76,
+            72
+          ],
+          "sha256": "418adf9699648d7a9319a0f2d42726d4084205fe1b5f752c087705200c531c7c"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "item_adamantite_ore",
+      "display_name": "Adamantite ore",
+      "approval_status": "artwork approved; exports inspected; engine import untested",
+      "generation_id": "0c0a38fd-b9af-43d2-938d-aee93cc7f000",
+      "design": "One large crimson-metal fragment, silver highlights.",
+      "existing_item_resource": null,
+      "proposed_runtime_path": "res://assets/items/item_adamantite_ore.png",
+      "provenance": "ChatGPT image generation; author-directed and approved",
+      "license_note": "No separate third-party stock or reference image bundled.",
+      "files": {
+        "originals": {
+          "path": "originals/items/item_adamantite_ore.png",
+          "dimensions": [
+            1254,
+            1254
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            0,
+            23,
+            1240,
+            1254
+          ],
+          "sha256": "6aa54a7a54444b3af147f3ec29f18d45569e42cc00999ed99a06c5396b3a363d"
+        },
+        "source": {
+          "path": "source/item_adamantite_ore.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            13,
+            14,
+            243,
+            242
+          ],
+          "sha256": "0db95d0ec30d28dfab6a453f8675b618878eafa7218c477c7627e7508e230f5d"
+        },
+        "runtime": {
+          "path": "runtime/item_adamantite_ore.png",
+          "dimensions": [
+            80,
+            80
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            4,
+            4,
+            76,
+            75
+          ],
+          "sha256": "80a365a9f586fc024215fdbb20826a88657f83176085b3bb1981b14067236056"
+        }
+      },
+      "family": "Inventory items"
+    },
+    {
+      "asset_id": "portrait_rascal",
+      "family": "Temporary initiative portraits",
+      "source_art": "Question-mark placeholder",
+      "notes": "Frame-free; intentionally identical artwork across IDs. Replace with final character art later.",
+      "temporary": true,
+      "files": {
+        "source": {
+          "path": "source/portrait_rascal.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            88,
+            62,
+            169,
+            194
+          ],
+          "sha256": "77d5d1d88334be13a171d3b416e742bcc7bccf0c0a97f9262c041eaa78951ac1"
+        },
+        "runtime": {
+          "path": "runtime/portrait_rascal.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            23,
+            16,
+            49,
+            56
+          ],
+          "sha256": "52fd26bf70bb118f4401836f06a5cd7b3a311ffa867bdc8db4c844295c81add6"
+        }
+      },
+      "status": "Temporary artwork; engine test pending"
+    },
+    {
+      "asset_id": "portrait_kobold_runt",
+      "family": "Temporary initiative portraits",
+      "source_art": "Question-mark placeholder",
+      "notes": "Frame-free; intentionally identical artwork across IDs. Replace with final character art later.",
+      "temporary": true,
+      "files": {
+        "source": {
+          "path": "source/portrait_kobold_runt.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            88,
+            62,
+            169,
+            194
+          ],
+          "sha256": "77d5d1d88334be13a171d3b416e742bcc7bccf0c0a97f9262c041eaa78951ac1"
+        },
+        "runtime": {
+          "path": "runtime/portrait_kobold_runt.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            23,
+            16,
+            49,
+            56
+          ],
+          "sha256": "52fd26bf70bb118f4401836f06a5cd7b3a311ffa867bdc8db4c844295c81add6"
+        }
+      },
+      "status": "Temporary artwork; engine test pending"
+    },
+    {
+      "asset_id": "portrait_kobold_miner",
+      "family": "Temporary initiative portraits",
+      "source_art": "Question-mark placeholder",
+      "notes": "Frame-free; intentionally identical artwork across IDs. Replace with final character art later.",
+      "temporary": true,
+      "files": {
+        "source": {
+          "path": "source/portrait_kobold_miner.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            88,
+            62,
+            169,
+            194
+          ],
+          "sha256": "77d5d1d88334be13a171d3b416e742bcc7bccf0c0a97f9262c041eaa78951ac1"
+        },
+        "runtime": {
+          "path": "runtime/portrait_kobold_miner.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            23,
+            16,
+            49,
+            56
+          ],
+          "sha256": "52fd26bf70bb118f4401836f06a5cd7b3a311ffa867bdc8db4c844295c81add6"
+        }
+      },
+      "status": "Temporary artwork; engine test pending"
+    },
+    {
+      "asset_id": "portrait_kobold_hunter",
+      "family": "Temporary initiative portraits",
+      "source_art": "Question-mark placeholder",
+      "notes": "Frame-free; intentionally identical artwork across IDs. Replace with final character art later.",
+      "temporary": true,
+      "files": {
+        "source": {
+          "path": "source/portrait_kobold_hunter.png",
+          "dimensions": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            88,
+            62,
+            169,
+            194
+          ],
+          "sha256": "77d5d1d88334be13a171d3b416e742bcc7bccf0c0a97f9262c041eaa78951ac1"
+        },
+        "runtime": {
+          "path": "runtime/portrait_kobold_hunter.png",
+          "dimensions": [
+            72,
+            72
+          ],
+          "mode": "RGBA",
+          "alpha_bbox": [
+            23,
+            16,
+            49,
+            56
+          ],
+          "sha256": "52fd26bf70bb118f4401836f06a5cd7b3a311ffa867bdc8db4c844295c81add6"
+        }
+      },
+      "status": "Temporary artwork; engine test pending"
+    }
+  ],
+  "deferred": [],
+  "scalable_bar_contract": {
+    "source": [
+      512,
+      48
+    ],
+    "runtime": [
+      256,
+      24
+    ],
+    "interior_height_runtime": 20,
+    "frame_margin_runtime": 2,
+    "nine_slice_horizontal_end_runtime": 12,
+    "draw_order": [
+      "track",
+      "fill",
+      "sprint overlay when applicable",
+      "frame",
+      "live symbol and number"
+    ]
+  },
+  "temporary_portraits": [
+    "portrait_rascal",
+    "portrait_kobold_runt",
+    "portrait_kobold_miner",
+    "portrait_kobold_hunter"
+  ],
+  "final_character_art_deferred": [
+    "portrait_rascal",
+    "portrait_kobold_runt",
+    "portrait_kobold_miner",
+    "portrait_kobold_hunter"
+  ]
+}

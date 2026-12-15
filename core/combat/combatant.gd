@@ -3,7 +3,8 @@ extends RefCounted
 ## One participant's tactical state. Pure data plus small queries; rules live in Encounter and
 ## CombatRules. Built from an EnemyDef (fixed profile) or from Rascal's HeroSheet + PlayerStats.
 
-enum State { ACTIVE, INCAPACITATED, DEAD, KNOCKED_OUT }
+## CAPTURED: restrained with a rope (Milestone 2); out of the fight, still a persistent entity.
+enum State { ACTIVE, INCAPACITATED, DEAD, KNOCKED_OUT, CAPTURED }
 
 const PARTY := &"party"
 const HOSTILE := &"hostile"
@@ -25,6 +26,9 @@ var attack_bonus := 0
 var agility := 0
 var move_tiles := 6
 var reach := 1
+## Bow range in tiles (0 = melee only). Hunters shoot up to this far with a clear line.
+var ranged_range := 0
+var ai_profile: StringName = &"swarm"
 var xp := 0
 var vision_tiles := 7.0
 var boss := false
@@ -62,6 +66,8 @@ static func from_enemy(p_def: EnemyDef, p_id: StringName) -> Combatant:
 	c.agility = p_def.agility
 	c.move_tiles = p_def.move_tiles
 	c.reach = p_def.reach_tiles
+	c.ranged_range = p_def.ranged_range_tiles
+	c.ai_profile = p_def.ai_profile
 	c.xp = p_def.xp
 	c.vision_tiles = p_def.perception_tiles
 	c.boss = p_def.boss
@@ -96,6 +102,11 @@ func cells() -> Array[Vector2i]:
 
 func occupies(c: Vector2i) -> bool:
 	return c.x >= cell.x and c.y >= cell.y and c.x < cell.x + footprint and c.y < cell.y + footprint
+
+
+## Longest distance (tile gap) at which this combatant's ordinary attack reaches.
+func attack_range() -> int:
+	return maxi(reach, ranged_range)
 
 
 func is_down() -> bool:

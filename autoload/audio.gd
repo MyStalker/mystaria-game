@@ -245,7 +245,7 @@ func _on_world_ready(context: WorldContext) -> void:
 	if context.world:
 		context.world.tree_exiting.connect(func() -> void: _set_ambience(&""), CONNECT_ONE_SHOT)
 	if add_volume_panel_to_hud and context.hud:
-		context.hud.add_panel(VolumePanel.new())
+		context.hud.add_footer(VolumePanel.new())
 
 
 ## `strength` is optional so this works with emitters that send only (positive, direction).

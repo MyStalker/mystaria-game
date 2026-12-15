@@ -8,6 +8,6 @@ id = &"wooden_support"
 display_name = "Wooden support"
 category = 2
 max_stack = 20
-weight = 2.0
+weight = 1.0
 placeholder_color = Color(0.63, 0.45, 0.24, 1)
 description = "Stabilises nearby tunnel. Placeable in excavated areas."

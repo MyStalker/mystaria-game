@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CraftTransmutationConfig" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_transmutation_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+transmute_mana_per_work_unit = 3.0
+button_label = "Just fucking transmute it"
+unlocked_at_start = Array[StringName]([])

@@ -1,0 +1,36 @@
+extends Node
+## Screenshots of the UI pilot preview (every component and state). Needs a display (xvfb-run).
+##   godot --path . res://tests/capture_ui_preview.tscn -- --out=/tmp/ui [--size=1920x1080]
+## Saves <out>_preview_top.png and <out>_preview_bottom.png at the window size given.
+
+var out := "user://ui"
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--size="):
+			var p := arg.trim_prefix("--size=").split("x")
+			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
+	var preview: UiPreview = load("res://ui/preview/ui_preview.tscn").instantiate()
+	add_child(preview)
+	await _frames(10)
+	await _shot("preview_top")
+	var scroll := preview.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	scroll.scroll_vertical = 100000
+	await _frames(5)
+	await _shot("preview_bottom")
+	get_tree().quit()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _shot(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s_%s.png" % [out, tag])
+	print("saved ", "%s_%s.png" % [out, tag])

@@ -144,6 +144,9 @@ func test_sleeping_at_home_with_interact() -> void:
 	r.global_position = f.home.global_position + Vector2(5 * Grid.TILE_SIZE, 0)
 	await physics_frames(2)
 	_press(&"interact")
+	# Parsed input is flushed on process frames; wait for one so this press is used up here.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await physics_frames(2)
 	check_eq(s.mana, 3.0, "no rest when far from the bed")
 	r.global_position = f.home.global_position + Vector2(0, 10)

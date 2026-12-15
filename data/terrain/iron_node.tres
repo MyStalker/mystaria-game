@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+; Surface mineral node: visible on the meadow. Same hardness, drop and XP as the matching
+; underground terrain (iron_ore_rock) by default; change both files to keep them equal.
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/items/iron_ore.tres" id="2_ore"]
+[ext_resource type="Texture2D" path="res://features/surface/art/iron_node.png" id="3_art"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"iron_node"
+display_name = "Iron node"
+solid = true
+blocks_vision = false
+excavatable = true
+hardness = 6.0
+impact_category = &"ore"
+broken_into = &"grass"
+placeholder_color = Color(0.42, 0.40, 0.38, 1)
+texture = ExtResource("3_art")
+drop_item = ExtResource("2_ore")
+drop_quantity = 1
+mineral = true
+mining_xp = 10

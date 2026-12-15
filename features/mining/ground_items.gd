@@ -41,7 +41,7 @@ func collect_near(position: Vector2, inventory: Inventory) -> int:
 		if p.pos.distance_to(position) > PICKUP_RADIUS:
 			_full_warned.erase(p.id)
 			continue
-		var leftover := inventory.add(p.item, p.qty)
+		var leftover := inventory.collect(p.item, p.qty)
 		var taken: int = p.qty - leftover
 		if taken > 0:
 			picked += taken
@@ -52,7 +52,7 @@ func collect_near(position: Vector2, inventory: Inventory) -> int:
 		elif not _full_warned.has(p.id):
 			_full_warned[p.id] = true
 			if on_feedback.is_valid():
-				on_feedback.call("Inventory full", p.pos)
+				on_feedback.call("Too heavy to carry" if inventory.too_heavy_to_collect(p.item) else "Inventory full", p.pos)
 		if p.qty <= 0:
 			piles.erase(p)
 			_full_warned.erase(p.id)

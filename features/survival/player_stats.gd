@@ -19,6 +19,8 @@ signal work_exhausted
 const EPSILON := 0.0001
 
 var config: SurvivalConfig
+## Multiplier on sprint cost from outside survival (encumbrance: burdened sprinting costs more).
+var sprint_cost_scale := 1.0
 
 var health: float
 var mana: float
@@ -107,7 +109,7 @@ func can_sprint() -> bool:
 ## Spends sprint energy for `tiles` sprinted: reserve first, then (provisionally) mana.
 ## Returns how much was actually paid.
 func spend_sprint(tiles: float) -> float:
-	var need := maxf(tiles, 0.0) * config.sprint_cost_per_tile
+	var need := maxf(tiles, 0.0) * config.sprint_cost_per_tile * sprint_cost_scale
 	var from_reserve := minf(sprint_reserve, need)
 	sprint_reserve = _snap(sprint_reserve - from_reserve)
 	var from_mana := 0.0

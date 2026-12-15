@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &"tongs"
+material = &"boughsteel"
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+value_class = &"light_tool"
+id = &"boughsteel_tongs"
+display_name = "Boughsteel tongs"
+category = 1
+max_stack = 1
+weight = 1.5
+placeholder_color = Color(0.58, 0.6, 0.66, 1)
+description = "Holds hot work for casting, forging and quenching."
