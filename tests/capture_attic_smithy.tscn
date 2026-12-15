@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/capture_attic_smithy.gd" id="1"]
+
+[node name="CaptureAtticSmithy" type="Node"]
+script = ExtResource("1")

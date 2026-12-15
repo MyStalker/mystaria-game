@@ -6,6 +6,11 @@
 // the edge nearest the cursor is brightest and the far side fades. The object itself only gets a
 // subtle warm wash. Two slots (a, b) let the old object fade out while the new one fades in.
 //
+// Three looks (Stalker, 2026-12-15): near an object the light leans toward the cursor (the
+// spotlight); with the cursor on the object the light runs evenly all round it, like a button
+// (`even`); a click pulses it: the light swells and falls once while a ring of light runs
+// outward from the outline (`pulse`, 0..1 through the beat; 0 = none).
+//
 // Distance maps: 8-bit, 128 = outline, positive inside, +-sdf_range source px over 127 levels,
 // linear data (never sRGB-decoded). All widths here are logical pixels.
 shader_type canvas_item;
@@ -23,6 +28,16 @@ uniform float falloff_b = 140.0;
 // 0..1: the whole silhouette lit evenly (click flare, keyboard focus blends towards it).
 uniform float flare_a = 0.0;
 uniform float flare_b = 0.0;
+// 0..1: the cursor is on the object (or keyboard focus): an even, round glow all the way round.
+uniform float even_a = 0.0;
+uniform float even_b = 0.0;
+// 0..1: where the click pulse is in its beat (0 = no pulse).
+uniform float pulse_a = 0.0;
+uniform float pulse_b = 0.0;
+// How far (logical px) the click pulse's ring runs out from the outline, and its width.
+uniform float pulse_ring_px = 34.0;
+uniform float pulse_ring_width_px = 7.0;
+uniform float pulse_ring_strength = 0.7;
 
 uniform vec2 source_size = vec2(1670.0, 942.0);
 uniform float sdf_range = 64.0;
@@ -46,7 +61,7 @@ float decode(sampler2D t, vec2 uv) {
 }
 
 // d: signed distance in logical px (+ inside).
-float slot(float p_d, vec2 p_src, vec2 p_cursor, float p_falloff, float p_flare) {
+float slot(float p_d, vec2 p_src, vec2 p_cursor, float p_falloff, float p_flare, float p_even, float p_pulse) {
 	// Rim: a band just outside the outline, antialiased over a pixel.
 	float half_rim = rim_px * 0.5;
 	float rim = 1.0 - smoothstep(half_rim, half_rim + 1.0, abs(p_d + half_rim));
@@ -58,9 +73,18 @@ float slot(float p_d, vec2 p_src, vec2 p_cursor, float p_falloff, float p_flare)
 	// Spotlight around the cursor (or the object's centre under keyboard focus).
 	float r = distance(p_src, p_cursor) * px_per_src;
 	float spot = pow(1.0 - clamp(r / max(p_falloff, 1.0), 0.0, 1.0), 1.2);
-	spot = mix(spot, 1.0, p_flare);
-	float boost = 1.0 + p_flare * flare_boost;
+	// On the object (or flaring): the same light all round, no lean toward the cursor.
+	spot = mix(spot, 1.0, max(p_flare, p_even));
+	// The pulse: one swell and fall of the whole light over the beat.
+	float beat = p_pulse > 0.0 ? sin(3.14159265 * clamp(p_pulse, 0.0, 1.0)) : 0.0;
+	float boost = 1.0 + max(p_flare * 0.35, beat) * flare_boost;
 	float full = (rim * rim_strength + halo * glow_strength + wash) * spot * boost;
+	// ...and a ring of light running outward from the outline, fading as it goes.
+	if (p_pulse > 0.0) {
+		float ring_at = clamp(p_pulse, 0.0, 1.0) * pulse_ring_px;
+		float ring = 1.0 - smoothstep(0.0, pulse_ring_width_px, abs(out_d - ring_at));
+		full += (p_d < 0.0 ? ring : 0.0) * pulse_ring_strength * (1.0 - clamp(p_pulse, 0.0, 1.0));
+	}
 	return reduced ? rim * reduced_rim_strength * (1.0 + p_flare * reduced_flare_boost) : full;
 }
 
@@ -69,10 +93,10 @@ void fragment() {
 	float a = 0.0;
 	float b = 0.0;
 	if (amount_a > 0.001) {
-		a = slot(decode(sdf_a, UV) * px_per_src, src, cursor_a, falloff_a, flare_a) * amount_a;
+		a = slot(decode(sdf_a, UV) * px_per_src, src, cursor_a, falloff_a, flare_a, even_a, pulse_a) * amount_a;
 	}
 	if (amount_b > 0.001) {
-		b = slot(decode(sdf_b, UV) * px_per_src, src, cursor_b, falloff_b, flare_b) * amount_b;
+		b = slot(decode(sdf_b, UV) * px_per_src, src, cursor_b, falloff_b, flare_b, even_b, pulse_b) * amount_b;
 	}
 	float light = clamp(a + b, 0.0, 1.5);
 	COLOR = vec4(glow_colour.rgb * light, 1.0);

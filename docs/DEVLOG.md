@@ -2281,3 +2281,28 @@ detirmine mana."
 - Open: the attic bed panel (`features/interiors/attic/home_bed_panel.gd`, being rebuilt on another
   branch) still shows `stats.config.max_mana` (100) as the bar maximum; it should read
   `stats.max_mana()` / `max_health()`. tests/capture_home.gd likewise.
+## 2026-12-15: Attic smithy flow (branch claude/ui-wt-work)
+
+- Stalker's request (Dec 15): the workshop is entered by a door with an anvil sign beside Rascal's
+  home (`WorkshopDoorProp`, placeholder drawing; E: "Go into the workshop"); the old anvil /
+  furnace / bench station props are gone from the overworld. The door opens the attic, the
+  default room, where only the bed, storage and forge respond.
+- Glow, three looks: near an object the light leans toward the cursor (as before); with the
+  cursor on it the light goes even all round like a button; a click pulses it with a ring running
+  outward. Reduced effects keep the static outline and drop the ring. `InteriorGlowConfig` gains
+  `even_fade_seconds`, `pulse_seconds`, `pulse_ring_*`.
+- Bed sleeps at once: fade to black, survival's existing `rest_at_home()` at the darkest point,
+  fade back (shorter under reduced effects). The bed's caption previews what it restores.
+- Storage: the rack, no weight limit and outside the carried load. Drag, right click (one) and
+  shift + right click (whole stack), both ways; it persists with the workshop.
+- Forge mode: the Blacksmithing screen is the menu (bed and storage disabled). A chosen recipe
+  hands the run to the room: a step strip across the top fills with each step's grade letter and
+  colour, a selector arrow (placeholder) points at the station for the next step, and clicking
+  it plays that step's minigame. When the item is made it goes into the pack and the finished card
+  offers Continue crafting (menu) or Exit (room). Esc: menu -> room; mid-craft -> stop at a safe
+  point (warns while a melt waits); finished -> exit. Minigame rules, grading and tuning untouched.
+- `CraftScreen` gains `plays_in_room`, `run_ready`, `step_played`, `run_put_down`, `play_step()`;
+  `CraftStepBar.guide_button` exposed. Tokens: new "Attic smithy" section at the end of `UiTokens`.
+- Tests `tests/unit/test_attic_smithy.gd` (new); `test_interiors`, `test_crafting_screen`,
+  `test_home_screens` and `capture_crafting` updated for the door and room flow. Captures
+  `tests/capture_attic_smithy.tscn` (`--size`); `capture_home` and `capture_attic_world` updated.

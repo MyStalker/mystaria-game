@@ -9,6 +9,10 @@ extends Control
 ## Layers, bottom to top: art, environmental lights (InteriorLightLayer), cursor glow
 ## (interior_glow.gdshader), caption, transition fade. The HUD sits above this view's layer.
 ##
+## The light has three looks (Stalker, 2026-12-15): near an object it leans toward the cursor
+## (brightest on the near edge); with the cursor on the object (or keyboard focus) it runs evenly
+## all the way round, like a button; a click pulses it (a swell and a ring running outward).
+##
 ## Input:
 ##   mouse / touch   hover lights the meant object; click (or tap) uses it
 ##   arrows / d-pad  move focus spatially; Shift+Tab / ui_focus_next cycle (unless Tab is the
@@ -50,6 +54,15 @@ var input_locked := false:
 		input_locked = value
 		if value:
 			_set_target(&"")
+## id -> [label, hint]: captions shown instead of the hotspot's own (the attic names the furnace
+## "Forge" in the room, and the next step while crafting).
+var caption_overrides := {}
+## Where the caption sits from the top (logical px); negative = 3.5 % of the height. The attic
+## moves it below its step strip while crafting.
+var caption_top := -1.0:
+	set(value):
+		caption_top = value
+		_layout()
 ## -1 follows AccessibilitySettings; 0 / 1 force it off / on (tests, previews).
 var reduced_override := -1
 
@@ -64,8 +77,10 @@ var _pointer := Vector2(-10000, -10000)  # local
 var _art: Texture2D
 var _sdf_tex := {}
 var _maps := {}
-var _slot_a := {"id": &"", "amount": 0.0, "cursor": Vector2(-10000, -10000), "falloff": 140.0, "flare": 0.0}
-var _slot_b := {"id": &"", "amount": 0.0, "cursor": Vector2(-10000, -10000), "falloff": 140.0, "flare": 0.0}
+var _slot_a := _empty_slot(&"")
+var _slot_b := _empty_slot(&"")
+## Seconds into the click pulse (-1: none).
+var _pulse_t := -1.0
 var _lights: InteriorLightLayer
 var _glow: ColorRect
 var _glow_mat: ShaderMaterial
@@ -224,6 +239,7 @@ func activate(id: StringName) -> bool:
 	_pending = id
 	state = State.FLARE
 	_timer = 0.0
+	_pulse_t = -1.0 if reduced_effects() else 0.0
 	activation_started.emit(id)
 	return true
 
@@ -236,6 +252,7 @@ func cancel_activation() -> bool:
 	_pending = &""
 	state = State.REVEAL
 	_timer = 0.0
+	_pulse_t = -1.0
 	activation_cancelled.emit(id)
 	return true
 
@@ -301,7 +318,8 @@ func _process(delta: float) -> void:
 	match state:
 		State.FLARE:
 			_timer += delta
-			_slot_a.flare = 1.0 if reduced else clampf(1.0 - absf(_timer / maxf(cfg.flare_seconds, 0.001) * 2.0 - 1.0) * 0.35, 0.65, 1.0)
+			# The whole outline lit evenly; the pulse (below) carries the swell.
+			_slot_a.flare = 1.0
 			if _timer >= (0.05 if reduced else cfg.flare_seconds):
 				state = State.TRANSITION
 				_timer = 0.0
@@ -332,24 +350,35 @@ func _process(delta: float) -> void:
 					_set_target(pick_at(_pointer))
 		State.IDLE:
 			_slot_a.flare = 0.0
+	# The click pulse runs on through the transition (a ring of light leaving the outline).
+	if _pulse_t >= 0.0:
+		_pulse_t += delta
+		if _pulse_t >= cfg.pulse_seconds:
+			_pulse_t = -1.0
+	_slot_a.pulse = clampf(_pulse_t / maxf(cfg.pulse_seconds, 0.001), 0.0001, 1.0) if _pulse_t >= 0.0 else 0.0
 	# Hover fades.
 	if state == State.IDLE or state == State.REVEAL:
 		var want := 1.0 if _slot_a.id != &"" and _slot_a.id == target else 0.0
 		_slot_a.amount = move_toward(_slot_a.amount, want, delta / maxf(fade_in if want > 0.0 else fade_out, 0.001))
 	_slot_b.amount = move_toward(_slot_b.amount, 0.0, delta / maxf(fade_out, 0.001))
 	# Where the light sits.
+	var even_rate := delta / maxf(cfg.reduced_fade_seconds if reduced else cfg.even_fade_seconds, 0.001)
 	if _slot_a.id != &"":
 		if keyboard_focus:
 			_slot_a.cursor = hit.centre(_slot_a.id)
 			_slot_a.falloff = cfg.focus_falloff_px
 			if state == State.IDLE:
-				_slot_a.flare = 0.25
+				# Keyboard focus reads like a focused button: the even, round glow.
+				_slot_a.even = move_toward(_slot_a.even, 1.0, even_rate)
 		elif state == State.IDLE:
 			_slot_a.cursor = to_source(_pointer)
 			# Deep inside a big object (the furnace) the outline can be further than the
 			# spotlight reaches: widen it by the depth so the nearest edge always lights.
-			var depth := maxf(hit.signed_distance(_slot_a.id, _slot_a.cursor), 0.0) * art_scale()
+			var inside := hit.signed_distance(_slot_a.id, _slot_a.cursor)
+			var depth := maxf(inside, 0.0) * art_scale()
 			_slot_a.falloff = cfg.falloff_px + depth
+			# On the object: the light runs evenly all round it; near it: it leans toward the cursor.
+			_slot_a.even = move_toward(_slot_a.even, 1.0 if inside > 0.0 else 0.0, even_rate)
 	_caption_box.modulate.a = _slot_a.amount if state != State.TRANSITION else _slot_a.amount * (1.0 - _fade.modulate.a)
 	_push_uniforms(reduced)
 
@@ -365,6 +394,13 @@ func _push_uniforms(reduced: bool) -> void:
 	m.set_shader_parameter("falloff_b", _slot_b.falloff)
 	m.set_shader_parameter("flare_a", _slot_a.flare)
 	m.set_shader_parameter("flare_b", _slot_b.flare)
+	m.set_shader_parameter("even_a", _slot_a.even)
+	m.set_shader_parameter("even_b", _slot_b.even)
+	m.set_shader_parameter("pulse_a", 0.0 if reduced else _slot_a.pulse)
+	m.set_shader_parameter("pulse_b", 0.0)
+	m.set_shader_parameter("pulse_ring_px", cfg.pulse_ring_px)
+	m.set_shader_parameter("pulse_ring_width_px", cfg.pulse_ring_width_px)
+	m.set_shader_parameter("pulse_ring_strength", cfg.pulse_ring_strength)
 	m.set_shader_parameter("source_size", Vector2(def.source_size))
 	m.set_shader_parameter("sdf_range", def.sdf_range_px)
 	m.set_shader_parameter("px_per_src", art_scale())
@@ -395,17 +431,41 @@ func _set_target(id: StringName) -> void:
 		_slot_b.amount = 0.0
 		_slot_b.id = &""
 	elif id != &"":
-		_slot_a = {"id": id, "amount": 0.0, "cursor": to_source(_pointer), "falloff": def.glow_config().falloff_px, "flare": 0.0}
+		_slot_a = _empty_slot(id)
+		_slot_a.cursor = to_source(_pointer)
+		_slot_a.falloff = def.glow_config().falloff_px
+		# Arriving on the object directly (or by keyboard) starts round, not leaning.
+		if keyboard_focus or (hit != null and hit.signed_distance(id, _slot_a.cursor) > 0.0):
+			_slot_a.even = 1.0
 	else:
-		_slot_a = {"id": &"", "amount": 0.0, "cursor": _slot_a.cursor, "falloff": _slot_a.falloff, "flare": 0.0}
+		var keep := _empty_slot(&"")
+		keep.cursor = _slot_a.cursor
+		keep.falloff = _slot_a.falloff
+		_slot_a = keep
 	target = id
 	_bind_slot_textures()
-	var h := def.hotspot(id) if id != &"" else null
-	if h != null:
-		_caption.text = h.label
-		_caption_hint.text = h.hint
-		_caption_hint.visible = not h.hint.is_empty()
+	refresh_caption()
 	target_changed.emit(id)
+
+
+## Re-reads the lit object's caption (after caption_overrides changed).
+func refresh_caption() -> void:
+	var h := def.hotspot(target) if def != null and target != &"" else null
+	if h == null:
+		return
+	var o: Array = caption_overrides.get(target, [h.label, h.hint])
+	_caption.text = o[0]
+	_caption_hint.text = o[1]
+	_caption_hint.visible = not String(o[1]).is_empty()
+
+
+## The caption shown now: [label, hint] (tests).
+func caption_text() -> Array:
+	return [_caption.text, _caption_hint.text]
+
+
+static func _empty_slot(id: StringName) -> Dictionary:
+	return {"id": id, "amount": 0.0, "cursor": Vector2(-10000, -10000), "falloff": 140.0, "flare": 0.0, "even": 0.0, "pulse": 0.0}
 
 
 func _bind_slot_textures() -> void:
@@ -420,7 +480,7 @@ func _layout() -> void:
 	for c: Control in [_lights, _glow]:
 		c.position = r.position
 		c.size = r.size
-	_caption_box.position = Vector2(0, size.y * 0.035)
+	_caption_box.position = Vector2(0, caption_top if caption_top >= 0.0 else size.y * 0.035)
 	_caption_box.size = Vector2(size.x, 0)
 	queue_redraw()
 

@@ -660,3 +660,37 @@ const LEVEL_CHANGED_ROW := Color(COMPARE_BETTER, 0.16)
 const LEVEL_WIP := WARNING
 ## The level-up notice at the top of the screen: its width.
 const LEVEL_NOTICE_WIDTH := 640.0
+# --- Attic smithy (Stalker 2026-12-15: workshop door, room, forge flow) -------------------------
+## The step strip across the top of the attic while crafting: its shade band (over the painted
+## room, so the chips read) and the gap under it before the object caption.
+const ATTIC_STRIP_SHADE := Color(0.02, 0.015, 0.03, 0.62)
+const ATTIC_STRIP_GAP := 12.0
+## The selector arrow over the station to click next (placeholder shape): its width, how far it
+## bobs, how fast, the soft gold disc behind it, its fill and its drop shadow.
+const ATTIC_ARROW_WIDTH := 72.0
+const ATTIC_ARROW_BOB := 12.0
+const ATTIC_ARROW_BOB_SPEED := 3.2
+const ATTIC_ARROW_GLOW := Color(1.0, 0.82, 0.45, 0.35)
+const ATTIC_ARROW_TINT := Color(1.0, 0.9, 0.62, 1.0)
+const ATTIC_ARROW_SHADOW := Color(0.05, 0.03, 0.04, 0.55)
+## Gap between the arrow's tip and the top of the station it points at.
+const ATTIC_ARROW_GAP := 6.0
+## The step card in the bottom-right corner and the finished card in the middle.
+const ATTIC_STEP_PANEL_WIDTH := 560.0
+const ATTIC_FINISHED_WIDTH := 640.0
+const ATTIC_FINISHED_ICON := 96.0
+## Sleeping in the bed: fade to black, hold, fade back (reduced effects: the short values).
+const ATTIC_SLEEP_FADE := Color(0, 0, 0, 1)
+const ATTIC_SLEEP_FADE_SECONDS := 0.6
+const ATTIC_SLEEP_HOLD_SECONDS := 0.6
+const ATTIC_SLEEP_REDUCED_SECONDS := 0.15
+## How long a message line (a step's grade, what sleeping did) stays before it fades.
+const ATTIC_MESSAGE_SECONDS := 5.0
+## The workshop door in the overworld (placeholder: no door or anvil-sign art yet).
+const WORKSHOP_DOOR_WOOD := Color("6e4a2c")
+const WORKSHOP_DOOR_WOOD_DARK := Color("4a3020")
+const WORKSHOP_DOOR_FRAME := Color("3a2a22")
+const WORKSHOP_SIGN_BOARD := Color("8a6a44")
+const WORKSHOP_SIGN_IRON := Color("2e2c34")
+const WORKSHOP_SIGN_IRON_LIGHT := Color("5c5a66")
+const WORKSHOP_DOOR_HIGHLIGHT := Color(1, 0.95, 0.6, 0.95)

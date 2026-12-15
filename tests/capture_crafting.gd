@@ -26,7 +26,7 @@ func _ready() -> void:
 	world.start(SandboxMap.build(), &"sandbox")
 	await _frames(3)
 	var feature: CraftingFeature = world.features.get_node(^"Crafting")
-	world.rascal.global_position = feature.props[1].global_position + Vector2(8, Grid.TILE_SIZE)
+	world.rascal.global_position = feature.props[0].global_position + Vector2(8, Grid.TILE_SIZE)
 	world.camera.snap_to_target()
 	await _frames(20)
 	_shot(out + "_world.png")

@@ -13,8 +13,13 @@ extends UiFrame
 ##   [load bar]
 ##   (hint line)                                                  [Close]
 ##
-## Moves use the inventory's own operations (Inventory.move_stack_to on a click,
-## Inventory.transfer_to_slot on a drop), as the pack window does for the Shimmer. Tools carried
+## Moves (Stalker, 2026-12-15: drag and drop, right click, shift + right click, both ways):
+##   drag onto a slot      Inventory.transfer_to_slot (move, top up or swap)
+##   right click           one item across (move_units)
+##   shift + right click   the whole stack across (Inventory.move_stack_to)
+##   left click            the whole stack across, as before
+## The rack has no weight limit and never counts toward the carried load (only its 40 slots
+## bound it); the load bar shows what moving things there takes off. Tools carried
 ## for the overworld (pickaxe, shovel: stacks holding a ToolInstance) stay in the pack, where the
 ## belt, repairs and the load see them.
 ##
@@ -25,9 +30,10 @@ signal closed
 
 const COLUMNS := 6
 const VISIBLE_ROWS := 3
-const HINT_CLICK_PACK := "» Click: put on the rack. Drag: move to a slot"
-const HINT_CLICK_RACK := "» Click: take into the pack. Drag: move to a slot"
+const HINT_CLICK_PACK := "» Right click: put one in storage. Shift + right click: the stack. Drag: move to a slot"
+const HINT_CLICK_RACK := "» Right click: take one into the pack. Shift + right click: the stack. Drag: move to a slot"
 const TOOL_STAYS := "Tools you carry stay in the pack."
+const DEFAULT_HINT := "Drag a stack onto a slot. Right click moves one; shift + right click moves the stack."
 
 var inventory: Inventory
 var rack: Inventory
@@ -82,7 +88,7 @@ func _init() -> void:
 	right.add_theme_constant_override("separation", UiTokens.SPACE_S)
 	body.add_child(right)
 	_rack_title = _section_label()
-	_rack_title.tooltip_text = "The workshop's rack: crafting draws from it, and finished pieces that don't fit in the pack wait here."
+	_rack_title.tooltip_text = "Home storage (the workshop rack): no weight limit, and none of it counts toward what you carry. Crafting draws from it, and finished pieces that don't fit in the pack wait here."
 	_rack_title.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(_rack_title)
 	rack_grid = UiItemGrid.new(COLUMNS, VISIBLE_ROWS)
@@ -96,7 +102,7 @@ func _init() -> void:
 	_hint.name = "Hint"
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.add_theme_color_override("font_color", UiTokens.TEXT_DIM)
-	_hint.text = "Click a stack to move it across, or drag it onto a slot."
+	_hint.text = DEFAULT_HINT
 	foot.add_child(_hint)
 	close_button = Button.new()
 	close_button.name = "CloseButton"
@@ -135,7 +141,7 @@ func refresh() -> void:
 	if not visible or inventory == null or rack == null:
 		return
 	_pack_title.text = "Pack   %d / %d slots" % [inventory.used_slots(), inventory.capacity]
-	_rack_title.text = "Workshop rack   %d / %d slots" % [rack.used_slots(), rack.capacity]
+	_rack_title.text = "Storage   %d / %d slots · no weight limit" % [rack.used_slots(), rack.capacity]
 	pack_buttons = pack_grid.show_inventory(inventory, UiItemSlot.Kind.PACK, _wire_slot.bind(inventory)).duplicate()
 	rack_buttons = rack_grid.show_inventory(rack, UiItemSlot.Kind.PACK, _wire_slot.bind(rack)).duplicate()
 	_apply_filter()
@@ -154,9 +160,34 @@ func move_across(from: Inventory, index: int) -> int:
 	var name_text: String = from.slots[index].item.display_name
 	var moved := from.move_stack_to(to, index)
 	if moved <= 0:
-		_say("No room %s." % ("on the rack" if to == rack else "in the pack"))
+		_say("No room %s." % ("in storage" if to == rack else "in the pack"))
 	else:
-		_say("%s x%d %s." % [name_text, moved, "put on the rack" if to == rack else "taken into the pack"])
+		_say("%s x%d %s." % [name_text, moved, "put in storage" if to == rack else "taken into the pack"])
+	return moved
+
+
+## Right click: one item across. Shift + right click: the whole stack. Returns units moved.
+func right_click(from: Inventory, index: int, whole_stack: bool) -> int:
+	return move_across(from, index) if whole_stack else move_units(from, index, 1)
+
+
+## Moves up to `qty` units of the stack in `index` to the other side (as many as fit). A tool
+## moves whole (it never stacks). Returns units moved.
+func move_units(from: Inventory, index: int, qty: int) -> int:
+	if from == null or index < 0 or index >= from.capacity or from.slots[index] == null or qty <= 0:
+		return 0
+	var stack: Dictionary = from.slots[index]
+	if stack.has("tool") or int(stack.qty) <= qty:
+		return move_across(from, index)
+	var to := rack if from == inventory else inventory
+	var item: ItemDef = stack.item
+	var moved := qty - to.add(item, qty)
+	if moved <= 0:
+		_say("No room %s." % ("in storage" if to == rack else "in the pack"))
+		return 0
+	stack.qty = int(stack.qty) - moved
+	from.changed.emit()
+	_say("%s x%d %s." % [item.display_name, moved, "put in storage" if to == rack else "taken into the pack"])
 	return moved
 
 
@@ -180,6 +211,12 @@ func _process(_delta: float) -> void:
 func _wire_slot(slot: UiItemSlot, i: int, stack: Variant, inv: Inventory) -> void:
 	if stack != null:
 		slot.pressed.connect(func() -> void: move_across(inv, i))
+		# Right click reads shift from the click itself (gui_input comes before the slot's own
+		# handling, which accepts the event).
+		slot.gui_input.connect(func(ev: InputEvent) -> void:
+			var mb := ev as InputEventMouseButton
+			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+				right_click(inv, i, mb.shift_pressed))
 		slot.hint_lines = PackedStringArray([HINT_CLICK_PACK if inv == inventory else HINT_CLICK_RACK])
 		slot.inspect = _inspect.bind(slot, inv, i)
 	slot.drag_provider = ItemDragData.from_slot.bind(&"pack" if inv == inventory else &"rack", inv, i)
@@ -210,12 +247,12 @@ func _inspect(slot: UiItemSlot, inv: Inventory, i: int) -> Dictionary:
 	var stack: Dictionary = inv.slots[i]
 	var ctx := { "load": carry_load, "hints": Array(slot.hint_lines) }
 	if inv == rack:
-		ctx.flags = ["On the workshop rack"]
+		ctx.flags = ["In home storage"]
 	if not stack.has("tool"):
 		var dest := rack if inv == inventory else inventory
 		var fits: int = int(stack.qty) - _left_after_add(dest, stack)
 		ctx.load_delta = (-1.0 if inv == inventory else 1.0) * stack.item.weight * fits
-		ctx.delta_label = "on the rack" if inv == inventory else "in the pack"
+		ctx.delta_label = "in storage" if inv == inventory else "in the pack"
 	return ItemInspection.spec(stack, ctx)
 
 

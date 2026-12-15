@@ -11,6 +11,14 @@ extends Control
 ## CraftSkin and the CRAFT_* tokens.
 
 signal close_requested
+## Room mode (plays_in_room): a run was chosen (or picked up) here; it is played in the
+## illustrated room, step by step, not on this screen.
+signal run_ready(run: CraftRun)
+## Room mode: the step played here finished (minigame done or given up). Null review: it could
+## not start (see run.last_error).
+signal step_played(review: CraftStepReview)
+## Room mode: the step was put down part-way and kept as unfinished work.
+signal run_put_down(workpiece: CraftWorkpiece)
 
 enum Mode { HOME, CHOICE, PLAYING, REVIEW, SUMMARY, PRACTICE }
 enum Page { CRAFTING, PROJECTS, RECORDS }
@@ -23,6 +31,15 @@ var run: CraftRun
 var belt: ToolBelt
 ## False for the stand-alone test workshop scene, which has nothing to close back to.
 var closable: bool = true
+## True when the screen is the attic's Blacksmithing menu (Stalker, 2026-12-15): choosing what to
+## make here hands the run to the room (run_ready), where the selector arrow points at each
+## station; the room calls play_step() to play one step's minigame here and gets step_played.
+## Quantities above one still repeat from records here, as before.
+var plays_in_room: bool = false:
+	set(v):
+		plays_in_room = v
+		if _close_button != null:
+			_close_button.text = "Back to the room (Esc)" if v else "Leave (Esc)"
 var mode: Mode = Mode.HOME
 var page: Page = Page.CRAFTING
 var selected_recipe: StringName = &""
@@ -287,7 +304,7 @@ func _build_footer() -> Control:
 	_give_up_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_give_up_button.visible = false
 	row.add_child(_give_up_button)
-	_close_button = CraftSkin.button("Leave (Esc)", func() -> void: close_requested.emit(), "CraftSecondaryButton", UiTokens.CRAFT_ACTION_BUTTON,
+	_close_button = CraftSkin.button("Back to the room (Esc)" if plays_in_room else "Leave (Esc)", func() -> void: close_requested.emit(), "CraftSecondaryButton", UiTokens.CRAFT_ACTION_BUTTON,
 		"Leave the workshop")
 	_close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_close_button)
@@ -431,6 +448,9 @@ func _resume_workpiece(workpiece_id: int) -> void:
 	if run == null:
 		_go_home()
 		return
+	if plays_in_room:
+		run_ready.emit(run)
+		return
 	_step_bar.bind(run, session.rules.grades)
 	_say("Picked up: %s." % w.describe())
 	_enter_step()
@@ -457,6 +477,9 @@ func _on_craft(recipe_id: StringName, quantity: int) -> void:
 
 func _start_run(recipe_id: StringName) -> void:
 	run = session.start_run(recipe_id)
+	if plays_in_room:
+		run_ready.emit(run)
+		return
 	_step_bar.bind(run, session.rules.grades)
 	_say("")
 	_enter_step()
@@ -603,6 +626,33 @@ func _on_play() -> void:
 	_open_minigame(ctx, _on_minigame_finished)
 
 
+## Room mode: plays the current step of `p_run` (begun in the room) here, on the stage, with the
+## step bar on top. False (and step_played(null)) if it cannot start.
+func play_step(p_run: CraftRun) -> bool:
+	run = p_run
+	_step_bar.bind(run, session.rules.grades)
+	var ctx := run.begin_manual()
+	if ctx == null:
+		step_played.emit(null)
+		return false
+	_say("")
+	_clear_stage()
+	_set_mode(Mode.PLAYING)
+	CraftAudio.play(&"craft_step_start")
+	_open_minigame(ctx, _on_minigame_finished)
+	return true
+
+
+## Room mode: back to the menu's page after a step, without the review card (the room shows the
+## grade on its step strip).
+func _hand_back_to_room(review: CraftStepReview) -> void:
+	_clear_stage()
+	_set_mode(Mode.HOME)
+	_refresh_header()
+	_build_page()
+	step_played.emit(review)
+
+
 func _open_minigame(ctx: CraftMinigameContext, on_finished: Callable) -> void:
 	var def := CraftMinigames.find(ctx.operation)
 	_minigame = def.scene.instantiate() as CraftMinigame
@@ -614,6 +664,15 @@ func _open_minigame(ctx: CraftMinigameContext, on_finished: Callable) -> void:
 
 func _on_minigame_finished(result: CraftMinigameResult) -> void:
 	var review := run.finish_manual(result)
+	if plays_in_room:
+		if review == null and result.suspended:
+			var put_down := run.suspended_workpiece
+			_go_home()
+			_say("Put down: %s. Pick it up again under Unfinished Projects." % (put_down.describe() if put_down != null else "the work"))
+			run_put_down.emit(put_down)
+		else:
+			_hand_back_to_room(review)
+		return
 	if review == null and result.suspended:
 		var w := run.suspended_workpiece
 		_go_home()
@@ -658,6 +717,9 @@ func _on_give_up() -> void:
 	if _guide_layer.visible:
 		_close_guide()
 	var review := run.abandon()
+	if plays_in_room:
+		_hand_back_to_room(review)
+		return
 	if review != null:
 		_show_review(review)
 	else:

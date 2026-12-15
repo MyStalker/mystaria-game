@@ -1,8 +1,8 @@
 extends Node
 ## The attic in the running world, under the HUD. Needs a display (xvfb-run on Linux).
 ##   godot --path . res://tests/capture_attic_world.tscn -- --out=/tmp/attic [--variant=night]
-## Writes <out>_hud.png (hovering the furnace, HUD on top), <out>_flare.png (the anvil's click
-## flare) and <out>_pack.png (the chest opened home storage, pack and rack, over the room).
+## Writes <out>_hud.png (hovering the furnace, HUD on top), <out>_flare.png (the forge's click
+## flare and pulse) and <out>_pack.png (the chest opened home storage, pack and rack, over the room).
 
 const WORLD := preload("res://world/world.tscn")
 
@@ -33,9 +33,9 @@ func _ready() -> void:
 	_hover(view, Vector2(700, 520))
 	await _frames(20)
 	await _shot(out + "_hud.png")
-	_hover(view, Vector2(1417, 733))
+	_hover(view, Vector2(735, 300))
 	await _frames(20)
-	view.activate(&"forging")
+	view.activate(&"smelting")
 	await get_tree().create_timer(0.1).timeout
 	await _shot(out + "_flare.png")
 	await get_tree().create_timer(0.8).timeout

@@ -337,36 +337,24 @@ func test_attic_routes_in_the_world() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var feature: CraftingFeature = world.features.get_node(^"Crafting")
-	world.rascal.global_position = feature.props[0].global_position + Vector2(0, Grid.TILE_SIZE)
+	world.rascal.global_position = feature.door.global_position + Vector2(0, Grid.TILE_SIZE)
 	await get_tree().process_frame
 	var e := InputEventAction.new()
 	e.action = &"interact"
 	e.pressed = true
 	feature._unhandled_input(e)
-	check(feature.in_attic(), "E at the workshop climbs into the attic")
+	check(feature.in_attic(), "E at the workshop door goes into the attic")
 	check(not feature.is_open(), "not straight into the crafting screen")
 	check(not world.rascal.input_enabled, "Rascal does not walk around under the attic")
 	check(world.context.hud.interior_mode(), "the hotbar, minimap and hints fold away over the painted room")
 	var view := feature.attic.view
-	# The four smithing stations open the existing crafting screen.
-	for id in [&"smelting", &"casting", &"forging", &"quenching"]:
-		view.activated.emit(id)
-		check(feature.is_open(), "%s opens the crafting screen" % id)
-		check(view.input_locked, "the attic waits under it")
-		feature.close_screen()
-		check(not feature.is_open() and feature.in_attic(), "closing it returns to the attic")
-		check(not view.input_locked and not world.rascal.input_enabled, "the attic takes input again; Rascal stays put")
-	# The bed opens its panel (N04); Sleep there is the home rest.
-	var survival := get_tree().get_first_node_in_group(&"player_stats")
-	survival.stats.mana = 1.0
-	view.activated.emit(&"bed")
-	check(feature.attic.bed_panel.visible and view.input_locked, "the bed opens its panel over the room")
-	check_eq(survival.stats.mana, 1.0, "nothing happens until Sleep")
-	feature.attic.bed_panel.sleep_button.pressed.emit()
-	check(survival.stats.mana > 1.0, "Sleep is the home rest")
-	feature.attic.bed_panel.close()
-	feature._process(0.016)
-	check(not view.input_locked, "the room wakes when the panel closes")
+	# The forge opens the crafting screen as the Blacksmithing menu.
+	view.activated.emit(&"smelting")
+	check(feature.is_open(), "the forge opens the crafting screen")
+	check(view.input_locked, "the attic waits under it")
+	feature.close_screen()
+	check(not feature.is_open() and feature.in_attic(), "closing it returns to the attic")
+	check(not view.input_locked and not world.rascal.input_enabled, "the attic takes input again; Rascal stays put")
 	# The chest opens home storage, over the attic.
 	view.activated.emit(&"storage")
 	check(feature.attic.storage_window.visible, "the chest opens home storage")
@@ -382,15 +370,11 @@ func test_attic_routes_in_the_world() -> void:
 	world.context.hud.inventory_window.visible = false
 	feature._process(0.016)
 	check(not view.input_locked, "and wakes when it closes")
-	# The trapdoor leaves.
-	view.activated.emit(&"exit")
-	check(not feature.in_attic(), "the trapdoor leaves the attic")
-	check(world.rascal.input_enabled, "and Rascal can move again")
-	check(not world.context.hud.interior_mode(), "with the full HUD back")
-	# Esc with nothing in flight leaves too.
-	feature.open_attic()
+	# Esc with nothing in flight leaves.
 	view.back_requested.emit()
 	check(not feature.in_attic(), "Esc leaves")
+	check(world.rascal.input_enabled, "and Rascal can move again")
+	check(not world.context.hud.interior_mode(), "with the full HUD back")
 	world.queue_free()
 	await get_tree().process_frame
 	CraftingFeature.reset_persistent()

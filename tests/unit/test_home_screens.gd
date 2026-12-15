@@ -85,7 +85,7 @@ func test_storage_moves_between_pack_and_rack() -> void:
 	check_eq(win.move_across(pack, 0), 3, "bread onto the rack")
 	check_eq(rack.count(bread), 3, "the rack holds it")
 	check_eq(pack.count(bread), 0, "the pack doesn't")
-	check(win.hint_text().contains("rack"), "the hint says where it went (%s)" % win.hint_text())
+	check(win.hint_text().contains("storage"), "the hint says where it went (%s)" % win.hint_text())
 	check_eq(win.rack_buttons.size(), 4, "redrawn on change")
 	check_eq(win.move_across(rack, 0), 3, "and back into the pack")
 	check_eq(pack.count(bread), 3, "bread back in the pack")

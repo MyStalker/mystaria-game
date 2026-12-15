@@ -1,7 +1,8 @@
 extends Node
 ## The attic's home screens over the room (N04; needs a display, xvfb-run on Linux):
-##   <out>_bed.png      the bed panel: what sleeping restores (hurt, low on mana)
-##   <out>_slept.png    after Sleep: the rest message, values now full
+##   <out>_bed.png      hovering the bed: its caption previews what sleeping restores
+##   <out>_dark.png     clicking the bed: the room faded to black
+##   <out>_slept.png    back from the fade: the rest message, values now full
 ##   <out>_storage.png  home storage: the pack beside the workshop rack
 ##   godot --path . res://tests/capture_home.tscn -- --out=/tmp/home.png [--size=1920x1080] [--variant=night]
 
@@ -38,13 +39,17 @@ func _ready() -> void:
 	survival.stats.health = survival.stats.config.max_health * 0.3
 	survival.stats.mana = survival.stats.config.max_mana * 0.2
 	survival.stats.sprint_reserve = 0.0
-	feature.attic.view.activated.emit(&"bed")
+	feature.attic.view.focus_object(&"bed")
 	await _frames(10)
 	await _shot(out.get_basename() + "_bed.png")
-	feature.attic.bed_panel.sleep()
+	feature.attic.view.activated.emit(&"bed")
+	var lengths: Vector3 = feature.attic.sleep_lengths()
+	feature.attic.advance_sleep(lengths.x + lengths.y * 0.5)
+	await _frames(2)
+	await _shot(out.get_basename() + "_dark.png")
+	feature.attic.advance_sleep(lengths.y + lengths.z + 0.1)
 	await _frames(5)
 	await _shot(out.get_basename() + "_slept.png")
-	feature.attic.bed_panel.close()
 	var ctx := world.context
 	ctx.inventory.add(Defs.item(&"trail_bread"), 4)
 	ctx.inventory.add(Defs.item(&"rope"), 2)
