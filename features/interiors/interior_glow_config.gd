@@ -43,3 +43,6 @@ extends Resource
 ## Static thin outline instead of the moving light; fades this fast.
 @export var reduced_fade_seconds: float = 0.05
 @export var reduced_rim_strength: float = 0.75
+## On a click with reduced effects, the thin outline brightens by this share instead of the whole
+## silhouette flaring (a soft, steady confirmation; no flash).
+@export_range(0.0, 1.0) var reduced_flare_boost: float = 0.5

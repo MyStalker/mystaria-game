@@ -2110,3 +2110,19 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   gives them the theme's body font. Their layouts are not yet scaled for native 1080p; casting
   still draws its code-shape placeholders (no casting art exists yet).
 - Verified: full suite (Linux, Godot 4.7.2 headless), 690 passed, 0 failed.
+## 2026-12-15: UI overhaul S05, S07, S10 (branch claude/ui-wt-inv)
+
+- S05 pack window: equipment and pack combined (13 positions around a placeholder figure, two
+  undecided accessories labelled, Shimmer below the figure), symbol-first combinable filter bar
+  with placeholder glyphs, scrollable pack grid, inline tool belt, and a rich mouseover tooltip
+  (sources, uses, recipe diagram, comparison with the tool in hand, projected load, water payload
+  support). New shared pieces: `UiFilterBar`, `UiItemGrid`, `UiItemTooltip`, `ItemInspection`.
+  Captures `tests/capture_inventory.tscn` at 1080p and 720p.
+- S07 stall screen: native 1080p (legacy root dropped), theme frame, shared filter bar and item
+  tooltip on every row, ∞ / "N left" stock, quantity selector with a deal preview (appraisal,
+  price or tariff, offer, total, silver before → after), Favor gate display only. No rule changes.
+  Repair and shared storage are not built (no rules yet). Captures `tests/capture_shop.tscn`.
+- S10 interiors: captions and the attic hint use theme label types with sizes read from the theme
+  (so a text-size setting reaches them), tokenised outline and fade colours, and reduced effects
+  now soften the click flare to a steady brighter thin outline. Captures `tests/capture_attic.tscn`
+  day and night at 1080p and 720p, plus `--reduced --flare`.

@@ -38,6 +38,8 @@ uniform vec4 glow_colour : source_color = vec4(1.0, 0.84, 0.48, 1.0);
 // Reduced effects: a static thin outline, no spotlight, no halo, no wash.
 uniform bool reduced = false;
 uniform float reduced_rim_strength = 0.75;
+// Reduced effects: the flare only brightens the thin rim by this much (no silhouette, no halo).
+uniform float reduced_flare_boost = 0.5;
 
 float decode(sampler2D t, vec2 uv) {
 	return (texture(t, uv).r * 255.0 - 128.0) * sdf_range / 127.0;
@@ -59,7 +61,7 @@ float slot(float p_d, vec2 p_src, vec2 p_cursor, float p_falloff, float p_flare)
 	spot = mix(spot, 1.0, p_flare);
 	float boost = 1.0 + p_flare * flare_boost;
 	float full = (rim * rim_strength + halo * glow_strength + wash) * spot * boost;
-	return reduced ? rim * reduced_rim_strength : full;
+	return reduced ? rim * reduced_rim_strength * (1.0 + p_flare * reduced_flare_boost) : full;
 }
 
 void fragment() {

@@ -2,7 +2,8 @@ extends Node
 ## Screenshots of the pack window (pack and character pages), a drag in progress with its drop
 ## highlight and load preview, the XP feed and the HUD load bar. Needs a display (xvfb-run).
 ##   godot --path . --resolution 1920x1080 res://tests/capture_inventory.tscn -- --out=/tmp/inv
-## Saves <out>_pack.png, _drag.png, _heavy.png, _character.png and _feed.png.
+## Saves <out>_pack.png, _tooltip.png (rich item tooltip, tool filter on, hands lit for the
+## hovered pickaxe), _drag.png, _heavy.png, _character.png and _feed.png.
 
 var out := "user://inv"
 
@@ -34,6 +35,29 @@ func _ready() -> void:
 	window.visible = true
 	await _frames(10)
 	await _shot("pack")
+
+	# The rich tooltip of the graded pickaxe (compared with the basic pickaxe in hand), with the
+	# tool filter on and the hands lit as compatible. The tooltip is placed as Godot would show it.
+	var pick: UiItemSlot = null
+	for b in window.pack_buttons:
+		if (b as UiItemSlot).grade != &"":
+			pick = b
+	window.filter_bar.set_active(&"tool", true)
+	window._hovered = pick
+	var tip_panel := PanelContainer.new()
+	tip_panel.theme = UiTheme.build()
+	tip_panel.theme_type_variation = &"TooltipPanel"
+	tip_panel.add_child(UiItemTooltip.build(pick.inspect.call()))
+	ctx.hud.add_child(tip_panel)
+	await _frames(2)
+	var r := pick.get_global_rect()
+	tip_panel.global_position = Vector2(minf(r.end.x + 8.0, 1920.0 - tip_panel.size.x - 8.0), r.position.y)
+	await _frames(6)
+	await _shot("tooltip")
+	tip_panel.queue_free()
+	window._hovered = null
+	window.filter_bar.clear()
+	await _frames(4)
 
 	# A drag in progress: the iron ore stack held over the first Shimmer... over an empty pack slot.
 	var src := window.pack_buttons[1] as UiItemSlot

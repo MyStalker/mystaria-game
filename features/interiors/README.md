@@ -42,4 +42,8 @@ the object the cursor means.
   nearest edge still lights. Under keyboard focus the light sits at the object's centre.
 - Cursor glow, environmental lights and painted (baked) light stay separate.
 - Reduced effects (pause menu, `AccessibilitySettings`): static thin outline, near-instant fades,
-  short flare and transition.
+  short flare and transition. The flare is softened: the thin outline brightens steadily by
+  `InteriorGlowConfig.reduced_flare_boost` instead of the whole silhouette pulsing.
+- Captions use theme label types (DisplayTitle for the object, the plain Label for its hint and
+  the attic's controls line). The caption size is the theme's DisplayTitle size times
+  `UiTokens.INTERIOR_CAPTION_SCALE`, re-read on theme changes, so a theme-wide text size reaches it.

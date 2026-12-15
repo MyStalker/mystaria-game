@@ -93,24 +93,24 @@ func _init() -> void:
 	_caption_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_caption_box.add_theme_constant_override("separation", 0)
 	add_child(_caption_box)
+	# Captions use the theme's label types; their sizes come from the theme (see
+	# _apply_caption_sizes), so a theme-wide text size reaches them.
 	_caption = Label.new()
+	_caption.name = "Caption"
 	_caption.theme_type_variation = &"DisplayTitle"
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.add_theme_font_size_override("font_size", 38)
-	_caption.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.05, 0.9))
-	_caption.add_theme_constant_override("outline_size", 8)
+	_caption.add_theme_color_override("font_outline_color", UiTokens.INTERIOR_CAPTION_OUTLINE)
+	_caption.add_theme_constant_override("outline_size", UiTokens.INTERIOR_CAPTION_OUTLINE_SIZE)
 	_caption_box.add_child(_caption)
 	_caption_hint = Label.new()
-	_caption_hint.theme_type_variation = &"DenseLabel"
+	_caption_hint.name = "CaptionHint"
 	_caption_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption_hint.add_theme_font_size_override("font_size", 20)
-	_caption_hint.add_theme_color_override("font_color", UiTokens.IVORY)
-	_caption_hint.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.05, 0.9))
-	_caption_hint.add_theme_constant_override("outline_size", 6)
+	_caption_hint.add_theme_color_override("font_outline_color", UiTokens.INTERIOR_CAPTION_OUTLINE)
+	_caption_hint.add_theme_constant_override("outline_size", UiTokens.INTERIOR_HINT_OUTLINE_SIZE)
 	_caption_box.add_child(_caption_hint)
 	_caption_box.modulate.a = 0.0
 	_fade = ColorRect.new()
-	_fade.color = Color(0.02, 0.015, 0.02, 1.0)
+	_fade.color = UiTokens.INTERIOR_FADE
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.modulate.a = 0.0
@@ -120,7 +120,26 @@ func _init() -> void:
 func _ready() -> void:
 	UiTheme.apply(self)
 	resized.connect(_layout)
+	_apply_caption_sizes()
 	_layout()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _caption != null:
+		_apply_caption_sizes()
+
+
+## The caption is the theme's DisplayTitle size scaled up a little (it sits over painted art);
+## the hint is the theme's body size. Both follow the theme, so text scaling reaches them.
+func _apply_caption_sizes() -> void:
+	var title := get_theme_font_size(&"font_size", &"DisplayTitle")
+	_caption.add_theme_font_size_override("font_size", roundi(title * UiTokens.INTERIOR_CAPTION_SCALE))
+	_caption_hint.remove_theme_font_size_override("font_size")
+
+
+## Caption font sizes in use (tests).
+func caption_sizes() -> Vector2i:
+	return Vector2i(_caption.get_theme_font_size(&"font_size"), _caption_hint.get_theme_font_size(&"font_size"))
 
 
 ## Shows `p_def` in `p_variant` (default: its first variant).
@@ -358,6 +377,7 @@ func _push_uniforms(reduced: bool) -> void:
 	m.set_shader_parameter("glow_colour", cfg.colour)
 	m.set_shader_parameter("reduced", reduced)
 	m.set_shader_parameter("reduced_rim_strength", cfg.reduced_rim_strength)
+	m.set_shader_parameter("reduced_flare_boost", cfg.reduced_flare_boost)
 
 
 func _set_target(id: StringName) -> void:

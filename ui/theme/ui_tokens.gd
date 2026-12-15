@@ -542,3 +542,32 @@ const QUENCH_SURFACE := "quench_liquid_surface"
 const QUENCH_SURFACE_NEUTRAL := "quench_liquid_surface_neutral"
 const QUENCH_SUBMERSION_MASK := "quench_submersion_mask"
 const QUENCH_RIPPLES := ["quench_ripple_smooth", "quench_ripple_irregular", "quench_ripple_broken"]
+# --- S05 S07 S10 ---------------------------------------------------------------------------------
+## Equipment slots on the pack window (2 hands, 10 accessories, 1 armour ensemble).
+const EQUIPMENT_SLOT := Vector2(80, 80)
+## Tool belt (professional shortcut references) and small slots in shop rows.
+const SMALL_SLOT := Vector2(72, 72)
+## Filter symbol toggle (UiFilterBar) and the symbol glyph drawn inside it.
+const FILTER_SYMBOL := Vector2(56, 48)
+const FILTER_GLYPH := 26.0
+## Placeholder character figure behind the equipment slots (no portrait art yet).
+const EQUIPMENT_FIGURE := Vector2(208, 432)
+## Rich item tooltip (UiItemTooltip): body width, the diagram's icon size and the grade chip.
+const TOOLTIP_WIDTH := 340.0
+const TOOLTIP_DIAGRAM_ICON := Vector2(32, 32)
+const TOOLTIP_GRADE_CHIP := Vector2(28, 28)
+## Comparison colours in tooltips (better / worse than what is equipped).
+const COMPARE_BETTER := STAMINA
+const COMPARE_WORSE := HEALTH
+## Infinity mark for unlimited shop stock.
+const INFINITY_GLYPH := "∞"
+## Shop screen (S07): the two list columns and a row's height.
+const SHOP_LIST_WIDTH := 640.0
+const SHOP_ROW_HEIGHT := 88.0
+## Illustrated interiors (S10): the object caption is the DisplayTitle size times this, so it
+## follows the theme's text size; outline and the transition's dark.
+const INTERIOR_CAPTION_SCALE := 1.2
+const INTERIOR_CAPTION_OUTLINE := Color(0.06, 0.04, 0.05, 0.9)
+const INTERIOR_CAPTION_OUTLINE_SIZE := 8
+const INTERIOR_HINT_OUTLINE_SIZE := 6
+const INTERIOR_FADE := Color(0.02, 0.015, 0.02, 1.0)

@@ -36,14 +36,13 @@ func _init() -> void:
 	add_child(view)
 	_hint = Label.new()
 	_hint.name = "Hint"
-	_hint.theme_type_variation = &"DenseLabel"
-	_hint.add_theme_font_size_override("font_size", 18)
-	_hint.add_theme_color_override("font_color", Color(UiTokens.IVORY, 0.85))
-	_hint.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.04, 0.9))
-	_hint.add_theme_constant_override("outline_size", 6)
+	# Plain Label (body size from the theme, so text scaling reaches it), over the art.
+	_hint.modulate = Color(1, 1, 1, 0.85)
+	_hint.add_theme_color_override("font_outline_color", UiTokens.INTERIOR_CAPTION_OUTLINE)
+	_hint.add_theme_constant_override("outline_size", UiTokens.INTERIOR_HINT_OUTLINE_SIZE)
 	_hint.text = "Click to use  ·  arrows + Enter  ·  N: day / night (test)  ·  Esc: leave"
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(28, 22)
+	_hint.position = Vector2(UiTokens.SPACE_XXL, UiTokens.SPACE_XL)
 	add_child(_hint)
 
 

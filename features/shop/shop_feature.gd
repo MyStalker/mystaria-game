@@ -3,8 +3,8 @@ extends Node
 ## The shop stall in the start area (COMMERCE_DESIGN.md; BLACKSMITHING_DESIGN.md section 13).
 ##
 ## Places a stall near Rascal's start (beside the home bed and the surface signpost). Walk up and
-## press E to open a simple two-column screen: buy on the left, sell on the right. E or Esc
-## closes it. The rules are in Shop; every number is in res://data/config/crafting/shop.tres
+## press E to open the stall screen (ShopScreen, native 1080p): buy on the left, sell on the
+## right, a quantity and balance preview below. E or Esc closes it. The rules are in Shop; every number is in res://data/config/crafting/shop.tres
 ## (docs/SHOP_TUNING.md).
 ##
 ## Lasting state:
@@ -186,7 +186,7 @@ func open() -> void:
 	screen = ShopScreen.new()
 	screen.shop = shop
 	screen.close_requested.connect(close)
-	_layer.add_child(LegacyUiRoot.wrap(screen))
+	_layer.add_child(screen)
 	context.rascal.input_enabled = false
 
 

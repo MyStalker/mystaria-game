@@ -164,6 +164,18 @@ the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `Lega
 - `XpTracks` lists every experience track in one Dictionary shape; `UiXpBar` draws any of them,
   `HudXpFeed` pops one up on a gain. A new skill is one entry in `XpTracks`.
 - Display face: `UiTokens.FONT_DISPLAY` + `UiTheme.display_font()` + Display* label variations.
+- Pack window (`world/hud/inventory_window.gd`, S05): equipment and pack combined. 13 equipment
+  positions (`equipment_buttons`: main/off hand, armour, ten accessories, two of them labelled
+  "Not yet decided") around a placeholder figure, the Shimmer below it, then `UiFilterBar`,
+  `UiItemGrid` (the pack), the tool belt and the load bar. Hover / focus / drag of something that
+  can be held lights the hand slots (`two_handed` lights both).
+- Shared item UI, reused by the shop and later storage and crafting: `UiFilterBar` (symbol-first
+  combinable filters + search; `matches(item, grade)`), `UiItemGrid` (scrollable slot grid;
+  owners wire slots through a `configure(slot, index, stack)` callable), `UiItemTooltip` (draws a
+  spec Dictionary; `to_text` is the plain accessible version) and `ItemInspection`
+  (`ui/inventory/`, builds specs: sources and uses from recipes and terrain drops, a miniature
+  recipe diagram, comparison with the tool in hand, burden preview, water payload).
+  `UiItemSlot.inspect` (a Callable returning a spec) switches a slot to the rich tooltip.
 
 ### Hotbar (`core/hotbar/`, `world/hud/hotbar.gd`, `ui/components/ui_hotbar_slot.gd`)
 - One hotbar for the overworld and combat (BG3 model): 2 rows x 12 slots per tab. `HotbarLayout`
@@ -310,6 +322,13 @@ the start area (`config.stall_map_kinds`) and opens `ShopScreen` with E. Prices 
 starting-silver flag live in `ShopFeature.state()`, which survives map changes and restocks after
 a productive expedition (`Events.item_collected` between `expedition_started` and
 `expedition_ended`). Announces `Events.shop_bought` / `shop_sold`.
+`ShopScreen` (S07) is native at 1080p (no `LegacyUiRoot`) on a `UiFrame` in a CanvasLayer: the
+shared `UiFilterBar` over both lists, rows with a `UiItemSlot` (rich `ItemInspection` tooltip),
+price / tariff / offer / appraisal lines, stock as ∞ (stock < 0) or "N left", and an ivory deal
+card with the quantity selector and a preview (`preview_lines()`: appraisal, price or offer,
+tariff, total, silver before → after). Row buttons trade the deal quantity through `Shop`;
+`buy_buttons` / `sell_buttons` / `sell_all_buttons` stay keyed "item_id|grade". An offer with
+`favor_gated` shows the gate only. Repair and shop-accessible storage wait for their rules.
 
 ## Battlefield environment (Assignment 002, Milestone 3, non-spell part)
 
