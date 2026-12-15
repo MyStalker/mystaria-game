@@ -50,6 +50,7 @@ var _stride_accum := 0.0
 
 func _ready() -> void:
 	add_to_group(&"player")
+	add_to_group(&"casts_shadow")
 	var circle := CircleShape2D.new()
 	circle.radius = config.collision_radius
 	collision.shape = circle
@@ -151,3 +152,8 @@ func _set_move_state(s: MoveState) -> void:
 	if s != move_state:
 		move_state = s
 		move_state_changed.emit(s)
+
+
+## Cast-shadow source for the lighting feature (ActorShadowLayer).
+func shadow_caster_info() -> Dictionary:
+	return CharacterSprites.shadow_caster_info(&"rascal", visual.facing, global_position)

@@ -5,9 +5,15 @@ extends RefCounted
 ## selected PROSPECTOR; each feature ignores input while its tool type isn't selected.
 
 signal selected_changed(tool: ToolInstance)
+## The off hand changed: a light put on or taken off, or its shutter opened or closed.
+signal off_hand_changed
 
 var tools: Array[ToolInstance] = []
 var selected_index := 0
+## Worn in the off hand (the oil lantern), or null. Carried between maps with the belt.
+var off_hand: ItemDef = null
+## Shutter of a light in the off hand: true gives light.
+var off_hand_lit := true
 
 
 func add(tool: ToolInstance) -> void:
@@ -75,9 +81,49 @@ func find(tool_id: StringName) -> ToolInstance:
 	return null
 
 
-## Starting kit for the prototype: basic pickaxe (1) and prospector (2).
+# --- Off hand ----------------------------------------------------------------------------
+
+## The light worn in the off hand, or null.
+func off_hand_light() -> LightItemDef:
+	return off_hand as LightItemDef
+
+
+## True while a worn light is giving light.
+func light_on() -> bool:
+	return off_hand_light() != null and off_hand_lit
+
+
+## Wears `item` in the off hand (lit). Returns the item it replaced, or null.
+func wear_off_hand(item: ItemDef) -> ItemDef:
+	var old := off_hand
+	off_hand = item
+	off_hand_lit = true
+	off_hand_changed.emit()
+	return old
+
+
+## Takes the off-hand item off and returns it (null if nothing was worn).
+func take_off_hand() -> ItemDef:
+	var old := off_hand
+	off_hand = null
+	off_hand_changed.emit()
+	return old
+
+
+## Opens or closes the shutter of a worn light. Returns the new state (false with no light).
+func toggle_light() -> bool:
+	if off_hand_light() == null:
+		return false
+	off_hand_lit = not off_hand_lit
+	off_hand_changed.emit()
+	return off_hand_lit
+
+
+## Starting kit for the prototype: basic pickaxe (1) and prospector (2), and the oil lantern lit
+## in the off hand (the cave is dark: only lit tiles can be seen).
 static func starting_kit() -> ToolBelt:
 	var belt := ToolBelt.new()
 	belt.add(ToolInstance.new(Defs.item(&"basic_pickaxe")))
 	belt.add(ToolInstance.new(Defs.item(&"prospector")))
+	belt.off_hand = Defs.item(&"oil_lantern")
 	return belt

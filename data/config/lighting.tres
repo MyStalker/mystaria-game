@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LightingConfig" format=3]
+
+[ext_resource type="Script" path="res://features/lighting/lighting_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+enabled_kinds = Array[StringName]([&"underground"])
+sight_needs_light = true
+enemies_need_light = true
+ambient = Color(0.56, 0.54, 0.62, 1)
+actor_shadows = true

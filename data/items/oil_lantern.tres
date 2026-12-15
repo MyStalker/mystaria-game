@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LightItemDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/light_item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/environment/cave/oil_lantern.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_def")
+light_radius_tiles = 4.5
+light_height_px = 16.0
+light_color = Color(1, 0.78, 0.48, 1)
+light_energy = 0.95
+id = &"oil_lantern"
+display_name = "Oil Lantern"
+category = 1
+max_stack = 1
+weight = 1.5
+placeholder_color = Color(0.95, 0.72, 0.36, 1)
+icon = ExtResource("2_icon")
+description = "Worn in the off hand. Lights the tiles around Rascal so he can see them, but it also lets anything watching in the dark see him. L puts the shutter up or down."

@@ -43,6 +43,7 @@ var _last_pos := Vector2.INF
 func _ready() -> void:
 	add_to_group(&"hidden_when_unseen")
 	add_to_group(&"combat_enemies")
+	add_to_group(&"casts_shadow")
 	z_index = 2
 	_shown_hp = combatant.pool.get_hp() if combatant else 0.0
 
@@ -179,6 +180,14 @@ func _draw() -> void:
 		_draw_text(Vector2(-3, top - 4), "!", Color(1, 0.85, 0.2))
 	if stun_time > 0.0:
 		_draw_text(Vector2(-6, top - 4), "zz", Color(0.7, 0.8, 1.0))
+
+
+## Cast-shadow source for the lighting feature (ActorShadowLayer). The fallen cast none.
+func shadow_caster_info() -> Dictionary:
+	if combatant == null or combatant.state == Combatant.State.DEAD:
+		return {}
+	var s := float(combatant.footprint)
+	return CharacterSprites.shadow_caster_info(character_id(), facing, global_position + _offset + Vector2(0, FEET_Y * s))
 
 
 ## The four-way sprite set this enemy draws (char_<id>_<facing>).

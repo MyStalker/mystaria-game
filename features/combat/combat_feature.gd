@@ -380,7 +380,7 @@ func _overworld_enemies(delta: float) -> void:
 			continue  # stunned, or still reacting to having just noticed Rascal
 		if not c.aware:
 			var n: float = a.get_meta(&"notice", 0.0)
-			if LineOfSight.sees(context.terrain, c.cell, rc, def.notice_tiles):
+			if LineOfSight.sees(context.terrain, c.cell, rc, def.notice_tiles) and _lit(rc):
 				n += delta
 				if n >= def.notice_seconds:
 					c.aware = true
@@ -390,7 +390,7 @@ func _overworld_enemies(delta: float) -> void:
 			a.set_meta(&"notice", n)
 			a.stamina.regen(c.pool, def, delta)
 			continue
-		if not LineOfSight.sees(context.terrain, c.cell, rc, c.vision_tiles):
+		if not LineOfSight.sees(context.terrain, c.cell, rc, c.vision_tiles) or not _lit(rc):
 			a.stamina.update(c.pool, def, false)
 			a.stamina.regen(c.pool, def, delta)
 			continue
@@ -653,6 +653,8 @@ func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -
 		var c := a.combatant
 		if enc.combatants.has(c) or c.state != Combatant.State.ACTIVE or a.stun_time > 0.0:
 			continue
+		if not _lit(rascal_cell()):
+			continue
 		if (c.aware and LineOfSight.sees(context.terrain, c.cell, rascal_cell(), c.vision_tiles)) \
 				or LineOfSight.sees(context.terrain, c.cell, rascal_cell(), c.def.notice_tiles):
 			enc.add(c)
@@ -775,8 +777,19 @@ func can_end_combat() -> bool:
 func _sees(h: Combatant, p: Combatant) -> bool:
 	if not LineOfSight.sees(context.terrain, h.cell, p.cell, h.vision_tiles):
 		return false
+	if not _lit(p.cell):
+		return false
 	# Approved: combined steam/smoke concealment of -10 or worse blocks direct vision.
 	return environment == null or not environment.env.blocks_vision(h.cell, p.cell)
+
+
+## Where the lighting feature makes perception need light (underground), only a lit cell can be
+## seen; everywhere else every cell counts as lit. Line of sight still applies on top.
+func _lit(cell: Vector2i) -> bool:
+	var lighting := get_tree().get_first_node_in_group(&"lighting")
+	if lighting == null or not lighting.enemies_need_light():
+		return true
+	return lighting.is_cell_lit_now(cell)
 
 
 func _carry_active() -> bool:

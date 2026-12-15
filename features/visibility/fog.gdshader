@@ -13,6 +13,9 @@ uniform float remembered_lift = 0.08;   // added after greying so dark floors st
 uniform vec4 remembered_tint : source_color = vec4(1.0);
 uniform vec4 unseen_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform bool debug_view = false; // F3: reveal everything, tint by state
+// The world's CanvasModulate (cave ambient) also multiplies this layer; remembered greys are
+// divided by it so memory reads as bright as it did before the ambient was dimmed.
+uniform vec3 ambient = vec3(1.0);
 
 varying vec2 world_pos;
 
@@ -39,7 +42,8 @@ void fragment() {
 	} else if (s > 0.25) {
 		vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 		float l = dot(c, vec3(0.299, 0.587, 0.114));
-		COLOR = vec4((vec3(l) * remembered_brightness + remembered_lift) * remembered_tint.rgb, 1.0);
+		vec3 grey = (vec3(l) * remembered_brightness + remembered_lift) * remembered_tint.rgb;
+		COLOR = vec4(min(grey / max(ambient, vec3(0.05)), vec3(1.0)), 1.0);
 	} else {
 		COLOR = unseen_color;
 	}

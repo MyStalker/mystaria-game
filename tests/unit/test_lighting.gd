@@ -1,0 +1,222 @@
+extends TestCase
+## Live lighting (features/lighting): the light field, sight that needs light, the off-hand
+## lantern and its L shutter, enemies that need light to notice Rascal, and projected actor
+## shadows for Rascal and the runt.
+
+const WORLD := preload("res://world/world.tscn")
+const LEGEND := { ".": &"floor", "#": &"stone", "$": &"iron_ore_rock", "S": &"floor" }
+## A long hall with a stub wall in the middle of row 2 and a closed pocket behind it.
+const ROWS := [
+	"######################",
+	"#....................#",
+	"#.S........#.........#",
+	"#..........#.........#",
+	"#....................#",
+	"######################",
+]
+
+var world: World
+
+
+func _map(rows: Array) -> TerrainMap:
+	var map := TerrainMap.from_rows(PackedStringArray(rows), LEGEND)
+	for y in rows.size():
+		var x: int = rows[y].find("S")
+		if x >= 0:
+			map.metadata["spawn_cell"] = Vector2i(x, y)
+	return map
+
+
+func _make_world(kind: StringName = &"underground") -> World:
+	SurvivalFeature.reset_persistent_stats()
+	HeroSheet.reset_persistent()
+	world = WORLD.instantiate()
+	add_child(world)
+	world.start(_map(ROWS), kind)
+	return world
+
+
+## Puts out every light but Rascal's lantern (the cave dressing hangs torches even in a test map).
+func _only_the_lantern() -> void:
+	for n in get_tree().get_nodes_in_group(&"light_source"):
+		if n is CarriedLantern:
+			continue
+		if n.has_method("set_on"):
+			n.set_on(false)
+		else:
+			n.on = false
+	_lighting().update_now()
+	_vis().refresh()
+
+
+func _lighting() -> Node:
+	return get_tree().get_first_node_in_group(&"lighting")
+
+
+func _vis() -> Node:
+	return get_tree().get_first_node_in_group(&"visibility")
+
+
+func _teardown() -> void:
+	if world != null:
+		world.free()
+		world = null
+	await get_tree().process_frame
+
+
+func _center(cell: Vector2i) -> Vector2:
+	return Grid.cell_to_world(cell)
+
+
+# --- Simulation ----------------------------------------------------------------------------
+
+func test_light_field_lights_inside_radius_and_walls_block_it() -> void:
+	var map := _map(ROWS)
+	var field := LightField.new(map)
+	var lamp := PointLightSource.new(4.0)
+	lamp.position = _center(Vector2i(9, 2))
+	field.update([lamp])
+	check(field.is_lit(Vector2i(9, 2)), "the lamp's own cell is lit")
+	check(field.is_lit(Vector2i(7, 2)), "two tiles away is lit")
+	check(field.level_at(Vector2i(9, 2)) > field.level_at(Vector2i(6, 2)), "light falls off with distance")
+	check(not field.is_lit(Vector2i(2, 2)), "seven tiles away is dark")
+	check(field.is_lit(Vector2i(11, 2)), "the stub wall's face toward the lamp is lit")
+	check(not field.is_lit(Vector2i(12, 2)), "the cell right behind the stub wall stays dark")
+	lamp.on = false
+	field.update([lamp])
+	check(not field.is_lit(Vector2i(9, 2)), "a light switched off lights nothing")
+	lamp.free()
+
+
+func test_light_field_follows_mining() -> void:
+	var map := _map(ROWS)
+	var field := LightField.new(map)
+	var lamp := PointLightSource.new(4.0)
+	lamp.position = _center(Vector2i(10, 2))
+	field.update([lamp])
+	check(not field.is_lit(Vector2i(12, 2)), "dark behind the wall before digging")
+	map.set_terrain(Vector2i(11, 2), &"floor")
+	field.update([lamp])
+	check(field.is_lit(Vector2i(12, 2)), "the dug hole lets the light through")
+	lamp.free()
+
+
+# --- In the world --------------------------------------------------------------------------
+
+func test_rascal_starts_with_a_lit_lantern_in_the_off_hand() -> void:
+	_make_world()
+	await physics_frames(2)
+	var tools: ToolBelt = world.context.tools
+	check(tools.off_hand_light() != null, "the oil lantern is worn in the off hand")
+	check(tools.light_on(), "and it starts lit")
+	check(world.rascal.find_child("CarriedLantern", false, false) != null, "Rascal carries the lantern")
+	check(_lighting() != null, "lighting runs underground")
+	await _teardown()
+	_make_world(&"hub")
+	await physics_frames(2)
+	check(_lighting() == null, "no live lighting on the hub")
+	await _teardown()
+
+
+func test_sight_needs_light_and_the_shutter_hides_tiles() -> void:
+	_make_world()
+	await physics_frames(2)
+	_only_the_lantern()
+	await physics_frames(2)
+	var vis := _vis()
+	var lighting := _lighting()
+	check(vis.is_cell_visible(Vector2i(4, 2)), "lit by the lantern: seen")
+	check(not vis.is_cell_visible(Vector2i(9, 2)), "in line of sight but dark: not seen")
+	lighting.toggle_lantern()
+	await physics_frames(2)
+	check(not world.context.tools.light_on(), "the shutter closed")
+	check(not vis.is_cell_visible(Vector2i(4, 2)), "lantern shut: the tile beside him is dark")
+	check(vis.is_cell_visible(world.context.terrain.metadata["spawn_cell"]), "his own tile is always seen")
+	# A light elsewhere lights its own patch, and Rascal sees it from the dark.
+	var lamp := PointLightSource.new(2.0)
+	lamp.position = _center(Vector2i(8, 2))
+	world.add_child(lamp)
+	await physics_frames(2)
+	check(vis.is_cell_visible(Vector2i(8, 2)), "a lit patch across the dark is seen")
+	check(not vis.is_cell_visible(Vector2i(5, 2)), "the dark between stays unseen")
+	lighting.toggle_lantern()
+	await physics_frames(2)
+	check(vis.is_cell_visible(Vector2i(4, 2)), "shutter open again: seen")
+	await _teardown()
+
+
+func test_unequipping_the_lantern_puts_out_its_light() -> void:
+	_make_world()
+	await physics_frames(2)
+	_only_the_lantern()
+	var item := world.context.tools.take_off_hand()
+	await physics_frames(2)
+	check(item != null and item.id == &"oil_lantern", "took the lantern off")
+	check(not _lighting().is_cell_lit(Vector2i(3, 2)), "no lantern, no light")
+	world.context.tools.wear_off_hand(item)
+	await physics_frames(2)
+	check(_lighting().is_cell_lit(Vector2i(3, 2)), "worn again, lit again")
+	await _teardown()
+
+
+func test_enemies_need_light_to_notice_rascal() -> void:
+	_make_world()
+	await physics_frames(2)
+	var combat := get_tree().get_first_node_in_group(&"combat") as CombatFeature
+	_only_the_lantern()
+	var runt := combat.spawn_enemy(combat.enemy_def(&"runt"), Vector2i(4, 2))
+	_lighting().toggle_lantern()
+	await physics_frames(20)
+	check_eq(runt.get_meta(&"notice", 0.0), 0.0, "Rascal in the dark: the runt does not notice him")
+	check(not runt.combatant.aware, "and is not aware")
+	_lighting().toggle_lantern()
+	await physics_frames(6)
+	check(runt.get_meta(&"notice", 0.0) > 0.0 or runt.combatant.aware, "lantern lit: the runt starts noticing him")
+	await _teardown()
+
+
+func test_shadows_fall_away_from_each_light_for_rascal_and_the_runt() -> void:
+	_make_world()
+	await physics_frames(2)
+	_only_the_lantern()
+	_lighting().toggle_lantern()  # only the test lamps light the scene
+	var combat := get_tree().get_first_node_in_group(&"combat") as CombatFeature
+	var runt := combat.spawn_enemy(combat.enemy_def(&"runt"), Vector2i(7, 3))
+	var lamp := PointLightSource.new(5.0, 30.0)
+	lamp.position = _center(Vector2i(5, 3))
+	world.add_child(lamp)
+	await physics_frames(3)
+	var shadows: ActorShadowLayer = _lighting().shadows
+	check(runt.is_in_group(&"casts_shadow"), "the runt casts shadows")
+	check(world.rascal.is_in_group(&"casts_shadow"), "Rascal casts shadows")
+	var cast := shadows.shadows_for(runt.shadow_caster_info())
+	check_eq(cast.size(), 1, "one light reaches the runt, one shadow")
+	if cast.size() == 1:
+		check(cast[0].dir.x > 0.9, "light on his left: the shadow falls to the right (%s)" % cast[0].dir)
+		check(cast[0].alpha > 0.0 and cast[0].alpha < 0.8, "soft, never black (%.2f)" % cast[0].alpha)
+	# Walk the light past him: the shadow swings round, it does not just flip.
+	var angles: Array[float] = []
+	for x in [5.0, 6.5, 7.5, 8.5, 10.0]:
+		lamp.position = Vector2(x, 2.2) * Grid.TILE_SIZE
+		await physics_frames(2)
+		var c := shadows.shadows_for(runt.shadow_caster_info())
+		if c.size() > 0:
+			angles.append(c[0].dir.angle())
+	check_eq(angles.size(), 5, "the runt is lit from every spot")
+	if angles.size() == 5:
+		check(angles[0] < angles[2] and angles[2] < angles[4], "the shadow sweeps steadily (%s)" % [angles])
+		check(absf(angles[2] - PI / 2.0) < 0.8, "light behind him: the shadow falls toward the camera")
+	# Two lights: two shadows, each away from its own light.
+	var lamp2 := PointLightSource.new(5.0, 30.0)
+	lamp2.position = _center(Vector2i(9, 3))
+	lamp.position = _center(Vector2i(5, 3))
+	world.add_child(lamp2)
+	await physics_frames(3)
+	var both := shadows.shadows_for(runt.shadow_caster_info())
+	check_eq(both.size(), 2, "two lights, two shadows")
+	if both.size() == 2:
+		check(both[0].dir.x * both[1].dir.x < 0.0, "they fall to opposite sides")
+	# A dead runt casts no shadow.
+	runt.combatant.state = Combatant.State.DEAD
+	check(runt.shadow_caster_info().is_empty(), "the fallen cast none")
+	await _teardown()

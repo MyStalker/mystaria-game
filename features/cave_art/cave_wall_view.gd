@@ -13,17 +13,24 @@ const ORE_SPRITES := {
 	&"coal_ore_rock": &"ore_coal", &"iron_ore_rock": &"ore_copper", &"tungsten_ore_rock": &"ore_speckled",
 }
 const JOIN_CELLS_EACH_SIDE := 3
+## `-- --classic-ore`: coal keeps the older boulder sprite on every coal cell (the A control for
+## Morrie's ore pilot). Otherwise coal is drawn only on exposed faces by CaveOreFaceView.
+const CLASSIC_ORE_FLAG := "--classic-ore"
 
 var map: TerrainMap
 var ground: CaveGroundView
 var lib: CaveArtLibrary
 var _queued := false
+## False: coal is left to the face-seam layer (CaveOreFaceView).
+var classic_coal := OS.get_cmdline_user_args().has(CLASSIC_ORE_FLAG)
 
 ## Statistics of the last draw, for tests and the known-issues list.
 var face_cells := 0
 var joins_drawn := 0
 var hard_switches := 0
 var ends_drawn := 0
+## Short stone/earth switches blended instead of the join piece.
+var crossfades := 0
 
 
 func setup(p_map: TerrainMap, p_ground: CaveGroundView, library: CaveArtLibrary) -> void:
@@ -62,6 +69,7 @@ func _draw() -> void:
 	joins_drawn = 0
 	hard_switches = 0
 	ends_drawn = 0
+	crossfades = 0
 	var t := float(Grid.TILE_SIZE)
 	for y in range(-1, map.size.y + 1):
 		var x := -1
@@ -79,7 +87,7 @@ func _draw() -> void:
 		for x2 in map.size.x:
 			var cell := Vector2i(x2, y)
 			var id := map.get_terrain(cell).id
-			if ORE_SPRITES.has(id):
+			if ORE_SPRITES.has(id) and (classic_coal or id != CaveOreFaceView.COAL):
 				_draw_ore(cell, ORE_SPRITES[id])
 
 
@@ -103,6 +111,7 @@ func _draw_run(run: Array[Vector2i], t: float) -> void:
 			joins_drawn += 1
 		else:
 			hard_switches += 1
+			_draw_crossfade(run[i - 1], a, run[i], b, t)
 	# Exposed ends (the floor wraps round the end of the wall).
 	var first := run[0]
 	var last := run[run.size() - 1]
@@ -126,6 +135,36 @@ func _draw_face(cell: Vector2i, style: StringName, t: float) -> void:
 		draw_texture_rect_region(tex, Rect2(x0 + done, bottom - ws.y, seg, ws.y),
 				Rect2(u * ppu, 0, seg * ppu, tex.get_height()))
 		done += seg
+
+
+## A stone/earth switch too short for the T00 join piece: blend the two faces over the half cell
+## each side of the boundary instead of a hard vertical seam (50/50 at the boundary).
+func _draw_crossfade(left_cell: Vector2i, left_style: StringName, right_cell: Vector2i, right_style: StringName, t: float) -> void:
+	var bottom := (left_cell.y + 1) * t
+	var bx := right_cell.x * t
+	_draw_strip_fade(right_style, bx - t * 0.5, bx, bottom, 0.0, 0.5)
+	_draw_strip_fade(left_style, bx, bx + t * 0.5, bottom, 0.5, 0.0)
+	crossfades += 1
+
+
+func _draw_strip_fade(style: StringName, x_from: float, x_to: float, bottom: float, alpha_from: float, alpha_to: float) -> void:
+	var sprite := StringName("wall_%s_strip" % style)
+	var tex := lib.texture(sprite)
+	var ws := lib.world_size(sprite)
+	var x := x_from
+	while x < x_to - 0.001:
+		var u := fposmod(x, ws.x)
+		var seg := minf(x_to - x, ws.x - u)
+		var a0 := lerpf(alpha_from, alpha_to, (x - x_from) / (x_to - x_from))
+		var a1 := lerpf(alpha_from, alpha_to, (x + seg - x_from) / (x_to - x_from))
+		var u0 := u / ws.x
+		var u1 := (u + seg) / ws.x
+		draw_polygon(
+			PackedVector2Array([Vector2(x, bottom - ws.y), Vector2(x + seg, bottom - ws.y), Vector2(x + seg, bottom), Vector2(x, bottom)]),
+			PackedColorArray([Color(1, 1, 1, a0), Color(1, 1, 1, a1), Color(1, 1, 1, a1), Color(1, 1, 1, a0)]),
+			PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]),
+			tex)
+		x += seg
 
 
 func _draw_join(boundary_cell: Vector2i, stone_left: bool, t: float) -> void:

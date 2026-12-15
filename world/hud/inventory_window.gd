@@ -206,7 +206,7 @@ func _build_pack_page() -> Control:
 		hands.add_child(slot)
 		hand_buttons.append(slot)
 	_wire_hand(hand_buttons[0] as UiItemSlot)
-	(hand_buttons[1] as UiItemSlot).hint_lines = ["No off-hand gear exists yet."]
+	_wire_off_hand(hand_buttons[1] as UiItemSlot)
 
 	# The Shimmer below the figure, its title beside the slots to keep the card short.
 	var shimmer_line := HBoxContainer.new()
@@ -376,6 +376,7 @@ func _on_level_up_confirmed() -> void:
 # --- Pack page ------------------------------------------------------------------------------
 
 func _fill_hands() -> void:
+	_fill_off_hand()
 	var main := hand_buttons[0] as UiItemSlot
 	var held := tools.selected() if tools != null else null
 	main.item = held.def if held != null else null
@@ -384,6 +385,49 @@ func _fill_hands() -> void:
 	main.equipped = held != null
 	main.hint_lines = [HINT_STOW, "» Drag onto the pack to stow"] if held != null else ["» Drag a tool here to take it in hand"]
 	main.inspect = _inspect_tool.bind(held) if held != null else Callable()
+
+
+## Off hand: a light (the oil lantern). Right-click takes it off into the pack; drop or right-click
+## a light from the pack to wear it (the worn one goes back to the pack). L opens its shutter.
+func _fill_off_hand() -> void:
+	var off := hand_buttons[1] as UiItemSlot
+	var worn: ItemDef = tools.off_hand if tools != null else null
+	off.item = worn
+	off.qty = 1 if worn != null else 0
+	off.equipped = worn != null
+	if worn != null:
+		off.hint_lines = ["Lit (L: shutter)" if tools.light_on() else "Shutter closed (L: open)", "» Right-click: take off into the pack"]
+	else:
+		off.hint_lines = ["» Drag a lantern here to carry it"]
+
+
+func _wire_off_hand(slot: UiItemSlot) -> void:
+	slot.drop_checker = func(d: ItemDragData) -> bool:
+		return d.is_current() and not d.from_belt_source() and d.item is LightItemDef and tools != null
+	slot.drop_handler = func(d: ItemDragData) -> void: _wear_light(d.inventory, d.index)
+	slot.secondary_pressed.connect(func() -> void:
+		if tools == null or tools.off_hand == null:
+			return
+		var item := tools.off_hand
+		if inventory.add(item, 1) > 0:
+			_say("No room in the pack for the %s." % item.display_name)
+			return
+		tools.take_off_hand()
+		_say("%s stowed" % item.display_name)
+		refresh())
+
+
+func _wear_light(inv: Inventory, index: int) -> void:
+	if tools == null or inv == null or index >= inv.slots.size() or inv.slots[index] == null:
+		return
+	var item: ItemDef = inv.slots[index].item
+	if not (item is LightItemDef) or not inv.remove(item, 1):
+		return
+	var old := tools.wear_off_hand(item)
+	if old != null:
+		inv.add(old, 1)
+	_say("%s in the off hand" % item.display_name)
+	refresh()
 
 
 func _wire_hand(slot: UiItemSlot) -> void:
@@ -478,6 +522,8 @@ func _wire_slot(slot: UiItemSlot, i: int, stack: Variant, inv: Inventory, source
 		var hints := PackedStringArray()
 		if InventoryFeature.is_equippable(inv, i):
 			hints.append(HINT_EQUIP)
+		elif inv.slots[i].item is LightItemDef:
+			hints.append("» Right-click: carry in the off hand")
 		hints.append(HINT_DRAG)
 		slot.hint_lines = hints
 		slot.inspect = _inspect_slot.bind(slot, inv, i)
@@ -532,6 +578,9 @@ func _on_slot_pressed(inv: Inventory, index: int) -> void:
 
 
 func _on_slot_secondary(inv: Inventory, index: int) -> void:
+	if inv.slots[index] != null and inv.slots[index].item is LightItemDef:
+		_wear_light(inv, index)
+		return
 	if not InventoryFeature.is_equippable(inv, index):
 		_say("%s can't be held." % inv.slots[index].item.display_name if inv.slots[index] != null else "")
 		return

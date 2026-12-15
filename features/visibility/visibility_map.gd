@@ -50,6 +50,10 @@ var _path := PackedInt32Array()
 ## Per-update stamp of cells found visible.
 var _vis_stamp: PackedInt32Array
 var _dirty := true
+## Optional: func(cell: Vector2i) -> bool. When set, a cell in line of sight counts as visible only
+## if this also says yes (the lighting feature passes "is the cell lit"). The eye's own cell is
+## always visible.
+var light_filter := Callable()
 
 
 func _init(p_terrain: TerrainMap, p_max_sight_tiles: float = 32.0) -> void:
@@ -161,6 +165,14 @@ func update(eye: Vector2) -> Array[Vector2i]:
 						_stamp[pi] = _stamp_id
 						_mark_visible(pi, now, queue)
 		_fill_corners(now)
+		if light_filter.is_valid():
+			var kept: Array[int] = []
+			for i in now:
+				if i == oi or light_filter.call(_cell_of(i)):
+					kept.append(i)
+				else:
+					_vis_stamp[i] = 0
+			now = kept
 
 	var changed_cells: Array[Vector2i] = []
 	# Cells leaving sight become remembered; their snapshot is frozen as it is.
