@@ -175,6 +175,12 @@ plug in through `features/crafting/minigame/` as described in
 `features/crafting/MINIGAME_INTERFACE.md`. Grades ride on the ordinary `Inventory` through
 `CraftItems`. `CraftingFeature.progress()` and `CraftingFeature.workshop()` are the shared,
 world-outliving state. Numbers: `data/config/crafting/` (`docs/CRAFTING_TUNING.md`).
+Minigame art is presentation only and reads the simulation without writing to it: smelting's
+fire effects live in `SmeltingFx` (stepped from the minigame's `_tick` through
+`SmeltingView.advance_fx`, tunables in `SmeltingFxTuning`), forging draws the anvil set over the
+same 14x8 grid mapping, quenching textures the simulation's own wave polygon. Art ids and
+source-pixel geometry are `UiTokens` constants (section "S09-smelting, S09-forging,
+S09-quenching").
 
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
