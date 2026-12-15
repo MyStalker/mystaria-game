@@ -2,7 +2,10 @@ class_name UiStatusOverlay
 extends Control
 ## Status buildup laid over a health bar: one translucent bar per status in that status's colour
 ## (frost light blue), filled to buildup / advanced threshold, with a thin mark where standard
-## severity starts, and the status icons at the right end of the bar. Advanced severity pulses.
+## severity starts, and the status icons at the right end of the bar. Advanced severity pulses
+## (steady with reduced effects). Several statuses share the bar as equal horizontal stripes, in
+## catalogue order (provisional until the stacking rule is specified). describe() gives the text
+## equivalent for tooltips.
 ## Add as a full-rect child of the health bar and set `statuses`. Shared by the HUD health bar; the
 ## world-space enemy bar uses draw_on() with the same look.
 
@@ -52,9 +55,7 @@ static func draw_on(ci: CanvasItem, bar_rect: Rect2, entries: Array[Dictionary],
 	for i in n:
 		var e: Dictionary = shown[i]
 		var c: Color = e.color
-		var alpha := BAR_ALPHA
-		if e.severity == StatusSet.Severity.ADVANCED:
-			alpha = 0.45 + 0.25 * (0.5 + 0.5 * sin(t * 5.0))
+		var alpha := stripe_alpha(e.severity, t)
 		var r := Rect2(bar_rect.position + Vector2(0, stripe * i), Vector2(bar_rect.size.x * float(e.fraction), stripe))
 		ci.draw_rect(r, Color(c, alpha))
 		# Standard severity mark.
@@ -70,6 +71,26 @@ static func draw_on(ci: CanvasItem, bar_rect: Rect2, entries: Array[Dictionary],
 		x -= s + ICON_GAP
 
 
+## Width the status icons take at the right end of a bar `bar_height` tall (0 with no buildup), so
+## the bar's live number can stay clear of them.
+static func icons_width(entries: Array[Dictionary], bar_height: float) -> float:
+	var n := entries.filter(func(e: Dictionary) -> bool: return e.buildup > 0).size()
+	if n == 0:
+		return 0.0
+	var s := bar_height - 2.0
+	return n * s + (n - 1) * ICON_GAP + INSET.x
+
+
+## Opacity of a buildup stripe at time `t`. Advanced severity pulses; with reduced effects it
+## holds steady at the pulse's peak.
+static func stripe_alpha(severity: int, t: float) -> float:
+	if severity != StatusSet.Severity.ADVANCED:
+		return BAR_ALPHA
+	if AccessibilitySettings.reduced_effects():
+		return 0.7
+	return 0.45 + 0.25 * (0.5 + 0.5 * sin(t * 5.0))
+
+
 ## One status icon; a coloured ring marks standard (thin) or advanced (thick) severity. Without art,
 ## a coloured disc stands in.
 static func draw_icon(ci: CanvasItem, r: Rect2, e: Dictionary) -> void:
@@ -83,4 +104,38 @@ static func draw_icon(ci: CanvasItem, r: Rect2, e: Dictionary) -> void:
 	if tex != null:
 		ci.draw_texture_rect(tex, r.grow(-r.size.x * 0.1), false)
 	else:
-		ci.draw_circle(centre, rad * 0.55, c)
+		# Placeholder (no approved art yet: incapacitated, Shimmer Guard, Shimmerbreak): a flat
+		# disc in the status colour with a short text label, so it never reads by colour alone.
+		ci.draw_circle(centre, rad * 0.62, c)
+		var font := UiTheme.ui_font(UiTheme.WGHT_BOLD)
+		var fs := maxi(8, int(r.size.y * 0.42))
+		var label := short_label(e.get("name", String(e.get("id", ""))))
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var base := Vector2(centre.x - w * 0.5, centre.y + (font.get_ascent(fs) - font.get_descent(fs)) * 0.5)
+		ci.draw_string_outline(font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.85))
+		ci.draw_string(font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTokens.IVORY)
+
+
+## Two-letter label for a placeholder status icon: initials of a two-word name ("Shimmer Guard"
+## -> "SG"), else the name's first two letters ("Incapacitated" -> "In").
+static func short_label(status_name: String) -> String:
+	var words := status_name.split(" ", false)
+	if words.size() >= 2:
+		return (words[0].left(1) + words[1].left(1)).to_upper()
+	return status_name.left(2)
+
+
+## Text equivalent of the overlay for tooltips and accessibility: one line per status with its
+## severity and buildup ("Frost: standard (buildup 45)").
+static func describe(entries: Array[Dictionary]) -> String:
+	var lines := PackedStringArray()
+	for e: Dictionary in entries:
+		if e.buildup <= 0:
+			continue
+		var sev := "building"
+		if e.severity == StatusSet.Severity.STANDARD:
+			sev = "standard"
+		elif e.severity == StatusSet.Severity.ADVANCED:
+			sev = "advanced"
+		lines.append("%s: %s (buildup %d)" % [e.name, sev, e.buildup])
+	return "\n".join(lines)
