@@ -57,9 +57,9 @@ func from_belt_source() -> bool:
 	return source == &"belt" or source == &"hand"
 
 
-## Usable from a hotbar: consumables (potions, food, rope) and placeables.
+## Usable from a hotbar: consumables (potions, food, rope), placeables and lights.
 func is_usable() -> bool:
-	return item != null and item.category in [ItemDef.Category.CONSUMABLE, ItemDef.Category.PLACEABLE]
+	return HotbarItems.is_usable(item)
 
 
 ## Still describes what is really there (nothing moved it while the drag was under way).

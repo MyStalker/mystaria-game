@@ -70,6 +70,9 @@ static func _read_file() -> void:
 		_layout.view_from_dict(view)
 	if keys is Dictionary:
 		_keybinds.from_dict(keys)
+	# A save from before lanterns lived on the hotbar gets the lantern's button once.
+	if lay is Dictionary and _layout.seed_lantern():
+		save()
 
 
 static func save() -> void:

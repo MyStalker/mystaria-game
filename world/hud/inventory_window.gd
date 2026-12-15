@@ -387,8 +387,9 @@ func _fill_hands() -> void:
 	main.inspect = _inspect_tool.bind(held) if held != null else Callable()
 
 
-## Off hand: a light (the oil lantern). Right-click takes it off into the pack; drop or right-click
-## a light from the pack to wear it (the worn one goes back to the pack). L opens its shutter.
+## Off hand: a torch (R4: a lantern needs no hand, it hangs at the belt and its hotbar button or L
+## opens the shutter). Right-click takes the torch off into the pack; drop or right-click a torch
+## from the pack to hold it (the held one goes back to the pack). Only a held torch gives light.
 func _fill_off_hand() -> void:
 	var off := hand_buttons[1] as UiItemSlot
 	var worn: ItemDef = tools.off_hand if tools != null else null
@@ -396,19 +397,23 @@ func _fill_off_hand() -> void:
 	off.qty = 1 if worn != null else 0
 	off.equipped = worn != null
 	if worn != null:
-		off.hint_lines = ["Lit (L: shutter)" if tools.light_on() else "Shutter closed (L: open)", "» Right-click: take off into the pack"]
+		off.hint_lines = ["Burning" if tools.light_on() else "In the off hand", "» Right-click: put away into the pack"]
 	else:
-		off.hint_lines = ["» Drag a lantern here to carry it"]
+		off.hint_lines = ["» Drag a torch here to hold it", "A lantern needs no hand: put it on the hotbar"]
 
 
 func _wire_off_hand(slot: UiItemSlot) -> void:
 	slot.drop_checker = func(d: ItemDragData) -> bool:
-		return d.is_current() and not d.from_belt_source() and d.item is LightItemDef and tools != null
+		return d.is_current() and not d.from_belt_source() and ToolBelt.is_hand_light(d.item) and tools != null
 	slot.drop_handler = func(d: ItemDragData) -> void: _wear_light(d.inventory, d.index)
 	slot.secondary_pressed.connect(func() -> void:
 		if tools == null or tools.off_hand == null:
 			return
 		var item := tools.off_hand
+		var blocked := InventoryFeature.equip_blocked_reason(get_tree())
+		if blocked != "":
+			_say(blocked)
+			return
 		if inventory.add(item, 1) > 0:
 			_say("No room in the pack for the %s." % item.display_name)
 			return
@@ -421,7 +426,11 @@ func _wear_light(inv: Inventory, index: int) -> void:
 	if tools == null or inv == null or index >= inv.slots.size() or inv.slots[index] == null:
 		return
 	var item: ItemDef = inv.slots[index].item
-	if not (item is LightItemDef) or not inv.remove(item, 1):
+	var blocked := InventoryFeature.equip_blocked_reason(get_tree())
+	if blocked != "":
+		_say(blocked)
+		return
+	if not ToolBelt.is_hand_light(item) or not inv.remove(item, 1):
 		return
 	var old := tools.wear_off_hand(item)
 	if old != null:
@@ -522,8 +531,12 @@ func _wire_slot(slot: UiItemSlot, i: int, stack: Variant, inv: Inventory, source
 		var hints := PackedStringArray()
 		if InventoryFeature.is_equippable(inv, i):
 			hints.append(HINT_EQUIP)
-		elif inv.slots[i].item is LightItemDef:
-			hints.append("» Right-click: carry in the off hand")
+		elif ToolBelt.is_hand_light(inv.slots[i].item):
+			hints.append("» Right-click: hold in the off hand")
+		elif ToolBelt.is_lantern(inv.slots[i].item):
+			var lit: bool = tools != null and tools.lit_lantern(inventory) == inv.slots[i].item
+			hints.append("Lit: hangs at the belt" if lit else "Shutter closed")
+			hints.append("» Right-click: open or close the shutter (or its hotbar key, or L)")
 		hints.append(HINT_DRAG)
 		slot.hint_lines = hints
 		slot.inspect = _inspect_slot.bind(slot, inv, i)
@@ -578,8 +591,14 @@ func _on_slot_pressed(inv: Inventory, index: int) -> void:
 
 
 func _on_slot_secondary(inv: Inventory, index: int) -> void:
-	if inv.slots[index] != null and inv.slots[index].item is LightItemDef:
+	if inv.slots[index] != null and ToolBelt.is_hand_light(inv.slots[index].item):
 		_wear_light(inv, index)
+		return
+	if inv.slots[index] != null and ToolBelt.is_lantern(inv.slots[index].item):
+		if tools != null:
+			var lit: bool = tools.toggle_lantern(inventory, inv.slots[index].item)
+			_say("%s %s" % [inv.slots[index].item.display_name, "lit" if lit else "shuttered"])
+			refresh()
 		return
 	if not InventoryFeature.is_equippable(inv, index):
 		_say("%s can't be held." % inv.slots[index].item.display_name if inv.slots[index] != null else "")
