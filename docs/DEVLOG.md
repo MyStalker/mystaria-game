@@ -2306,3 +2306,31 @@ detirmine mana."
 - Tests `tests/unit/test_attic_smithy.gd` (new); `test_interiors`, `test_crafting_screen`,
   `test_home_screens` and `capture_crafting` updated for the door and room flow. Captures
   `tests/capture_attic_smithy.tscn` (`--size`); `capture_home` and `capture_attic_world` updated.
+
+## R3 hammer: 2026-12-15: the shared striking hammer for crush and press, and assembly (branch claude/ui-wt-r3-hammer)
+
+- Stalker's request (Dec 15): a visible hammer for crush and press and for assembly, drawn in the
+  scene's side-on perspective; hold to charge and it pulls back before the swing; no overcharge
+  ("you cannot charge it too much here") but weak swings do much less. Sintering has no strike
+  yet, so it is untouched (the coordinator is asking Stalker what it should do there).
+- `CraftHammerCharge` gains an opt-in no-overcharge mode (`no_overcharge`, `power_exponent`: no
+  sweet spot, no shake, power = charge ^ 2) and an opt-in swing (`swing_seconds`: release() starts
+  the swing, tick() returns the blow when it lands; `pullback()`, `blow_in_flight()`, `busy()`,
+  `charge_for_power()`). Defaults are unchanged, so forging and carving play exactly as before.
+- `CraftHammerView` (new, `features/crafting/minigame/craft_hammer_view.gd`): placeholder hammer
+  drawn in code (handle, head with a bright face, grip, fist, forearm stub) that turns about the
+  smith's shoulder: the head lifts up and back over the shoulder with the charge and swings down
+  onto the strike point, with a faint motion trail. Morrie to paint the real one.
+- Pressing: Shift + hold left click (unchanged input) winds back; full at 0.35 s; the strike lands
+  0.12 s after release where it was aimed then. Hammer precision no longer enters pressing (no
+  sweet spot to narrow). Perfect bot: stops re-sweeping when a touch-up pass changes nothing.
+- Assembly: same hammer and rules; the blow lands at the end of the swing where the hammer was
+  let go; square blows straighten in proportion to their power; holding to full no longer splits
+  the handle (overdriving still does). New visible side-to-side drift for cruder hammers
+  (`hammer_sway_max_widths` 0.25 at sway 1) so the C kit stays harder than the S kit.
+- Tests: updated the pressing and assembly tests that checked the old sweet spot or overcharge
+  (assembly basher, forge widening the sweet spot, shake cocking the handle, swing timing); new
+  tests for pull-back growing with charge, no penalty at a full hold, weak swings doing much
+  less, and the blow landing after the swing (in both minigames and in CraftHammerCharge).
+  Captures: `capture_pressing` and `capture_assembly` take `--size=WxH` and add mid-charge and
+  mid-swing shots.
