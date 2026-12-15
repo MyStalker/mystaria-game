@@ -701,6 +701,49 @@ func _award(target: Combatant) -> void:
 		_line("+%d XP (%s)." % [got, target.display_name])
 
 
+## Attack on an object standing on `cell` (a lamp): the attack roll against the object's fixed
+## `defense`, damage = raw hit minus 0 armor (objects wear none; criticals are not rolled against
+## objects). In combat it uses the attacker's turn like any attack (`spend`); the overworld strike
+## passes spend = false. Returns {ok, reason, hit, natural, bonus, defense, damage}.
+func strike_object(attacker: Combatant, cell: Vector2i, kind: StringName, what: String, defense: int,
+		force_hit: bool = false, spend: bool = true) -> Dictionary:
+	if spend:
+		var ok := can_use(attacker, kind)
+		if not ok.ok:
+			return { "ok": false, "reason": ok.reason }
+	if Combatant.gap_cells(attacker.cell, attacker.footprint, cell, 1) > attacker.attack_range():
+		return { "ok": false, "reason": "Out of reach" if attacker.ranged_range <= 0 else "Out of range" }
+	var clear := false
+	for ac in attacker.cells():
+		if LineOfSight.clear(grid.terrain, ac, cell):
+			clear = true
+			break
+	if not clear:
+		return { "ok": false, "reason": "No clear line" }
+	if spend:
+		attacker.actions_left -= ACTION_COSTS[kind]
+		attacker.offensive_used = true
+	var bonus := _attack_bonus(attacker, kind)
+	var natural := dice.d20()
+	var hit := force_hit or CombatRules.attack_hits(natural, bonus, defense)
+	var dmg := CombatRules.mitigate(attacker.raw_hit, attacker.ap, 0) if hit else 0
+	_line("%s %s → %s: d20 %d %s = %d vs %d: %s" % [attacker.display_name, _pretty(kind), what, natural, _signed(bonus),
+		natural + bonus, defense, ("hit, %d damage." % dmg) if hit else "miss."])
+	if spend:
+		budget_changed.emit(attacker)
+	return { "ok": true, "reason": "", "hit": hit, "natural": natural, "bonus": bonus, "defense": defense, "damage": dmg }
+
+
+## Damage from the environment (a lamp bursting into flame): straight to the pool, no roll, armor
+## does not reduce it (PROVISIONAL: fire is not a physical blow). Returns the damage dealt.
+func environment_damage(c: Combatant, amount: int, what: String) -> int:
+	if amount <= 0 or not (c.state == Combatant.State.ACTIVE or c.state == Combatant.State.INCAPACITATED):
+		return 0
+	_line("%s is caught in the %s: %d damage." % [c.display_name, what, amount])
+	_apply_damage(c, amount, { "critical": false, "hazard": true })
+	return amount
+
+
 ## Environmental hazard (cave-in): Reflex avoidance d20 + Agility - 2 x Pressure vs `dc`; failure
 ## takes `damage` minus armor. Returns {avoided, natural, damage}.
 func resolve_hazard(c: Combatant, dc: int, damage: int, what: String) -> Dictionary:

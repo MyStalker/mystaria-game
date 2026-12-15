@@ -41,7 +41,9 @@ func _only_the_lantern() -> void:
 	for n in get_tree().get_nodes_in_group(&"light_source"):
 		if n is CarriedLantern:
 			continue
-		if n.has_method("set_on"):
+		if n is EnemyLantern:
+			n.doused = true
+		elif n.has_method("set_on"):
 			n.set_on(false)
 		else:
 			n.on = false
@@ -165,6 +167,9 @@ func test_enemies_need_light_to_notice_rascal() -> void:
 	var combat := get_tree().get_first_node_in_group(&"combat") as CombatFeature
 	_only_the_lantern()
 	var runt := combat.spawn_enemy(combat.enemy_def(&"runt"), Vector2i(4, 2))
+	await physics_frames(1)
+	# This test is about Rascal's light; the runt's own lantern is tested in test_lamps_fire.gd.
+	(runt.get_meta(&"lantern") as EnemyLantern).doused = true
 	_lighting().toggle_lantern()
 	await physics_frames(20)
 	check_eq(runt.get_meta(&"notice", 0.0), 0.0, "Rascal in the dark: the runt does not notice him")

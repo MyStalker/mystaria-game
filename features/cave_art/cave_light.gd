@@ -7,6 +7,10 @@ extends Node2D
 ##
 ## A light source (group &"light_source", see LightField): it lights cells for sight and casts
 ## actor shadows through the lighting feature.
+##
+## A standing lamp (an oil lantern on the floor, not hung on a wall) can be attacked: it has `hp`
+## hit points (set by the lighting feature, group &"cave_lamp"). At 0 it breaks: the light goes
+## out, the lamp tips over and `broken` fires so the lighting feature can start the fire.
 
 const LIGHT_COLOR := Color(1.0, 0.74, 0.42)
 ## Gameplay reach in tiles: a cell inside it (and in the flame's line) is lit and can be seen.
@@ -24,12 +28,22 @@ var on := true
 var base_energy := 1.0
 var _time := 0.0
 var _phase := 0.0
+## The floor cell the fixture stands on.
+var cell := Vector2i(-1, -1)
+## Standing lamps only (0: not attackable).
+var hp := 0
+var max_hp := 0
+var is_broken := false
+var fixture: Sprite2D
+
+signal broken(lamp: CaveLight)
 
 
 func setup(entry: Dictionary, p_map: TerrainMap, library: CaveArtLibrary, _unused_occluder_root: Node2D = null) -> void:
 	map = p_map
 	kind = entry.kind
 	mount_cell = entry.mount_cell
+	cell = entry.cell
 	name = "CaveLight_%s" % kind
 	add_to_group(&"cave_light")
 	add_to_group(&"light_source")
@@ -37,7 +51,7 @@ func setup(entry: Dictionary, p_map: TerrainMap, library: CaveArtLibrary, _unuse
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_phase = float(hash(entry.cell) % 1000) * 0.01
 
-	var fixture := Sprite2D.new()
+	fixture = Sprite2D.new()
 	fixture.texture = library.texture(kind)
 	fixture.centered = false
 	var ws := library.world_size(kind)
@@ -82,6 +96,36 @@ func _process(delta: float) -> void:
 	_time += delta
 	var n := sin(_time * 7.3 + _phase) * 0.5 + sin(_time * 12.9 + _phase * 2.0) * 0.3 + sin(_time * 2.1) * 0.2
 	light.energy = base_energy * (0.93 + 0.05 * n)
+
+
+## True for an oil lantern standing on the floor (lamps can be attacked; wall torches cannot).
+func is_standing_lamp() -> bool:
+	return kind == &"oil_lantern" and mount_cell.x < 0
+
+
+## Makes this lamp attackable with `p_hp` hit points (group &"cave_lamp").
+func make_breakable(p_hp: int) -> void:
+	hp = p_hp
+	max_hp = p_hp
+	add_to_group(&"cave_lamp")
+
+
+## An attack lands for `amount` damage. Returns true when this blow broke the lamp.
+func take_damage(amount: int) -> bool:
+	if is_broken or max_hp <= 0 or amount <= 0:
+		return false
+	hp = maxi(0, hp - amount)
+	if hp > 0:
+		return false
+	is_broken = true
+	set_on(false)
+	remove_from_group(&"light_source")
+	remove_from_group(&"cave_lamp")
+	# Tipped over and smashed: lying on its side, darkened.
+	fixture.rotation = deg_to_rad(80.0)
+	fixture.modulate = Color(0.45, 0.4, 0.38)
+	broken.emit(self)
+	return true
 
 
 func light_cell() -> Vector2i:

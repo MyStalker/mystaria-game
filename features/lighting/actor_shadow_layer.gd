@@ -68,7 +68,11 @@ func shadows_for(info: Dictionary) -> Array[Dictionary]:
 		var from: Vector2 = src.light_origin()
 		var d := feet - from
 		var dist := d.length()
-		var dir := d / dist if dist > 0.5 else Vector2.DOWN
+		if dist < 1.0:
+			# A light the actor carries at its own feet (an enemy's lantern) throws no shadow of
+			# it; it still washes out the shadows other lights throw (counted in `total`).
+			continue
+		var dir := d / dist
 		var body: float = maxf(info.height, 1.0)
 		var flame: float = maxf(src.light_height(), 1.0)
 		# Similar triangles: a flame at height H, a body of height h at distance D throws a shadow

@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_def")
-light_radius_tiles = 4.5
+light_radius_tiles = 6.2
 light_height_px = 16.0
 light_color = Color(1, 0.78, 0.48, 1)
 light_energy = 0.95
