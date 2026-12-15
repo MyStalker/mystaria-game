@@ -139,7 +139,7 @@ def nearest_distance(pts, h, w, reach):
     for k in steps:
         for oy in (-k, 0, k):
             for ox in (-k, 0, k):
-                if ox == 0 and oy == 0:
+                if (ox == 0 and oy == 0) or abs(ox) >= w or abs(oy) >= h:
                     continue
                 # candidate seed from the neighbour at (x + ox, y + oy)
                 cand = np.full((h, w, 2), np.nan)
