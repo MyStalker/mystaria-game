@@ -88,8 +88,10 @@ func test_typical_player_scores_clearly_lower_with_the_worse_kit() -> void:
 	var c_kit := _typical_average(CraftGrade.C, &"low")
 	print("        typical player, pickaxe head: S kit / High %.1f, C kit / Low %.1f" % [s_kit, c_kit])
 	check(s_kit >= 80.0, "typical player with the S kit gets a high A or better (%.1f)" % s_kit)
-	check(c_kit >= 60.0 and c_kit < 90.0, "typical player with the C kit lands around an A but short of S (%.1f)" % c_kit)
-	check(s_kit - c_kit >= 10.0, "the worse kit is clearly harder (%.1f against %.1f)" % [c_kit, s_kit])
+	# Slower heat loss (Dec 15 playtest) made forging easier for everyone: the C kit typical
+	# player now lands at a high A. The gap to the S kit is still kept.
+	check(c_kit >= 60.0 and c_kit < 95.0, "typical player with the C kit lands around an A but short of S (%.1f)" % c_kit)
+	check(s_kit - c_kit >= 5.0, "the worse kit is clearly harder (%.1f against %.1f)" % [c_kit, s_kit])
 
 
 func test_bad_player_fails_by_cutting_too_much() -> void:
@@ -402,10 +404,10 @@ func test_heat_rises_twice_as_fast_as_before() -> void:
 func test_heat_falls_half_as_fast_as_before() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	var span := game.band().y - game.band().x
-	check_near(game.cooling_per_second(), span / 15.0, 0.01, "a High forge piece takes 15 s (was 10) to cool through the band")
+	check_near(game.cooling_per_second(), span / 30.0, 0.01, "a High forge piece takes 30 s to cool through the band (heat falls half as fast since the Dec 15 playtest)")
 	game.queue_free()
 	var low := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
-	check_near(low.cooling_per_second(), span / 12.0, 0.01, "a Low forge piece takes 12 s (was 8)")
+	check_near(low.cooling_per_second(), span / 24.0, 0.01, "a Low forge piece takes 24 s")
 	low.queue_free()
 
 
@@ -459,7 +461,7 @@ func test_strain_builds_in_the_fire_and_costs_precision() -> void:
 		game.advance(dt)
 	var span := game.band().y - game.band().x
 	var heat_fall := (t0 - game.temperature) / span
-	check_near((s0 - game.strain) / heat_fall, CONFIG.strain_fall_vs_heat, 0.05, "out of the fire strain falls twice as fast as heat")
+	check_near((s0 - game.strain) / heat_fall, CONFIG.strain_fall_vs_heat / CONFIG.heat_loss_multiplier, 0.05, "out of the fire strain keeps its old timing while heat falls at heat_loss_multiplier")
 	game.queue_free()
 
 
