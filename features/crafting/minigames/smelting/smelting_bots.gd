@@ -2,21 +2,27 @@ class_name SmeltingBots
 ## Scripted players for the smelting minigame, for tests and tuning (design section 17). Each is a
 ## Callable for CraftBench.play(): player.call(game, dt). They act only through the minigame's
 ## public actions (pump, move_shovel, start_scooping, stop_scooping, tip, start_brush, move_brush,
-## stop_brush, smack), exactly like a person would with the mouse and Space. They carry the
+## stop_brush, start_hammer, aim_hammer, release_hammer), exactly like a person would with the mouse and Space. They carry the
 ## shovel calmly (accelerating and stopping gently), so they do not spill coal.
 ##
 ##   perfect        holds the heat on the ideal temperature, counters the draught, carries a full
 ##                  shovel over in good time and tips it where it evens the fire, brushes the ash
-##                  off the floor from both walls in to the middle, smacks lumps that stop the brush
+##                  off the floor from both walls in to the middle, breaks lumps that stop the
+##                  brush with fully wound-back hammer blows
 ##   typical()      a person: reads the thermometer late and a little wrong, does chores when
 ##                  they notice them, carries the shovel a little quicker, tips coal roughly,
-##                  brushes later (error sizes in smelting.tres)
+##                  brushes later, lets the hammer go early now and then (error sizes in
+##                  smelting.tres)
 ##   burner         pumps without stopping: the charge burns
 ##   no_brush       perfect heat and coal but never brushes: fine for one billet, choked in bulk
 ##   coal_forgetter perfect heat but never adds coal: the fire dies
 ##   dawdler        keeps the furnace just below the band: the step times out
 ##   piler          perfect heat, but always drops the coal against the left wall: the crucible
 ##                  cracks
+
+
+## Blows a scripted player tries on one lump before leaving it (it has rolled under other coal).
+const BOT_HAMMER_MAX_BLOWS := 8
 
 
 static func perfect(game: SmeltingMinigame, dt: float) -> void:
@@ -193,8 +199,9 @@ static func _carry(game: SmeltingMinigame, s: Dictionary, dest: Vector2, dt: flo
 ## middle, then from the right wall towards the middle, stopping short of it so the coal the
 ## brush shoves along stays on its own side. When the fire is lopsided, brush only from the
 ## heavy side's wall to the middle. Any lump that
-## stops the brush for `smack_after` seconds gets smacked.
-static func _brush_chore(game: SmeltingMinigame, s: Dictionary, dt: float, at_ash: float, smack_after: float) -> void:
+## stops the brush for `hammer_after` seconds gets broken with the hammer (_hammer_chore), then
+## the pass carries on from where it stopped.
+static func _brush_chore(game: SmeltingMinigame, s: Dictionary, dt: float, at_ash: float, hammer_after: float) -> void:
 	var cfg := game.cfg
 	var box := game.firebox
 	var w := box.width
@@ -214,15 +221,21 @@ static func _brush_chore(game: SmeltingMinigame, s: Dictionary, dt: float, at_as
 			return
 		_begin_pass(game, s, y)
 		return
+	if s.has("hammer_on"):
+		_hammer_chore(game, s, y)
+		return
 	if not game.brushing:
 		s.pass = -1
 		return
-	# Stopped by a heavy lump: smack it.
+	# Stopped by a heavy lump: put the brush down, take up the hammer and break it.
 	if box.brush_blocked and game.brush_down():
 		s.blocked_for += dt
-		if s.blocked_for >= smack_after and box.brush_blocker != null:
-			game.smack(box.brush_blocker.pos)
+		if s.blocked_for >= hammer_after and box.brush_blocker != null:
 			s.blocked_for = 0.0
+			s.hammer_on = box.brush_blocker
+			s.hammer_blows = 0
+			s.resume_x = game.brush_anchor.x
+			game.stop_brush()
 		return
 	s.blocked_for = 0.0
 	# Jammed against a row of coal: this side is done, the coal stays where it is.
@@ -251,6 +264,42 @@ static func _brush_chore(game: SmeltingMinigame, s: Dictionary, dt: float, at_as
 			s.rest_until = game.elapsed() + 1.5
 		return
 	game.move_brush(Vector2(x, y))
+
+
+## Breaks the lump in s.hammer_on with hammer blows until the brush can shove what is left: wind
+## the hammer fully back over it (or, for a typical player, nearly: s.rng lets go up to
+## bot_hammer_early early), let go, wait for the blow to land, again if it still holds. Then the
+## brush goes back down where it stopped and the pass carries on. Gives up after
+## bot_hammer_max_blows (the lump has rolled out of reach under other coal).
+static func _hammer_chore(game: SmeltingMinigame, s: Dictionary, y: float) -> void:
+	var h := game.hammer
+	var lump: SmeltingFirebox.Piece = s.hammer_on
+	if h.swinging:
+		return
+	if h.charging:
+		if game.firebox.pieces.has(lump):
+			game.aim_hammer(lump.pos)
+		if h.charge >= float(s.get("release_at", 1.0)) - 0.0001:
+			if not game.release_hammer().is_empty():
+				s.hammer_blows = int(s.hammer_blows) + 1
+		return
+	var box := game.firebox
+	var done := not box.pieces.has(lump) or lump.fuel <= game.cfg.brush_push_max_fuel or not box.breakable(lump)
+	if done or int(s.hammer_blows) >= BOT_HAMMER_MAX_BLOWS:
+		s.erase("hammer_on")
+		if not done:
+			# It will not break where it lies: leave this pass.
+			s.pass = -1
+			s.rest_until = game.elapsed() + 1.5
+			return
+		if not game.start_brush(Vector2(float(s.resume_x), y)):
+			s.pass = -1
+		return
+	var rng: RandomNumberGenerator = s.get("rng")
+	s.release_at = 1.0 if rng == null else 1.0 - rng.randf() * game.cfg.bot_hammer_early
+	if not game.start_hammer(lump.pos):
+		s.erase("hammer_on")
+		s.pass = -1
 
 
 static func _begin_pass(game: SmeltingMinigame, s: Dictionary, y: float) -> void:
@@ -294,7 +343,7 @@ class TypicalState:
 			next_look = now + cfg.bot_reading_interval
 		var seen := history[0].y + error
 		# Eyes on the mouse while scooping, tipping or brushing; carrying, they still pump.
-		var busy := game.scooping or game.shovel.tipping() or game.brushing
+		var busy := game.scooping or game.shovel.tipping() or game.brushing or game.hammer.busy()
 
 		# Pump when the reading looks below the ideal (not while the eyes are on a chore).
 		# A press in the last frame of a stroke is remembered and pumps exactly as the stroke ends,
@@ -316,6 +365,7 @@ class TypicalState:
 			SmeltingBots._coal_chore(game, chores, dt, false, drop_error, INF, haste)
 
 		# Ash once it is thick, or a lopsided fire, a moment after noticing.
+		chores.rng = rng
 		if chores.pass < 0 and not busy and chores.coal == "idle" and game.shovel.is_empty():
 			if game.ash >= cfg.bot_brush_at_ash or game.lopsided():
 				if ash_noticed < 0.0:
