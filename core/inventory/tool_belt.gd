@@ -5,15 +5,31 @@ extends RefCounted
 ## selected PROSPECTOR; each feature ignores input while its tool type isn't selected.
 
 signal selected_changed(tool: ToolInstance)
-## The off hand changed: a light put on or taken off, or its shutter opened or closed.
+## The off hand changed: a torch taken in hand or put away.
 signal off_hand_changed
+## The carried lantern's shutter opened or closed (or another lantern became the one in use).
+signal lantern_changed
 
 var tools: Array[ToolInstance] = []
 var selected_index := 0
-## Worn in the off hand (the oil lantern), or null. Carried between maps with the belt.
+## Held in the off hand (a torch: a LightItemDef with `needs_hand`), or null. Carried between maps
+## with the belt.
 var off_hand: ItemDef = null
-## Shutter of a light in the off hand: true gives light.
-var off_hand_lit := true
+## Lanterns (R4, Stalker 2026-12-15: "It should be possible to activate a lantern as an item in
+## your hotbar, you don't need an off hand slot for it. You do need an off hand slot for a torch."):
+## a lantern is an ordinary carried item (pack or Shimmer) that hangs at Rascal's belt; its hotbar
+## button (or L) opens and closes the shutter whatever is in his hands. `lantern` is the one last
+## used (null: the first one carried), `lantern_lit` its shutter. It starts open, as before.
+var lantern: LightItemDef = null
+var lantern_lit := true
+## Older name of the shutter (captures and tools written for the off-hand lantern).
+var off_hand_lit: bool:
+	get:
+		return lantern_lit
+	set(v):
+		if v != lantern_lit:
+			lantern_lit = v
+			lantern_changed.emit()
 
 
 func add(tool: ToolInstance) -> void:
@@ -81,28 +97,37 @@ func find(tool_id: StringName) -> ToolInstance:
 	return null
 
 
-# --- Off hand ----------------------------------------------------------------------------
+# --- Off hand and lights -------------------------------------------------------------------
 
-## The light worn in the off hand, or null.
+## A lantern: a light that hangs at the belt and works from the hotbar, no hand needed.
+static func is_lantern(item: ItemDef) -> bool:
+	return item is LightItemDef and not (item as LightItemDef).needs_hand
+
+
+## A torch: a light that only gives light while held in the off hand.
+static func is_hand_light(item: ItemDef) -> bool:
+	return item is LightItemDef and (item as LightItemDef).needs_hand
+
+
+## The light held in the off hand (a torch), or null.
 func off_hand_light() -> LightItemDef:
-	return off_hand as LightItemDef
+	return off_hand if is_hand_light(off_hand) else null
 
 
-## True while a worn light is giving light.
+## True while a torch in the off hand is giving light (a held torch always burns).
 func light_on() -> bool:
-	return off_hand_light() != null and off_hand_lit
+	return off_hand_light() != null
 
 
-## Wears `item` in the off hand (lit). Returns the item it replaced, or null.
+## Holds `item` in the off hand. Returns the item it replaced, or null.
 func wear_off_hand(item: ItemDef) -> ItemDef:
 	var old := off_hand
 	off_hand = item
-	off_hand_lit = true
 	off_hand_changed.emit()
 	return old
 
 
-## Takes the off-hand item off and returns it (null if nothing was worn).
+## Takes the off-hand item off and returns it (null if nothing was held).
 func take_off_hand() -> ItemDef:
 	var old := off_hand
 	off_hand = null
@@ -110,20 +135,84 @@ func take_off_hand() -> ItemDef:
 	return old
 
 
-## Opens or closes the shutter of a worn light. Returns the new state (false with no light).
-func toggle_light() -> bool:
-	if off_hand_light() == null:
+## The lantern Rascal has with him (`lantern` if carried, else the first one in the pack, then the
+## Shimmer), or null when he carries none.
+func carried_lantern(inv: Inventory) -> LightItemDef:
+	if inv == null:
+		return null
+	if lantern != null and inv.count(lantern) > 0:
+		return lantern
+	for c: Inventory in [inv, inv.shimmer]:
+		if c == null:
+			continue
+		for slot in c.slots:
+			if slot != null and is_lantern(slot.item):
+				return slot.item
+	return null
+
+
+## The lantern giving light now (carried and its shutter open), or null.
+func lit_lantern(inv: Inventory) -> LightItemDef:
+	return carried_lantern(inv) if lantern_lit else null
+
+
+## Opens or closes the shutter of `item` (null: the carried lantern). Pressing another lantern's
+## button makes that one the lantern in use, lit. Returns whether a lantern is now lit (false when
+## none is carried).
+func toggle_lantern(inv: Inventory, item: LightItemDef = null) -> bool:
+	if item != null and (inv == null or inv.count(item) <= 0 or not is_lantern(item)):
 		return false
-	off_hand_lit = not off_hand_lit
-	off_hand_changed.emit()
-	return off_hand_lit
+	var current := carried_lantern(inv)
+	if current == null:
+		return false
+	if item != null and item != current:
+		lantern = item
+		lantern_lit = true
+	else:
+		lantern = current
+		lantern_lit = not lantern_lit
+	lantern_changed.emit()
+	return lantern_lit
 
 
-## Starting kit for the prototype: basic pickaxe (1) and prospector (2), and the oil lantern lit
-## in the off hand (the cave is dark: only lit tiles can be seen).
+## Takes the torch `item` from the carried inventory into the off hand (what was held goes back
+## to the pack). Pressing it again while held puts it back. Returns what happened: "held",
+## "stowed", "none" (not carried) or "full" (no room in the pack for what was held).
+func take_torch(inv: Inventory, item: LightItemDef) -> String:
+	if inv == null or not is_hand_light(item):
+		return "none"
+	if off_hand == item:
+		if inv.add(item, 1) > 0:
+			return "full"
+		take_off_hand()
+		return "stowed"
+	if inv.count(item) <= 0:
+		return "none"
+	inv.remove(item, 1)
+	if off_hand != null and inv.add(off_hand, 1) > 0:
+		inv.add(item, 1)
+		return "full"
+	wear_off_hand(item)
+	return "held"
+
+
+## Starting kit for the prototype: basic pickaxe (1) and prospector (2). The oil lantern (lit) is
+## in the starting pack (starting_lights), not in a hand.
 static func starting_kit() -> ToolBelt:
 	var belt := ToolBelt.new()
 	belt.add(ToolInstance.new(Defs.item(&"basic_pickaxe")))
 	belt.add(ToolInstance.new(Defs.item(&"prospector")))
-	belt.off_hand = Defs.item(&"oil_lantern")
 	return belt
+
+
+## Item ids of the lights a fresh game starts with in the pack: the oil lantern (shutter open:
+## the cave is dark and only lit tiles can be seen) and one torch to hold in the off hand.
+## GUESS (R4 lantern): the torch is given so the off-hand torch can be tried in the demo (nothing
+## sells or makes torches yet).
+const STARTING_LIGHTS: Array[StringName] = [&"oil_lantern", &"torch"]
+
+
+static func starting_lights(inv: Inventory) -> void:
+	for id in STARTING_LIGHTS:
+		if Defs.has_item(id):
+			inv.add(Defs.item(id), 1)

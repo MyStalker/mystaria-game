@@ -1,7 +1,12 @@
 class_name LightItemDef
 extends ItemDef
-## An item that gives light when worn in the off hand (Rascal's oil lantern). The lighting feature
-## reads these numbers; see core/lighting/light_field.gd for what "lit" means for sight.
+## An item that gives light. A lantern (needs_hand false, the oil lantern) hangs at Rascal's belt
+## and its hotbar button opens or closes its shutter; a torch (needs_hand true) only gives light
+## while held in the off hand (ToolBelt). The lighting feature reads these numbers; see
+## core/lighting/light_field.gd for what "lit" means for sight.
+
+## Only gives light held in the off hand (a torch). False: works from the hotbar (a lantern).
+@export var needs_hand := false
 
 ## Gameplay reach of the light, in tiles. The oil lantern's 6.2 lights at least half the screen at
 ## the default zoom (20 x 11.25 tiles visible; a 6.2-tile disc is about 121 of those 225 tiles,

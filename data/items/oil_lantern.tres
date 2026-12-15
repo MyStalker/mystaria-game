@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="LightItemDef" format=3]
 
 [ext_resource type="Script" path="res://core/data/light_item_def.gd" id="1_def"]
-[ext_resource type="Texture2D" path="res://assets/environment/cave/oil_lantern.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/placeholders/oil_lantern_item.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_def")
@@ -16,4 +16,4 @@ max_stack = 1
 weight = 1.5
 placeholder_color = Color(0.95, 0.72, 0.36, 1)
 icon = ExtResource("2_icon")
-description = "Worn in the off hand. Lights the tiles around Rascal so he can see them, but it also lets anything watching in the dark see him. L puts the shutter up or down."
+description = "Hangs at the belt: no hand needed. Lights the tiles around Rascal so he can see them, but it also lets anything watching in the dark see him. Put it on the hotbar and press it (or L) to open or close the shutter."

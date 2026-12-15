@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LightItemDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/light_item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/ui/placeholders/torch_item.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_def")
+needs_hand = true
+light_radius_tiles = 5.0
+light_height_px = 20.0
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 1.05
+id = &"torch"
+display_name = "Torch"
+category = 1
+max_stack = 5
+weight = 1.0
+placeholder_color = Color(0.86, 0.52, 0.24, 1)
+icon = ExtResource("2_icon")
+description = "Only burns held in the off hand: as bright as a wall torch. Put it on the hotbar and press it to take it in hand, press again to put it away."
