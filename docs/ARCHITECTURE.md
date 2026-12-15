@@ -201,6 +201,22 @@ plug in through `features/crafting/minigame/` as described in
 `CraftItems`. `CraftingFeature.progress()` and `CraftingFeature.workshop()` are the shared,
 world-outliving state. Numbers: `data/config/crafting/` (`docs/CRAFTING_TUNING.md`).
 
+The screen (`features/crafting/ui/`) is presentation only and sits at the native 1920x1080 base
+(no `LegacyUiRoot`). `CraftScreen` is the full-screen profession page: A01 backdrop, header (A02
+title, skill `UiXpBar`, B01 tabs Crafting / Unfinished Projects / Records), body, A06 footer with
+`CraftVitalsBar` (labelled mana and working-stamina `UiResourceBar`s), and a hidden
+`CraftDevDrawer` for test switches. The Crafting tab is `CraftCatalogue` (B05 material dropdown,
+B06 search, B04 folding category headers, `CraftRecipeRow`s on B02/B03) beside `CraftRecipePage`
+(required materials with a written status and a shaped marker, a `CraftProcessNode` per chain entry
+however long the chain is, B09 quantity, B07/B08 actions, `CraftItemArt` in the right third).
+`CraftLedgerPages` builds the other two tabs. During a run the header gives way to `CraftStepBar`
+and its `CraftStepChip`s; cards (`CraftReviewCard`, `CraftGuideCard`, choice and summary) sit on
+B10. `CraftSkin` owns the crafting theme variations, the StyleBoxTexture builders over
+`assets/ui/crafting/` and the placeholder drawings for the families without art (C bars reuse
+`UiResourceBar`, D markers, E operation icons, F item art). `CraftScrollBar` is the A07/A08
+scroll bar. Sizes and colours are `CRAFT_*` tokens in `UiTokens`. `CraftUi` is kept for the
+assembly and carving minigame views.
+
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
 

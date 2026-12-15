@@ -1,7 +1,8 @@
 extends Node
 ## Screenshots of the smithing expansion foundations. Needs a display; on Linux use xvfb-run.
 ##   godot --path . res://tests/capture_expansion.tscn -- --out=/tmp/expansion
-## Writes <out>_home.png (new recipes, unfinished work, test switches) and <out>_carving_tray.png
+## Writes <out>_home.png (new recipes, unfinished work, test switches), <out>_projects.png (the
+## Unfinished Projects tab with two put-down steps) and <out>_carving_tray.png
 ## (the carving minigame with the tool tray, one saw broken, and the C kit's visible sway).
 
 
@@ -10,6 +11,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--size="):
+			var p := arg.trim_prefix("--size=").split("x")
+			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
 	CraftSettings.persist = false
 	var session := CraftSession.standalone({"kit_grade": CraftGrade.C})
 	for item in [[&"trufula_root", 4], [&"tungsten_ore", 4], [&"iron_ore", 7], [&"coal", 6]]:
@@ -33,6 +37,9 @@ func _ready() -> void:
 	screen._go_home()
 	await _frames(4)
 	_shot(out + "_home.png")
+	screen.show_page(CraftScreen.Page.PROJECTS)
+	await _frames(4)
+	_shot(out + "_projects.png")
 	screen.queue_free()
 
 	var recipe := session.catalog.recipe(&"trufula_haft")

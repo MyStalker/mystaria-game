@@ -1,36 +1,62 @@
 class_name CraftVitalsBar
-extends Control
-## Mana with the working stamina pool drawn as a thin second bar over it, shown while crafting
-## (BLACKSMITHING_DESIGN.md section 7).
+extends HBoxContainer
+## Mana and working stamina on the crafting footer (S08): two separately labelled painted bars
+## (UiResourceBar: blue mana with its spiral icon, green working stamina) with current / max
+## numbers. Shown all through crafting. Crafting actions spend working stamina, which refills by
+## itself between steps; when it runs out they spend real mana (BLACKSMITHING_DESIGN.md 7).
 
 var session: CraftSession
+var mana_bar: UiResourceBar
+var stamina_bar: UiResourceBar
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(300, 30)
+	add_theme_constant_override("separation", UiTokens.SPACE_XL)
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	tooltip_text = "Mana (blue) and working stamina (pale strip). Crafting actions spend stamina, which refills by itself. When it runs out they spend real mana."
+	mana_bar = _pair("Mana", &"mana", "icon_resource_mana",
+		"Mana\nSpent by transmutation, and by crafting actions once working stamina runs out.")
+	stamina_bar = _pair("Working stamina", &"working_stamina", "icon_resource_working_stamina",
+		"Working stamina\nCrafting actions spend it first. It refills by itself between steps.")
+
+
+func _pair(text: String, kind: StringName, icon_id: String, tip: String) -> UiResourceBar:
+	var col := CraftSkin.vbox(2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var head := CraftSkin.hbox(UiTokens.SPACE_S)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(head)
+	var icon := TextureRect.new()
+	icon.texture = UiTheme.tex(icon_id)
+	icon.custom_minimum_size = Vector2(20, 20)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(icon)
+	var l := CraftSkin.label(text, "CraftDim")
+	l.add_theme_font_override("font", UiTheme.ui_font(UiTheme.WGHT_SEMIBOLD))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(l)
+	var bar := UiResourceBar.new()
+	bar.kind = kind
+	bar.custom_minimum_size = UiTokens.CRAFT_BAR_SIZE
+	bar.tooltip_text = tip
+	bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	col.add_child(bar)
+	return bar
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	refresh()
 
 
-func _draw() -> void:
+func refresh() -> void:
 	if session == null:
 		return
-	var font := get_theme_default_font()
-	var bar := Rect2(0, 12, size.x, 14)
-	draw_rect(bar, Color(0.05, 0.06, 0.1))
-	var mana_share := clampf(session.vitals.mana() / maxf(session.vitals.max_mana(), 1.0), 0.0, 1.0)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * mana_share, bar.size.y)), Color(0.25, 0.45, 0.95))
+	mana_bar.max_value = maxf(session.vitals.max_mana(), 1.0)
+	mana_bar.value = session.vitals.mana()
+	mana_bar.value_text = "%d / %d" % [roundi(session.vitals.mana()), roundi(session.vitals.max_mana())]
 	var cap := session.stamina.capacity()
-	var cap_share := clampf(cap / maxf(session.vitals.max_mana(), 1.0), 0.0, 1.0)
-	var stamina_share := clampf(session.stamina.current / maxf(cap, 0.001), 0.0, 1.0)
-	var strip := Rect2(0, 20, bar.size.x * cap_share, 6)
-	draw_rect(strip, Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(strip.position, Vector2(strip.size.x * stamina_share, strip.size.y)), Color(0.8, 0.95, 1.0))
-	draw_rect(bar, Color(1, 1, 1, 0.35), false, 1.0)
-	draw_string(font, Vector2(0, 9), "Mana %d / %d    Working stamina %d / %d" % [
-		roundi(session.vitals.mana()), roundi(session.vitals.max_mana()), roundi(session.stamina.current), roundi(cap)],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.88, 0.95))
+	stamina_bar.max_value = maxf(cap, 0.001)
+	stamina_bar.value = session.stamina.current
+	stamina_bar.value_text = "%d / %d" % [roundi(session.stamina.current), roundi(cap)]

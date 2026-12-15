@@ -1,7 +1,10 @@
 class_name CraftStepBar
 extends PanelContainer
-## The step bar across the top of the screen (BLACKSMITHING_DESIGN.md section 4.6): one chip
-## per step of the chain, in order, and the Guide button.
+## The step bar across the top of the crafting screen during a run (BLACKSMITHING_DESIGN.md
+## section 4.6; S09 shared chrome, native 1080p): the item's name, one chip per step of the chain
+## in order with a connector between them, and the Guide button (B08 secondary; the Guide pauses
+## the minigame clock). The chain can be any length: the chips scroll sideways when they do not
+## fit.
 
 signal guide_pressed
 
@@ -14,31 +17,45 @@ var _chips: Array[CraftStepChip] = []
 
 
 func _init() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.085, 0.11, 0.97)
-	style.set_content_margin_all(8)
-	add_theme_stylebox_override("panel", style)
-	var outer := HBoxContainer.new()
-	outer.add_theme_constant_override("separation", 12)
+	custom_minimum_size.y = UiTokens.CRAFT_STEP_BAR_HEIGHT
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var outer := CraftSkin.hbox(UiTokens.SPACE_L)
 	add_child(outer)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 17)
-	_title.custom_minimum_size = Vector2(170, 0)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# The item name on the A02 parchment brushstroke, as on the page header.
+	var banner := Control.new()
+	banner.custom_minimum_size = Vector2(300, 72)
+	banner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var stroke := TextureRect.new()
+	stroke.texture = UiTheme.tex(UiTokens.CRAFT_TITLE_BANNER)
+	stroke.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stroke.stretch_mode = TextureRect.STRETCH_SCALE
+	stroke.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stroke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(stroke)
+	_title = CraftSkin.label("", "CraftTitleInk")
+	_title.add_theme_font_size_override("font_size", UiTokens.FONT_SECTION)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title.offset_left = UiTokens.SPACE_XL
+	_title.offset_right = -UiTokens.SPACE_XL
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	outer.add_child(_title)
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 6)
-	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	outer.add_child(_row)
-	var guide := Button.new()
-	guide.text = "Guide"
-	guide.tooltip_text = "Open the recipe card. Pauses the minigame."
-	guide.custom_minimum_size = Vector2(84, 40)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner.add_child(_title)
+	outer.add_child(banner)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	outer.add_child(scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	_row = CraftSkin.hbox(0)
+	center.add_child(_row)
+	var guide := CraftSkin.button("Guide", func() -> void: guide_pressed.emit(), "CraftSecondaryButton",
+		Vector2(150, UiTokens.CRAFT_CONTROL_HEIGHT), "Guide\nOpen the recipe card. Pauses the minigame.")
 	guide.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	guide.focus_mode = Control.FOCUS_NONE
-	guide.pressed.connect(func() -> void: guide_pressed.emit())
 	outer.add_child(guide)
 
 
@@ -46,15 +63,13 @@ func bind(p_run: CraftRun, p_grades: CraftGradesConfig) -> void:
 	run = p_run
 	grades = p_grades
 	for child in _row.get_children():
+		_row.remove_child(child)
 		child.queue_free()
 	_chips.clear()
 	_title.text = run.recipe.display_name
 	for i in run.entries.size():
 		if i > 0:
-			var arrow := Label.new()
-			arrow.text = ">"
-			arrow.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
-			_row.add_child(arrow)
+			_row.add_child(Arrow.new())
 		var chip := CraftStepChip.new()
 		chip.grades = grades
 		_row.add_child(chip)
@@ -94,5 +109,16 @@ func chip_states() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for chip in _chips:
 		out.append({"name": chip.title, "status": chip.status, "letter": chip.letter(),
-			"colour": chip.fill_colour(), "current": chip.current, "pip": chip.pip_grade, "tooltip": chip.tooltip_text})
+			"colour": chip.fill_colour(), "current": chip.current, "pip": chip.pip_grade, "tooltip": chip.tooltip_text,
+			"cross": chip.has_cross()})
 	return out
+
+
+## The connector between two chips: the B11 triangle turned to point onward.
+class Arrow extends TextureRect:
+	func _init() -> void:
+		texture = CraftSkin.disclosure_texture(false, UiTokens.CRAFT_DISCLOSURE_WIDTH)
+		stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		custom_minimum_size = Vector2(UiTokens.SPACE_XL, UiTokens.CRAFT_STEP_CHIP.y)
+		modulate = Color(1, 1, 1, 0.7)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
