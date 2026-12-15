@@ -6,8 +6,8 @@ extends Control
 ## the caller's (CraftingFeature): this screen only says which one was chosen.
 ##
 ##   smelting, casting, forging, quenching   the crafting screen (existing smithing rules)
-##   bed                                     rest (survival's home rest)
-##   storage                                 Rascal's pack
+##   bed                                     the bed panel (HomeBedPanel): sleep, with a preview
+##   storage                                 home storage (HomeStorageWindow): pack and rack
 ##   exit                                    back down to the shop floor (leaves the attic)
 ## The mirror is painted decoration, not a hotspot.
 
@@ -25,6 +25,10 @@ const OVERLAY_DESTINATIONS := [&"storage", &"bed"]
 static var variant_choice: StringName = &"day"
 
 var view: InteriorView
+## Home screens that open over the room (N04). The caller opens them (it has the stats and the
+## inventories); the room's input waits while either is open (overlay_open()).
+var bed_panel: HomeBedPanel
+var storage_window: HomeStorageWindow
 var _hint: Label
 
 
@@ -44,6 +48,10 @@ func _init() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(UiTokens.SPACE_XXL, UiTokens.SPACE_XL)
 	add_child(_hint)
+	bed_panel = HomeBedPanel.new()
+	add_child(bed_panel)
+	storage_window = HomeStorageWindow.new()
+	add_child(storage_window)
 
 
 func _ready() -> void:
@@ -53,6 +61,23 @@ func _ready() -> void:
 		view.transitions[id] = InteriorView.Transition.NONE
 	view.activated.connect(func(id: StringName) -> void: destination_chosen.emit(id))
 	view.back_requested.connect(func() -> void: leave_requested.emit())
+
+
+## The bed panel over the room, for the survival feature (group &"player_stats").
+func open_bed(survival: Node) -> void:
+	storage_window.close()
+	bed_panel.open(survival)
+
+
+## Home storage over the room: the pack beside the workshop rack.
+func open_storage(inventory: Inventory, rack: Inventory, load: CarryLoad = null) -> void:
+	bed_panel.close()
+	storage_window.open(inventory, rack, load)
+
+
+## True while a home screen (bed, storage) is open over the room.
+func overlay_open() -> bool:
+	return bed_panel.visible or storage_window.visible
 
 
 func set_variant(v: StringName) -> void:
@@ -65,7 +90,7 @@ func toggle_variant() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or view.input_locked:
+	if not is_visible_in_tree() or view.input_locked or overlay_open():
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_N:

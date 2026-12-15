@@ -581,3 +581,9 @@ const FLOW_SLIDER_WIDTH := 180.0
 const FLOW_LIMIT_VALUE_WIDTH := 120.0
 const FLOW_RULE := Color(GOLD, 0.35)
 const FLOW_HOLD_SECONDS := 0.4
+## Attic bed panel (N04): width, the stat-name column and the value columns of its preview.
+const HOME_BED_PANEL_WIDTH := 560.0
+const HOME_BED_NAME_WIDTH := 180.0
+const HOME_BED_VALUE_WIDTH := 120.0
+## How far above the screen's middle the attic's home storage window sits (clear of the vitals).
+const HOME_OVERLAY_LIFT := 72.0

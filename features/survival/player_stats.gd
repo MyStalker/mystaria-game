@@ -162,6 +162,18 @@ func home_rest() -> void:
 	changed.emit()
 
 
+## What home_rest() would leave, without changing anything (the bed panel's preview):
+## { "health", "mana", "sprint", "shimmer" } after sleeping. Kept beside home_rest() so the two
+## read the same rule; tests check they agree.
+func home_rest_preview() -> Dictionary:
+	return {
+		"health": maxf(health, config.max_health * config.home_min_health_fraction),
+		"mana": config.max_mana,
+		"sprint": max_sprint_reserve(),
+		"shimmer": max_shimmer(),
+	}
+
+
 ## Debug: refill one stat (&"health", &"mana", &"food", &"water", &"sprint") or &"all".
 func debug_restore(stat: StringName) -> void:
 	match stat:

@@ -15,6 +15,8 @@ the object the cursor means.
 | `interior_light_layer.gd` | Environmental lights (lantern, hearth): additive soft radial sprites, optional flicker, per-variant intensity. Off where the art already paints the light. |
 | `lighting/lit_art.gdshader` | Painted layers lit by up to four point lights through a grayscale light-response map (the smelting furnace uses it). |
 | `attic/attic_screen.gd` | Rascal's attic: seven destinations, day / night. Routed by `CraftingFeature`. |
+| `attic/home_bed_panel.gd` | The bed (N04): preview of survival's home rest, Sleep calls `rest_at_home()`. Save, training, refunds and rent / day / expiry previews are left out: no system exists for them yet. |
+| `attic/home_storage_window.gd` | Home storage (N04): the pack beside the workshop rack (`CraftWorkshop.rack`), on S05's grid, filters and tooltips; click or drag moves stacks with the inventory's own operations; carried tools stay in the pack. |
 
 ## Adding a new interior (a shop, a house)
 
