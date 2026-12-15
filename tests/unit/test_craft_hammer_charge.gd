@@ -78,3 +78,81 @@ func test_cancel_drops_the_swing() -> void:
 	m.cancel()
 	check(not m.charging and m.charge == 0.0, "cancel empties the charge")
 	check(m.release().is_empty(), "and nothing is struck")
+
+
+# --- No-overcharge mode and the swing (pressing and assembly, Dec 15) -----------------------------
+
+func _striker() -> CraftHammerCharge:
+	var m := _meter()
+	m.no_overcharge = true
+	m.power_exponent = 2.0
+	m.swing_seconds = 0.12
+	return m
+
+
+func test_default_hammer_is_unchanged() -> void:
+	var m := CraftHammerCharge.new()
+	check(not m.no_overcharge, "overcharge stays on by default (forging and carving)")
+	check_near(m.swing_seconds, 0.0, 0.0001, "and blows land on release by default")
+	m.hold()
+	_hold_for(m, 0.3)
+	m.release()
+	check(not m.swinging, "so there is no swing to wait for")
+
+
+func test_no_overcharge_holds_at_full_without_shaking() -> void:
+	var m := _striker()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	m.hold()
+	_hold_for(m, m.fill_seconds * 3.0, rng)
+	check_near(m.charge, 1.0, 0.0001, "the charge rises to full and stays")
+	check_near(m.overcharge(), 0.0, 0.0001, "no overcharge")
+	check(m.shake_offset() == Vector2.ZERO, "no shake")
+	check(m.in_sweet(), "a full charge counts as a full blow")
+	var r := m.release()
+	check_near(r.power, 1.0, 0.0001, "full power")
+
+
+func test_no_overcharge_weak_swings_do_much_less() -> void:
+	var m := _striker()
+	check_near(m.power_share(0.5), 0.25, 0.0001, "half a charge: a quarter of a blow")
+	check_near(m.power_share(0.25), 0.0625, 0.0001, "a quarter: a sixteenth")
+	check_near(m.charge_for_power(0.25), 0.5, 0.0001, "charge_for_power is the inverse")
+	m.power_exponent = 3.0
+	check_near(m.power_share(0.5), 0.125, 0.0001, "the curve is a setting")
+
+
+func test_pullback_grows_with_the_charge_and_falls_through_the_swing() -> void:
+	var m := _striker()
+	check_near(m.pullback(), 0.0, 0.0001, "resting before it is held")
+	m.hold()
+	var last := 0.0
+	for i in 5:
+		_hold_for(m, m.fill_seconds * 0.2)
+		check(m.pullback() > last, "pulls back further the longer it is held (%.2f)" % m.pullback())
+		last = m.pullback()
+	_hold_for(m, m.fill_seconds)
+	var r := m.release()
+	check(m.swinging, "letting go starts the swing")
+	check_near(m.pullback(), 1.0, 0.0001, "from fully back")
+	var landed := m.tick(m.swing_seconds * 0.5)
+	check(landed.is_empty(), "half way down nothing has landed")
+	check(m.pullback() < 1.0 and m.pullback() > 0.0, "and the hammer is on its way down (%.2f)" % m.pullback())
+	check(m.busy(), "it is busy")
+	m.hold()
+	check(not m.charging, "it cannot be wound back mid-swing")
+	landed = m.tick(m.swing_seconds * 0.5 + 0.001)
+	check(not landed.is_empty(), "the blow lands at the end of the swing")
+	check_near(landed.power, r.power, 0.0001, "and it is the blow that was let go")
+	check(not m.swinging and m.pullback() == 0.0, "the hammer rests on the target")
+
+
+func test_cancel_drops_a_swing_in_flight() -> void:
+	var m := _striker()
+	m.hold()
+	_hold_for(m, 0.2)
+	m.release()
+	m.cancel()
+	check(not m.swinging, "cancel stops the swing")
+	check(m.tick(1.0).is_empty(), "and nothing lands")
