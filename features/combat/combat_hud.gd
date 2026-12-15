@@ -50,9 +50,9 @@ func _init() -> void:
 	_log.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_log.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_log.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_log.offset_left = -LOG_SIZE.x - 18
-	_log.offset_right = -18
-	_log.offset_bottom = -18
+	_log.offset_left = -LOG_SIZE.x - UiTokens.COMBAT_LOG_MARGIN
+	_log.offset_right = -UiTokens.COMBAT_LOG_MARGIN
+	_log.offset_bottom = -UiTokens.COMBAT_LOG_MARGIN
 	_log.set_collapsed(false)
 	add_child(_log)
 
@@ -180,11 +180,30 @@ func _process(delta: float) -> void:
 	var hotbar := _hotbar()
 	if hotbar != null:
 		hotbar.set_message(feature.hint_text())
+		_place_log(hotbar)
 	var hl: Combatant = feature.highlighted
 	_inspect.text = "" if hl == null else "%s  L%d  HP %d/%d  AR %d  AP %d  Attack %+d  Agility %d  Move %d%s" % [
 		hl.display_name, hl.def.level if hl.def else feature.hero.level, hl.pool.get_hp(), hl.pool.get_max_hp(),
 		hl.armor, hl.ap, hl.attack_bonus, hl.agility, hl.move_tiles,
 		("  XP %d" % hl.xp) if hl.xp > 0 else ""]
+
+
+## Keeps the log window clear of the hotbar: it sits in the bottom-right corner when there is room
+## beside the hotbar's frame (wide screens), else it rises to sit just above the frame's top edge,
+## so it never covers Cancel or End Turn.
+func _place_log(hotbar: HudHotbar) -> void:
+	if hotbar.frame == null or not hotbar.frame.is_visible_in_tree():
+		return
+	var frame := hotbar.frame.get_global_rect()
+	var view := get_global_rect()
+	var margin := UiTokens.COMBAT_LOG_MARGIN
+	var room := view.end.x - margin - frame.end.x - UiTokens.SPACE_M
+	var bottom := -margin
+	if room < LOG_SIZE.x:
+		bottom = -(view.end.y - frame.position.y) - UiTokens.SPACE_S
+	if not is_equal_approx(_log.offset_bottom, bottom):
+		_log.offset_bottom = bottom
+		_log.set_collapsed(_log.is_collapsed())
 
 
 ## The hotbar the HUD owns (null before the world is set up).

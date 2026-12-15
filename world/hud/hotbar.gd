@@ -173,6 +173,8 @@ func _init() -> void:
 		s.focus_mode = Control.FOCUS_NONE
 		s.toggle_mode = true
 		s.cost = 0
+		var mark := OffensiveMark.new()
+		s.add_child(mark)
 		s.pressed.connect(_on_slot_pressed.bind(i))
 		s.mouse_entered.connect(_on_slot_hover.bind(i, true))
 		s.mouse_exited.connect(_on_slot_hover.bind(i, false))
@@ -474,6 +476,9 @@ func _show_slot(s: UiHotbarSlot, e: Variant) -> void:
 	s.key_text = keybinds.short_label(target)
 	s.key_conflict = keybinds.has_conflict(target)
 	s.rebind_mode = rebind_mode
+	var mark := s.get_node_or_null(^"OffensiveMark") as OffensiveMark
+	if mark != null:
+		mark.visible = e != null and e.kind == &"action" and e.id in Encounter.OFFENSIVE
 	if e == null or (e.kind == &"item" and not Defs.has_item(e.id)):
 		s.kind = &""
 		s.item = null
@@ -1038,3 +1043,36 @@ func _pip(id: String, at: Vector2, st: String) -> void:
 		_pips.draw_texture_rect(t, Rect2(at, PIP), false)
 	else:
 		_pips.draw_circle(at + PIP * 0.5, 10.0, Color(0.3, 0.3, 0.3) if st == "empty" else UiTokens.GOLD)
+	if st == "preview":
+		# The painted preview and empty pips read alike in grayscale: a small ivory centre dot
+		# gives the preview a different shape as well as a different colour.
+		var c := at + PIP * 0.5
+		_pips.draw_circle(c, UiTokens.HOTBAR_PREVIEW_DOT + 1.5, Color(UiTokens.NIGHT, 0.9))
+		_pips.draw_circle(c, UiTokens.HOTBAR_PREVIEW_DOT, UiTokens.IVORY)
+
+
+## The small red sunburst (the offensive pip's shape) in the bottom-left corner of a slot that
+## holds an attack, so offensive actions read differently from the others by shape, not only by
+## their symbol. Dimmed with the slot when the attack is unavailable. Drawn above the slot.
+class OffensiveMark extends Control:
+	func _init() -> void:
+		name = "OffensiveMark"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		visible = false
+
+	func _ready() -> void:
+		# Redraw with the slot (its disabled state changes the tint).
+		get_parent().draw.connect(queue_redraw)
+
+	func _draw() -> void:
+		var slot := get_parent() as BaseButton
+		var sz := UiTokens.HOTBAR_OFFENSIVE_MARK
+		var r := Rect2(Vector2(3, size.y - sz - 3), Vector2(sz, sz))
+		var tint := Color(0.62, 0.62, 0.66, 0.55) if slot != null and slot.disabled else Color.WHITE
+		var t := UiTheme.tex("ui_pip_offensive_full")
+		if t != null:
+			draw_texture_rect(t, r, false, tint)
+		else:
+			draw_circle(r.get_center(), sz * 0.35, UiTokens.HEALTH * tint)

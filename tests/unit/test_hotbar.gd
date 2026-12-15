@@ -293,3 +293,39 @@ func test_combat_tab_and_item_costs() -> void:
 	check_eq(bar.press_key(KEY_SPACE), "end turn", "Space ends the turn")
 	check(not feature.is_player_turn() or feature.encounter.round_number > round_before, "turn passed")
 	await _cleanup()
+
+
+func test_attacks_are_marked_and_the_log_never_covers_end_turn() -> void:
+	_make_world()
+	var feature := get_tree().get_first_node_in_group(&"combat") as CombatFeature
+	var bar := world.hud.hotbar
+	feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(3, 2))
+	var belt := world.context.tools
+	for i in belt.tools.size():
+		if belt.tools[i].def.id == &"sword":
+			belt.select(i)
+	feature.dice_script = [1, 20, 1]
+	world.rascal.aim_direction = Vector2.RIGHT
+	feature.mouse_cell_override = Vector2i(3, 2)
+	feature.start_swing()
+	await physics_frames(40)
+	for i in 600:
+		if feature.is_player_turn() and not feature.is_busy():
+			break
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var marked := 0
+	for s in bar.slots:
+		var e: Variant = bar.layout.get_entry(bar.current_tab(), s.index)
+		var offensive: bool = e != null and e.kind == &"action" and e.id in Encounter.OFFENSIVE
+		var mark := s.get_node(^"OffensiveMark") as Control
+		check_eq(mark.visible, offensive, "slot %d offensive mark" % s.index)
+		if offensive:
+			marked += 1
+	check(marked >= 2, "quick and full attack marked (%d)" % marked)
+	var log_rect: Rect2 = feature.hud.log_window().get_global_rect()
+	check(not log_rect.intersects(bar.end_turn_button.get_global_rect()), "log clear of End Turn")
+	check(not log_rect.intersects(bar.cancel_button.get_global_rect()), "log clear of Cancel")
+	check(not log_rect.intersects(bar.frame.get_global_rect()), "log clear of the hotbar frame")
+	await _cleanup()

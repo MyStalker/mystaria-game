@@ -197,3 +197,9 @@ const QUEST_TRACKER_FOOTER_TEXT := Color("c9c2b3")
 const MINIMAP_MARKER_REFRESH := 0.2
 const MINIMAP_MARKER_RIM_INSET := 14.0
 const MINIMAP_ARROW_TURN_RATE := 14.0
+## Hotbar: size of the offensive sunburst on attack slots, and the radius of the centre dot that
+## marks a preview pip (shape cue for grayscale).
+const HOTBAR_OFFENSIVE_MARK := 18.0
+const HOTBAR_PREVIEW_DOT := 2.5
+## Combat HUD: gap between the combat log window and the screen edge.
+const COMBAT_LOG_MARGIN := 18.0
