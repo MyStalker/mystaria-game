@@ -9,6 +9,9 @@ const SOLID_COLLISION_LAYER := 1  # physics layer bit 1 = "terrain"
 
 var map: TerrainMap
 var layer: TileMapLayer
+## Terrain ids whose tile art is not drawn because a painted layer draws them instead
+## (features/cave_art). Their tiles, collision and every listener stay exactly as before.
+var hidden_art: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -44,6 +47,26 @@ func _paint(cell: Vector2i) -> void:
 	layer.set_cell(cell, SOURCE_ID, Vector2i(map.get_terrain_index(cell), 0))
 
 
+## Stops drawing the tile art of these terrains (their tiles become transparent). Collision,
+## navigation and cell_changed handling are untouched; pass [] to restore the art.
+func hide_tile_art(ids: Array[StringName]) -> void:
+	hidden_art = ids.duplicate()
+	var source := layer.tile_set.get_source(SOURCE_ID) as TileSetAtlasSource
+	source.texture = ImageTexture.create_from_image(_build_atlas())
+
+
+func _build_atlas() -> Image:
+	var count := Defs.terrain_count()
+	var atlas := Image.create(Grid.TILE_SIZE * count, Grid.TILE_SIZE, false, Image.FORMAT_RGBA8)
+	for i in count:
+		var def := Defs.terrain_by_index(i)
+		if hidden_art.has(def.id):
+			continue
+		var tile := _tile_image(def, i)
+		atlas.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i(i * Grid.TILE_SIZE, 0))
+	return atlas
+
+
 func _build_tile_set() -> TileSet:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(Grid.TILE_SIZE, Grid.TILE_SIZE)
@@ -52,13 +75,8 @@ func _build_tile_set() -> TileSet:
 	ts.set_physics_layer_collision_mask(0, 0)
 
 	var count := Defs.terrain_count()
-	var atlas := Image.create(Grid.TILE_SIZE * count, Grid.TILE_SIZE, false, Image.FORMAT_RGBA8)
-	for i in count:
-		var tile := _tile_image(Defs.terrain_by_index(i), i)
-		atlas.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i(i * Grid.TILE_SIZE, 0))
-
 	var source := TileSetAtlasSource.new()
-	source.texture = ImageTexture.create_from_image(atlas)
+	source.texture = ImageTexture.create_from_image(_build_atlas())
 	source.texture_region_size = Vector2i(Grid.TILE_SIZE, Grid.TILE_SIZE)
 	ts.add_source(source, SOURCE_ID)
 
