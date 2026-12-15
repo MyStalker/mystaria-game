@@ -2306,3 +2306,25 @@ detirmine mana."
 - Tests `tests/unit/test_attic_smithy.gd` (new); `test_interiors`, `test_crafting_screen`,
   `test_home_screens` and `capture_crafting` updated for the door and room flow. Captures
   `tests/capture_attic_smithy.tscn` (`--size`); `capture_home` and `capture_attic_world` updated.
+
+## R3 carve (branch claude/ui-wt-r3-carve)
+
+Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
+
+- **Log, not a block.** `CarvingBlock.shape_log()` rounds the blank into a Trufula log (taper, long
+  bumps, rounded ends, bark on the outside cells, end grain at the sawn ends, round shading). Wood
+  outside the outline never existed. Settings in `carving.tres` ("The log (R3)").
+- **Turn the work (R / button).** Two working faces, side and top, each its own grid and target profile
+  (`top_shapes`; the haft's top is a little slimmer: a guess). The turn is instant. An end sawn off on
+  one face is gone from the other. Precision averages both outlines; the overcut F is per face.
+- **Focus (hold Shift).** Waste see-through, the shape's cells drawn as a grid; costs working
+  stamina per minigame second, then mana. "Move without turning" moved from Shift to Ctrl.
+- **Review.** Finish puts the piece on a turntable (`CarvingTurntable`: both faces combined, the shape
+  drawn with an oval cross-section, waste left on as rough bits hanging off) beside the target shape;
+  `CarvingConfig.finished_art` is the hook for Morrie's final art. The clock stops while looking;
+  "Hand it in" or "Keep carving". Scripted players call `finish()` twice.
+- Tuning that followed from the second face: recipe par 90 -> 135 s, wear per cell halved (tools per
+  haft unchanged). Perfect still 100 on both kits; typical about 59 (C) against 74 (S).
+- Tests: 8 new in `test_crafting_carving.gd`; the Shift test is now the Ctrl test; the chisel, file
+  and saw tests measure from the log's edge; half-speed time tolerance 3 -> 5 s. Captures:
+  `tests/capture_carving_r3.tscn` (`--out`, `--size`).

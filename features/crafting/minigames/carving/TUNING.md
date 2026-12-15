@@ -6,12 +6,13 @@ from `materials.tres` (`tool_speed_on`, `tool_wear_on`: Boughsteel 0.5 speed, 4x
 
 ## How it plays
 
-The Trufula blank (120 x 30 cells) sits in the bench clamp with the target outline drawn over it. Three
-tools, switched freely (1 / 2 / 3 or the tool tray):
+The Trufula log (120 x 30 cells, rounded off: see "The log" below) sits in the bench clamp with the target
+outline drawn over it. It has two working faces, side and top (R or "Turn the work" turns it a quarter turn
+at once), each with its own grid and outline. Three tools, switched freely (1 / 2 / 3 or the tool tray):
 
 | Tool | What it does | Grade changes (never the best score) |
 |---|---|---|
-| Saw | Hold the left button to grab the handle; the blade locks to its line and back-and-forth strokes run the kerf along it. Lumps cut free of the shape fall off. Before grabbing, the tool turns toward the way it is moved; Shift moves it without turning; Q / E / wheel turn it. | Kerf half width 0.75 (best) to 1.05 (worst) cells; bite 0.42 to 0.28 cells of kerf per cell of stroke |
+| Saw | Hold the left button to grab the handle; the blade locks to its line and back-and-forth strokes run the kerf along it. Lumps cut free of the shape fall off. Before grabbing, the tool turns toward the way it is moved; Ctrl moves it without turning (Shift until R3); Q / E / wheel turn it. | Kerf half width 0.75 (best) to 1.05 (worst) cells; bite 0.42 to 0.28 cells of kerf per cell of stroke |
 | Chisel | Aim, hold the left button or Space to charge the hammer (the assembly swing), let go in the green: an oval chip comes off in front of the edge along the chisel. Overcharged blows shake it off its mark. | Chip length 12 to 9 cells; hammer sweet spot ±0.10 to ±0.07 (times the forge tolerance) |
 | File | Hold the left button and stroke along the face; every exposed cell under it loses a thin layer. Moving across while filing takes the face deeper. | Bite 0.065 to 0.042 per cell of stroke |
 
@@ -20,29 +21,30 @@ to 90 cells per second; faster jiggling does nothing more.
 
 ## Wear
 
-Wear is charged per cell of material a tool takes out (saw 0.07, chisel 0.06, file 0.07 units per cell),
+Wear is charged per cell of material a tool takes out (saw 0.035, chisel 0.03, file 0.035 units per cell;
+halved in R3 when the second face doubled the wood taken out, so a haft still costs about the same tools),
 times the workpiece's wear table. Lumps that fall away cost nothing. Because wear follows material removed,
 the half-speed Boughsteel tools wear exactly 4x per cell, not 8x (tested).
 
-Calibration with the demo kit (4 Boughsteel copies of each, grade C), one haft:
+Calibration with the demo kit (4 Boughsteel copies of each, grade C), one haft, both faces (R3):
 
 | Player | Saw | Chisel | File |
 |---|---|---|---|
-| Perfect (saw + file) | 1.65 copies | 0 | 0.8 |
-| Typical (saw + chisel + file) | under 2 | under 2 | under 2 |
-| Chiseller (heavy chisel use) | 1.7 | 1.4 | 0.65 |
+| Perfect (saw + file) | 1.4 copies | 0 | 0.75 |
+| Typical (saw + chisel + file) | about 1.45 | about 0.9 | about 0.8 |
+| Chiseller (heavy chisel use) | 1.2 | 1.55 | 0.4 |
 
 Every scripted player finishes with at least two whole copies of each tool left.
 
 ## Scoring
 
-Precision compares the piece with the outline, averaged over the outline's cells so it reads as "cells
-deep": waste left on is free to 0.12 and costs everything at 2.0; overcut (wood gone inside the outline,
+Precision compares the piece with the outlines of both faces, averaged over both outlines' cells so it reads
+as "cells deep" all round the piece: waste left on is free to 0.12 and costs everything at 2.0; overcut (wood gone inside the outline,
 never recoverable) is free to 0.04 and costs everything at 0.9. Score split 0.3 speed / 0.7 precision, par
-90 s (recipe).
+135 s (recipe; 90 s before R3, raised for the second face).
 
 F routes: the haft cut into two sizeable pieces (`severed`, immediately), finishing with more than 1.2 cells
-of overcut on average (`overcut`), timeout (par x 3).
+of overcut on average on either face (`overcut`), timeout (par x 3).
 
 Results of the scripted players (`tests/unit/test_crafting_carving.gd`):
 
@@ -74,3 +76,27 @@ workpiece material (`play_impact`).
   is when struck. A perfect player steers exactly against it; the typical player reacts
   `typical_sway_lag_seconds` (0.3 s) late. Result: perfect still 100 with either kit; typical
   about 63 (B) with the C kit against 80 (A) with the S kit, where it was 77 against 80.
+
+## R3: the log, two faces, focus, the review (Stalker's playtest notes, December 15)
+
+- **The log.** `log_radius_share` 0.9 of the half height at the thick end, `log_taper` 0.08 thinner at the
+  far end, `log_wobble_cells` 1.0 of long, gentle bumps, sawn ends `log_end_inset_cells` 1.5 in with
+  `log_end_wobble_cells` 0.8 of wander, `log_corner_cells` 6 of rounding where bark meets end. The target always
+  keeps `log_min_margin_cells` 1 of wood around it. Wood outside the log never existed: it is neither waste nor
+  overcut. Drawn in code: bark on the outer `bark_cells` 2.2, pale end grain on the last `end_grain_cells` 2.5,
+  the whole log shaded round.
+- **Two faces.** Side profile `shapes`, top profile `top_shapes` (the haft's top is a little slimmer; a shape
+  missing there uses its side profile). A column with no wood left on one face loses its waste on the other
+  (an end sawn off from the side is gone when the piece is turned).
+- **Focus (hold Shift).** `focus_stamina_per_second` 2.0 of working stamina while held (regen is 1.0/s, so it
+  drains), then real mana once the pool is empty; it drops when neither can pay. Waste is drawn at
+  `focus_waste_alpha` 0.2 and the target's cells as a grid. Ctrl now moves a tool without turning.
+- **Review.** Finish measures the piece (score fixed then) and shows it turning
+  (`review_spin_degrees_per_second` 40, drag `review_drag_degrees_per_pixel` 0.6, R a quarter turn); the
+  step's clock is stopped meanwhile. The shape is drawn with an oval cross-section filling its two profiles;
+  waste with at least `review_waste_min` 0.75 left, thicker than one cell, hangs off as rough boxes.
+  `finished_art` (per shape, empty) is the hook for Morrie's final asset, shown as "How it should look";
+  until then the target shape turns there.
+
+Results (scripted players, both faces): perfect 100 with the C kit on Low (127 s) and the S kit on High (98 s);
+half speed the same. Typical about 59 (C kit, 222 s) against 74 (S kit, 200 s), 4 seeds. Chiseller 74 in 319 s.

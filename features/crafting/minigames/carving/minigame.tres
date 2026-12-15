@@ -10,4 +10,4 @@ operation = &"carve"
 display_name = "Carving"
 scene = ExtResource("2_scene")
 config = ExtResource("3_config")
-guide_text = "No fire: carve the Trufula blank down to the dashed outline. 1 Saw for big pieces (hold the left button and stroke along the line; Shift moves it without turning), 2 Chisel struck with the hammer for quick chips, 3 File for the finish. Red shows where a tool would cut into the shape. Broken tools: click a spare in the tool tray."
+guide_text = "No fire: carve the Trufula log down to the dashed outline on both faces. R turns the work between the side face and the top face. 1 Saw for big pieces (hold the left button and stroke along the line; Ctrl moves it without turning), 2 Chisel struck with the hammer for quick chips, 3 File for the finish. Hold Shift to focus (costs stamina, then mana): the waste goes see-through. Red shows where a tool would cut into the shape. Finish lets you look the piece over before handing it in. Broken tools: click a spare in the tool tray."
