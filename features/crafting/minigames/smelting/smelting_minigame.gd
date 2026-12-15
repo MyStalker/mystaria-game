@@ -10,8 +10,13 @@ extends CraftMinigame
 ##   Left click anywhere else       tip the shovel out: the coal pours off the tip
 ##   Hold right click in the bed    brush: sweeps the way the mouse last moved, shoves light coal,
 ##                                  destroys any ash or powder it touches; heavy lumps stop it
-##   Shift + left click in the bed  smack the coal with the shovel: lumps break into smaller
-##                                  pieces and powder (wasted fuel), to dig down to the ash
+##   Hold Shift over the bed        take up the coal hammer (the shovel must be empty; it is set
+##                                  aside while the hammer is in hand)
+##   Shift + hold left click        wind the hammer back (it pulls back further the longer it is
+##                                  held, no overcharge); let go to swing it down on the coal
+##                                  under it. Each piece of coal has durability: blows crack it
+##                                  and it breaks into smaller pieces and powder (wasted fuel)
+##                                  only when its durability runs out. Weak taps only chip.
 ##
 ## Heat leaks away all the time. Coal pieces are physics objects (SmeltingFirebox); each burns
 ## down, faster when hotter, and drops ash that settles at the bottom of the bed. Ash and powder
@@ -29,7 +34,8 @@ extends CraftMinigame
 ## blade. Coal that falls over the bed is fuel there; anywhere else it goes back to the pile.
 ##
 ## Tool and station grade only make play harder (weaker pumps, a narrower ideal zone, a visible
-## draught, a smaller shovel that grips coal less and rocks more); none of it touches the scores. All timing runs on the
+## draught, a smaller shovel that grips coal less and rocks more, a weaker hammer that needs more
+## blows); none of it touches the scores. All timing runs on the
 ## dt handed to _tick(), and the firebox on fixed physics steps. Numbers:
 ## res://data/config/crafting/smelting.tres. Contract: features/crafting/MINIGAME_INTERFACE.md.
 
@@ -80,8 +86,18 @@ var brush_anchor := Vector2.ZERO
 var brush_facing: float = 1.0
 ## Where the current sweep is, 0 to 1 (forward stroke first, then the lift back).
 var brush_phase: float = 0.0
-## Minigame seconds before the shovel can smack again.
-var smack_left: float = 0.0
+## The coal hammer (Stalker, Dec 15: coal has durability and needs the hammer to break): the
+## shared hold-to-charge swing, no overcharge, with a swing on the minigame clock.
+var hammer := CraftHammerCharge.new()
+## True while Shift is held: the hammer is in hand (shown over the bed when the shovel is empty).
+var hammer_in_hand: bool = false
+## Where the hammer is aimed (firebox units); it comes straight down at this x.
+var hammer_aim := Vector2.ZERO
+## Power of the hammer implement (the step's hammer, else a neutral stand-in): 1.00 best.
+var hammer_power: float = 1.0
+## The last blow that landed: {"point", "power", "damage", "hit", "damaged", "broken",
+## "powder_fuel"} (empty before the first).
+var last_blow: Dictionary = {}
 ## Fuel-weighted position of the coal across the bed, -1 (left wall) to 1 (right wall).
 var balance: float = 0.0
 ## The uneven meter: seconds of lopsided fire, easing off while it is even. Cracks at the limit.
@@ -132,7 +148,9 @@ var spilled_on_floor: int = 0
 ## Coal the shovel has put into the bed so far, tipped or spilled, in lumps.
 var coal_into_bed: float = 0.0
 var sweeps: int = 0
-var smacks: int = 0
+## Hammer blows landed, and coal pieces they broke.
+var hammer_swings: int = 0
+var lumps_broken: int = 0
 var powder_fuel: float = 0.0
 
 ## Short message shown under the furnace ("The fire bed is full."), and minigame seconds left.
@@ -195,6 +213,15 @@ func _start() -> void:
 	shovel.bed_top = firebox.surface_y
 	shovel.grip = lerpf(cfg.shovel_grip_best, cfg.shovel_grip_worst, shovel_swing)
 	shovel.wobble = lerpf(cfg.shovel_wobble_best, cfg.shovel_wobble_worst, shovel_swing)
+	# The coal hammer. Smelt and sinter steps do not list one (the furnace's own coal hammer, like
+	# sintering's shovel), so a neutral stand-in fills the role unless the step brings a hammer.
+	if context.rules != null and not context.implements.has(&"hammer"):
+		context.implements[&"hammer"] = CraftImplements.stand_in(context.rules, &"hammer")
+	hammer_power = context.power(&"hammer")
+	hammer.no_overcharge = true
+	hammer.power_exponent = cfg.hammer_power_exponent
+	hammer.fill_seconds = cfg.hammer_fill_seconds
+	hammer.swing_seconds = cfg.hammer_swing_seconds
 
 	CraftAudio.register_cues(CUE_DIR)
 	_build_view()
@@ -218,7 +245,7 @@ func _guide_lines() -> Array[String]:
 		"Carry it calmly: a jerk, a hard stop or tilting it too far makes coal slide off. What falls over the bed still burns there; the rest goes back to the pile. The mouse wheel tilts the blade a little either way; it never flips by itself. A worse shovel grips the coal less and rocks more.",
 		"Each piece heats the area around it. Keep the coal even across the bed: a fire piled on one side cracks the crucible.",
 		"Burnt coal drops ash to the bottom. Ash makes every pump weaker and fills the box. Hold right click in the bed to brush: move the mouse left or right to sweep that way. The brush destroys ash and powder and shoves light coal.",
-		"Big lumps stop the brush. Shift + left click smacks them into smaller pieces, but some of the coal is lost as powder.",
+		"Big lumps stop the brush. Hold Shift for the coal hammer (with the shovel empty), hold left click to wind it back and let go to swing it down on the coal under it. Every piece has durability: blows crack it and it breaks into smaller pieces only when that runs out (a big lump takes about %d full blows with this hammer, a weak tap only chips). Some of the coal is lost as powder; the smallest bits cannot be broken." % _blows_for(cfg.piece_fuel_max),
 		"Above %d degrees the burn meter fills. %d seconds in total burns the charge." % [roundi(band_max), roundi(cfg.burn_seconds_to_fail)],
 		"The hollow marker left of the thermometer shows where the heat already on its way will take the furnace. Worse bellows deliver their heat later, so watch it rather than the real marker.",
 		"Watch the draught needle on the chimney: it pushes the heat up and down slowly. Pump a little more when it pulls down.",
@@ -241,7 +268,7 @@ func pump() -> bool:
 ## Moves the shovel: where the player holds it (the mouse), in firebox units. The blade follows
 ## with a little lag (SmeltingShovel). Held still while the brush is in the bed.
 func move_shovel(pos: Vector2) -> void:
-	if shovel == null or brushing:
+	if shovel == null or brushing or hammer_active():
 		return
 	shovel.move_to(pos)
 
@@ -258,7 +285,7 @@ func tilt_shovel(steps: float) -> void:
 ## can carry or the button is let go (stop_scooping()). False if the shovel is already full,
 ## there is no coal to hand, or (for a new shovelful) no stamina.
 func start_scooping() -> bool:
-	if not accepting_input():
+	if not accepting_input() or hammer.busy():
 		return false
 	if shovel_fuel() >= shovel_capacity - cfg.piece_fuel_min * 0.5:
 		_say("The shovel is full. Carry it over the fire bed and click to tip it out.")
@@ -322,6 +349,7 @@ func tip() -> bool:
 func start_brush(pos: Vector2) -> bool:
 	if not accepting_input():
 		return false
+	hammer.cancel()
 	# Guess (Dec 15 rework): the brush takes the hand that holds the shovel, so a loaded shovel has
 	# to be tipped out first. Otherwise the shovel would have to catch up with the mouse afterwards
 	# and throw its coal about.
@@ -379,24 +407,103 @@ func brush_down() -> bool:
 	return brushing and brush_phase < cfg.brush_forward_share
 
 
-## Smacks the coal at `pos` (firebox units) with the shovel (Shift + left click): lumps nearby
-## break into smaller pieces, losing some fuel as powder. False if nothing was hit, the shovel
-## is still swinging back, or there is no stamina.
-func smack(pos: Vector2) -> bool:
-	if not accepting_input() or smack_left > 0.0:
+## Takes the coal hammer up or puts it down (Shift held or let go). With the hammer in hand the
+## shovel is set aside: it stays where it is until the hammer is put down.
+func set_hammer_in_hand(on: bool) -> void:
+	hammer_in_hand = on
+
+
+## True while the hammer, not the shovel, is in hand (Shift held with an empty shovel, or a swing
+## under way). The view draws it over the bed.
+func hammer_active() -> bool:
+	return hammer.busy() or (hammer_in_hand and shovel != null and shovel.is_empty() and not shovel.tipping() and not brushing)
+
+
+## Starts winding the hammer back, aimed at `pos` (firebox units; Shift + left click in the bed).
+## Guess (Stalker's words leave it open): the hammer takes the hand that holds the shovel, as the
+## brush does, so a loaded shovel has to be tipped out first; an empty shovel is set aside.
+## False if the shovel still holds coal, a swing is under way, or input is not accepted.
+func start_hammer(pos: Vector2) -> bool:
+	if not accepting_input() or hammer.busy():
 		return false
-	if not spend_stamina_for(&"ash_scoop", cfg.smack_stamina_share):
-		_say_tired()
+	if not shovel.is_empty() or shovel.tipping():
+		_say("Tip the coal off the shovel before you take up the hammer.")
+		play_sound(&"smelt_refused")
 		return false
-	smack_left = cfg.smack_seconds
-	var hit := firebox.smack(pos, cfg.smack_radius)
-	if hit.broken == 0:
-		return false
-	wear_action(&"shovel")
-	smacks += 1
-	powder_fuel += hit.powder_fuel
-	play_sound(&"smelt_coal")
+	scooping = false
+	stop_brush()
+	aim_hammer(pos)
+	hammer.hold()
 	return true
+
+
+## Moves the aim while the hammer is wound back (the mouse).
+func aim_hammer(pos: Vector2) -> void:
+	hammer_aim = _clamp_to_box(pos)
+
+
+func cancel_hammer() -> void:
+	hammer.cancel()
+
+
+## Where the hammer would land right now (firebox units): straight down from the aim onto
+## whatever lies highest there. While it swings, where it was let go.
+func hammer_point() -> Vector2:
+	if hammer.swinging:
+		return firebox.strike_point(float(hammer.blow_in_flight().get("x", hammer_aim.x)))
+	return firebox.strike_point(hammer_aim.x)
+
+
+## Lets the hammer go: it swings down and the blow lands hammer_swing_seconds later, straight down
+## at the aim's x as it is now. Pays the swing's stamina (hammer_stamina_share of ash_scoop).
+## Returns the swing ({charge, power, ...}) or {} if nothing was swung.
+func release_hammer() -> Dictionary:
+	if not hammer.charging:
+		return {}
+	if not accepting_input():
+		hammer.cancel()
+		return {}
+	if not spend_stamina_for(&"ash_scoop", cfg.hammer_stamina_share):
+		hammer.cancel()
+		_say_tired()
+		return {}
+	var swing := hammer.release()
+	swing["x"] = hammer_aim.x
+	if not hammer.swinging:
+		_land_hammer(swing)
+	return swing
+
+
+## Damage one blow at `charge` (0 to 1 of a full wind-up) does to the piece under the head:
+## hammer_hit_damage x the hammer's power x charge ^ hammer_power_exponent.
+func blow_damage(charge: float) -> float:
+	return cfg.hammer_hit_damage * hammer_power * hammer.power_share(charge)
+
+
+## Full blows of this hammer a piece of `fuel_lumps` takes to break.
+func _blows_for(fuel_lumps: float) -> int:
+	return ceili(cfg.coal_durability_per_lump * fuel_lumps / maxf(blow_damage(1.0), 0.0001) - 0.0001)
+
+
+## The end of the swing: the blow lands on the coal under the head.
+func _land_hammer(swing: Dictionary) -> Dictionary:
+	var point := firebox.strike_point(float(swing.get("x", hammer_aim.x)))
+	var damage := blow_damage(float(swing.get("charge", 0.0)))
+	var hit := firebox.hammer(point, damage, cfg.hammer_head_radius, cfg.hammer_splash_radius, cfg.hammer_splash_share)
+	hammer_swings += 1
+	hit["point"] = point
+	hit["power"] = swing.get("power", 0.0)
+	hit["damage"] = damage
+	last_blow = hit
+	if hit.damaged > 0:
+		wear_action(&"hammer")
+		play_sound(&"smelt_coal")
+	if hit.broken > 0:
+		lumps_broken += hit.broken
+		powder_fuel += hit.powder_fuel
+	elif hit.hit != null and not firebox.breakable(hit.hit):
+		_say("That piece is too small to break.")
+	return hit
 
 
 # --- Readouts (view, scripted players, tests) ---------------------------------------------------
@@ -520,7 +627,9 @@ func _tick(dt: float) -> void:
 				if _start_stroke():
 					stroke_left = maxf(0.000001, stroke_left - over)
 	message_left = maxf(0.0, message_left - dt)
-	smack_left = maxf(0.0, smack_left - dt)
+	var landed := hammer.tick(dt, _rng)
+	if not landed.is_empty():
+		_land_hammer(landed)
 	_tick_shovel(dt)
 	_tick_brush(dt)
 	_tick_firebox(dt)
@@ -648,7 +757,7 @@ func _tick_brush(dt: float) -> void:
 	if not brushing:
 		return
 	# A heavy lump, or more coal than the bristles can shove, stops the forward stroke until the
-	# brush is moved or the lump smacked.
+	# brush is moved or the lump broken with the hammer.
 	var stopped := (firebox.brush_blocked or firebox.brush_jammed) and brush_down()
 	if not stopped:
 		brush_phase += dt / maxf(cfg.brush_stroke_seconds, 0.01)
@@ -699,6 +808,8 @@ func _finish_melt() -> void:
 		add_note("Time with the fire on one side: %.1f s" % lopsided_seconds)
 	if lumps_added > 0:
 		add_note("Coal added: %d" % lumps_added)
+	if lumps_broken > 0:
+		add_note("Coal broken with the hammer: %d pieces in %d blows" % [lumps_broken, hammer_swings])
 	if powder_fuel > 0.05:
 		add_note("Coal lost as powder: %.1f lumps" % powder_fuel)
 	_shovel_notes()
@@ -730,6 +841,11 @@ func _say_tired() -> void:
 # --- Input -------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event.keycode == KEY_SHIFT or event.physical_keycode == KEY_SHIFT):
+		set_hammer_in_hand(event.pressed)
+		if _view:
+			_view.queue_redraw()
+		return
 	if accepting_input() and CraftMinigame.is_space_press(event):
 		pump()
 		get_viewport().set_input_as_handled()
@@ -741,8 +857,11 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_view.pointer = event.position
 		_view.hover = _view.hit(event.position)
+		set_hammer_in_hand(event.shift_pressed)
 		if brushing:
 			move_brush(_view.to_box(event.position))
+		elif hammer.charging:
+			aim_hammer(_view.to_box(event.position))
 		else:
 			move_shovel(_view.to_box(event.position))
 		_view.queue_redraw()
@@ -753,6 +872,8 @@ func _gui_input(event: InputEvent) -> void:
 	_view.pointer = mb.position
 	if not mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if hammer.charging:
+				release_hammer()
 			stop_scooping()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			stop_brush()
@@ -773,8 +894,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return
+	set_hammer_in_hand(mb.shift_pressed)
 	if mb.shift_pressed and where == &"firebox":
-		smack(_view.to_box(mb.position))
+		start_hammer(_view.to_box(mb.position))
 	elif where == &"coal":
 		start_scooping()
 	elif where == &"bellows" and shovel.is_empty():

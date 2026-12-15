@@ -34,6 +34,11 @@ const ASH_COLOUR := Color("9a9590")
 const POWDER_COLOUR := Color("3c3434")
 const COAL := Color("1e1c1e")
 const BACKDROP := Color("161114")
+## Cracks on damaged coal (placeholder drawn in code over the coal art until Morrie paints
+## cracked coal): a dark split with a hot line down its middle.
+const CRACK := Color(0.04, 0.03, 0.03, 0.95)
+const CRACK_GLOW := Color(1.0, 0.55, 0.2, 0.85)
+const HAMMER_GOLD := Color("ffd84a")
 
 ## Off: the all-shapes furnace (comparison captures, a missing pack).
 static var furnace_art_enabled := true
@@ -254,6 +259,7 @@ func _draw() -> void:
 	_draw_thermometer()
 	_draw_panel()
 	_draw_shovel()
+	_draw_hammer()
 
 
 func _font() -> Font:
@@ -538,6 +544,7 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 		var r := p.r * k
 		var heavy := p.fuel > game.cfg.brush_push_max_fuel
 		if art and _draw_coal_art(p, c, r, glow, strength, heavy, flick_t):
+			_draw_cracks(p, c, r)
 			continue
 		var pts := PackedVector2Array()
 		for s in 7:
@@ -547,6 +554,7 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 		draw_colored_polygon(pts, COAL.lerp(glow.darkened(0.2), 0.35 + 0.25 * sin(flick_t * 5.0 + p.look * 20.0) * strength))
 		draw_polyline(pts + PackedVector2Array([pts[0]]), Color("0c0a0a") if not heavy else Color("5a4a40"), 1.5 if not heavy else 2.5)
 		draw_circle(c + Vector2(-r * 0.25, -r * 0.25), r * 0.28, glow.lightened(0.1) * Color(1, 1, 1, 0.55 * strength))
+		_draw_cracks(p, c, r)
 	if fx != null:
 		fx.draw_shared(self, to_scr, k, Callable(box, "surface_y"))
 		fx.draw_flames(self, to_scr, k)
@@ -661,7 +669,7 @@ func _draw_brush() -> void:
 			var x := r.position.x + r.size.x * (i + 0.5) / 7.0
 			draw_line(Vector2(x, r.position.y + r.size.y * 0.45), Vector2(x - facing * 3.0 * (1.0 if down else 0.3), r.end.y), bristle, 2.0)
 	if game.firebox.brush_blocked and down:
-		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: smack it", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
+		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: Shift for the hammer", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	elif game.firebox.brush_jammed and down:
 		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too much coal to shove", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	# Which way it sweeps.
@@ -781,7 +789,7 @@ func _draw_coal() -> void:
 ## while it carries coal, a dashed line down from where a tip-out would pour.
 func _draw_shovel() -> void:
 	var sh := game.shovel
-	if sh == null or game.brushing:
+	if sh == null or game.brushing or game.hammer_active():
 		return
 	var k := box_scale()
 	var b := to_screen(sh.pos)
@@ -828,6 +836,88 @@ func _draw_shovel() -> void:
 	if loaded or game.scooping:
 		var cap := "%.1f / %.1f lumps" % [game.shovel_fuel(), game.shovel_capacity]
 		_text(Vector2(b.x - blade_px, b.y + blade_px * 0.5 + 18.0), cap, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade_px * 2.0)
+
+
+## How many crack stages a piece shows: 0 whole, then 1, 2 and 3 as its durability drops past
+## each third (a piece at 3 is one blow from breaking).
+static func crack_stage(damage: float) -> int:
+	if damage <= 0.001:
+		return 0
+	return clampi(ceili(damage * 3.0 - 0.0001), 1, 3)
+
+
+## Cracks over a damaged piece of coal, stepping up as its durability drops (placeholder art drawn
+## in code; each piece cracks along its own lines, from p.look).
+func _draw_cracks(p: SmeltingFirebox.Piece, c: Vector2, r: float) -> void:
+	var stage := crack_stage(game.firebox.damage_share(p))
+	if stage == 0:
+		return
+	var w := maxf(1.2, r * 0.09)
+	for i in stage:
+		var a := p.look * TAU + i * 2.2
+		var pts := PackedVector2Array([c + Vector2.from_angle(a + PI) * r * 0.15])
+		var reach := r * (0.55 + 0.15 * i)
+		for k in 3:
+			var t := (k + 1) / 3.0
+			var bend := sin(p.look * 31.0 + i * 5.0 + k * 2.3) * 0.45
+			pts.append(c + Vector2.from_angle(a + bend * (1.0 - t * 0.5)) * reach * t)
+		draw_polyline(pts, CRACK, w * 1.8)
+		draw_polyline(pts, CRACK_GLOW, w * 0.6)
+		if stage == 3 and i == 0:
+			# About to go: a branch off the first crack.
+			var b0 := pts[2]
+			var b1 := b0 + Vector2.from_angle(a + 1.2) * r * 0.4
+			draw_line(b0, b1, CRACK, w * 1.5)
+			draw_line(b0, b1, CRACK_GLOW, w * 0.5)
+
+
+## The coal hammer over the bed while it is in hand (Shift held with an empty shovel) or swinging:
+## the shared drawn hammer (CraftHammerView) with its face on the coal it would land on, pulled
+## back with the wind-up, a ring round the piece under the head with its durability, and the
+## wind-up meter beside it.
+func _draw_hammer() -> void:
+	if not game.hammer_active():
+		return
+	var h := game.hammer
+	if not h.busy() and hover != &"firebox":
+		return
+	var box := game.firebox
+	var point: Vector2
+	if h.busy():
+		point = game.hammer_point()
+	else:
+		point = box.strike_point(clampf(to_box(pointer).x, 0.0, box.width))
+	var k := box_scale()
+	var c := to_screen(point)
+	var cfg := game.cfg
+	var under := box.piece_under(point, cfg.hammer_head_radius)
+	if under != null and box.breakable(under):
+		var pc := to_screen(under.pos)
+		var pr := under.r * k
+		draw_arc(pc, pr + 3.0, 0.0, TAU, 28, Color(1, 1, 1, 0.55), 1.5)
+		# Its durability: a short bar under it, shrinking with every blow.
+		var left := clampf(under.durability / maxf(under.durability_max, 0.0001), 0.0, 1.0)
+		var bar := Rect2(pc.x - pr, pc.y + pr + 5.0, pr * 2.0, 4.0)
+		draw_rect(bar, Color(0.05, 0.05, 0.06, 0.85))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), Color("c86a2a").lerp(HAMMER_GOLD, left))
+	elif under != null:
+		_text(Vector2(c.x - 70.0, c.y + 22.0), "too small to break", UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, 140.0)
+	var pose := CraftHammerView.pose_for(h)
+	var opts := {}
+	if h.swinging:
+		opts["trail"] = CraftHammerView.swing_start_pose(h)
+	CraftHammerView.draw(self, c, pose, cfg.hammer_length * k, opts)
+	if h.charging:
+		# The wind-up meter: fills as the hammer comes back, gold once a blow is full. Holding
+		# longer costs nothing.
+		var m := Rect2(c.x - cfg.hammer_length * k * 0.5 - 18.0, c.y - 76.0, 12.0, 70.0)
+		draw_rect(m, Color(0.05, 0.05, 0.06, 0.9))
+		var v := h.charge
+		var power := h.power_share(v)
+		var col := HAMMER_GOLD if h.in_sweet() else TEXT_DIM.lerp(TEXT, power)
+		draw_rect(Rect2(m.position.x, m.end.y - v * m.size.y, m.size.x, v * m.size.y), Color(col, 0.85))
+		draw_rect(m, TEXT_DIM, false, 1.0)
+		_text(Vector2(m.get_center().x - 66.0, m.position.y - 6.0), "FULL" if h.in_sweet() else "power %d%%" % roundi(power * 100.0), UiTokens.MINIGAME_TEXT_SMALL, HAMMER_GOLD if h.in_sweet() else TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, 132.0)
 
 
 ## The heat gauge frame (nine-sliced so its caps keep their shape) around `r`, the strip's rect.
@@ -1004,7 +1094,7 @@ func _draw_panel() -> void:
 		"Mouse wheel tilts the blade a little.",
 		"Keep the coal even across the bed.",
 		"Hold right click to brush away ash.",
-		"Shift + left click smacks big lumps.",
+		"Hold Shift + left click: hammer big lumps.",
 	]
 	for tip in tips:
 		if y + 22 > p.end.y - pad * 0.5:
