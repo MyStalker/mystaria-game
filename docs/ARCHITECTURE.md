@@ -275,6 +275,11 @@ B10. `CraftSkin` owns the crafting theme variations, the StyleBoxTexture builder
 `UiResourceBar`, D markers, E operation icons, F item art). `CraftScrollBar` is the A07/A08
 scroll bar. Sizes and colours are `CRAFT_*` tokens in `UiTokens`. `CraftUi` is kept for the
 assembly and carving minigame views.
+In the world the workshop is entered by a door with an anvil sign beside Rascal's home
+(`WorkshopDoorProp`); it opens the attic (`features/interiors/`). There `CraftScreen` runs with
+`plays_in_room`: it is the menu, hands a chosen run to the room (`run_ready`), plays one step on
+request (`play_step`) and hands the review back (`step_played`), while `AtticScreen` points at the
+station for each step and shows the strip and the finished choice.
 
 ### Physics layers
 1 `terrain` (solid tiles) · 2 `obstacles` (props, supports) · 3 `player`. Rascal collides with 1 and 2.
