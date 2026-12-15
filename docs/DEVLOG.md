@@ -2494,3 +2494,34 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   `test_the_coal_hammer_comes_down_where_it_is_aimed`, `test_the_hammer_hint_is_always_on_screen`
   (smelting), `test_the_hammer_hint_is_on_screen_and_nothing_drifts` (sintering).
   `tests/capture_smelting.tscn` takes `--op=sinter`.
+
+## R3 glow: 2026-12-15: the attic's glow outline is smooth (sub-pixel distance maps, softer shader) (branch claude/ui-wt-r3-glow)
+
+- **Ask.** Stalker (Dec 15): "we need a much better mask for the room menu. It's currently jagged
+  and poorly attatched to the objects which glow." This branch fixes the jagged part in code.
+  "Poorly attached" comes from the masks themselves (hand-traced polygons, per ART_NOTES and
+  manifest.json); new masks are for Morrie, and the masks are untouched here.
+- **Why jagged.** The art pack's distance maps were built from a thresholded mask: across the
+  outline the distance jumps -1 -> +1 px, so the rim (2.5 px, 1 px of smoothing, strengths
+  1.3 / 1.0, hard clamp at 1.5) traced pixel stairs, made bigger by the ~1.15x upscale at 1080p.
+- **Distance maps.** New `tools/art/build_interior_sdf.py` rebuilds every hotspot's map (day and
+  night) from the mask's own antialiased edge: 4x bilinear upsample, the 50% crossing found to a
+  fraction of a pixel, exact distance near the outline and jump flooding beyond, same 8-bit
+  encoding (128 at the outline, +-64 px, round(128 + d * 127 / 64)). It writes new
+  `attic_sdf_<obj>_subpx.png` files next to the originals (never overwritten) and points
+  `data/interiors/attic.tres` at them (`--write-def`). Matches a brute-force reference to the
+  quantisation step. Re-run when the masks change: `assets/interiors/attic/SDF_README.md`.
+- **Shader.** `interior_glow.gdshader`: the rim is a Gaussian band (sigma at least
+  `rim_softness_px` = 1.25 logical px) centred just outside the outline; the halo fades in across
+  the outline instead of stepping at 0; the hard clamp is a soft limit (`soft_limit` 1.4) that
+  leaves light below 60% of it unchanged (so the faint proximity glow keeps its strength) and
+  rolls off above. `InteriorGlowConfig`: rim 1.3 -> 0.9, halo 1.0 -> 0.7, new `rim_softness_px`,
+  `soft_limit`. Proximity spotlight, on-object even glow, click pulse and reduced effects keep
+  their behaviour.
+- **Tests.** New `tests/unit/test_interiors_glow_r3.gd`: the `_subpx` maps load (originals kept);
+  across every outline the distance changes by at most ~1.5 px between neighbours, edge pixels
+  use at least 6 levels and 95% of half-covered pixels lie within 0.6 px of the outline (all three
+  fail on the old maps); bilinear samples ramp through the outline with no jumps; every object's
+  outline pixels pick it, just outside it is found, and a view click on each object opens it once.
+- **Captures.** `tests/capture_attic.tscn` at `--resolution 1920x1080`, before/after crops of the
+  chest, bed and furnace edges, day and night, near, on, click pulse and reduced effects.

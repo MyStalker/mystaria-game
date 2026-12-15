@@ -23,3 +23,6 @@ Approved art: final closed four-pane day window, unlit lantern, plain rug, molds
 - Bed upgrades will require separate furniture and a clean backing plate; not included. The mirror is not interactive.
 - No final exact engine coordinates or input implementation verified. No repository changes in this pack.
 - Next illustrated smelting family: modular bellows (top/bottom board, deformable leather, nozzle), neutral side profile with aligned hinge/attachment points.
+
+## Engine note (R3 glow, Dec 15)
+- The game now uses sub-pixel distance maps `attic_sdf_<obj>_subpx.png` rebuilt from these masks by `tools/art/build_interior_sdf.py`; the `attic_sdf_<obj>.png` maps above are kept but unused. See `SDF_README.md` here for how to rebuild them when the masks change.
