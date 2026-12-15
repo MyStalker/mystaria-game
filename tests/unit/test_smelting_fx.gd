@@ -214,6 +214,19 @@ func test_reduced_effects_and_bounded_particles() -> void:
 	_close(game)
 
 
+## First and last+1 columns of `img` holding a clearly visible pixel (alpha > 0.1; faint
+## antialiasing specks do not count), as a Rect2 spanning those columns.
+func _solid_columns(img: Image) -> Rect2:
+	var lo := img.get_width()
+	var hi := 0
+	for y in range(0, img.get_height(), 8):
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.1:
+				lo = mini(lo, x)
+				hi = maxi(hi, x + 1)
+	return Rect2(lo, 0, hi - lo, img.get_height())
+
+
 func test_props_layout() -> void:
 	var game := _open()
 	var view: SmeltingView = game._view
@@ -227,6 +240,23 @@ func test_props_layout() -> void:
 	game.melt = 1.0
 	var full := view.crucible_liquid_rect()
 	check(full.position.y < empty.position.y, "the pool rises as the charge melts")
+	# One pot (R3 cauldron): the rear wall's back rim rises above the front's horn tips, the rear
+	# stays within the front's width, and it still sits inside the chamber.
+	var k: float = xf[1]
+	var rear := view.crucible_rear_rect(xf[0], k)
+	check(rear.position.y < crucible.position.y, "the back rim rises above the front's rim")
+	# The painted part of each piece (their canvases have transparent margins).
+	var rear_img := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_REAR).get_image()
+	var front_img := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT).get_image()
+	var ru := _solid_columns(rear_img)
+	var fu := _solid_columns(front_img)
+	var sx := rear.size.x / rear_img.get_width()
+	var rear_l := rear.position.x + ru.position.x * sx
+	var rear_r := rear.position.x + ru.end.x * sx
+	check(rear_l >= crucible.position.x + fu.position.x * k - 1.0 and rear_r <= crucible.position.x + fu.end.x * k + 1.0, "the rear wall stays inside the front's width")
+	check(rear.end.y < crucible.end.y, "the rear wall ends behind the front's body")
+	check(chamber.grow(1.0).encloses(rear), "the rear wall stays in the chamber")
+	check(UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT_JOINED) != null, "the joined front is imported")
 	check(view.art_rect().end.x < view.thermo_rect().position.x - 20.0, "the gauge frame clears the furnace")
 	check(view.thermo_rect().end.x + 100.0 < view.panel_rect().position.x, "and the panel")
 	_close(game)

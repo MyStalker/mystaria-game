@@ -496,6 +496,19 @@
       "mode": "RGB",
       "sha256": "95dea22046ba4f098cb0667326c1d7cd43c1e676480ff1f0363332da2828aab8",
       "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_crucible_foreground_joined.png",
+      "repo_path": "res://assets/ui/smelting/smelt_crucible_foreground_joined.png",
+      "state": "derived_placeholder_pending_artist",
+      "source": "derived from smelt_crucible_foreground_full_canvas.png by tools/art/derive_crucible_front_joined.py (horn tips faded into the fitted rear rim)",
+      "dimensions": [
+        1312,
+        1199
+      ],
+      "mode": "RGBA",
+      "sha256": "58dea5a8ad68fa0191ed6c3a12a652c3f32a73558e902e4c95b1c446f8bedec9",
+      "note": "R3 cauldron; the original front is untouched"
     }
   ]
 }

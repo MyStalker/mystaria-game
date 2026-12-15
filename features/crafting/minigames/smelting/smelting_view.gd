@@ -422,6 +422,14 @@ func crucible_xform(chamber: Rect2) -> Array:
 	return [Vector2(chamber.get_center().x - canvas.x * k * 0.5, chamber.end.y - 4.0 - h), k]
 
 
+## Where the rear wall goes on screen for a crucible at `origin` drawn at scale `k`: widened and
+## squashed to the front's perspective so the two rims meet as one (UiTokens.SMELT_CRUCIBLE_REAR_FIT).
+func crucible_rear_rect(origin: Vector2, k: float) -> Rect2:
+	var fit: Array = UiTokens.SMELT_CRUCIBLE_REAR_FIT
+	var canvas := UiTokens.SMELT_CRUCIBLE_CANVAS
+	return Rect2(origin + Vector2(fit[2], fit[3]) * k, Vector2(canvas.x * fit[0], canvas.y * fit[1]) * k)
+
+
 ## Liquid surface in the crucible canvas for the current melt: its rect (canvas px).
 func crucible_liquid_rect() -> Rect2:
 	var m := clampf(game.melt, 0.0, 1.0)
@@ -438,7 +446,10 @@ func _draw_crucible_art(chamber: Rect2, glow: Color) -> bool:
 	if not props():
 		return false
 	var rear := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_REAR)
-	var front := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT)
+	# The joined front fades its horn tips into the rear's rim; the original front is the fallback.
+	var front := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT_JOINED)
+	if front == null:
+		front = UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT)
 	var liquid := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_LIQUID)
 	if rear == null or front == null or liquid == null:
 		return false
@@ -447,7 +458,7 @@ func _draw_crucible_art(chamber: Rect2, glow: Color) -> bool:
 	var k: float = xf[1]
 	var canvas := UiTokens.SMELT_CRUCIBLE_CANVAS
 	var lit := _art.modulate_at(SmeltingFurnaceArt.UPPER.get_center())
-	draw_texture_rect(rear, Rect2(origin + UiTokens.SMELT_CRUCIBLE_REAR_OFFSET * k, canvas * UiTokens.SMELT_CRUCIBLE_REAR_SCALE * k), false, lit)
+	draw_texture_rect(rear, crucible_rear_rect(origin, k), false, lit)
 	var melt := clampf(game.melt, 0.0, 1.0)
 	var lr := crucible_liquid_rect()
 	# The solid charge: billets sinking into the pool as they melt.

@@ -694,3 +694,13 @@ const WORKSHOP_SIGN_BOARD := Color("8a6a44")
 const WORKSHOP_SIGN_IRON := Color("2e2c34")
 const WORKSHOP_SIGN_IRON_LIGHT := Color("5c5a66")
 const WORKSHOP_DOOR_HIGHLIGHT := Color(1, 0.95, 0.6, 0.95)
+
+# --- R3 cauldron ---
+## The smelting crucible as one pot (Stalker, Dec 15: "broken and unnatural in the back"). The
+## approved rear is the back of a taller, straighter pot than the front, so drawn at 90% it showed
+## as a second rim inside the front's horns. Now the rear is widened and squashed to the front's
+## perspective so its back rim continues the front's rim, and the front is a derived copy whose
+## horn tips fade into that rim (tools/art/derive_crucible_front_joined.py; keep FIT in step).
+## [scale x, scale y, offset x, offset y] of the rear in the 1312x1199 crucible canvas.
+const SMELT_CRUCIBLE_REAR_FIT := [1.035, 0.706, -17.0, -64.0]
+const SMELT_CRUCIBLE_FRONT_JOINED := "smelt_crucible_foreground_joined"
