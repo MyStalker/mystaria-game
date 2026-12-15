@@ -1,0 +1,235 @@
+class_name SmeltingConfig
+extends Resource
+## Every number the smelting minigame plays by (BLACKSMITHING_DESIGN.md section 9.1). The values
+## live in res://data/config/crafting/smelting.tres; features/crafting/minigames/smelting/TUNING.md
+## explains each one in plain words.
+##
+## Not here, because they belong to someone else:
+##   - the melting band and ideal temperature: the material (materials.tres: smelt_band_min,
+##     smelt_band_max, smelt_ideal; Boughsteel 1250 / 1400 / 1325)
+##   - heat loss and the hottest the furnace can get: the furnace tier (stations.tres:
+##     furnace_heat_loss_per_second, furnace_max_temperature)
+##   - par time: the recipe step (data/recipes/boughsteel_billets.tres, 30 s)
+##   - stamina per pump, shovelful, sweep and smack: stamina.tres (bellows_pump, add_fuel,
+##     ash_scoop; sweeps and smacks pay a share of ash_scoop)
+##
+## How grade enters (never as a cap on the score, only as harder play):
+##   bellows power        heat per pump (40 at grade S / High, 28 at C / Low)
+##   furnace + bellows precision (their average)  width of the ideal zone, and the draught sway
+##   shovel power         coal one shovelful carries
+##   shovel precision     how far the shovel blade swings from the mouse when dropping coal
+
+@export_group("Heat")
+## Furnace temperature when the step begins. The furnace is already lit and warm; the charge is
+## cold. Lower means a longer heat-up before the melt bar starts to fill.
+@export var start_temperature: float = 1000.0
+## Degrees one pump adds with the best bellows (power 1.00), a clean fire bed and no ash.
+## Scaled by the bellows' power, so grade C / Low bellows add 28.
+@export var heat_per_pump: float = 40.0
+## Seconds one bellows stroke takes. A press during a stroke is remembered and pumps again as
+## soon as the stroke ends (one at most), so mashing Space does not add heat faster.
+@export var pump_stroke_seconds: float = 0.35
+## Seconds over which one pump's heat reaches the charge, with the best bellows (precision 1.00).
+## This is "how evenly a pump heats" from the station table.
+@export var heat_arrival_seconds_best: float = 0.35
+## The same with the worst bellows (precision 0.70): the heat comes in later and more spread out,
+## so it is easier to overshoot. The thermometer shows a hollow marker where the heat already on
+## its way will take the furnace, so the player can allow for it.
+@export var heat_arrival_seconds_worst: float = 2.2
+## Degrees either side of the ideal temperature that count as "ideal", with the best furnace
+## and bellows. Scaled by the average of their precision: 30 at High, 21 at Low.
+@export var ideal_half_width: float = 30.0
+## Largest draught swing in degrees, at the worst precision (Low furnace and bellows). The
+## draught pushes the temperature up and down slowly; it is drawn as a needle on the chimney
+## and an arrow by the thermometer, so the player can pump against it. 0 at High.
+@export var draught_sway_max: float = 12.0
+## Seconds for one full swing of the draught.
+@export var draught_period_seconds: float = 7.0
+## Lowest temperature shown on the thermometer.
+@export var display_min_temperature: float = 800.0
+## The thermometer shows this many degrees above the band (or up to the furnace's maximum, if
+## lower), so the band is drawn the same size whatever the furnace.
+@export var display_headroom_degrees: float = 200.0
+## The furnace never cools below this (its walls stay warm).
+@export var ambient_temperature: float = 300.0
+
+@export_group("Fuel")
+## Coal burning in the fire bed when the step begins (from the recipe's 3 coal; the rest of the
+## coal goes into the steel as carbon), laid evenly across the bed in pieces. Too little to
+## finish, so the player has to shovel more in during a normal run.
+@export var start_fuel_lumps: float = 2.0
+## Seconds one lump lasts at the ideal temperature. It burns faster when hotter, slower when
+## colder (in proportion to the temperature). Bigger pieces burn faster (more surface).
+@export var coal_burn_seconds: float = 12.0
+## Burn rate never falls below this share of the normal rate, however cold the furnace is.
+@export var min_burn_share: float = 0.25
+## Below this much coal in the bed, the fire weakens and each pump adds proportionally less heat.
+@export var full_fire_lumps: float = 1.0
+## Below this much coal, the fuel gauge flashes and a sputter warns the player.
+@export var fuel_low_warning_lumps: float = 0.6
+## The fuel gauge reads full at this many lumps (display only: the bed holds as much as fits).
+@export var fuel_gauge_lumps: float = 3.0
+## Degrees a whole lump of fresh cold coal knocks off the furnace temperature (a shovelful of
+## 1.5 lumps: 22).
+@export var coal_chill: float = 15.0
+
+@export_group("Shovel")
+## Coal the best shovel (power 1.00) carries, in lumps. Scaled by the shovel's power: a grade C
+## shovel (0.70) carries 1.05. Holding the mouse on the coal pile fills it.
+@export var shovel_capacity_lumps: float = 1.5
+## Pieces the shovel scoops up a second while the button is held on the coal pile.
+@export var scoop_pieces_per_second: float = 8.0
+## Smallest and largest piece the shovel picks up, in lumps. A piece is not a whole lump of
+## coal from the pack: the pack is drawn on a whole lump at a time as the shovel needs it.
+@export var piece_fuel_min: float = 0.15
+@export var piece_fuel_max: float = 0.55
+## How far, in firebox units (the box is firebox_width wide), a worse shovel's blade swings
+## either side of the mouse at the worst precision. Coal lands under the blade, not the mouse.
+## The grade S shovel does not swing.
+@export var shovel_drop_sway: float = 22.0
+## Seconds for one full swing of the shovel.
+@export var shovel_swing_period_seconds: float = 1.4
+## A drop is refused if the coal or ash under the blade is closer than this to the grate (the
+## fire bed is full there).
+@export var drop_min_clearance: float = 12.0
+## Widest the clump of a shovelful is as it tips out, in firebox units.
+@export var drop_clump_width: float = 26.0
+
+@export_group("Heat balance")
+## Firebox units around a piece that its heat reaches (drawn as the glow under the crucible).
+@export var coal_heat_spread: float = 18.0
+## How lopsided the fire may be before the crucible heats unevenly. Balance is where the coal
+## sits across the bed, weighted by fuel: 0 is even or all in the middle, -1 / +1 is all of it
+## against the left / right wall.
+@export_range(0.0, 1.0) var balance_limit: float = 0.3
+## Below this much coal in the bed the fire is too small to heat the crucible unevenly.
+@export var balance_min_fuel: float = 0.6
+## Distance from the middle of the bed (firebox units) at which a piece counts fully to its
+## side; closer in, it counts in proportion. Half the box width: a straight lever arm.
+@export var balance_neutral_half_width: float = 50.0
+## Seconds of lopsided fire (in total, less what has eased off) before the crucible cracks (an F).
+@export var uneven_seconds_to_fail: float = 8.0
+## How fast the uneven meter eases off while the fire is even, as a share of how fast it fills.
+@export var uneven_recovery_rate: float = 1.0
+## Each second of lopsided fire takes this many seconds' worth of precision credit away.
+@export var uneven_penalty: float = 1.0
+
+@export_group("Ash and powder")
+## Ash made by each lump that burns away.
+@export var ash_per_coal: float = 1.0
+## Ash in one grain (the falling and settled particles). Powder grains choke the fire the same.
+@export var ash_per_grain: float = 0.025
+## Share of pump strength lost per unit of ash and powder in the box (18% each, so 3 = about half as strong, and the fire chokes out at 5.5). Brushing keeps it low; a bulk melt left unbrushed chokes..
+@export var airflow_loss_per_ash: float = 0.18
+## Ash already in the box when the step begins, spread across the floor.
+@export var start_ash: float = 0.5
+
+@export_group("Brush")
+## Size of the bristle head, in firebox units.
+@export var brush_width: float = 12.0
+@export var brush_height: float = 5.0
+## Seconds for one sweep while the right button is held (forward stroke, then the head lifts and
+## comes back).
+@export var brush_stroke_seconds: float = 0.35
+## Share of the sweep spent on the forward stroke (the rest is the lift back).
+@export_range(0.1, 1.0) var brush_forward_share: float = 0.7
+## How far one stroke carries the head, in firebox units.
+@export var brush_reach: float = 12.0
+## Heaviest piece the brush can shove, in lumps. Bigger lumps stop the brush: smack them first.
+@export var brush_push_max_fuel: float = 0.35
+## How hard the bristles shove: the share of the way out of the head a piece is moved on each
+## solver pass. Lower and the brush jams sooner against a row of coal.
+@export_range(0.05, 1.0) var brush_shove: float = 0.15
+## A light piece pressed this deep into the head (firebox units) jams the brush: there is more
+## coal ahead than it can shove at once.
+@export var brush_jam_overlap: float = 2.0
+## Share of an `ash_scoop` stamina cost paid for each sweep of the brush.
+@export var brush_stamina_share: float = 0.25
+
+@export_group("Smack")
+## Reach of a shovel smack (Shift + left click), in firebox units.
+@export var smack_radius: float = 6.0
+## Share of a smacked piece's fuel lost as coal powder.
+@export_range(0.0, 1.0) var smack_powder_share: float = 0.25
+## Smallest piece a smack leaves; pieces too small to split turn wholly to powder.
+@export var smack_min_piece_fuel: float = 0.08
+## Coal in one grain of powder, in lumps.
+@export var powder_fuel_per_grain: float = 0.02
+## Speed the broken pieces fly apart at.
+@export var smack_scatter_speed: float = 40.0
+## Seconds before the shovel can smack again.
+@export var smack_seconds: float = 0.35
+## Share of an `ash_scoop` stamina cost paid for each smack.
+@export var smack_stamina_share: float = 0.5
+
+@export_group("Firebox physics")
+## Size of the fire bed in firebox units (the view scales it to fit under the crucible).
+@export var firebox_width: float = 100.0
+@export var firebox_height: float = 60.0
+## Coal piece radius for one whole lump; a piece's area follows its fuel.
+@export var coal_radius_per_lump: float = 11.0
+## Pieces smaller than this have burnt away.
+@export var coal_min_fuel: float = 0.02
+@export var box_gravity: float = 240.0
+## Velocity lost per second in the air, and sideways while resting on something.
+@export var coal_damping: float = 1.5
+@export var coal_floor_friction: float = 14.0
+@export var coal_max_speed: float = 120.0
+## Fastest a piece moves sideways (after a knock or a shove from the brush).
+@export var coal_max_side_speed: float = 20.0
+## Resting pieces moving sideways slower than this (units a second) grip and mostly stay put, by
+## coal_grip (0 = slide freely, 1 = stick). This lets coal heap up on one side.
+@export var coal_grip_speed: float = 25.0
+@export_range(0.0, 1.0) var coal_grip: float = 0.8
+@export var solver_iterations: int = 4
+## Columns the settled dust is kept in, and the height of one grain in firebox units.
+@export var dust_columns: int = 32
+@export var grain_height: float = 2.5
+## Fastest a grain of dust falls.
+@export var dust_fall_speed: float = 90.0
+## Physics steps a second (fixed, whatever the frame rate or game speed).
+@export var physics_steps_per_second: float = 60.0
+
+@export_group("Melting")
+## Seconds of melting at the ideal temperature per billet in the charge. The smelt step's
+## `charge_billets` (2) multiplies it: 2 x 11 = 22 s of the 30 s par.
+@export var melt_seconds_per_billet: float = 11.0
+## Melting speed at the very edge of the band, as a share of the speed inside the ideal zone. It
+## rises in a straight line to full speed at the edge of the ideal zone. Outside the band the
+## melt bar does not move.
+@export_range(0.0, 1.0) var melt_rate_at_band_edge: float = 0.2
+
+@export_group("Scoring")
+## Precision credit for a second: 1 inside the ideal zone, falling in a straight line to 0 this
+## many degrees beyond its edge (and 0 anywhere outside the band). Measured from the moment the
+## furnace first reaches the band until the melt completes.
+@export var credit_falloff_degrees: float = 10.0
+## Each second above the band takes this many seconds' worth of credit away.
+@export var overheat_penalty: float = 2.0
+
+@export_group("Failure")
+## Total seconds above the band before the charge burns (an F). The burn meter does not drain.
+@export var burn_seconds_to_fail: float = 4.0
+
+@export_group("Scripted typical player (tests only)")
+## How late the typical player reacts to what the thermometer shows, in seconds.
+@export var bot_reaction_seconds: float = 0.3
+## How far off the typical player's reading of the thermometer is, in degrees (each new reading
+## is off by up to this much either way).
+@export var bot_reading_error: float = 14.0
+## How often the typical player takes a fresh look at the thermometer, in seconds.
+@export var bot_reading_interval: float = 0.5
+## How far from where they meant the typical player drops coal, in firebox units.
+@export var bot_drop_error: float = 10.0
+## How long the typical player waits for the swinging shovel before dropping anyway, as a share
+## of its swing they accept (0 = waits for dead centre, 1 = drops whenever).
+@export_range(0.0, 1.0) var bot_shovel_aim_error: float = 0.6
+## Ash (units) the typical player lets build up before brushing.
+@export var bot_brush_at_ash: float = 1.2
+## How fast the scripted players move the brush along, in firebox units a second.
+@export var bot_brush_speed: float = 25.0
+## Seconds the typical player takes to notice the fuel or ash needs seeing to.
+@export var bot_chore_delay: float = 1.0
+## Seconds the typical player stops pumping around each click on the coal pile or ash door (the
+## hand is on the mouse, the eyes are off the thermometer).
+@export var bot_chore_seconds: float = 0.8

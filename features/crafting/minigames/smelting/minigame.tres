@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CraftMinigameDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/minigame/craft_minigame_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://features/crafting/minigames/smelting/smelting_minigame.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://data/config/crafting/smelting.tres" id="3_config"]
+
+[resource]
+script = ExtResource("1_def")
+operation = &"smelt"
+display_name = "Smelting"
+scene = ExtResource("2_scene")
+config = ExtResource("3_config")
+guide_text = "Space (or click the bellows) pumps. Keep the furnace in the gold zone of the thermometer: the melt bar fills only inside the band, fastest in the gold. Hold left click on the coal pile to fill the shovel, then left click over the fire bed to drop it. Keep the coal even across the bed or the crucible cracks. Burning coal drops ash that weakens every pump: hold right click in the bed to brush it away (move the mouse left or right to sweep that way). Shift + left click smacks big lumps into smaller pieces. Above the band the burn meter fills."

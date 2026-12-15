@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rope"
+display_name = "Rope"
+category = 3
+max_stack = 20
+weight = 1.0
+placeholder_color = Color(0.78, 0.66, 0.42, 1)
+description = "Restraint for capturing an incapacitated enemy. Taking it from the pack in combat costs one action; tying costs one more."

@@ -20,9 +20,12 @@ const DOUBLE_DASH := &"double_dash"
 const HALF_PARRY := &"half_parry"
 const FULL_PARRY := &"full_parry"
 const INTERACT := &"interact"
+## Capture an incapacitated foe with a restraint (Milestone 2). Its listed cost is the use only;
+## taking the restraint out of the ordinary pack costs one more action (see capture_cost()).
+const CAPTURE := &"capture"
 
 const ACTION_COSTS := {
-	QUICK_ATTACK: 1, FULL_ATTACK: 2, DASH: 1, DOUBLE_DASH: 2, HALF_PARRY: 1, FULL_PARRY: 2, INTERACT: 1,
+	QUICK_ATTACK: 1, FULL_ATTACK: 2, DASH: 1, DOUBLE_DASH: 2, HALF_PARRY: 1, FULL_PARRY: 2, INTERACT: 1, CAPTURE: 1,
 }
 const OFFENSIVE := [QUICK_ATTACK, FULL_ATTACK]
 
@@ -39,11 +42,16 @@ signal budget_changed(c: Combatant)
 signal defense_prepared(c: Combatant, kind: StringName, trigger: Combatant)
 signal joined(c: Combatant)
 signal ended(outcome: Outcome)
+## `by` restrained the incapacitated `target` (Milestone 2).
+signal captured(by: Combatant, target: Combatant)
 
 var config: CombatConfig
 var dice: CombatDice
 var grid: TacticalGrid
 var progression: Progression
+## Layered battlefield (liquids, ice, steam/smoke, hazards). Optional: null = bare terrain.
+## Set with set_environment() so the grid sees difficult water and ice too.
+var environment: TacticalEnvironment
 var combatants: Array[Combatant] = []
 var order: Array[Combatant] = []
 var turn_index := -1
@@ -66,6 +74,14 @@ func _init(p_terrain: TerrainMap, p_config: CombatConfig, p_dice: CombatDice) ->
 	grid = TacticalGrid.new(p_terrain)
 	grid.difficult_terrain = config.difficult_terrain
 	grid.occupants = combatants
+
+
+## Attaches the shared environment: deep water and ice become difficult terrain, steam and smoke
+## penalise attacks along their sightline (and -10 blocks direct vision), and environment time
+## advances one round at the start of every round after the first.
+func set_environment(env: TacticalEnvironment) -> void:
+	environment = env
+	grid.environment = env
 
 
 func add(c: Combatant) -> void:
@@ -107,13 +123,15 @@ func player() -> Combatant:
 ## Resolves an overworld opening attack exactly once, before tactical combat exists. The original
 ## weapon and target are used; the attack spends the opener's first-turn offensive commitment.
 ## Returns the attack result (result.hit decides whether combat starts at all).
-func resolve_opening(attacker: Combatant, target: Combatant) -> Dictionary:
+## `force_hit`: the overworld strike physically connected, so it always hits (Stalker, 2026-12-11);
+## the d20 is still rolled for a natural 20 critical threat.
+func resolve_opening(attacker: Combatant, target: Combatant, force_hit: bool = false) -> Dictionary:
 	if _openings_resolved.has(attacker.id):
 		return {}
 	_openings_resolved[attacker.id] = true
 	var kind := FULL_ATTACK if config.opening_attack_full else QUICK_ATTACK
 	var target_was_aware := target.aware
-	var r := _resolve_attack(attacker, target, kind)
+	var r := _resolve_attack(attacker, target, kind, false, true, force_hit)
 	r.opening = true
 	r.target_was_aware = target_was_aware
 	_pending_commitment[attacker.id] = { "actions": ACTION_COSTS[kind], "offensive": true }
@@ -180,7 +198,9 @@ func _sorted(list: Array) -> Array[Combatant]:
 func _new_round() -> void:
 	ambush_round = false
 	round_number += 1
-	order = _sorted(combatants.filter(func(c: Combatant) -> bool: return c.state != Combatant.State.DEAD and c.state != Combatant.State.KNOCKED_OUT))
+	if environment != null and round_number > 1:
+		environment.advance_round()
+	order = _sorted(combatants.filter(func(c: Combatant) -> bool: return c.can_act()))
 	turn_index = -1
 	round_started.emit(round_number)
 	_line("Round %d." % round_number)
@@ -455,18 +475,20 @@ func can_attack(attacker: Combatant, target: Combatant, kind: StringName) -> Dic
 		return ok
 	if target == null or not attacker.is_hostile_to(target):
 		return { "ok": false, "reason": "Not a hostile target" }
-	if target.state in [Combatant.State.DEAD, Combatant.State.KNOCKED_OUT]:
+	if target.state in [Combatant.State.DEAD, Combatant.State.KNOCKED_OUT, Combatant.State.CAPTURED]:
 		return { "ok": false, "reason": "Target is already down" }
-	if attacker.gap_to(target) > attacker.reach:
-		return { "ok": false, "reason": "Out of reach" }
+	if attacker.gap_to(target) > attacker.attack_range():
+		return { "ok": false, "reason": "Out of reach" if attacker.ranged_range <= 0 else "Out of range" }
 	if not _attack_line_clear(attacker, target):
 		return { "ok": false, "reason": "No clear line" }
+	if environment != null and concealment_between(attacker, target) >= environment.config.vision_block_threshold:
+		return { "ok": false, "reason": "Can't see through the steam and smoke" }
 	return ok
 
 
 ## Hit chance and numbers for targeting previews. Spends nothing.
 func attack_preview(attacker: Combatant, target: Combatant, kind: StringName) -> Dictionary:
-	var bonus := _attack_bonus(attacker, kind)
+	var bonus := _attack_bonus(attacker, kind) - concealment_between(attacker, target)
 	var def := _defense(target, attacker)
 	return { "chance": CombatRules.hit_chance(bonus, def.target), "bonus": bonus, "target": def.target }
 
@@ -489,6 +511,17 @@ func _attack_bonus(attacker: Combatant, kind: StringName) -> int:
 	if attacker.state == Combatant.State.INCAPACITATED:
 		b += config.incapacitated_attack_penalty
 	return b
+
+
+## Steam/smoke Attack penalty between two combatants (points, >= 0): the clearest footprint pair.
+func concealment_between(a: Combatant, t: Combatant) -> int:
+	if environment == null:
+		return 0
+	var best := 1 << 20
+	for ac in a.cells():
+		for tc in t.cells():
+			best = mini(best, environment.concealment(ac, tc))
+	return best
 
 
 ## {target, pressure, parry_bonus, parry_owner}
@@ -525,32 +558,41 @@ func _attack_line_clear(a: Combatant, t: Combatant) -> bool:
 ## {ok, attacker, target, kind, natural, bonus, defense, pressure, parry_bonus, hit, threat,
 ##  confirm_natural, critical, raw, armor, ap, damage, absorbed, emergency_break, killed,
 ##  incapacitated}
-func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName) -> Dictionary:
-	var bonus := _attack_bonus(attacker, kind)
+func _resolve_attack(attacker: Combatant, target: Combatant, kind: StringName, stray: bool = false, allow_stray: bool = true, force_hit: bool = false) -> Dictionary:
+	var veil := concealment_between(attacker, target)
+	var bonus := _attack_bonus(attacker, kind) - veil
 	var def := _defense(target, attacker)
 	if def.parry:
 		_line("%s's %s triggers." % [target.display_name, _pretty(target.prepared.kind)])
 		target.prepared = {}
 	var natural := dice.d20()
-	var hit := CombatRules.attack_hits(natural, bonus, def.target)
+	var hit := force_hit or CombatRules.attack_hits(natural, bonus, def.target)
 	var r := {
 		"ok": true, "attacker": attacker, "target": target, "kind": kind, "natural": natural,
 		"bonus": bonus, "defense": def.target, "pressure": def.pressure, "parry_bonus": def.parry_bonus,
 		"hit": hit, "threat": natural == 20, "confirm_natural": 0, "critical": false,
 		"raw": attacker.raw_hit, "armor": target.armor, "ap": attacker.ap, "damage": 0,
 		"emergency_break": false, "killed": false, "incapacitated": false, "opening": false,
+		"concealment": veil, "ranged": is_shot(attacker, target), "stray_from": stray, "stray": {},
 	}
-	var text := "%s %s → %s: d20 %d %s = %d vs %d" % [attacker.display_name, _pretty(kind), target.display_name,
-		natural, _signed(bonus), natural + bonus, def.target]
+	var head := ("%s's stray arrow → %s" % [attacker.display_name, target.display_name]) if stray \
+		else ("%s %s → %s" % [attacker.display_name, _pretty(kind), target.display_name])
+	var text := "%s: d20 %d %s = %d vs %d" % [head, natural, _signed(bonus), natural + bonus, def.target]
+	if veil > 0:
+		text += " (steam/smoke −%d)" % veil
 	if def.pressure > 0:
 		text += " (Pressure %d)" % def.pressure
 	if def.parry_bonus > 0:
 		text += " (Parry +%d)" % def.parry_bonus
 	if natural == 1:
 		text += ", natural 1"
+	if force_hit:
+		text += " (overworld strike: always hits)"
 	if not hit:
 		_line(text + ": miss.")
 		attacked.emit(r)
+		if is_shot(attacker, target) and config.stray_arrows and allow_stray and not stray:
+			r.stray = _stray_arrow(attacker, target, kind)
 		return r
 	if natural == 20:
 		# Confirmation reuses the snapshotted bonus and defense target (Codex 22 Nov 23).
@@ -631,6 +673,112 @@ func resolve_hazard(c: Combatant, dc: int, damage: int, what: String) -> Diction
 		_signed(reflex), n + reflex, dc, damage, c.armor, dmg])
 	_apply_damage(c, dmg, { "critical": false, "hazard": true })
 	return out
+
+
+# --- Ranged attacks and stray arrows (Milestone 2) ------------------------------------------
+
+## True when `attacker` reaches `target` with its bow rather than a melee weapon.
+func is_shot(attacker: Combatant, _target: Combatant) -> bool:
+	return attacker.ranged_range > 0
+
+
+## Cells a missed arrow flies through after passing the target: along the shooter -> target line,
+## up to the shooter's range, stopping at the first cell that blocks vision.
+func stray_cells(attacker: Combatant, target: Combatant) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var a := attacker.centre()
+	var b := target.centre()
+	var dir := (b - a)
+	if dir.length() < 0.001:
+		return out
+	dir = dir.normalized()
+	var start := a.distance_to(b)
+	var d := start
+	var seen := {}
+	for oc in target.cells():
+		seen[oc] = true
+	for oc in attacker.cells():
+		seen[oc] = true
+	while d <= attacker.ranged_range + 0.5:
+		d += 0.25
+		var p := a + dir * d
+		var c := Vector2i(floori(p.x), floori(p.y))
+		if seen.has(c):
+			continue
+		seen[c] = true
+		if grid.terrain.blocks_vision(c) or not grid.terrain.in_bounds(c):
+			break
+		out.append(c)
+	return out
+
+
+## PROVISIONAL (TACTICAL_COMBAT_DESIGN: "missed arrows can strike another creature"; no procedure
+## in canon): the arrow flies on past the target; the first creature in its path, friend or foe,
+## receives a fresh attack roll with the same bonus. A stray arrow never strays again.
+func _stray_arrow(attacker: Combatant, target: Combatant, kind: StringName) -> Dictionary:
+	for c in stray_cells(attacker, target):
+		var who := grid.occupant_at(c)
+		if who == null or who == attacker or who == target or who.state in [Combatant.State.DEAD, Combatant.State.CAPTURED]:
+			continue
+		_line("The arrow flies on toward %s." % who.display_name)
+		return _resolve_attack(attacker, who, kind, true)
+	return {}
+
+
+## A free-standing attack outside the turn structure (overworld arrows): no budget is spent and
+## no stray roll happens (the overworld arrow is a real projectile). Returns the attack result.
+func resolve_free_attack(attacker: Combatant, target: Combatant, kind: StringName = QUICK_ATTACK, force_hit: bool = false) -> Dictionary:
+	return _resolve_attack(attacker, target, kind, false, false, force_hit)
+
+
+# --- Capture (Milestone 2) ------------------------------------------------------------------
+
+## Actions a capture costs: the restraint's use (1) plus one to take it out of the ordinary pack
+## (`retrieval_actions`: 1 from the pack, 0 from Shimmer or an eligible bandolier).
+func capture_cost(retrieval_actions: int) -> int:
+	return ACTION_COSTS[CAPTURE] + maxi(0, retrieval_actions)
+
+
+## Whether `by` can capture `target` now: its turn, an incapacitated foe within reach, a restraint
+## to hand and enough actions. {ok, reason, cost}.
+func can_capture(by: Combatant, target: Combatant, has_restraint: bool, retrieval_actions: int) -> Dictionary:
+	var cost := capture_cost(retrieval_actions)
+	if by != current() or not active:
+		return { "ok": false, "reason": "Not this combatant's turn", "cost": cost }
+	if by.state != Combatant.State.ACTIVE:
+		return { "ok": false, "reason": "Cannot capture while incapacitated", "cost": cost }
+	if target == null or not by.is_hostile_to(target):
+		return { "ok": false, "reason": "Pick an incapacitated enemy", "cost": cost }
+	if target.state != Combatant.State.INCAPACITATED:
+		return { "ok": false, "reason": "Only incapacitated enemies can be captured", "cost": cost }
+	if by.gap_to(target) > 1:
+		return { "ok": false, "reason": "Stand next to her first", "cost": cost }
+	if not has_restraint:
+		return { "ok": false, "reason": "No rope left", "cost": cost }
+	if by.actions_left < cost:
+		return { "ok": false, "reason": "Needs %d actions" % cost, "cost": cost }
+	return { "ok": true, "reason": "", "cost": cost }
+
+
+## Restrains `target`. The caller removes the restraint from the inventory. No XP: the individual
+## already awarded its XP when it was incapacitated (once per individual). {ok, reason, cost}.
+func capture(by: Combatant, target: Combatant, has_restraint: bool, retrieval_actions: int) -> Dictionary:
+	var ok := can_capture(by, target, has_restraint, retrieval_actions)
+	if not ok.ok:
+		return ok
+	by.actions_left -= ok.cost
+	target.state = Combatant.State.CAPTURED
+	target.stunned_turns = 0
+	target.prepared = {}
+	var spent := "%d action%s" % [ok.cost, "" if ok.cost == 1 else "s"]
+	if retrieval_actions > 0:
+		spent += ": rope from the pack + tie"
+	_line("%s ties up %s (%s)." % [by.display_name, target.display_name, spent])
+	_award(target)  # no-op unless she somehow was never awarded (deduplicated per individual)
+	state_changed.emit(target)
+	captured.emit(by, target)
+	budget_changed.emit(by)
+	return ok
 
 
 # --- Ending ---------------------------------------------------------------------------------

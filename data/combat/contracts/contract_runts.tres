@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ContractDef" format=3]
+
+[ext_resource type="Script" path="res://core/combat/contract_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"contract_runts"
+title = "Capture three escaped runts"
+target_enemy = &"runt"
+required = 3
+silver = 75
+xp = 4

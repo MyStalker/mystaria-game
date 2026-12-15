@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftItemDef" format=3]
+
+[ext_resource type="Script" path="res://features/crafting/core/craft_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+graded = true
+tool_design = &""
+material = &"boughsteel"
+metal_units = 6
+scrap_item = &"boughsteel_scrap"
+value_class = &""
+id = &"boughsteel_pick_head"
+display_name = "Boughsteel pick head (unhardened)"
+category = 0
+max_stack = 5
+weight = 2.0
+placeholder_color = Color(0.62, 0.66, 0.72, 1)
+description = "Forged, not yet quenched."

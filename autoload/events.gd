@@ -20,6 +20,14 @@ signal expedition_exit_requested
 ## that owns maps (scenes/main.gd) opens a fresh surface area. Emitter: features/surface/.
 signal surface_area_requested
 
+## The player asked to start an underground expedition (the hub's cave entrance). scenes/main.gd
+## generates a new cave. Emitter: features/hub/.
+signal underground_expedition_requested
+## The player asked for the old hand-made practice room (hub door). Emitter: features/hub/.
+signal practice_room_requested
+## Open or close the test and debug panel (hub notice board; F10 does the same).
+signal debug_panel_requested
+
 # --- Rascal movement ---------------------------------------------------------------- (rascal)
 ## Emitted every physics frame Rascal actually moves. `distance` in pixels.
 signal player_moved(distance: float, sprinting: bool)
@@ -48,6 +56,20 @@ signal item_collected(item_id: StringName, quantity: int, position: Vector2)
 ## Surface readings report 2 when a deposit is found (no distance is conveyed there).
 signal prospect_reading(positive: bool, direction: Vector2, strength: int)
 
+# --- Crafting ---------------------------------------------------------------------- (crafting)
+## `grade` is a CraftGrade int (0 F, 1 C, 2 B, 3 A, 4 S; -1 none). `how` is how the step was
+## resolved: &"manual", &"repeat", &"transmute" or &"automatic".
+## A step began.
+signal craft_step_started(recipe_id: StringName, step_id: StringName, operation: StringName, how: StringName)
+## A step ended with a grade (F = failed; the run stops).
+signal craft_step_finished(recipe_id: StringName, step_id: StringName, operation: StringName, grade: int, how: StringName)
+## A run ended. `outcome` is &"completed" (item made at `grade`), &"failed" or &"stopped".
+signal craft_run_finished(recipe_id: StringName, item_id: StringName, grade: int, outcome: StringName)
+## A new record was stored for a step.
+signal craft_record_set(recipe_id: StringName, step_id: StringName, grade: int, how: StringName)
+## Profession XP was earned (only by setting or improving a manual grade).
+signal craft_xp_gained(profession: StringName, amount: int, total: int)
+
 # --- Structure ---------------------------------------------------------------- (supports/cave-ins)
 signal support_placed(cell: Vector2i)
 signal support_removed(cell: Vector2i)
@@ -69,3 +91,19 @@ signal player_rested(location: StringName)
 signal combat_started(opening: int)
 ## Tactical mode ended. `outcome` is Encounter.Outcome as an int.
 signal combat_ended(outcome: int)
+# --- Shop ------------------------------------------------------------------------------- (shop)
+## Rascal bought from the stall. `grade` is a CraftGrade int (-1 for ungraded items); `silver`
+## is what he paid in total. Emitter: features/shop/.
+signal shop_bought(item_id: StringName, grade: int, quantity: int, silver: float)
+## Rascal sold to the stall; `silver` is what he was paid in total. Emitter: features/shop/.
+signal shop_sold(item_id: StringName, grade: int, quantity: int, silver: float)
+
+# --- Enemies, capture and bounties (Milestone 2) -------------------------------------- (combat)
+## An enemy dropped to 0 HP and is incapacitated (eligible for capture). Emitter: features/combat.
+signal enemy_incapacitated(position: Vector2)
+## An incapacitated enemy was tied up and became a persistent captive. Emitter: features/combat.
+signal enemy_captured(enemy_id: StringName, archetype: StringName)
+## Captives were handed to Dame Vespera. Emitter: features/bounty.
+signal captives_delivered(count: int)
+## A bounty contract was completed (its one-time XP already awarded). Emitter: features/bounty.
+signal bounty_contract_completed(contract_id: StringName)

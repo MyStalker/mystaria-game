@@ -1,0 +1,130 @@
+class_name UiResourceBar
+extends ProgressBar
+## A resource bar built from the minimalist bar textures (combat UI pack 1.1, scalable bar contract):
+## dark track, coloured fill clipped at the real value, optional sprint reserve overlay, then the
+## gold frame on top. The live symbol and number sit beside the bar (see SurvivalHud); nothing is
+## baked into the art. A ProgressBar underneath, so value / max_value work as usual.
+##
+## Every layer is a 256x24 canvas with a 2 px rim and a 20 px interior. For any width the textures
+## are 3-slice stretched: the 12 px ends keep their shape (scaled with the bar height), only the
+## middle stretches. A partial fill is the full-width fill art clipped at the value, never squashed;
+## at 0 only the track and frame show.
+##
+## The sprint reserve uses `kind = &"sprint"` with `bare = true`: only the translucent overlay,
+## clipped at the reserve, laid over the whole mana bar (it is not a standalone bar).
+
+## Which fill to draw: health, mana, nourishment, hydration, working_stamina, shimmer (Shimmer
+## Guard; `shimmer_guard` is accepted too), sprint.
+var kind: StringName = &"health":
+	set(v):
+		kind = v
+		queue_redraw()
+## Fill only (no track, no frame).
+var bare := false:
+	set(v):
+		bare = v
+		queue_redraw()
+
+## Runtime canvas of every bar layer, its rim and the fixed end width (texels at 1x).
+const CANVAS := Vector2(256, 24)
+const RIM := 2.0
+const END := 12.0
+## kind -> texture id. Shimmer Guard uses the purple shimmer fill.
+const FILL_IDS := {
+	&"health": "ui_bar_fill_health",
+	&"mana": "ui_bar_fill_mana",
+	&"nourishment": "ui_bar_fill_nourishment",
+	&"hydration": "ui_bar_fill_hydration",
+	&"working_stamina": "ui_bar_fill_working_stamina",
+	&"shimmer": "ui_bar_fill_shimmer",
+	&"shimmer_guard": "ui_bar_fill_shimmer",
+	&"sprint": "ui_bar_overlay_sprint",
+}
+const FALLBACK_COLORS := {
+	&"health": UiTokens.HEALTH,
+	&"mana": UiTokens.MANA,
+	&"nourishment": UiTokens.NOURISHMENT,
+	&"hydration": UiTokens.HYDRATION,
+	&"working_stamina": UiTokens.STAMINA,
+	&"shimmer": UiTokens.SHIMMER,
+	&"shimmer_guard": UiTokens.SHIMMER,
+	&"sprint": Color(0.88, 0.95, 1.0, 0.45),
+}
+
+
+func _init() -> void:
+	show_percentage = false
+	custom_minimum_size = Vector2(160, UiTokens.BAR_HEIGHT)
+	var empty := StyleBoxEmpty.new()
+	add_theme_stylebox_override("background", empty)
+	add_theme_stylebox_override("fill", empty)
+	value_changed.connect(func(_v: float) -> void: queue_redraw())
+	changed.connect(queue_redraw)
+	resized.connect(queue_redraw)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func fraction() -> float:
+	var span := max_value - min_value
+	return 0.0 if span <= 0.0 else clampf((value - min_value) / span, 0.0, 1.0)
+
+
+## The texture id the fill uses (exposed for tests and the preview).
+func fill_id() -> String:
+	return FILL_IDS.get(kind, "ui_bar_fill_" + String(kind))
+
+
+## Right edge (local x) of the clipped fill.
+func fill_clip_x() -> float:
+	var k := size.y / CANVAS.y
+	return RIM * k + (size.x - 2.0 * RIM * k) * fraction()
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	if not bare:
+		_layer("ui_bar_track_dark", r, r.end.x, Color(UiTokens.NIGHT, 0.85))
+	var f := fraction()
+	if f > 0.0:
+		_layer(fill_id(), r, fill_clip_x(), FALLBACK_COLORS.get(kind, Color.WHITE))
+	if not bare:
+		var t := UiTheme.tex("ui_bar_frame_gold")
+		if t == null:
+			draw_rect(r, Color(UiTokens.GOLD, 0.8), false, 1.0)
+		else:
+			_slice(t, r, r.end.x)
+
+
+## Draws a whole bar layer 3-sliced into `r`, clipped on the right at local x `clip`.
+func _layer(id: String, r: Rect2, clip: float, fallback: Color) -> void:
+	var t := UiTheme.tex(id)
+	if t == null:
+		if fallback.a > 0.0:
+			var k := r.size.y / CANVAS.y
+			var inner := r.grow(-RIM * k)
+			inner.size.x = maxf(minf(clip, inner.end.x) - inner.position.x, 0.0)
+			draw_rect(inner, fallback)
+		return
+	_slice(t, r, clip)
+
+
+func _slice(t: Texture2D, r: Rect2, clip: float) -> void:
+	var k := r.size.y / CANVAS.y
+	var end := minf(END * k, r.size.x * 0.5)
+	var src_end := end / k
+	var segs := [
+		[Rect2(r.position.x, r.position.y, end, r.size.y), Rect2(0, 0, src_end, CANVAS.y)],
+		[Rect2(r.position.x + end, r.position.y, r.size.x - 2.0 * end, r.size.y),
+				Rect2(src_end, 0, CANVAS.x - 2.0 * src_end, CANVAS.y)],
+		[Rect2(r.end.x - end, r.position.y, end, r.size.y), Rect2(CANVAS.x - src_end, 0, src_end, CANVAS.y)],
+	]
+	for s in segs:
+		var d: Rect2 = s[0]
+		var u: Rect2 = s[1]
+		if d.size.x <= 0.0 or d.position.x >= clip:
+			continue
+		if d.end.x > clip:
+			var tt := (clip - d.position.x) / d.size.x
+			d.size.x *= tt
+			u.size.x *= tt
+		draw_texture_rect_region(t, d, u)

@@ -36,7 +36,7 @@ func setup(p_context: WorldContext) -> void:
 		return
 	context = p_context
 	_prompt = _make_label()
-	context.hud.add_panel(_prompt)
+	context.hud.add_prompt(_prompt)
 	if on_surface:
 		_setup_surface()
 	else:

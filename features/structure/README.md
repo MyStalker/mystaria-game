@@ -11,7 +11,7 @@ itself outside `StructureConfig.enabled_kinds` (underground only). Tunables:
 | `structure_feature.gd` (`StructureFeature`) | Advances the simulation, right-mouse hold to place / take down, inventory, moves and hurts Rascal, wires the views |
 | `structure_view.gd` | Supports, unstable outlines, pulsing red falling area with a timer bar, pebbles, dust, camera shake, hold ring. Below the fog; warnings only on tiles Rascal sees now |
 | `stability_debug_overlay.gd` | F4 overlay (above the fog, debug only) |
-| `structure_panel.gd` | HUD: supports carried, controls, hints, "Cave-in!" countdown when Rascal is under it |
+| `structure_panel.gd` | HUD warning at the top centre: "Unstable roof", "CAVE-IN!" countdown when Rascal is under it, "Cave-in nearby" otherwise. Supports carried show in the HUD pack panel |
 | `structure_config.gd` | `StructureConfig` resource class |
 
 ## Contracts

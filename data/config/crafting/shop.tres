@@ -1,0 +1,186 @@
+[gd_resource type="Resource" script_class="ShopConfig" format=3]
+
+[ext_resource type="Script" path="res://features/shop/shop_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://features/shop/shop_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="Entry_iron_ore"]
+script = ExtResource("2_entry")
+item_id = &"iron_ore"
+value = 2.0
+shop_sells = true
+tariff_price = 25.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_coal"]
+script = ExtResource("2_entry")
+item_id = &"coal"
+value = 2.0
+shop_sells = true
+tariff_price = 10.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_trufula_root"]
+script = ExtResource("2_entry")
+item_id = &"trufula_root"
+value = 4.0
+shop_sells = false
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = -1
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_adamantite_ore"]
+script = ExtResource("2_entry")
+item_id = &"adamantite_ore"
+value = 20.0
+shop_sells = false
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = -1
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_billet"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_billet"
+value = 10.0
+shop_sells = false
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = -1
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_scrap"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_scrap"
+value = 2.0
+shop_sells = false
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = -1
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_wooden_handle"]
+script = ExtResource("2_entry")
+item_id = &"wooden_handle"
+value = 4.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = false
+
+[sub_resource type="Resource" id="Entry_crucible"]
+script = ExtResource("2_entry")
+item_id = &"crucible"
+value = 10.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = false
+
+[sub_resource type="Resource" id="Entry_billet_mould"]
+script = ExtResource("2_entry")
+item_id = &"billet_mould"
+value = 6.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = false
+
+[sub_resource type="Resource" id="Entry_quenching_oil"]
+script = ExtResource("2_entry")
+item_id = &"quenching_oil"
+value = 3.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = 99
+shop_buys = false
+
+[sub_resource type="Resource" id="Entry_boughsteel_pickaxe"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_pickaxe"
+value = 0.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([1, 2, 3])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_hammer"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_hammer"
+value = 0.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([1, 2, 3])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_chisel"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_chisel"
+value = 0.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([1, 2, 3])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_tongs"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_tongs"
+value = 0.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([1, 2, 3])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_boughsteel_shovel"]
+script = ExtResource("2_entry")
+item_id = &"boughsteel_shovel"
+value = 0.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([1, 2, 3])
+stock = 99
+shop_buys = true
+
+[sub_resource type="Resource" id="Entry_rope"]
+script = ExtResource("2_entry")
+item_id = &"rope"
+value = 2.0
+shop_sells = true
+tariff_price = 0.0
+sold_grades = Array[int]([])
+stock = -1
+shop_buys = false
+
+[resource]
+script = ExtResource("1_cfg")
+starting_silver = 10.0
+class_values = Dictionary[StringName, float]({
+&"light_tool": 80.0,
+&"heavy_tool": 100.0,
+&"anvil": 200.0
+})
+grade_value_c = 0.5
+grade_value_b = 1.0
+grade_value_a = 1.5
+grade_value_s = 2.0
+shop_buys_at = 0.5
+shop_sells_at = 1.0
+buys_any_priced_tool = true
+restock_after_expedition = true
+productive_expedition_items = 1
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_iron_ore"), SubResource("Entry_coal"), SubResource("Entry_trufula_root"), SubResource("Entry_adamantite_ore"), SubResource("Entry_boughsteel_billet"), SubResource("Entry_boughsteel_scrap"), SubResource("Entry_wooden_handle"), SubResource("Entry_crucible"), SubResource("Entry_billet_mould"), SubResource("Entry_quenching_oil"), SubResource("Entry_boughsteel_pickaxe"), SubResource("Entry_boughsteel_hammer"), SubResource("Entry_boughsteel_chisel"), SubResource("Entry_boughsteel_tongs"), SubResource("Entry_boughsteel_shovel"), SubResource("Entry_rope")])
+stall_name = "Mel's stall"
+stall_map_kinds = Array[StringName]([&"sandbox", &"hub"])
+use_range_tiles = 1.5

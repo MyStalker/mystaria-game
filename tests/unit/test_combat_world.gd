@@ -124,8 +124,23 @@ func test_ambush_entry_mode_switch_and_shared_hp() -> void:
 	await _cleanup()
 
 
-func test_miss_does_not_start_combat() -> void:
+func test_overworld_swing_that_connects_always_hits() -> void:
+	# Stalker, 2026-12-11: a natural 2 (a miss in tactical combat) still hits in the overworld.
 	_make_world()
+	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(5, 2))
+	feature.dice_script = [2, 20, 1]
+	await _swing_at(runt)
+	check(feature.in_combat, "connected swing hits and starts combat")
+	check_eq(runt.combatant.pool.hp, 10, "opening damage applied (45 - 35)")
+	check(feature.hud.log_text().contains("always hits"), "log explains the guaranteed hit")
+	await _cleanup()
+
+
+func test_miss_does_not_start_combat_when_rolls_decide() -> void:
+	# With the overworld always-hit option off, a rolled miss still only alerts the target.
+	_make_world()
+	feature.config = feature.config.duplicate()
+	feature.config.overworld_attacks_always_hit = false
 	var runt := feature.spawn_enemy(feature.enemy_def(&"runt"), Vector2i(5, 2))
 	feature.dice_script = [2]
 	await _swing_at(runt)

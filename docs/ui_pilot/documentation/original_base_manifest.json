@@ -1,0 +1,274 @@
+[
+  {
+    "asset_id": "ui_slot_inventory_empty",
+    "path": "assets/ui/slots/ui_slot_inventory_empty.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_inventory_occupied",
+    "path": "assets/ui/slots/ui_slot_inventory_occupied.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_shimmer_base",
+    "path": "assets/ui/slots/ui_slot_shimmer_base.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "a_clean_transparent_background_graphic_sheet_ass.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_overlay_selected",
+    "path": "assets/ui/slots/ui_slot_overlay_selected.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "watercolor_shimmer_slot_overlay_set.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_overlay_focus",
+    "path": "assets/ui/slots/ui_slot_overlay_focus.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "watercolor_shimmer_slot_overlay_set.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_shimmer_overlay_celestial",
+    "path": "assets/ui/slots/ui_slot_shimmer_overlay_celestial.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "watercolor_shimmer_slot_overlay_set.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_shimmer_overlay_selected",
+    "path": "assets/ui/slots/ui_slot_shimmer_overlay_selected.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "watercolor_shimmer_slot_overlay_set.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_slot_shimmer_overlay_focus",
+    "path": "assets/ui/slots/ui_slot_shimmer_overlay_focus.png",
+    "source_px": [
+      192,
+      192
+    ],
+    "runtime_px": [
+      96,
+      96
+    ],
+    "source_image": "watercolor_shimmer_slot_overlay_set.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_frame_main_border",
+    "path": "assets/ui/frames/ui_frame_main_border.png",
+    "source_px": [
+      1024,
+      768
+    ],
+    "runtime_px": [
+      512,
+      384
+    ],
+    "source_image": "a_decorative_ui_border_frame_on_transparent_backgr.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": 32
+  },
+  {
+    "asset_id": "ui_panel_ivory",
+    "path": "assets/ui/frames/ui_panel_ivory.png",
+    "source_px": [
+      512,
+      384
+    ],
+    "runtime_px": [
+      256,
+      192
+    ],
+    "source_image": "a_single_isolated_ui_asset_a_textured_parchment_l.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": 16
+  },
+  {
+    "asset_id": "ui_frame_main_background",
+    "path": "assets/ui/frames/ui_frame_main_background.png",
+    "source_px": [
+      1024,
+      768
+    ],
+    "runtime_px": [
+      512,
+      384
+    ],
+    "source_image": "a_clean_asset_sheet_ui_component_sheet_on_a_tran.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_star",
+    "path": "assets/ui/ornaments/ui_ornament_star.png",
+    "source_px": [
+      256,
+      256
+    ],
+    "runtime_px": [
+      128,
+      128
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_star_small",
+    "path": "assets/ui/ornaments/ui_ornament_star_small.png",
+    "source_px": [
+      128,
+      128
+    ],
+    "runtime_px": [
+      64,
+      64
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_moon_crescent",
+    "path": "assets/ui/ornaments/ui_ornament_moon_crescent.png",
+    "source_px": [
+      256,
+      256
+    ],
+    "runtime_px": [
+      128,
+      128
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_moon_full",
+    "path": "assets/ui/ornaments/ui_ornament_moon_full.png",
+    "source_px": [
+      256,
+      256
+    ],
+    "runtime_px": [
+      128,
+      128
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_foliage_left",
+    "path": "assets/ui/ornaments/ui_ornament_foliage_left.png",
+    "source_px": [
+      512,
+      256
+    ],
+    "runtime_px": [
+      256,
+      128
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  },
+  {
+    "asset_id": "ui_ornament_foliage_right",
+    "path": "assets/ui/ornaments/ui_ornament_foliage_right.png",
+    "source_px": [
+      512,
+      256
+    ],
+    "runtime_px": [
+      256,
+      128
+    ],
+    "source_image": "a_transparent_png_asset_sheet_in_the_same_watercol.png",
+    "alpha": "RGBA",
+    "approval": "approved visual source; extracted candidate, engine untested",
+    "slice_runtime_px": null
+  }
+]

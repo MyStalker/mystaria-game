@@ -28,6 +28,7 @@ var _floaters: Array = []  # {pos, text, color, t, life}
 
 
 func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # UI plate and text only; the world keeps nearest
 	z_index = 6
 
 
@@ -81,7 +82,10 @@ func _draw() -> void:
 		if hover_cell != null:
 			draw_rect(Grid.cell_rect(hover_cell), Color(1, 1, 1, 0.5), false, 1.5)
 		for l in target_labels:
-			_text(l.pos, l.text, l.color, 13)
+			if l.get("plate", false):
+				_hit_plate(l.pos, l.text, l.color)
+			else:
+				_text(l.pos, l.text, l.color, 13)
 	for f in _floaters:
 		var a := 1.0 - clampf((f.t - f.life * 0.6) / (f.life * 0.4), 0.0, 1.0)
 		var c: Color = f.color
@@ -95,3 +99,20 @@ func _text(p: Vector2, t: String, c: Color, size: int) -> void:
 	var at := p - Vector2(w / 2.0, 0)
 	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, c.a))
 	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+
+
+## Hit chance on the painted plate (ui_hit_chance_plate, 64x32 with an 18 px body); the number
+## stays live text.
+func _hit_plate(p: Vector2, t: String, c: Color) -> void:
+	var plate := UiTheme.tex("ui_hit_chance_plate")
+	if plate == null:
+		_text(p, t, c, 13)
+		return
+	var size := Vector2(48, 24)
+	var r := Rect2(p - Vector2(size.x * 0.5, size.y * 0.5 + 4.0), size)
+	draw_texture_rect(plate, r, false)
+	var font := ThemeDB.fallback_font
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var base := Vector2(r.get_center().x - w / 2.0, r.get_center().y + 4.0)
+	draw_string_outline(font, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, c.a))
+	draw_string(font, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTokens.IVORY)

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+; Surface mineral node: a small Trufula sprig on the meadow; digging it out gives its root. Same hardness, drop and XP as the matching
+; underground terrain (trufula_root_rock) by default; change both files to keep them equal.
+
+[ext_resource type="Script" path="res://core/data/terrain_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/items/trufula_root.tres" id="2_ore"]
+[ext_resource type="Texture2D" path="res://features/surface/art/trufula_root_node.png" id="3_art"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trufula_root_node"
+display_name = "Trufula sprig"
+solid = true
+blocks_vision = false
+excavatable = true
+hardness = 12.0
+impact_category = &"ore"
+broken_into = &"grass"
+placeholder_color = Color(0.42, 0.40, 0.38, 1)
+texture = ExtResource("3_art")
+drop_item = ExtResource("2_ore")
+drop_quantity = 1
+mineral = true
+mining_xp = 20

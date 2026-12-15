@@ -8,7 +8,6 @@ extends Node2D
 ## to context.kind (e.g. cave-ins only underground). This keeps parallel work out of shared scenes.
 
 const FEATURES_DIR := "res://features/"
-const DEFAULT_INVENTORY_CAPACITY := 12
 
 var context: WorldContext
 
@@ -31,7 +30,7 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	context.camera = camera
 	context.overlay_root = overlays
 	context.hud = hud
-	context.inventory = inventory if inventory != null else Inventory.new(DEFAULT_INVENTORY_CAPACITY)
+	context.inventory = inventory if inventory != null else Inventory.starting_pack()
 	context.tools = tools if tools != null else ToolBelt.starting_kit()
 	context.kind = kind
 
