@@ -19,6 +19,16 @@ extends Resource
 	&"haft": PackedVector2Array([Vector2(0.05, 0.62), Vector2(0.10, 0.70), Vector2(0.16, 0.58),
 		Vector2(0.24, 0.46), Vector2(0.62, 0.42), Vector2(0.86, 0.52), Vector2(0.95, 0.56)]),
 }
+## The same shapes seen from above (R3): the piece has two working faces, side and top, and the
+## finished piece is what both carvings leave (like real whittling from two profiles). Same point
+## format as `shapes`; a shape missing here uses its side profile for the top as well. Keep the
+## first and last points at the same length shares as the side profile, so both faces end
+## together (an end sawn off on one face is gone from the other too).
+## Guess (R3): the haft's top profile is a little slimmer than its side, as a real haft is oval.
+@export var top_shapes: Dictionary[StringName, PackedVector2Array] = {
+	&"haft": PackedVector2Array([Vector2(0.05, 0.48), Vector2(0.10, 0.54), Vector2(0.16, 0.46),
+		Vector2(0.24, 0.38), Vector2(0.62, 0.36), Vector2(0.86, 0.44), Vector2(0.95, 0.46)]),
+}
 ## Names shown for each shape.
 @export var shape_names: Dictionary[StringName, String] = {&"haft": "Trufula haft"}
 ## Shape used when the step names none (or one not listed).
@@ -26,9 +36,47 @@ extends Resource
 ## A piece of the target this share of its cells or bigger cut loose means the work is severed (F).
 @export_range(0.0, 0.5) var sever_min_share: float = 0.05
 
+@export_group("The log (R3)")
+## The blank is a Trufula log, not a block: wood outside its outline does not exist. Radius of
+## the log at its thick end, as a share of the blank's half height.
+@export_range(0.5, 1.0) var log_radius_share: float = 0.9
+## How much thinner the far end is (share of the radius): logs taper.
+@export_range(0.0, 0.3) var log_taper: float = 0.08
+## Irregularity of the outline (cells): bumps and dips along the bark.
+@export var log_wobble_cells: float = 1.0
+## How far in from the blank's ends the sawn ends of the log sit (cells), and how much they wander.
+@export var log_end_inset_cells: float = 1.5
+@export var log_end_wobble_cells: float = 0.8
+## Radius of the rounded edges where the bark meets the sawn ends (cells).
+@export var log_corner_cells: float = 6.0
+## The log always keeps at least this much wood outside the target shape (cells).
+@export var log_min_margin_cells: float = 1.0
+## Thickness of the bark drawn on the outer cells, and of the end grain drawn at the sawn ends.
+@export var bark_cells: float = 2.2
+@export var end_grain_cells: float = 2.5
+
+@export_group("Turning the work and focus (R3)")
+## Shift held: the waste goes see-through so the target's blocks read clearly. Working stamina
+## it costs per minigame second (then real mana once the pool is empty, like any action).
+@export var focus_stamina_per_second: float = 2.0
+## How much of the waste still shows while focusing (alpha 0 to 1).
+@export_range(0.0, 1.0) var focus_waste_alpha: float = 0.2
+## The finished-piece review: degrees per real second the piece turns by itself (visual only;
+## the step's clock is stopped while you look it over).
+@export var review_spin_degrees_per_second: float = 40.0
+## The review draws a waste cell as wood hanging off only when this much of it is left; thinner
+## filed remnants read as clean (they are within the waste tolerance anyway).
+@export_range(0.5, 1.0) var review_waste_min: float = 0.75
+## Degrees a mouse drag of one pixel turns the piece in the review.
+@export var review_drag_degrees_per_pixel: float = 0.6
+## Final art per shape (Morrie): shown beside the turning piece as "how it should look". Until a
+## shape has art, the target shape itself is drawn turning there, so a perfect carve matches it.
+## Hook: put the finished asset here (for example &"haft": the haft's icon or render).
+@export var finished_art: Dictionary[StringName, Texture2D] = {}
+
 @export_group("Holding the tools")
 ## How far behind the tip the handle trails while you move a tool freely (cells). The tool turns
-## to face the way you move it; hold Shift to move it without turning.
+## to face the way you move it; hold Ctrl to move it without turning (Shift is focus since R3).
 @export var handle_trail_cells: float = 9.0
 ## Degrees one Q / E press or one mouse-wheel notch turns the tool.
 @export var rotate_step_degrees: float = 4.0
@@ -53,7 +101,7 @@ extends Resource
 ## Length of the drawn blade (cells).
 @export var saw_blade_cells: float = 16.0
 ## Wear units per cell of material the saw cuts out (times the material's wear table).
-@export var saw_wear_per_cell: float = 0.07
+@export var saw_wear_per_cell: float = 0.035
 ## Cells of stroke that cost one "saw_stroke" of working stamina (stamina.tres).
 @export var saw_stroke_cells: float = 24.0
 
@@ -78,7 +126,7 @@ extends Resource
 ## Seconds after a blow before the hammer can be raised again.
 @export var chisel_recover_seconds: float = 0.25
 ## Wear units per cell of material a chip takes out.
-@export var chisel_wear_per_cell: float = 0.06
+@export var chisel_wear_per_cell: float = 0.03
 
 @export_group("File")
 ## Length and thickness of the file's face (cells).
@@ -89,7 +137,7 @@ extends Resource
 @export var file_bite_best: float = 0.065
 @export var file_bite_worst: float = 0.042
 ## Wear units per unit of material filed away.
-@export var file_wear_per_cell: float = 0.07
+@export var file_wear_per_cell: float = 0.035
 ## Cells of stroke that cost one "file_stroke" of working stamina.
 @export var file_stroke_cells: float = 20.0
 
@@ -134,6 +182,12 @@ extends Resource
 
 func shape(name: StringName) -> PackedVector2Array:
 	return shapes.get(name, shapes.get(default_shape, PackedVector2Array()))
+
+
+## The top profile for `name`: its own if listed in top_shapes, else the side profile.
+func top_shape(name: StringName) -> PackedVector2Array:
+	var key := name if shapes.has(name) else default_shape
+	return top_shapes.get(key, shape(key))
 
 
 func shape_name(name: StringName) -> String:

@@ -85,7 +85,9 @@ func test_half_speed_scores_the_same() -> void:
 	var full := _play(CraftGrade.C, &"low", CarvingBots.perfect(), {"speed": 1.0})
 	var half := _play(CraftGrade.C, &"low", CarvingBots.perfect(), {"speed": 0.5})
 	check_near(half.score, full.score, 1.0, "speed 0.5 scores like speed 1.0")
-	check_near(half.result.seconds, full.result.seconds, 3.0, "in the same minigame time")
+	# R3: tolerance 3 s -> 5 s. Two faces (and the turn between them) about double the scripted
+	# player's steps, and with them the frame-rounding of each step; the score is unchanged.
+	check_near(half.result.seconds, full.result.seconds, 5.0, "in the same minigame time")
 
 
 func test_typical_player_scores_lower_with_the_c_kit() -> void:
@@ -135,28 +137,59 @@ func test_config_changes_behaviour_without_code() -> void:
 
 # --- The three tools --------------------------------------------------------------------------------
 
-func test_shift_moves_the_tool_without_turning_it() -> void:
+## R3: moving without turning moved from Shift to Ctrl (Shift is focus now); was
+## test_shift_moves_the_tool_without_turning_it.
+func test_ctrl_moves_the_tool_without_turning_it() -> void:
 	var game := _open(_ctx())
 	game.set_pose(Vector2(20.0, -4.0), 0.0)
 	game.set_rotation_locked(true)
 	game.move_tip(Vector2(20.0, 4.0))
-	check_near(game.angle, 0.0, 0.0001, "with Shift held the blade keeps its angle")
+	check_near(game.angle, 0.0, 0.0001, "with Ctrl held the blade keeps its angle")
 	check_eq(game.tip, Vector2(20.0, 4.0), "but still moves")
 	game.set_rotation_locked(false)
 	game.move_tip(Vector2(20.0, 12.0))
-	check(absf(game.angle) > 0.2, "without Shift it turns toward the way it is moved (%.2f)" % game.angle)
+	check(absf(game.angle) > 0.2, "without Ctrl it turns toward the way it is moved (%.2f)" % game.angle)
+	_key(game, KEY_CTRL, true)
+	check(game.rotation_locked, "the Ctrl key locks the turning")
+	check(not game.focus_held, "and does not focus")
+	_key(game, KEY_CTRL, false)
+	_key(game, KEY_SHIFT, true)
+	check(not game.rotation_locked and game.focus_held, "Shift focuses instead of locking the turning")
+	_key(game, KEY_SHIFT, false)
+	check(not game.focus_held, "letting go of Shift ends the focus")
 	game.queue_free()
+
+
+func _key(game: CarvingMinigame, key: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = key
+	ev.keycode = key
+	ev.pressed = pressed
+	game._unhandled_input(ev)
+
+
+## First row with wood at or below the log's top edge in every column listed (R3: the blank is a
+## log, so the top rows of a column may never have held wood).
+func _wood_row(game: CarvingMinigame, columns: Array) -> int:
+	var row := 0
+	for i in columns:
+		var j := 0
+		while j < game.block.h and not game.block.present(i, j):
+			j += 1
+		row = maxi(row, j)
+	return row
 
 
 func test_saw_cuts_along_its_locked_line_and_lumps_fall_away() -> void:
 	var game := _open(_ctx())
-	# A cut across the top-left corner, well clear of the shape.
-	var from := Vector2(-2.0, 10.0)
-	var dir := Vector2(1.0, -1.0).normalized()
+	# A slanted cut across the left end of the log, well clear of the shape (R3: the log's corners
+	# are rounded off, so the old cut across the block's top-left corner found almost no wood).
+	var from := Vector2(4.4, -3.0)
+	var dir := Vector2(0.02, 1.0).normalized()
 	game.set_pose(from, dir.angle())
 	check(game.saw_grab(), "the handle is grabbed")
 	var a0 := game.angle
-	for k in 240:
+	for k in 400:
 		game.saw_stroke(1.4 if k % 2 == 0 else -1.4)
 		# Sideways mouse movement does not turn or move a grabbed saw.
 		game.move_tip(game.tip + Vector2(0.0, 5.0))
@@ -167,32 +200,36 @@ func test_saw_cuts_along_its_locked_line_and_lumps_fall_away() -> void:
 	_run(game, 0.3)
 	check(game.removed_by[SAW] > 0.0, "the saw took wood out")
 	check_near(game.overcut_by[SAW], 0.0, 0.0001, "none of it from the shape")
-	check(game.fell_cells > 0, "the corner it cut free fell away")
-	# Everything that went is near the line or was cut free; nothing below the line went.
-	check(game.block.present(2, game.block.h - 2), "wood away from the cut is untouched")
+	check(game.fell_cells > 0, "the end it cut free fell away")
+	check(not game.block.column_has_wood(2) and not game.block.column_has_wood(1), "all of it")
+	# Everything that went is near the line or was cut free; wood beyond the line is untouched.
+	check(game.block.present(12, _wood_row(game, [12])), "wood away from the cut is untouched")
 	game.queue_free()
 
 
 func test_chisel_strikes_take_a_chip_where_it_points() -> void:
 	var game := _open(_ctx())
 	game.select_tool(CHISEL)
-	var edge := Vector2(40.0, 0.5)
+	# R3: rows measured from the log's top edge (the blank is a log, not a block).
+	var r0 := _wood_row(game, [36, 40, 42])
+	var edge := Vector2(40.0, r0 + 0.5)
 	game.set_pose(edge, 0.0)
 	check(game.hold_hammer(), "the hammer is raised over the chisel")
 	while game.hammer.charge < game.hammer.sweet_centre:
 		game.advance(1.0 / 60.0)
 	var info := game.release_hammer()
 	check(info.removed > 0.0, "a clean blow knocks out a chip (%.1f)" % info.removed)
-	check(not game.block.present(42, 0), "ahead of the edge, along the chisel")
-	check(game.block.present(36, 0), "not behind it")
+	check(not game.block.present(42, r0), "ahead of the edge, along the chisel")
+	check(game.block.present(36, r0), "not behind it")
 	_run(game, game.cfg.chisel_recover_seconds + 0.05)
 	# Angled: a second chip pointing down-right takes wood on that diagonal.
-	game.set_pose(Vector2(60.0, 0.0), deg_to_rad(35.0))
+	var r1 := _wood_row(game, [60, 62])
+	game.set_pose(Vector2(60.0, r1 - 0.5), deg_to_rad(35.0))
 	game.hold_hammer()
 	while game.hammer.charge < game.hammer.sweet_centre:
 		game.advance(1.0 / 60.0)
 	game.release_hammer()
-	check(not game.block.present(62, 1) and game.block.present(62, 6), "an angled strike chips along its angle")
+	check(not game.block.present(62, r1 + 1) and game.block.present(62, r1 + 6), "an angled strike chips along its angle")
 	check_eq(game.blows, 2, "two blows")
 	game.queue_free()
 
@@ -212,14 +249,16 @@ func test_overcharged_chisel_blows_jump_off_their_mark() -> void:
 func test_file_takes_a_thin_layer_off_only_the_exposed_surface() -> void:
 	var game := _open(_ctx())
 	game.select_tool(FILE)
-	game.set_pose(Vector2(60.0, 1.0), 0.0)
+	# R3: the top layer is wherever the log's bark starts in this column.
+	var r := _wood_row(game, [60])
+	game.set_pose(Vector2(60.0, r + 1.0), 0.0)
 	check(game.file_grab(), "the file is laid on the top face")
 	game.file_stroke(game.cfg.file_length_cells)
 	game.advance(1.0 / 60.0)
 	var filed: float = game.removed_by[FILE]
 	check(filed > 0.0 and filed < 6.0, "a stroke the file's length shaves only a little (%.2f)" % filed)
-	check_near(game.block.value(60, 2), 1.0, 0.0001, "the layer below is untouched until it is exposed")
-	check(game.block.value(60, 0) < 1.0, "the top layer is thinner")
+	check_near(game.block.value(60, r + 2), 1.0, 0.0001, "the layer below is untouched until it is exposed")
+	check(game.block.value(60, r) < 1.0 and game.block.value(60, r) > 0.0, "the top layer is thinner")
 	game.queue_free()
 	# Compare a stroke's worth of each tool.
 	var saw := _open(_ctx())
@@ -429,3 +468,250 @@ func test_a_real_run_carves_a_haft_across_two_sittings() -> void:
 	check(review != null and review.passed(), "the haft is finished")
 	check_eq(CraftItems.count(s.inventory, &"trufula_haft"), 1, "one Trufula haft made")
 	check_eq(s.workshop.workpieces.size(), 0, "nothing left unfinished")
+
+
+# --- R3: the log, two faces, focus and the review (Stalker's playtest notes) ------------------------------
+
+## Plays until Finish puts the piece on the turntable (or the step ends).
+func _play_to_review(game: CarvingMinigame, player: Callable) -> void:
+	for k in 60 * 600:
+		if game.reviewing or not game.running:
+			return
+		player.call(game, 1.0 / 60.0)
+		if not game.reviewing:
+			game.advance(1.0 / 60.0)
+
+
+func test_the_blank_is_a_log_not_a_block() -> void:
+	var game := _open(_ctx())
+	for f in 2:
+		var b: CarvingBlock = game.faces[f]
+		check(not b.present(0, 0) and not b.present(b.w - 1, 0) and not b.present(0, b.h - 1) and not b.present(b.w - 1, b.h - 1),
+			"face %d: the corners are rounded off (no wood there)" % f)
+		check(not b.in_log(0, 0) and b.in_log(b.w / 2, b.h / 2), "face %d: wood outside the outline never existed" % f)
+		var all_target_in := true
+		var outside := 0
+		var bark := 0
+		var ends := 0
+		for j in b.h:
+			for i in b.w:
+				var k := b.idx(i, j)
+				if b.target[k] == 1 and not b.in_log(i, j):
+					all_target_in = false
+				if b.skin[k] == CarvingBlock.SKIN_NONE:
+					outside += 1
+					check(b.cells[k] == 0.0, "face %d: no wood at (%d, %d) outside the log" % [f, i, j])
+				elif b.skin[k] == CarvingBlock.SKIN_BARK:
+					bark += 1
+				elif b.skin[k] == CarvingBlock.SKIN_END:
+					ends += 1
+		check(all_target_in, "face %d: the whole target shape lies inside the log" % f)
+		check(outside > b.w * 2, "face %d: a band outside the log on both sides (%d cells)" % [f, outside])
+		check(bark > b.w * 2, "face %d: bark on the outside cells (%d)" % [f, bark])
+		check(ends > b.h * 2, "face %d: end grain at the sawn ends (%d)" % [f, ends])
+		check_eq(b.waste_cells, b.w * b.h - b.target_cells - outside, "face %d: only wood in the log counts as waste" % f)
+		# The outline wanders a little: the log is not a perfect band.
+		var tops := {}
+		for i in range(10, b.w - 10):
+			tops[snappedf(b.log_top[i], 0.25)] = true
+		check(tops.size() > 3, "face %d: the bark line is irregular (%d heights)" % [f, tops.size()])
+	check(game.faces[0].log_top != game.faces[1].log_top, "the two faces have their own bumps")
+	check_near(game.measure().waste_removed_share, 0.0, 0.0001, "nothing carved yet")
+	game.queue_free()
+
+
+func test_turning_the_work_switches_faces() -> void:
+	var game := _open(_ctx())
+	check_eq(game.face, CarvingMinigame.FACE_SIDE, "work starts on the side face")
+	check(game.block == game.faces[0], "the side face's grid is being worked")
+	check(game.faces[0].target_cells != game.faces[1].target_cells, "each face has its own target profile")
+	# A cut on the side face.
+	game.set_pose(Vector2(-2.0, 10.0), Vector2(1.0, -1.0).angle())
+	game.saw_grab()
+	for k in 120:
+		game.saw_stroke(1.4 if k % 2 == 0 else -1.4)
+		game.advance(1.0 / 60.0)
+	check(game.engaged, "the saw is in the cut")
+	var side_before := game.faces[0].cells.duplicate()
+	var top_before := game.faces[1].cells.duplicate()
+	_key(game, KEY_R, true)
+	check_eq(game.face, CarvingMinigame.FACE_TOP, "R turns the work to the top face at once")
+	check(game.block == game.faces[1], "and its grid is the one worked now")
+	check(not game.engaged, "turning lets go of the saw")
+	check_eq(game.faces[0].cells, side_before, "the side face keeps its cuts")
+	check_eq(game.faces[1].cells, top_before, "the top face is untouched by them")
+	# Work on the top face only touches the top face.
+	game.select_tool(FILE)
+	var r := _wood_row(game, [60])
+	game.set_pose(Vector2(60.0, r + 1.0), 0.0)
+	game.file_grab()
+	for k in 10:
+		game.file_stroke(2.0)
+		game.advance(1.0 / 60.0)
+	game.file_release()
+	check(game.faces[1].cells != top_before, "filing works the top face")
+	check_eq(game.faces[0].cells, side_before, "and leaves the side face alone")
+	game.turn_work()
+	check_eq(game.face, CarvingMinigame.FACE_SIDE, "the button turns it back")
+	check_eq(game.turns, 2, "two turns")
+	# Precision is measured over both faces: one carved face is far from a finished piece.
+	var m := game.measure()
+	var a := game.faces[0].measure()
+	var b := game.faces[1].measure()
+	check_near(m.excess, a.excess + b.excess, 0.001, "waste left is counted on both faces")
+	check(m.excess_depth > a.excess_depth * 0.3, "averaged all round the piece")
+	game.queue_free()
+
+
+func test_an_end_sawn_off_one_face_is_gone_from_the_other() -> void:
+	var game := _open(_ctx())
+	var x := game.faces[0].profile[0].x - 2.5
+	game.set_pose(Vector2(x, -4.0), PI * 0.5)
+	game.saw_grab()
+	for k in 600:
+		if game.kerf_length > game.block.h + 8.0:
+			break
+		game.saw_stroke(1.5 if k % 2 == 0 else -1.5)
+		game.advance(1.0 / 60.0)
+	game.saw_release()
+	_run(game, 0.3)
+	check(not game.faces[0].column_has_wood(1), "the end fell off the side face")
+	check(not game.faces[1].column_has_wood(1), "and is gone from the top face too")
+	check(game.faces[1].column_has_wood(roundi(x) + 3), "the rest of the top face is still there")
+	game.queue_free()
+
+
+func test_focus_spends_stamina_then_mana() -> void:
+	var ctx := _ctx()
+	ctx.practice = false
+	var game := _open(ctx)
+	var pool := ctx.stamina
+	var start: float = pool.current
+	game.set_focus_held(true)
+	check(game.focus_held, "Shift focuses")
+	_run(game, 2.0)
+	check(pool.current < start - 1.0, "focusing spends working stamina (%.1f of %.1f left)" % [pool.current, start])
+	check(game.result.stamina_spent > 0.0 and game.result.mana_spent == 0.0, "from the pool while it lasts")
+	check_near(game.result.stamina_spent, (game.cfg.focus_stamina_per_second) * 2.0, 0.2, "at the configured rate per second")
+	# Pool empty: it carries on from mana.
+	pool.current = 0.0
+	var mana_before := pool.vitals.mana()
+	_run(game, 1.0)
+	check(game.focus_held, "still focused")
+	check(game.result.mana_spent > 0.0 and pool.vitals.mana() < mana_before, "once the pool is empty it costs mana (%.2f)" % game.result.mana_spent)
+	# Nothing left at all: focus drops.
+	pool.current = 0.0
+	pool.vitals.spend_mana(pool.vitals.mana())
+	_run(game, 0.2)
+	check(not game.focus_held, "with no stamina or mana focus drops")
+	game.set_focus_held(false)
+	# Not focusing costs nothing.
+	var spent: float = game.result.stamina_spent + game.result.mana_spent
+	_run(game, 1.0)
+	check_near(game.result.stamina_spent + game.result.mana_spent, spent, 0.0001, "letting go stops the cost")
+	game.queue_free()
+
+
+func test_focus_shows_the_target_through_see_through_waste() -> void:
+	var game := _open(_ctx())
+	var b := game.block
+	var waste := Vector2i(-1, -1)
+	var tgt := Vector2i(b.w / 2, roundi(b.centre_y()))
+	for j in b.h:
+		if b.present(b.w / 2, j) and not b.is_target(b.w / 2, j) and b.skin[b.idx(b.w / 2, j)] == CarvingBlock.SKIN_WOOD:
+			waste = Vector2i(b.w / 2, j)
+			break
+	check(waste.x >= 0, "found a waste cell")
+	game.face_texture(game.face, false)
+	var plain: Image = game._face_images[game.face].duplicate()
+	game.face_texture(game.face, true)
+	var focus: Image = game._face_images[game.face]
+	check(focus.get_pixelv(waste).a < plain.get_pixelv(waste).a * 0.5, "the waste goes see-through")
+	check_near(focus.get_pixelv(tgt).a, 1.0, 0.01, "the target stays solid")
+	check(game.block.target_grid_segments().size() > 100, "and its blocks are drawn as a grid")
+	game.queue_free()
+
+
+func test_finishing_shows_the_piece_turning_before_it_is_handed_in() -> void:
+	var game := _open(_ctx())
+	_play_to_review(game, CarvingBots.perfect())
+	check(game.reviewing and game.running, "Finish puts the piece on the turntable; the step is not over yet")
+	var t := game.elapsed()
+	var a0 := game.review_angle
+	for k in 120:
+		game.advance(1.0 / 60.0)
+	check_near(game.elapsed(), t, 0.0001, "the clock is stopped while it is looked over (no time, no timeout)")
+	check(absf(game.review_angle - a0) > 0.5, "the piece turns by itself")
+	_key(game, KEY_R, true)
+	check(game.running and game.reviewing, "R turns it a quarter turn")
+	# A perfect carve looks exactly like the target shape; nothing hangs off.
+	var piece := CarvingTurntable.volumes(game._review_boxes)
+	var shape := CarvingTurntable.volumes(game._review_target_boxes)
+	check(piece.waste <= shape.target * 0.02, "almost no waste left hanging off (%.0f of %.0f)" % [piece.waste, shape.target])
+	check(piece.target >= shape.target * 0.98, "the shape is all there (%.0f of %.0f)" % [piece.target, shape.target])
+	check(game.reference_art() == null, "no final art yet: the target shape turns beside it as the reference")
+	# Keep carving goes back; the second Finish hands it in.
+	game.keep_carving()
+	check(not game.reviewing and game.running, "Keep carving goes back to work")
+	game.finish()
+	check(game.reviewing, "Finish again")
+	game.hand_in()
+	check(not game.running and not game.result.failed, "Hand it in ends the step")
+	check(game.result.precision_score > 0.97, "with the precision measured at Finish (%.3f)" % game.result.precision_score)
+	check_near(game.result.seconds, t, 0.05, "and the time at Finish")
+	game.queue_free()
+
+
+func test_a_rough_carve_shows_waste_hanging_off() -> void:
+	var game := _open(_ctx())
+	# Only the side face sawn: the top face's waste is still all there.
+	var ops := CarvingBots.saw_cuts(game.faces[0], game.saw_half_width() + 1.2)
+	var player := CarvingBots._runner(func(g: CarvingMinigame) -> Array:
+		var out: Array = []
+		for c in ops:
+			out.append({"kind": "saw", "from": c.from, "to": c.to, "face": 0})
+		out.append({"kind": "finish"})
+		return out)
+	_play_to_review(game, player)
+	check(game.reviewing and game.running, "on the turntable")
+	var piece := CarvingTurntable.volumes(game._review_boxes)
+	check(piece.waste > piece.target * 0.2, "uncarved wood shows as bits hanging off (%.0f vs %.0f)" % [piece.waste, piece.target])
+	game.hand_in()
+	check(game.result.precision_score < 0.5, "and scores low (%.2f)" % game.result.precision_score)
+	game.queue_free()
+
+
+func test_both_faces_are_put_down_and_picked_up() -> void:
+	var game := _open(_ctx())
+	game.set_pose(Vector2(-2.0, 10.0), Vector2(1.0, -1.0).angle())
+	game.saw_grab()
+	for k in 200:
+		game.saw_stroke(1.4 if k % 2 == 0 else -1.4)
+		game.advance(1.0 / 60.0)
+	game.saw_release()
+	_run(game, 0.2)
+	game.turn_work()
+	game.select_tool(FILE)
+	var r := _wood_row(game, [70])
+	game.set_pose(Vector2(70.0, r + 1.0), 0.0)
+	game.file_grab()
+	for k in 20:
+		game.file_stroke(2.0)
+		game.advance(1.0 / 60.0)
+	game.file_release()
+	game.put_down()
+	var side: PackedFloat32Array = game.faces[0].cells.duplicate()
+	var top: PackedFloat32Array = game.faces[1].cells.duplicate()
+	var state: Dictionary = game.result.state
+	game.queue_free()
+	var w := CraftWorkpiece.new()
+	w.state = state
+	var ctx2 := _ctx()
+	ctx2.workpiece = w
+	var again := _open(ctx2)
+	check_eq(again.face, CarvingMinigame.FACE_TOP, "it comes back with the top face up")
+	var worst := 0.0
+	for k in side.size():
+		worst = maxf(worst, maxf(absf(side[k] - again.faces[0].cells[k]), absf(top[k] - again.faces[1].cells[k])))
+	check(worst <= 0.5 / 255.0 + 0.0001, "both faces exactly as they were (worst %.4f)" % worst)
+	again.queue_free()
