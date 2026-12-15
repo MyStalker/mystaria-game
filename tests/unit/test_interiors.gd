@@ -356,14 +356,27 @@ func test_attic_routes_in_the_world() -> void:
 		feature.close_screen()
 		check(not feature.is_open() and feature.in_attic(), "closing it returns to the attic")
 		check(not view.input_locked and not world.rascal.input_enabled, "the attic takes input again; Rascal stays put")
-	# The bed rests.
+	# The bed opens its panel (N04); Sleep there is the home rest.
 	var survival := get_tree().get_first_node_in_group(&"player_stats")
 	survival.stats.mana = 1.0
 	view.activated.emit(&"bed")
-	check(survival.stats.mana > 1.0, "the bed is the home rest")
-	# The chest opens the pack, over the attic.
+	check(feature.attic.bed_panel.visible and view.input_locked, "the bed opens its panel over the room")
+	check_eq(survival.stats.mana, 1.0, "nothing happens until Sleep")
+	feature.attic.bed_panel.sleep_button.pressed.emit()
+	check(survival.stats.mana > 1.0, "Sleep is the home rest")
+	feature.attic.bed_panel.close()
+	feature._process(0.016)
+	check(not view.input_locked, "the room wakes when the panel closes")
+	# The chest opens home storage, over the attic.
 	view.activated.emit(&"storage")
-	check(world.context.hud.inventory_window.visible, "the chest opens the pack")
+	check(feature.attic.storage_window.visible, "the chest opens home storage")
+	feature._process(0.016)
+	check(view.input_locked, "the room waits while storage is open")
+	feature.attic.storage_window.close()
+	feature._process(0.016)
+	check(not view.input_locked, "and wakes when it closes")
+	# The pack window (Tab) still opens over the room and holds it too.
+	world.context.hud.inventory_window.visible = true
 	feature._process(0.016)
 	check(view.input_locked, "the room waits while the pack is open")
 	world.context.hud.inventory_window.visible = false

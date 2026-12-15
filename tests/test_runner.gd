@@ -14,6 +14,7 @@ func _ready() -> void:
 	# Never read or write the player's saved hotbar layout and keys.
 	HotbarState.persist = false
 	AccessibilitySettings.persist = false
+	FlowMode.persist = false
 	# The pause menu autoload already read the player's file; start every run at the defaults.
 	AccessibilitySettings.reset()
 	var filter := ""
@@ -41,6 +42,7 @@ func _ready() -> void:
 			if not name.begins_with("test_") or (not only.is_empty() and not name.contains(only)):
 				continue
 			HotbarState.reset_persistent()
+			FlowMode.reset()
 			var test: TestCase = script.new()
 			add_child(test)
 			await test.call(name)

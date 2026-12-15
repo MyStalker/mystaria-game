@@ -83,6 +83,9 @@ var flow_button: Button
 var menu: UiFrame
 var banner: UiFrame
 var frame: UiFrame
+## Flow Mode settings (N05): opened by the Flow Mode button, by holding the Flow Mode key
+## (flow_mode input action), or from the Keys menu.
+var flow_panel: FlowModePanel
 
 var _message: Label
 var _tabs: HBoxContainer
@@ -95,6 +98,10 @@ var _banner_conflicts: Label
 var _hover_target: StringName = &""
 var _tabs_for_mode: StringName = &""
 var _last_note := ""
+## Flow Mode key: held now, for how long, and whether this hold already opened the settings.
+var _flow_key_down := false
+var _flow_key_time := 0.0
+var _flow_hold_opened := false
 
 
 func _init() -> void:
@@ -148,11 +155,10 @@ func _init() -> void:
 	flow_button = Button.new()
 	flow_button.name = "FlowModeButton"
 	flow_button.theme_type_variation = &"SecondaryButton"
-	flow_button.toggle_mode = true
 	flow_button.custom_minimum_size = UiTokens.FLOW_BUTTON
 	flow_button.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
 	flow_button.focus_mode = Control.FOCUS_NONE
-	flow_button.toggled.connect(_on_flow_toggled)
+	flow_button.pressed.connect(toggle_flow_panel)
 	top.add_child(flow_button)
 	FlowMode.state().changed.connect(_sync_flow_button)
 	_sync_flow_button()
@@ -237,6 +243,8 @@ func _init() -> void:
 
 	_build_menu()
 	_build_banner()
+	flow_panel = FlowModePanel.new()
+	flow_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_apply_mode()
 
 
@@ -244,6 +252,7 @@ func _init() -> void:
 func attach_overlays(root: Control) -> void:
 	root.add_child(menu)
 	root.add_child(banner)
+	root.add_child(flow_panel)
 
 
 # --- Building ---------------------------------------------------------------------------------
@@ -294,6 +303,9 @@ func _build_menu() -> void:
 	for spec in [["Rebind keys", "RebindButton", start_rebind],
 			["Reset keys", "ResetKeysButton", reset_keys],
 			["Reset layout", "ResetLayoutButton", reset_layout],
+			["Flow Mode settings", "FlowSettingsButton", func() -> void:
+				close_menu()
+				open_flow_panel()],
 			["Close", "CloseButton", close_menu]]:
 		var b := Button.new()
 		b.text = spec[0]
@@ -464,7 +476,8 @@ func _sync_tab_buttons() -> void:
 
 # --- Each frame -------------------------------------------------------------------------------
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_flow_key(delta)
 	refresh()
 
 
@@ -871,7 +884,17 @@ func target_name(target: StringName) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The Flow Mode key's release always counts, so a key let go while the bar was hidden never
+	# stays held.
+	if event.is_action_released(&"flow_mode") and _flow_key_down:
+		flow_key_released()
+		get_viewport().set_input_as_handled()
+		return
 	if rebind_mode or context == null or not is_visible_in_tree():
+		return
+	if event.is_action_pressed(&"flow_mode"):
+		flow_key_pressed()
+		get_viewport().set_input_as_handled()
 		return
 	if menu.visible and event.is_action_pressed(&"ui_cancel"):
 		# Escape closes the Keys menu before it can reach the pause menu.
@@ -1021,18 +1044,68 @@ func dropped_outside(index: int) -> void:
 
 # --- Flow Mode ----------------------------------------------------------------------------------
 
-func _on_flow_toggled(on: bool) -> void:
-	FlowMode.state().set_enabled(on)
+## The Flow Mode key went down: a tap (let go before UiTokens.FLOW_HOLD_SECONDS) toggles Flow Mode,
+## a hold opens its settings as soon as the hold time is reached.
+func flow_key_pressed() -> void:
+	if _flow_key_down:
+		return
+	_flow_key_down = true
+	_flow_key_time = 0.0
+	_flow_hold_opened = false
 
 
-## Mirrors FlowMode: pressed state, live label (on / off in words, not colour alone), visibility.
+func flow_key_released() -> void:
+	if not _flow_key_down:
+		return
+	_flow_key_down = false
+	if not _flow_hold_opened:
+		var fm := FlowMode.state()
+		fm.toggle()
+		_note("Flow Mode on" if fm.enabled else "Flow Mode off")
+
+
+func _tick_flow_key(delta: float) -> void:
+	if not _flow_key_down or _flow_hold_opened:
+		return
+	_flow_key_time += delta
+	if _flow_key_time >= UiTokens.FLOW_HOLD_SECONDS:
+		_flow_hold_opened = true
+		open_flow_panel()
+
+
+func toggle_flow_panel() -> void:
+	if flow_panel.visible:
+		flow_panel.close()
+	else:
+		open_flow_panel()
+
+
+## Opens the settings just above the hotbar, right-aligned with its frame (kept on screen).
+func open_flow_panel() -> void:
+	close_menu()
+	flow_panel.open()
+	# Above the combat HUD, which joins the same layer later.
+	flow_panel.move_to_front()
+	flow_panel.reset_size()
+	var r := frame.get_global_rect()
+	var parent := flow_panel.get_parent() as Control
+	var area := parent.get_global_rect() if parent != null else get_viewport_rect()
+	var pos := Vector2(r.end.x - flow_panel.size.x, r.position.y - flow_panel.size.y - UiTokens.SPACE_S)
+	pos.x = clampf(pos.x, area.position.x + UiTokens.SPACE_L, maxf(area.position.x + UiTokens.SPACE_L, area.end.x - flow_panel.size.x - UiTokens.SPACE_L))
+	pos.y = maxf(pos.y, area.position.y + UiTokens.SPACE_L)
+	flow_panel.position = pos - area.position
+
+
+## Mirrors FlowMode: live label (on / off in words, not colour alone; the primary style when on),
+## visibility.
 func _sync_flow_button() -> void:
 	var fm := FlowMode.state()
-	flow_button.set_pressed_no_signal(fm.enabled)
 	flow_button.text = "Flow: On" if fm.enabled else "Flow: Off"
+	flow_button.theme_type_variation = &"" if fm.enabled else &"SecondaryButton"
 	flow_button.visible = fm.button_visible
-	flow_button.tooltip_text = "Flow Mode is %s\nClick to turn it %s. When it is on, eligible fights will resolve without the tactical screen; its settings and that resolution are not built yet." % [
-		"on" if fm.enabled else "off", "off" if fm.enabled else "on"]
+	var key := FlowModePanel.key_label()
+	flow_button.tooltip_text = "Flow Mode is %s\nClick for Flow Mode settings.\n%s: tap to turn it %s, hold for the settings.\nFlow Mode resolution is not in the game yet, so fights still open the tactical screen." % [
+		"on" if fm.enabled else "off", key, "off" if fm.enabled else "on"]
 
 
 # --- Pips -------------------------------------------------------------------------------------

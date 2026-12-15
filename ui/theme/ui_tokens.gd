@@ -613,3 +613,19 @@ const PROFESSION_BADGE := Vector2(84, 84)
 const RECORD_GRADE_CHIP := Vector2(36, 36)
 const RECORD_STEP_WIDTH := 132.0
 const RECORD_NONE := Color(0.29, 0.259, 0.431, 0.6)
+# --- N05 N04 -------------------------------------------------------------------------------------
+## Flow Mode settings panel (N05): width, limit rows (check label column, slider, value column),
+## the thin gold rule between its parts, and how long the Flow Mode hotkey must be held to open it
+## (a shorter press is a tap, which toggles Flow Mode).
+const FLOW_PANEL_WIDTH := 620.0
+const FLOW_LIMIT_LABEL_WIDTH := 236.0
+const FLOW_SLIDER_WIDTH := 180.0
+const FLOW_LIMIT_VALUE_WIDTH := 120.0
+const FLOW_RULE := Color(GOLD, 0.35)
+const FLOW_HOLD_SECONDS := 0.4
+## Attic bed panel (N04): width, the stat-name column and the value columns of its preview.
+const HOME_BED_PANEL_WIDTH := 560.0
+const HOME_BED_NAME_WIDTH := 180.0
+const HOME_BED_VALUE_WIDTH := 120.0
+## How far above the screen's middle the attic's home storage window sits (clear of the vitals).
+const HOME_OVERLAY_LIFT := 72.0

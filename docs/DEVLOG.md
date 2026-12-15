@@ -2160,3 +2160,27 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
 - `XpTracks.crafting` now rounds XP into a level down, so a bar never reads full before the level.
 - Tests `tests/unit/test_character_screen.gd`; captures `tests/capture_inventory.tscn` (`_hero`,
   `_hero_attack`, `_professions`, `_professions_mining`) at 1080p and 720p.
+## 2026-12-15: UI overhaul N05 (branch claude/ui-wt-n05)
+
+- N05 Flow Mode settings: `FlowMode` now holds and saves (`user://flow_mode.cfg`) the master
+  toggle, button visibility, the three eligibility checkboxes (party ambush on, normal on, enemy
+  ambush off, as approved) and independent HP-damage and mana-spent limits (% of max, each with
+  its own switch; defaults 25 % / 50 % are provisional). New `FlowModePanel` edits them, with
+  Defaults and Done. Opened by clicking the hotbar's Flow Mode button (it no longer toggles), by
+  holding the new `flow_mode` key (F; a tap toggles), or from the Keys menu when the button is
+  hidden. No combat code reads the settings and there is no result summary: Flow Mode resolution
+  is not built. Tests `tests/unit/test_flow_mode_settings.gd`; captures
+  `tests/capture_flow_mode.tscn` (`--size`).
+## 2026-12-15: UI overhaul N04 (branch claude/ui-wt-n05)
+
+- N04 home screens over the attic, built only on systems that exist. Bed: `HomeBedPanel` previews
+  what survival's home rest restores (health, mana, sprint reserve, Shimmer now -> after, from the
+  new read-only `PlayerStats.home_rest_preview()`; food and water not restored) and Sleep calls
+  the existing `rest_at_home()`. Storage: `HomeStorageWindow` puts the pack beside the workshop
+  rack (`CraftWorkshop.rack`) on S05's grid, filter bar, tooltips and load bar; click moves a
+  stack across, drag drops on a slot (`Inventory.move_stack_to` / `transfer_to_slot`); carried
+  overworld tools stay in the pack. The attic's bed and chest open them (they no longer rest at
+  once / open the pack). Left out, no system yet: save, training management, refunds, rent / day /
+  expiration previews, the shop's shared storage with bulk-deposit protections and keep
+  quantities. Tests `tests/unit/test_home_screens.gd` (+ the attic routing test updated);
+  captures `tests/capture_home.tscn` (`--size`, `--variant`).

@@ -264,13 +264,13 @@ func _on_attic_destination(id: StringName) -> void:
 			attic.view.input_locked = true
 			open_screen()
 		&"bed":
-			var survival := get_tree().get_first_node_in_group(&"player_stats")
-			if survival != null and survival.has_method(&"rest_at_home"):
-				survival.rest_at_home()
-				context.hud.show_hint(survival.rest_message, 4.0)
+			# The bed panel previews survival's home rest; its Sleep calls rest_at_home().
+			attic.open_bed(get_tree().get_first_node_in_group(&"player_stats"))
+			attic.view.input_locked = true
 		&"storage":
-			if context.hud != null and context.hud.inventory_window != null:
-				context.hud.inventory_window.visible = true
+			# Home storage: the pack beside the workshop rack (N04).
+			attic.open_storage(context.inventory, workshop().rack, context.carry_load)
+			attic.view.input_locked = true
 		&"exit":
 			close_attic()
 
@@ -286,9 +286,10 @@ func _process(_delta: float) -> void:
 	if context == null or is_open():
 		return
 	if in_attic():
-		# The pack window opens over the attic; the room waits until it is closed.
+		# The pack window, the bed panel and storage open over the attic; the room waits until
+		# they are closed.
 		var pack_open: bool = context.hud != null and context.hud.inventory_window != null and context.hud.inventory_window.visible
-		attic.view.input_locked = pack_open
+		attic.view.input_locked = pack_open or attic.overlay_open()
 		return
 	var near := station_in_range()
 	_prompt.visible = near

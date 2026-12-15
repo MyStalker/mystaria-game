@@ -2,7 +2,7 @@ extends Node
 ## The attic in the running world, under the HUD. Needs a display (xvfb-run on Linux).
 ##   godot --path . res://tests/capture_attic_world.tscn -- --out=/tmp/attic [--variant=night]
 ## Writes <out>_hud.png (hovering the furnace, HUD on top), <out>_flare.png (the anvil's click
-## flare) and <out>_pack.png (the chest opened the pack over the room).
+## flare) and <out>_pack.png (the chest opened home storage, pack and rack, over the room).
 
 const WORLD := preload("res://world/world.tscn")
 
