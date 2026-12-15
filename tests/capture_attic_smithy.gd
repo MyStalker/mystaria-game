@@ -42,8 +42,8 @@ func _ready() -> void:
 	await _shot(out + "_door.png")
 
 	var survival := get_tree().get_first_node_in_group(&"player_stats")
-	survival.stats.health = survival.stats.config.max_health * 0.4
-	survival.stats.mana = survival.stats.config.max_mana * 0.25
+	survival.stats.health = survival.stats.max_health() * 0.4
+	survival.stats.mana = survival.stats.max_mana() * 0.25
 	feature.open_attic()
 	var attic := feature.attic
 	var view := attic.view

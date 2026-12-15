@@ -36,8 +36,8 @@ func _ready() -> void:
 	feature.open_attic()
 	feature.attic.set_variant(variant)
 	var survival := get_tree().get_first_node_in_group(&"player_stats")
-	survival.stats.health = survival.stats.config.max_health * 0.3
-	survival.stats.mana = survival.stats.config.max_mana * 0.2
+	survival.stats.health = survival.stats.max_health() * 0.3
+	survival.stats.mana = survival.stats.max_mana() * 0.2
 	survival.stats.sprint_reserve = 0.0
 	feature.attic.view.focus_object(&"bed")
 	await _frames(10)

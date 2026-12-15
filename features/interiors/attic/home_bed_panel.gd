@@ -161,7 +161,7 @@ func refresh() -> void:
 		&"sprint": stats.sprint_reserve, &"shimmer": stats.shimmer,
 	}
 	var maxes := {
-		&"health": stats.config.max_health, &"mana": stats.config.max_mana,
+		&"health": stats.max_health(), &"mana": stats.max_mana(),
 		&"sprint": stats.max_sprint_reserve(), &"shimmer": stats.max_shimmer(),
 	}
 	for id: StringName in rows:
