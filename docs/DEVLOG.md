@@ -2015,3 +2015,26 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   (b) should the UI scale default to 125 % at 1280x720 and below (720p labels land at 9 to 11 px
   at 100 %)? (c) focus ring colour: the art's violet, while violet is otherwise reserved for
   Shimmer and temporary dialogue; keep, or move focus to gold?
+## 2026-12-15: UI overhaul S02, S01, S03, S04 (HUD worker, branch claude/ui-wt-hud)
+
+- S02 minimap: the code-drawn ring is gone. I1 ring over the I2 backing and vignette; I3 markers at
+  16 px (exit arch, captive rope, quest star on visible bounty targets, turn-in ring at Vespera when
+  captives are in tow); the player arrow turns with Rascal's facing. The ring's clear centre is
+  about 5 px smaller than the 264 px disc per edge at half scale, as Morrie measured; it overlaps
+  the disc edge with no gap. No compass points (I1 as approved). Quest tracker now sits on the J1
+  backing at half scale (32 px source nine-slice margins, star block kept fixed), 340 px wide so
+  the title fits on one line.
+- S01 vitals: R3 crosswalk recorded in `StatusCatalog` (3 confirmed, 13 marked provisional, 3 with
+  no art drawing a two-letter placeholder). Buildup stays a translucent stripe inside the HP bar;
+  several statuses share it as equal stripes (provisional); the HP number moves clear of the
+  icons; the bar's tooltip lists each status and its buildup. Advanced-tier pulse holds steady with
+  reduced effects. Working stamina stays green.
+- S03 hotbar: offensive pip on attack slots, centre dot on preview pips, the combat log rises above
+  the hotbar when it would cover Cancel or End Turn.
+- S04 combat HUD: R1 inspect panel for the hovered or pinned initiative portrait (exact values
+  only for the selected character, Group Q; others show condition text), rising health or Shimmer
+  fill on portraits, Flow Mode toggle button (state only; settings in N05). Portraits stay
+  question-mark placeholders.
+- No new PNGs. Shared files touched: `ui/components/ui_status_overlay.gd` (stripe pulse helper,
+  placeholder icon, tooltip text), `core/combat/status_catalog.gd` (comments and `is_provisional`),
+  `ui/theme/ui_tokens.gd` (new section at the end). New component: `ui/components/ui_nine_slice.gd`.

@@ -287,3 +287,47 @@ static func contrast(fg: Color, bg: Color) -> float:
 	var a := luminance(solid)
 	var b := luminance(under)
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+# --- S02 S01 S03 S04 (HUD worker) ---------------------------------------------------------------
+## Quest tracker on J1: the catalogue's intended display is 240x160 (2x source, 16 px margins), so
+## the backing draws at half scale and stretches to the tracker's width and content height. The
+## top band (hairline and star, 56 source rows) never stretches vertically; its star block keeps
+## its width.
+const QUEST_TRACKER_WIDTH := 340.0
+const QUEST_TRACKER_ART_SCALE := 0.5
+const QUEST_TRACKER_SLICE := [32, 56, 32, 32]  # left, top, right, bottom (source px)
+const QUEST_TRACKER_STAR_BLOCK := 64.0  # source px kept unstretched around the centred star
+## Text inset inside the backing (display px): left, top (clears the hairline), right, bottom.
+const QUEST_TRACKER_PAD := [20, 26, 16, 16]
+const QUEST_TRACKER_TITLE := 19
+const QUEST_TRACKER_OBJECTIVE := 16
+const QUEST_TRACKER_FOOTER := 14
+const QUEST_TRACKER_TEXT := Color("ece4d0")
+const QUEST_TRACKER_DONE := Color("9fd88a")
+const QUEST_TRACKER_FOOTER_TEXT := Color("c9c2b3")
+## Minimap markers: how often the marker list is rebuilt (s), how far inside the disc edge an
+## out-of-range quest or turn-in marker is pinned (px), and the player arrow's turn rate (1/s).
+const MINIMAP_MARKER_REFRESH := 0.2
+const MINIMAP_MARKER_RIM_INSET := 14.0
+const MINIMAP_ARROW_TURN_RATE := 14.0
+## Hotbar: size of the offensive sunburst on attack slots, and the radius of the centre dot that
+## marks a preview pip (shape cue for grayscale).
+const HOTBAR_OFFENSIVE_MARK := 18.0
+const HOTBAR_PREVIEW_DOT := 2.5
+## Combat HUD: gap between the combat log window and the screen edge.
+const COMBAT_LOG_MARGIN := 18.0
+## Combat inspect panel on R1 (300x240 logical): name band, divider rule, body, bars, icons, and
+## where the half-scale up pointer sits relative to the panel's top edge.
+const INSPECT_NAME_SIZE := 20
+const INSPECT_HEADER_TOP := 12.0
+const INSPECT_HEADER_HEIGHT := 30.0
+const INSPECT_RULE_Y := 48.0
+const INSPECT_BODY_TOP := 60.0
+const INSPECT_BAR_HEIGHT := 22.0
+const INSPECT_STATUS_ICON := 20.0
+const INSPECT_POINTER_TOP := -7.0
+## Gap between the initiative row's banner and the inspect panel.
+const INSPECT_GAP := 6.0
+## Group Q rising fill inside initiative portraits (opacity of the health / Shimmer wash).
+const INITIATIVE_FILL_ALPHA := 0.32
+## Flow Mode toggle on the hotbar's top row.
+const FLOW_BUTTON := Vector2(120, 38)

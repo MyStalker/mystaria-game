@@ -15,11 +15,11 @@ const BAR_HEIGHT := 26.0
 ## Seconds for food and water to fade out (or back in) when combat starts (or ends).
 const COMBAT_FADE_SECONDS := 1.5
 const STATS := [
-	# stat, label, colour
-	[&"health", "Health", Color("c0443c")],
-	[&"mana", "Mana", Color("4a78d8")],
-	[&"food", "Food", Color("d39a3f")],
-	[&"water", "Water", Color("3fb0c9")],
+	# stat, label, colour (functional colour tokens; the painted fills carry the same hues)
+	[&"health", "Health", UiTokens.HEALTH],
+	[&"mana", "Mana", UiTokens.MANA],
+	[&"food", "Food", UiTokens.NOURISHMENT],
+	[&"water", "Water", UiTokens.HYDRATION],
 ]
 ## The rows that fold away in combat.
 const OUT_OF_COMBAT_ONLY: Array[StringName] = [&"food", &"water"]
@@ -41,7 +41,7 @@ const BAR_KINDS := {
 	&"food": &"nourishment",
 	&"water": &"hydration",
 }
-const SHIMMER_COLOR := Color("b48cff")
+const SHIMMER_COLOR := UiTokens.SHIMMER
 
 var feature: SurvivalFeature
 var _bars := {}
@@ -244,7 +244,13 @@ func _process(delta: float) -> void:
 	_health_label.text = "Shimmer" if shimmer_active else "Health"
 	_health_symbol.texture = UiTheme.tex(SHIMMER_SYMBOL if shimmer_active else SYMBOLS[&"health"])
 	_health_symbol.tooltip_text = "Shimmer Guard" if shimmer_active else "Health"
-	_bars[&"health"].tooltip_text = _health_symbol.tooltip_text
+	# Keep the live number clear of the status icons at the bar's right end.
+	var value_label := _bars[&"health"].get_node_or_null(^"ValueText") as Label
+	if value_label != null:
+		value_label.offset_right = -UiStatusOverlay.icons_width(st.statuses.entries(), BAR_HEIGHT)
+	# Text equivalent of the status overlay (never colour alone): each status, severity, buildup.
+	var status_text := UiStatusOverlay.describe(st.statuses.entries()) if not st.statuses.is_empty() else ""
+	_bars[&"health"].tooltip_text = _health_symbol.tooltip_text + ("\n" + status_text if status_text != "" else "")
 	if shimmer_active:
 		_bars[&"health"].max_value = st.max_shimmer()
 		_bars[&"health"].value = st.shimmer

@@ -136,6 +136,20 @@ or `add_panel` is restyled (`HudPrompt` / `HudHint`) and put on a `HudMessage` p
 hides with the label; `Hud.make_message_label(text, variation)` and `Hud.message_panel()` build the
 same look for readouts and alerts (`HudAlert`, `HudAlertPanel`). `LegacyBox` is no longer used by
 the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `LegacyUiRoot`.
+- Minimap (`features/visibility/minimap.gd`, S02): the I1 ring is drawn unclipped over a clipped
+  disc; inside the clip, in order, the I2 backing, the explored cells (`Layer "Cells"`, nearest
+  filter) and an overlay with the vignette, I3 markers (16 px) and the player arrow, which turns with
+  Rascal's facing (eased; instant with reduced effects). North is always up. `MinimapMarkers.gather()`
+  lists exits, captives, visible bounty targets and the Vespera post (turn-in ring or quest star,
+  pinned to the rim when off the disc). The ring's clear centre is about 5 px smaller than the disc
+  per edge at half scale; the overlap is intended (never stretch the ring).
+- Quest tracker (`world/hud/quest_tracker.gd`) is a MarginContainer drawn on the J1 backing at
+  half scale through `UiNineSlice.draw_on()` (`ui/components/ui_nine_slice.gd`, which keeps the
+  top-centre star block fixed and stretches the rails). Sizes: `UiTokens.QUEST_TRACKER_*`.
+- Vitals (`features/survival/survival_hud.gd`, S01): status buildup is a translucent stripe inside
+  the HP bar (`UiStatusOverlay`), several statuses share it as equal stripes; icons sit at the right
+  end and the HP number moves left of them. `StatusCatalog.is_provisional(id)` marks the R3 icons
+  that are provisional; statuses with no art draw a two-letter placeholder disc.
 
 ### Inventory, weight and XP (`core/inventory/`, `features/inventory/`, `ui/components/`)
 - `WorldContext.carry_load` (`CarryLoad`) is the one source for hauled weight: pack + carried tools,
@@ -169,6 +183,9 @@ the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `Lega
   follows the same rule.
 - Combat calls `hud.hotbar.enter_combat(self)` / `exit_combat()`; the CombatHud keeps portraits,
   banner, log and End Combat.
+- Offensive actions (`Encounter.OFFENSIVE`) carry the offensive pip in the slot's lower left;
+  preview pips get an ivory centre dot. The Flow Mode button in the top row is a toggle only:
+  it sets `FlowMode.state().enabled` (`features/combat/flow_mode.gd`); nothing reads it yet (N05).
 
 ### Debug panel (`scenes/debug_panel.gd`)
 Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept
@@ -255,6 +272,13 @@ pool. Numbers live in `data/combat/`. Details and the provisional rules: `docs/C
 Hooks other features expose for combat: `SurvivalFeature.set_combat_mode(bool)`,
 `StructureFeature.turn_based` / `collapse_handler`, `Rascal.input_enabled`,
 `Events.combat_started/combat_ended`.
+
+Combat HUD (S04): `CombatInspectPanel` (`features/combat/combat_inspect_panel.gd`) is the R1
+hud_info panel at 300x240 under the initiative row, pointing at the hovered or pinned portrait
+(click pins). Exact HP, mana and stats show only for the selected character
+(`CombatHud.is_selected_character`, Group Q); everyone else gets condition text. Initiative
+portraits carry a rising health or Shimmer fill. When the log window would cover the hotbar's
+End Turn, `_place_log()` raises it above the hotbar frame.
 ### Shop (`features/shop/`)
 `Shop` holds the rules (prices, buy, sell) as plain logic; `ShopFeature` places Mel's stall in
 the start area (`config.stall_map_kinds`) and opens `ShopScreen` with E. Prices and stock are in

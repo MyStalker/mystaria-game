@@ -2,6 +2,8 @@ extends Node
 ## Screenshots of status effects in tactical mode (needs a display; on Linux use xvfb-run):
 ## <out>_frost.png: one runt with standard frost, one frozen solid, Rascal with frost buildup on
 ## his HUD health bar. <out>_zoom.png: the same, camera zoomed in on the runts.
+## <out>_stack.png: Rascal with several statuses at once (advanced frost, poisoned, and the
+## placeholder icons for incapacitated and Shimmer Guard) to check stacking and labels.
 ##   godot --path . res://tests/capture_status.tscn -- --out=/tmp/status.png
 
 const WORLD := preload("res://world/world.tscn")
@@ -50,6 +52,13 @@ func _ready() -> void:
 	enc.apply_status(enc.player(), StatusCatalog.FREEZE, 90)
 	await _frames(30)
 	await _shot(out.get_basename() + "_frost.png")
+	var st := (get_tree().get_first_node_in_group(SurvivalFeature.GROUP) as SurvivalFeature).stats.statuses
+	st.put(StatusCatalog.FREEZE, 70, StatusSet.Severity.ADVANCED, 1, 30, 60)
+	st.put(&"poisoned", 20, StatusSet.Severity.NONE, 1, 30, 60)
+	st.put(&"incapacitated", 40, StatusSet.Severity.STANDARD, 1, 30, 60)
+	st.put(&"shimmer_guard", 15, StatusSet.Severity.NONE, 1, 30, 60)
+	await _frames(10)
+	await _shot(out.get_basename() + "_stack.png")
 	print(f.hud.log_text())
 	get_tree().quit()
 

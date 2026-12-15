@@ -9,6 +9,14 @@ extends RefCounted
 ## status from the 24-icon watercolor status sheet (Stalker: those are superior), and survival
 ## states from the 16-icon survival sheet. Most mappings are a BEST GUESS awaiting Stalker's confirmation (`art_confirmed` false);
 ## statuses with no art yet draw a coloured disc (`placeholder` true).
+##
+## R3 crosswalk (UI overhaul S01, 2026-12-15), presentation data only:
+##   confirmed    freeze -> status_frost, burning -> status_fire, lightning -> status_lightning
+##   PROVISIONAL  hungry fork_knife, starving stomach, thirsty drop, parched drop_cracked, winded
+##                face_sweat, exhausted zz, burdened backpack, bleeding drop_red_bubbles, poisoned
+##                skull_cloud, stunned stunned_stars, restrained rope, well_fed apple, rested bed
+##                (`art_confirmed` false; is_provisional() is true)
+##   no art       incapacitated, shimmer_guard, shimmerbreak: placeholder disc with a short label
 
 const ICON_DIR := "res://assets/ui/status/"
 
@@ -25,22 +33,22 @@ const DEFS := {
 	&"lightning": { "name": "Lightning", "art": "lightning", "color": Color(1.0, 0.88, 0.3), "combat": true, "art_confirmed": true, "placeholder": false },
 	# The sixteen intended icons (Stalker's list). Rules arrive later; the art is wired now so
 	# panels can show them.
-	&"hungry": { "name": "Hungry", "art": "fork_knife", "color": Color(0.85, 0.65, 0.35), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"starving": { "name": "Starving", "art": "stomach", "color": Color(0.8, 0.4, 0.25), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"thirsty": { "name": "Thirsty", "art": "drop", "color": Color(0.55, 0.7, 0.95), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"parched": { "name": "Parched", "art": "drop_cracked", "color": Color(0.8, 0.55, 0.35), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"winded": { "name": "Winded", "art": "face_sweat", "color": Color(0.85, 0.85, 0.55), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"exhausted": { "name": "Exhausted", "art": "zz", "color": Color(0.6, 0.55, 0.8), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"burdened": { "name": "Burdened", "art": "backpack", "color": Color(0.7, 0.55, 0.4), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"bleeding": { "name": "Bleeding", "art": "drop_red_bubbles", "color": Color(0.85, 0.15, 0.15), "combat": true, "art_confirmed": false, "placeholder": false },
-	&"poisoned": { "name": "Poisoned", "art": "skull_cloud", "color": Color(0.45, 0.8, 0.3), "combat": true, "art_confirmed": false, "placeholder": false },
-	&"stunned": { "name": "Stunned", "art": "stunned_stars", "color": Color(1.0, 0.85, 0.3), "combat": true, "art_confirmed": false, "placeholder": false },
-	&"incapacitated": { "name": "Incapacitated", "art": "", "color": Color(0.95, 0.12, 0.1), "combat": true, "art_confirmed": false, "placeholder": true },
-	&"restrained": { "name": "Restrained", "art": "rope", "color": Color(0.8, 0.7, 0.45), "combat": true, "art_confirmed": false, "placeholder": false },
-	&"shimmer_guard": { "name": "Shimmer Guard", "art": "", "color": Color(0.7, 0.5, 1.0), "combat": true, "art_confirmed": false, "placeholder": true },
-	&"shimmerbreak": { "name": "Shimmerbreak", "art": "", "color": Color(0.5, 0.35, 0.75), "combat": true, "art_confirmed": false, "placeholder": true },
-	&"well_fed": { "name": "Well Fed", "art": "apple", "color": Color(0.5, 0.85, 0.4), "combat": false, "art_confirmed": false, "placeholder": false },
-	&"rested": { "name": "Rested", "art": "bed", "color": Color(0.6, 0.75, 1.0), "combat": false, "art_confirmed": false, "placeholder": false },
+	&"hungry": { "name": "Hungry", "art": "fork_knife", "color": Color(0.85, 0.65, 0.35), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"starving": { "name": "Starving", "art": "stomach", "color": Color(0.8, 0.4, 0.25), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"thirsty": { "name": "Thirsty", "art": "drop", "color": Color(0.55, 0.7, 0.95), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"parched": { "name": "Parched", "art": "drop_cracked", "color": Color(0.8, 0.55, 0.35), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"winded": { "name": "Winded", "art": "face_sweat", "color": Color(0.85, 0.85, 0.55), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"exhausted": { "name": "Exhausted", "art": "zz", "color": Color(0.6, 0.55, 0.8), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"burdened": { "name": "Burdened", "art": "backpack", "color": Color(0.7, 0.55, 0.4), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"bleeding": { "name": "Bleeding", "art": "drop_red_bubbles", "color": Color(0.85, 0.15, 0.15), "combat": true, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"poisoned": { "name": "Poisoned", "art": "skull_cloud", "color": Color(0.45, 0.8, 0.3), "combat": true, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"stunned": { "name": "Stunned", "art": "stunned_stars", "color": Color(1.0, 0.85, 0.3), "combat": true, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"incapacitated": { "name": "Incapacitated", "art": "", "color": Color(0.95, 0.12, 0.1), "combat": true, "art_confirmed": false, "placeholder": true },  # no art: placeholder
+	&"restrained": { "name": "Restrained", "art": "rope", "color": Color(0.8, 0.7, 0.45), "combat": true, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"shimmer_guard": { "name": "Shimmer Guard", "art": "", "color": Color(0.7, 0.5, 1.0), "combat": true, "art_confirmed": false, "placeholder": true },  # no art: placeholder
+	&"shimmerbreak": { "name": "Shimmerbreak", "art": "", "color": Color(0.5, 0.35, 0.75), "combat": true, "art_confirmed": false, "placeholder": true },  # no art: placeholder
+	&"well_fed": { "name": "Well Fed", "art": "apple", "color": Color(0.5, 0.85, 0.4), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
+	&"rested": { "name": "Rested", "art": "bed", "color": Color(0.6, 0.75, 1.0), "combat": false, "art_confirmed": false, "placeholder": false },  # R3 provisional
 }
 
 ## Art cut from the sheets that no status uses yet (kept so nothing has to be cut twice). Status
@@ -82,6 +90,12 @@ static func display_name(id: StringName) -> String:
 
 static func color(id: StringName) -> Color:
 	return def(id).color
+
+
+## True for a status whose icon mapping is the provisional R3 crosswalk (art, not yet confirmed).
+static func is_provisional(id: StringName) -> bool:
+	var d: Dictionary = DEFS.get(id, {})
+	return not d.is_empty() and not d.art_confirmed and not d.placeholder
 
 
 static func is_combat(id: StringName) -> bool:

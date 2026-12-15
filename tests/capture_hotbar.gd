@@ -5,6 +5,7 @@ extends Node
 ##   <out>_combat.png     Combat tab in a fight: actions on 1-8, pips, Cancel, End Turn
 ##   <out>_rebind.png     rebind mode with a key bound twice (orange plates, warning banner)
 ##   <out>_menu.png       the Keys menu
+##   <out>_drag.png       drag targets: a slot accepting a drop (gold) and one refusing (orange)
 ##   godot --path . res://tests/capture_hotbar.tscn -- --out=/tmp/hotbar.png
 
 const WORLD := preload("res://world/world.tscn")
@@ -86,6 +87,13 @@ func _ready() -> void:
 	bar.open_menu()
 	await _frames(10)
 	await _shot(out.get_basename() + "_menu.png")
+	bar.close_menu()
+	bar.slots[15].drop_state = 1
+	bar.slots[16].drop_state = -1
+	bar.slots[15].queue_redraw()
+	bar.slots[16].queue_redraw()
+	await _frames(5)
+	await _shot(out.get_basename() + "_drag.png")
 	get_tree().quit()
 
 

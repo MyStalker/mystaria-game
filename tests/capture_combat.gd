@@ -1,7 +1,9 @@
 extends Node
 ## Screenshots of the --combat-test scenario in tactical mode (needs a display; on Linux use
 ## xvfb-run): <out>_move.png (movement preview), <out>_target.png (Quick Attack targeting with hit
-## %), <out>_enemy.png (after the runt's turn: log, floating damage).
+## %), <out>_enemy.png (after the runt's turn: log, floating damage), <out>_inspect_self.png
+## (the R1 inspect panel on Rascal with exact values, Flow Mode toggled on). The _target shots
+## show the panel on a hovered runt (condition words, no numbers).
 ##   godot --path . res://tests/capture_combat.tscn -- --out=/tmp/combat.png
 
 const WORLD := preload("res://world/world.tscn")
@@ -62,6 +64,13 @@ func _ready() -> void:
 	f.highlight_combatant(runt.combatant)
 	await _frames(10)
 	await _shot(out.get_basename() + "_target.png")
+	f.selected_action = &""
+	f.context.hud.hotbar.hover_cost = 0
+	f.highlight_combatant(f.encounter.player())
+	FlowMode.state().set_enabled(true)
+	await _frames(10)
+	await _shot(out.get_basename() + "_inspect_self.png")
+	FlowMode.reset()
 	get_tree().quit()
 
 
