@@ -2306,3 +2306,16 @@ detirmine mana."
 - Tests `tests/unit/test_attic_smithy.gd` (new); `test_interiors`, `test_crafting_screen`,
   `test_home_screens` and `capture_crafting` updated for the door and room flow. Captures
   `tests/capture_attic_smithy.tscn` (`--size`); `capture_home` and `capture_attic_world` updated.
+
+## R3 cauldron
+
+- **Smelting crucible is one pot.** Stalker (Dec 15): "broken and unnatural in the back". The
+  approved rear piece is the back half of a taller, straighter pot than the front piece, so drawn
+  at 90 % it showed as a second, lower rim inside the front's two horn tips. The rear is now
+  widened 3.5 % and squashed to 70.6 % height and lifted (`UiTokens.SMELT_CRUCIBLE_REAR_FIT`), so
+  its back rim continues the front's rim, and the view draws a derived front,
+  `assets/ui/smelting/smelt_crucible_foreground_joined.png`, whose horn tips fade into that rim
+  (made by `tools/art/derive_crucible_front_joined.py`; the approved PNGs are untouched; keep the
+  script's FIT in step with the token). Liquid, charge, side glow and pour are unchanged.
+- Test: `test_smelting_fx` `test_props_layout` checks the back rim rises above the front, the rear
+  stays inside the front's painted width and the chamber, and the joined front is imported.
