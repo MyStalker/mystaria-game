@@ -67,7 +67,8 @@ working_values = Dictionary[StringName, float]({
 &"forge_band_max": 1150.0,
 &"forge_half_below": 800.0,
 &"forge_burn_above": 1250.0,
-&"quench_min_temperature": 800.0
+&"quench_min_temperature": 800.0,
+&"quench_start_temperature": 950.0
 })
 quench_medium = &"oil"
 
@@ -102,7 +103,8 @@ working_values = Dictionary[StringName, float]({
 &"forge_band_max": 1300.0,
 &"forge_half_below": 950.0,
 &"forge_burn_above": 1400.0,
-&"quench_min_temperature": 950.0
+&"quench_min_temperature": 950.0,
+&"quench_start_temperature": 1100.0
 })
 quench_medium = &"oil"
 

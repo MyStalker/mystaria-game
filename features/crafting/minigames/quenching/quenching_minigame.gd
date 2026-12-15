@@ -179,6 +179,10 @@ var _ripple_time: float = 0.0
 
 # --- Contract -----------------------------------------------------------------------------------
 
+## Degrees the head always starts above the material's quench minimum.
+const MIN_START_MARGIN := 100.0
+
+
 func _start() -> void:
 	cfg = context.config as QuenchingConfig
 	if cfg == null:
@@ -261,7 +265,7 @@ func _build_head() -> void:
 	centre /= maxf(cells.size(), 1)
 	for c in cells:
 		blk_local.append(Vector2(c) * cs - centre)
-		blk_temp.append(cfg.start_temperature)
+		blk_temp.append(_start_temperature())
 		blk_hard.append(0.0)
 		blk_sub.append(0.0)
 		blk_medium.append(&"")
@@ -1037,6 +1041,18 @@ func _add_common_notes() -> void:
 
 func _min_temperature() -> float:
 	return context.material.value(&"quench_min_temperature", 800.0) if context.material != null else 800.0
+
+
+## Temperature the head arrives at from the forge: the material's own quench_start_temperature
+## (Boughsteel 950, Adamantite 1100), else the config's. It always starts well above the
+## material's quench minimum, so no part is already too cold to harden on the first frame.
+## (Adamantite once started at 950 against a 950 minimum: every part was marked too cold at
+## once, the head went from hot to cold without hardening and the progress bar never moved.)
+func _start_temperature() -> float:
+	var start := cfg.start_temperature
+	if context.material != null:
+		start = context.material.value(&"quench_start_temperature", start)
+	return maxf(start, _min_temperature() + MIN_START_MARGIN)
 
 
 func _medium_word(m: StringName) -> String:

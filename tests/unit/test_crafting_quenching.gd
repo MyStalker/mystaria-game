@@ -626,3 +626,39 @@ func test_every_sound_cue_exists() -> void:
 	for cue in [&"quench_select", &"quench_refused", &"quench_enter_water", &"quench_enter_oil", &"quench_enter_air",
 			&"quench_bubble", &"quench_stir", &"quench_band", &"quench_crack", &"quench_lift"]:
 		check(Audio.cues.has(cue), "cue %s is registered" % cue)
+
+
+# --- Adamantite (regression: Dec 15 playtest) ---------------------------------------------------
+
+func _adamantite_context(kit: int = CraftGrade.S, tier: StringName = &"high") -> CraftMinigameContext:
+	var ctx := _context(kit, tier)
+	var mats := load("res://data/config/crafting/materials.tres") as CraftMaterialsConfig
+	ctx.material = mats.find(&"adamantite")
+	return ctx
+
+
+func test_adamantite_starts_hot_enough_to_harden() -> void:
+	var ctx := _adamantite_context()
+	check(ctx.material != null, "Adamantite is in the materials config")
+	var game := CraftBench.open(DEF.scene, ctx, self) as QuenchingMinigame
+	var min_t := ctx.material.value(&"quench_min_temperature")
+	for i in game.block_count():
+		check(game.blk_temp[i] > min_t + 50.0, "every Adamantite part starts well above its quench minimum (%.0f vs %.0f)" % [game.blk_temp[i], min_t])
+	_wait(game, 1.0)
+	check_eq(game.block_summary().missed, 0, "no Adamantite part is too cold to harden a second in")
+	_hold_over_oil(game, game.balance_point())
+	game.move_tongs(Vector2(QuenchingMinigame.BUCKET_HOME_X, 420))
+	_wait(game, 3.0)
+	var hardened := 0
+	for i in game.block_count():
+		if game.blk_hard[i] > 1.0:
+			hardened += 1
+	check(hardened > 0, "dipped Adamantite parts gain hardness (%d did)" % hardened)
+	game.queue_free()
+
+
+func test_perfect_adamantite_quench_scores_well_with_s_kit() -> void:
+	var out := _play(_adamantite_context(), QuenchingBots.Perfect.new())
+	check(not out.result.failed, "perfect Adamantite quench does not fail")
+	check(out.score >= 90.0, "perfect Adamantite quench scores high (got %.1f)" % out.score)
+	check_eq(out.summary.missed, 0, "no part went cold before the oil")
