@@ -2,8 +2,11 @@ class_name HudInventoryWindow
 extends UiFrame
 ## Rascal's pack in full (Tab or I), in the dark watercolor UI (1920x1080 layout). Two pages:
 ##
-##   Pack       what is in his hands (main and off hand), the tool belt, the three weightless
-##              Shimmer slots, the pack grid with filter tabs and search, and the load bar.
+##   Pack       equipment and pack combined (INVENTORY_DESIGN.md, approved inventory UI): the
+##              13 equipment positions around a placeholder figure (2 hands, 10 accessories,
+##              1 armour ensemble), the three weightless Shimmer slots below the figure, the
+##              symbol filter bar (UiFilterBar), the scrollable pack grid (UiItemGrid), the tool
+##              belt (professional shortcuts) and the load bar.
 ##   Character  his attributes and carrying capacity in the display face, and one XP bar per
 ##              track (combat and every skill, from XpTracks).
 ##
@@ -17,20 +20,27 @@ extends UiFrame
 ## While a stack is dragged or hovered, the load bar previews the weight change (into the Shimmer
 ## is weightless). Equipping and stowing are refused during combat.
 ##
+## Hovering, focusing or dragging something that can be held lights the hand slots it fits
+## (two-handed gear lights both). Every item slot shows the rich item tooltip (UiItemTooltip via
+## ItemInspection): sources, uses, properties, a small recipe diagram, a comparison with the tool
+## in hand and the projected load.
+##
+## Accessories and armour have no items yet: their slots are labelled placeholders, and the two
+## accessory identities the design leaves open read "Undecided".
+##
 ## Drag data is ItemDragData, so other windows (the hotbar) can accept these drags as they are.
 
 const COLUMNS := 6
-const VISIBLE_ROWS := 4
-const TOOL_SLOT := Vector2(72, 72)
-const HAND_SLOT := Vector2(84, 84)
-## Filter tabs: label and the ItemDef categories it shows (empty = everything).
-const FILTERS := [
-	["All", []],
-	["Materials", [ItemDef.Category.MATERIAL]],
-	["Tools", [ItemDef.Category.TOOL]],
-	["Placeables", [ItemDef.Category.PLACEABLE]],
-	["Consumables", [ItemDef.Category.CONSUMABLE]],
+const VISIBLE_ROWS := 3
+## Equipment positions around the figure: id, empty label, column (0 left, 1 right). Codex lists
+## eight accessories; the latest author instruction calls for ten, and the last two identities
+## are undecided (INVENTORY_DESIGN.md, "Equipment (author revision)").
+const ACCESSORIES := [
+	[&"head", "Head", 0], [&"neck", "Neck", 0], [&"arms", "Arms", 0], [&"hands", "Hands", 0],
+	[&"waist", "Waist", 0], [&"feet", "Feet", 1], [&"ring_1", "Ring 1", 1], [&"ring_2", "Ring 2", 1],
+	[&"accessory_9", "Not yet decided", 1], [&"accessory_10", "Not yet decided", 1],
 ]
+const UNDECIDED := [&"accessory_9", &"accessory_10"]
 const HINT_EQUIP := "» Right-click: take in hand"
 const HINT_STOW := "» Right-click: stow in the pack"
 const HINT_DRAG := "» Drag to move. Click: to the Shimmer and back"
@@ -45,7 +55,10 @@ var shimmer_buttons: Array[Button] = []
 var belt_buttons: Array[Button] = []
 ## Main hand and off hand.
 var hand_buttons: Array[Button] = []
-var filter_tabs: Array[Button] = []
+## Every equipment position by id (main_hand, off_hand, armour and the ten accessories).
+var equipment_buttons: Dictionary = {}
+var filter_bar: UiFilterBar
+var pack_grid: UiItemGrid
 var page_tabs: Array[Button] = []
 var search_box: LineEdit
 var close_button: Button
@@ -53,12 +66,10 @@ var weight_bar: UiWeightBar
 var xp_bars: Array[UiXpBar] = []
 
 var _pages: Array[Control] = []
-var _belt_col: VBoxContainer
+var _belt_col: HBoxContainer
 var _pack_title: Label
-var _pack_grid: GridContainer
 var _shimmer_title: Label
 var _shimmer_row: HBoxContainer
-var _filter := 0
 var _tool_labels: Array[Label] = []
 var _stats_box: GridContainer
 var _xp_col: VBoxContainer
@@ -120,79 +131,110 @@ func _build_pack_page() -> Control:
 	body.name = "PackPage"
 	body.add_theme_constant_override("separation", UiTokens.SPACE_XL)
 
-	# Left: hands, tool belt and Shimmer on an ivory card.
+	# Left: the equipment around the figure, the hands, and the Shimmer below, on an ivory card.
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"IvoryPanel"
-	card.custom_minimum_size.x = 380
 	body.add_child(card)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", UiTokens.SPACE_S)
 	card.add_child(left)
-	left.add_child(_section("In hand"))
+	var around := HBoxContainer.new()
+	around.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	around.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(around)
+	var cols: Array[VBoxContainer] = []
+	for c in 2:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", UiTokens.SPACE_S)
+		cols.append(v)
+	around.add_child(cols[0])
+	var figure := EquipmentFigure.new()
+	around.add_child(figure)
+	around.add_child(cols[1])
+	for a: Array in ACCESSORIES:
+		var slot := _equipment_slot(a[0], a[1])
+		if a[0] in UNDECIDED:
+			slot.hint_lines = ["Accessory slot: which accessory goes here is not decided yet."]
+		else:
+			slot.hint_lines = ["%s accessory: none exists yet." % a[1]]
+		cols[a[2]].add_child(slot)
+	# The armour ensemble on the chest, the two hands at the hips.
+	var top_gap := Control.new()
+	top_gap.custom_minimum_size.y = UiTokens.EQUIPMENT_FIGURE.y * 0.2
+	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	figure.add_child(top_gap)
+	var armour := _equipment_slot(&"armour", "Armour")
+	armour.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	armour.hint_lines = ["Armour ensemble: one ensemble gives all protection. None exists yet."]
+	figure.add_child(armour)
+	var mid_gap := Control.new()
+	mid_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	figure.add_child(mid_gap)
 	var hands := HBoxContainer.new()
 	hands.add_theme_constant_override("separation", UiTokens.SPACE_M)
-	left.add_child(hands)
+	hands.alignment = BoxContainer.ALIGNMENT_CENTER
+	figure.add_child(hands)
 	for i in 2:
-		var slot := UiItemSlot.new()
-		slot.custom_minimum_size = HAND_SLOT
-		slot.focus_mode = Control.FOCUS_NONE
-		slot.empty_label = ["Main hand", "Off hand"][i]
+		var slot := _equipment_slot([&"main_hand", &"off_hand"][i], ["Main hand", "Off hand"][i])
 		hands.add_child(slot)
 		hand_buttons.append(slot)
 	_wire_hand(hand_buttons[0] as UiItemSlot)
 	(hand_buttons[1] as UiItemSlot).hint_lines = ["No off-hand gear exists yet."]
-	(hand_buttons[1] as UiItemSlot).unavailable = false
 
-	left.add_child(_section("Tool belt"))
-	_belt_col = VBoxContainer.new()
-	_belt_col.add_theme_constant_override("separation", UiTokens.SPACE_XS)
-	left.add_child(_belt_col)
-	_shimmer_title = _section("Shimmer  (weightless)")
-	left.add_child(_shimmer_title)
+	# The Shimmer below the figure, its title beside the slots to keep the card short.
+	var shimmer_line := HBoxContainer.new()
+	shimmer_line.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	shimmer_line.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(shimmer_line)
+	_shimmer_title = _section("Shimmer")
+	_shimmer_title.tooltip_text = "Shimmer: weightless, and time stands still inside"
+	_shimmer_title.mouse_filter = Control.MOUSE_FILTER_PASS
+	shimmer_line.add_child(_shimmer_title)
 	_shimmer_row = HBoxContainer.new()
 	_shimmer_row.add_theme_constant_override("separation", UiTokens.SPACE_S)
-	left.add_child(_shimmer_row)
+	shimmer_line.add_child(_shimmer_row)
 
-	# Right: filters, search, the pack grid and the load bar.
+	# Right: filters and search, the pack grid, the tool belt and the load bar.
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", UiTokens.SPACE_M)
 	body.add_child(right)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", UiTokens.SPACE_XS)
-	right.add_child(tabs)
-	var group := ButtonGroup.new()
-	for i in FILTERS.size():
-		var tab := _tab(FILTERS[i][0], group, i == 0)
-		tab.custom_minimum_size = Vector2(118, UiTokens.TAB_MIN.y)
-		tab.pressed.connect(_set_filter.bind(i))
-		tabs.add_child(tab)
-		filter_tabs.append(tab)
-	var row := HBoxContainer.new()
-	right.add_child(row)
+	filter_bar = UiFilterBar.new()
+	filter_bar.changed.connect(_apply_filter)
+	search_box = filter_bar.search_box
+	right.add_child(filter_bar)
 	_pack_title = Label.new()
 	_pack_title.theme_type_variation = &"SectionLabel"
-	_pack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_pack_title)
-	search_box = LineEdit.new()
-	search_box.placeholder_text = "Search"
-	search_box.custom_minimum_size.x = 220
-	search_box.clear_button_enabled = true
-	search_box.text_changed.connect(func(_t: String) -> void: _apply_filter())
-	row.add_child(search_box)
+	right.add_child(_pack_title)
+	pack_grid = UiItemGrid.new(COLUMNS, VISIBLE_ROWS)
+	pack_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(pack_grid)
 
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var cell := UiTokens.INVENTORY_SLOT + Vector2(UiTokens.SPACE_S, UiTokens.SPACE_S)
-	scroll.custom_minimum_size = Vector2(cell.x * COLUMNS + 16, cell.y * VISIBLE_ROWS)
-	right.add_child(scroll)
-	_pack_grid = GridContainer.new()
-	_pack_grid.columns = COLUMNS
-	scroll.add_child(_pack_grid)
+	var belt_line := HBoxContainer.new()
+	belt_line.add_theme_constant_override("separation", UiTokens.SPACE_L)
+	right.add_child(belt_line)
+	var belt_title := Label.new()
+	belt_title.theme_type_variation = &"SectionLabel"
+	belt_title.text = "Tool belt"
+	belt_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	belt_line.add_child(belt_title)
+	_belt_col = HBoxContainer.new()
+	_belt_col.add_theme_constant_override("separation", UiTokens.SPACE_M)
+	belt_line.add_child(_belt_col)
 
 	weight_bar = UiWeightBar.new()
 	right.add_child(weight_bar)
 	return body
+
+
+func _equipment_slot(id: StringName, label: String) -> UiItemSlot:
+	var slot := UiItemSlot.new()
+	slot.custom_minimum_size = UiTokens.EQUIPMENT_SLOT
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.empty_label = label
+	equipment_buttons[id] = slot
+	return slot
 
 
 func _build_character_page() -> Control:
@@ -289,8 +331,9 @@ func _process(_delta: float) -> void:
 	if _belt_sig() != _belt_signature:
 		refresh()
 	for i in mini(_tool_labels.size(), tools.tools.size()):
-		_tool_labels[i].text = _tool_text(tools.tools[i])
+		_tool_labels[i].text = _belt_caption(i, tools.tools[i])
 	_update_hover_preview()
+	_update_compatible_slots()
 
 
 func refresh() -> void:
@@ -303,7 +346,7 @@ func refresh() -> void:
 	_fill_hands()
 	_fill_belt()
 	_pack_title.text = "Pack   %d / %d slots" % [inventory.used_slots(), inventory.capacity]
-	pack_buttons = _fill(_pack_grid, inventory, UiItemSlot.Kind.PACK, &"pack")
+	pack_buttons = pack_grid.show_inventory(inventory, UiItemSlot.Kind.PACK, _wire_slot.bind(inventory, &"pack")).duplicate()
 	var shimmer := inventory.shimmer
 	_shimmer_title.visible = shimmer != null and shimmer.capacity > 0
 	_shimmer_row.visible = _shimmer_title.visible
@@ -321,7 +364,8 @@ func _fill_hands() -> void:
 	main.qty = 1 if held != null else 0
 	main.grade = InventoryFeature.grade_letter({ "item": held.def, "tool": held }) if held != null else &""
 	main.equipped = held != null
-	main.hint_lines = [_tool_text(held), HINT_STOW, "» Drag onto the pack to stow"] if held != null else ["» Drag a tool here to take it in hand"]
+	main.hint_lines = [HINT_STOW, "» Drag onto the pack to stow"] if held != null else ["» Drag a tool here to take it in hand"]
+	main.inspect = _inspect_tool.bind(held) if held != null else Callable()
 
 
 func _wire_hand(slot: UiItemSlot) -> void:
@@ -344,16 +388,17 @@ func _fill_belt() -> void:
 		return
 	for i in tools.tools.size():
 		var t := tools.tools[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", UiTokens.SPACE_M)
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
 		var slot := UiItemSlot.new()
-		slot.custom_minimum_size = TOOL_SLOT
+		slot.custom_minimum_size = UiTokens.SMALL_SLOT
 		slot.item = t.def
 		slot.qty = 1
 		slot.grade = InventoryFeature.grade_letter({ "item": t.def, "tool": t })
 		slot.equipped = tools.selected() == t
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.hint_lines = [_tool_text(t), "» Click: take in hand (key %d)" % (i + 1) if i < 3 else "» Click: take in hand", HINT_STOW]
+		slot.hint_lines = ["» Click: take in hand (key %d)" % (i + 1) if i < 3 else "» Click: take in hand", HINT_STOW]
+		slot.inspect = _inspect_tool.bind(t)
 		slot.pressed.connect(tools.select.bind(i))
 		slot.secondary_pressed.connect(_stow.bind(i, -1))
 		slot.drag_provider = ItemDragData.from_belt.bind(tools, i)
@@ -363,27 +408,29 @@ func _fill_belt() -> void:
 				_reorder_belt(d.index, i)
 			else:
 				_equip(d, i)
-		row.add_child(slot)
+		cell.add_child(slot)
 		belt_buttons.append(slot)
-		var info := VBoxContainer.new()
-		info.add_theme_constant_override("separation", 0)
-		info.alignment = BoxContainer.ALIGNMENT_CENTER
-		var name_label := Label.new()
-		name_label.theme_type_variation = &"InkLabel"
-		name_label.text = ("%d  " % (i + 1) if i < 3 else "") + t.def.display_name
-		info.add_child(name_label)
 		var detail := Label.new()
-		detail.theme_type_variation = &"InkDenseLabel"
-		detail.text = _tool_text(t)
-		info.add_child(detail)
+		detail.theme_type_variation = &"DenseLabel"
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detail.custom_minimum_size.x = UiTokens.SMALL_SLOT.x
+		detail.text = _belt_caption(i, t)
+		cell.add_child(detail)
 		_tool_labels.append(detail)
-		row.add_child(info)
-		_belt_col.add_child(row)
+		_belt_col.add_child(cell)
 	if tools.tools.is_empty():
 		var none := Label.new()
-		none.theme_type_variation = &"InkDenseLabel"
+		none.theme_type_variation = &"DenseLabel"
 		none.text = "No tools carried. Right-click one in the pack."
 		_belt_col.add_child(none)
+
+
+## Key number and, for tools that wear, durability ("1  180/200").
+func _belt_caption(i: int, t: ToolInstance) -> String:
+	var key := "%d" % (i + 1) if i < 3 else ""
+	if t.def.tool_type == ToolDef.ToolType.PICKAXE:
+		return (key + "  " if key != "" else "") + "%d/%d" % [t.durability, t.def.max_durability]
+	return key
 
 
 func _fill(container: Container, inv: Inventory, kind: UiItemSlot.Kind, source: StringName) -> Array[Button]:
@@ -399,26 +446,63 @@ func _fill(container: Container, inv: Inventory, kind: UiItemSlot.Kind, source: 
 		slot.grade = InventoryFeature.grade_letter(stack)
 		if slot.is_empty():
 			slot.focus_mode = Control.FOCUS_NONE
-		else:
-			slot.pressed.connect(_on_slot_pressed.bind(inv, i))
-			slot.secondary_pressed.connect(_on_slot_secondary.bind(inv, i))
-			var hints := PackedStringArray()
-			if stack.has("tool"):
-				hints.append(_tool_text(stack.tool))
-			if InventoryFeature.is_equippable(inv, i):
-				hints.append(HINT_EQUIP)
-			hints.append(HINT_DRAG)
-			slot.hint_lines = hints
-		slot.drag_provider = ItemDragData.from_slot.bind(source, inv, i)
-		slot.drop_checker = _can_drop_on_slot.bind(inv, i)
-		slot.drop_handler = _drop_on_slot.bind(inv, i)
-		slot.mouse_entered.connect(func() -> void: _hovered = slot)
-		slot.mouse_exited.connect(func() -> void:
-			if _hovered == slot:
-				_hovered = null)
+		_wire_slot(slot, i, stack, inv, source)
 		container.add_child(slot)
 		out.append(slot)
 	return out
+
+
+## Click, right-click, drag, drop, hover and the rich tooltip of pack / Shimmer slot `i`.
+func _wire_slot(slot: UiItemSlot, i: int, stack: Variant, inv: Inventory, source: StringName) -> void:
+	if not slot.is_empty():
+		slot.pressed.connect(_on_slot_pressed.bind(inv, i))
+		slot.secondary_pressed.connect(_on_slot_secondary.bind(inv, i))
+		var hints := PackedStringArray()
+		if InventoryFeature.is_equippable(inv, i):
+			hints.append(HINT_EQUIP)
+		hints.append(HINT_DRAG)
+		slot.hint_lines = hints
+		slot.inspect = _inspect_slot.bind(slot, inv, i)
+	slot.drag_provider = ItemDragData.from_slot.bind(source, inv, i)
+	slot.drop_checker = _can_drop_on_slot.bind(inv, i)
+	slot.drop_handler = _drop_on_slot.bind(inv, i)
+	slot.mouse_entered.connect(func() -> void: _hovered = slot)
+	slot.mouse_exited.connect(func() -> void:
+		if _hovered == slot:
+			_hovered = null)
+
+
+## Tooltip spec for a pack or Shimmer stack: with the tool in hand to compare against and the
+## load a click would leave (pack -> Shimmer and back).
+func _inspect_slot(slot: UiItemSlot, inv: Inventory, i: int) -> Dictionary:
+	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
+		return {}
+	var stack: Dictionary = inv.slots[i]
+	var in_shimmer := inv != inventory
+	var ctx := {
+		"weightless": in_shimmer,
+		"held": tools.selected() if tools != null else null,
+		"load": carry_load,
+		"hints": Array(slot.hint_lines),
+	}
+	if inventory.shimmer != null:
+		var dest := inventory if in_shimmer else inventory.shimmer
+		var fits: int = int(stack.qty) - _left_after_add(dest, stack)
+		ctx.load_delta = (1.0 if in_shimmer else -1.0) * stack.item.weight * fits
+		ctx.delta_label = "back in the pack" if in_shimmer else "in the Shimmer"
+	return ItemInspection.spec(stack, ctx)
+
+
+func _inspect_tool(t: ToolInstance) -> Dictionary:
+	if t == null:
+		return {}
+	var held := tools.selected() if tools != null else null
+	var ctx := {
+		"held": held,
+		"load": carry_load,
+		"flags": ["In hand"] if held == t else ["On the belt"],
+	}
+	return ItemInspection.spec({ "item": t.def, "qty": 1, "tool": t }, ctx)
 
 
 func _on_slot_pressed(inv: Inventory, index: int) -> void:
@@ -555,24 +639,51 @@ static func _left_after_add(dest: Inventory, stack: Dictionary) -> int:
 	return maxi(0, int(stack.qty) - room)
 
 
-func _set_filter(index: int) -> void:
-	_filter = index
-	_apply_filter()
-
-
-## Dims (never hides) stacks the filter or search excludes, so slots keep their places.
+## Dims (never hides) stacks the filter bar excludes, so slots keep their places.
 func _apply_filter() -> void:
-	var cats: Array = FILTERS[_filter][1]
-	var needle := search_box.text.strip_edges().to_lower()
-	for b in pack_buttons + shimmer_buttons:
+	pack_grid.apply_filter(filter_bar)
+	for b in shimmer_buttons:
 		var slot := b as UiItemSlot
-		if slot.is_empty():
-			slot.filtered = false
-			continue
-		var hit := cats.is_empty() or slot.item.category in cats
-		if hit and not needle.is_empty():
-			hit = slot.item.display_name.to_lower().contains(needle)
-		slot.filtered = not hit
+		slot.filtered = not slot.is_empty() and not filter_bar.matches(slot.item, slot.grade)
+
+
+## Lights the hand slots that fit what is being dragged, hovered or focused (two-handed gear
+## lights both hands).
+func _update_compatible_slots() -> void:
+	var item: ItemDef = null
+	var vp := get_viewport()
+	if vp != null and vp.gui_is_dragging():
+		var d: Variant = vp.gui_get_drag_data()
+		if d is ItemDragData and not d.from_belt_source() and InventoryFeature.is_equippable(d.inventory, d.index):
+			item = d.item
+	else:
+		var probe: UiItemSlot = _hovered
+		if probe == null and vp != null:
+			probe = vp.gui_get_focus_owner() as UiItemSlot
+		if probe != null and not probe.is_empty():
+			var from_pack := probe.kind == UiItemSlot.Kind.PACK
+			var i := (pack_buttons if from_pack else shimmer_buttons).find(probe)
+			if i >= 0 and InventoryFeature.is_equippable(inventory if from_pack else inventory.shimmer, i):
+				item = probe.item
+	var both: bool = item != null and item.get("two_handed") == true
+	var want: Array[StringName] = [&"", &""]
+	if item != null:
+		want[0] = &"valid"
+		if both:
+			want[1] = &"valid"
+	for h in 2:
+		var slot := hand_buttons[h] as UiItemSlot
+		if slot.tint != want[h]:
+			slot.tint = want[h]
+
+
+## The hand slots currently lit as compatible (tests and captures).
+func compatible_hands() -> Array[int]:
+	var out: Array[int] = []
+	for h in hand_buttons.size():
+		if (hand_buttons[h] as UiItemSlot).tint == &"valid":
+			out.append(h)
+	return out
 
 
 func _tool_text(t: ToolInstance) -> String:
@@ -666,3 +777,31 @@ func _divider() -> Control:
 	r.custom_minimum_size = Vector2(0, 28)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+## Placeholder figure behind the equipment (no character art yet): a flat silhouette in faded
+## ink with the armour ensemble slot on the chest. Decoration only.
+class EquipmentFigure:
+	extends VBoxContainer
+
+	func _init() -> void:
+		custom_minimum_size = UiTokens.EQUIPMENT_FIGURE
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _draw() -> void:
+		var ink := Color(UiTokens.TEXT_ON_IVORY_DIM, 0.18)
+		var w := size.x
+		var h := size.y
+		var cx := w * 0.5
+		draw_circle(Vector2(cx, h * 0.13), w * 0.14, ink)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - w * 0.36, h * 0.27), Vector2(cx + w * 0.36, h * 0.27),
+			Vector2(cx + w * 0.28, h * 0.62), Vector2(cx - w * 0.28, h * 0.62)]), ink)
+		draw_rect(Rect2(cx - w * 0.25, h * 0.62, w * 0.2, h * 0.34), ink)
+		draw_rect(Rect2(cx + w * 0.05, h * 0.62, w * 0.2, h * 0.34), ink)
+		var font := UiTheme.ui_font(600)
+		var fs := UiTokens.FONT_DENSE - 2
+		var label := "figure art to come"
+		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2(cx - tw * 0.5, fs), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+				Color(UiTokens.TEXT_ON_IVORY_DIM, 0.7))

@@ -396,6 +396,15 @@ func _update_tooltip() -> void:
 	tooltip_text = "\n".join(lines)
 
 
+## Optional () -> Dictionary: a UiItemTooltip spec (ItemInspection.spec). When set, the slot shows
+## the rich item tooltip built at hover time; tooltip_text stays the plain, accessible version.
+var inspect: Callable
+
+
 ## Rich tooltip: name in the heading face, then the details, on the ivory card.
 func _make_custom_tooltip(for_text: String) -> Object:
+	if inspect.is_valid() and not is_empty():
+		var rich := UiItemTooltip.build(inspect.call())
+		if rich != null:
+			return rich
 	return UiTooltip.build(for_text)

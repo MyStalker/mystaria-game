@@ -142,6 +142,18 @@ action then, so clicking the HUD never digs or places a support. Passive widgets
 - `XpTracks` lists every experience track in one Dictionary shape; `UiXpBar` draws any of them,
   `HudXpFeed` pops one up on a gain. A new skill is one entry in `XpTracks`.
 - Display face: `UiTokens.FONT_DISPLAY` + `UiTheme.display_font()` + Display* label variations.
+- Pack window (`world/hud/inventory_window.gd`, S05): equipment and pack combined. 13 equipment
+  positions (`equipment_buttons`: main/off hand, armour, ten accessories, two of them labelled
+  "Not yet decided") around a placeholder figure, the Shimmer below it, then `UiFilterBar`,
+  `UiItemGrid` (the pack), the tool belt and the load bar. Hover / focus / drag of something that
+  can be held lights the hand slots (`two_handed` lights both).
+- Shared item UI, reused by the shop and later storage and crafting: `UiFilterBar` (symbol-first
+  combinable filters + search; `matches(item, grade)`), `UiItemGrid` (scrollable slot grid;
+  owners wire slots through a `configure(slot, index, stack)` callable), `UiItemTooltip` (draws a
+  spec Dictionary; `to_text` is the plain accessible version) and `ItemInspection`
+  (`ui/inventory/`, builds specs: sources and uses from recipes and terrain drops, a miniature
+  recipe diagram, comparison with the tool in hand, burden preview, water payload).
+  `UiItemSlot.inspect` (a Callable returning a spec) switches a slot to the rich tooltip.
 
 ### Hotbar (`core/hotbar/`, `world/hud/hotbar.gd`, `ui/components/ui_hotbar_slot.gd`)
 - One hotbar for the overworld and combat (BG3 model): 2 rows x 12 slots per tab. `HotbarLayout`

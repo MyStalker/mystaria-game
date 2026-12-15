@@ -1956,3 +1956,12 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   derivatives (B08 and B10 are RGB on black, so their alpha is derived by an edge flood fill).
   Each family folder has an `asset_manifest.json` (source, state, size, SHA-256). Tokens in
   `UiTokens`; `UiTheme.tex()` searches the new families; the UI preview shows each family.
+
+## 2026-12-15: UI overhaul S05, S07, S10 (branch claude/ui-wt-inv)
+
+- S05 pack window: equipment and pack combined (13 positions around a placeholder figure, two
+  undecided accessories labelled, Shimmer below the figure), symbol-first combinable filter bar
+  with placeholder glyphs, scrollable pack grid, inline tool belt, and a rich mouseover tooltip
+  (sources, uses, recipe diagram, comparison with the tool in hand, projected load, water payload
+  support). New shared pieces: `UiFilterBar`, `UiItemGrid`, `UiItemTooltip`, `ItemInspection`.
+  Captures `tests/capture_inventory.tscn` at 1080p and 720p.
