@@ -14,6 +14,10 @@ extends Node
 ##   for capture.
 ## - The quest tracker under the minimap (Hud.quest_tracker) follows the active contract, with
 ##   ropes, captives, silver and XP on its supplies line.
+## - Talking to Vespera (E at her post) opens the dialogue panel (data/dialogue/vespera_bounty.json):
+##   her status line, a yellow "?" choice to hand over captives and a yellow "!" choice to take the
+##   next contract. Either choice runs visit_vespera() (the unchanged rules), and her reply lists
+##   what happened. The "E: ..." prompt is a native 1080p label above the hotbar.
 
 const GROUP := &"bounty"
 ## How close Rascal must be to Vespera to talk to her (tiles).
@@ -27,6 +31,10 @@ var ledger: BountyLedger
 var combat: Node
 var post: VesperaPost
 var prompt: Label
+## Vespera's conversation while it is open (else hidden); see talk_to_vespera().
+var dialogue: DialogueView
+var dialogue_runner: DialogueRunner
+const DIALOGUE_ID := &"vespera_bounty"
 ## The capture tutorial window while it is open (Hud.show_tutorial), else null.
 var tutorial: HudTutorialWindow
 ## How long the capture tutorial stays up by itself (seconds).
@@ -49,16 +57,15 @@ func setup(ctx: WorldContext) -> void:
 			context.inventory.add(rope, ledger.config.starting_ropes)
 	prompt = Label.new()
 	prompt.name = "BountyPrompt"
-	prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	prompt.position.y -= 90
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt.add_theme_font_size_override("font_size", 14)
-	prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	prompt.add_theme_constant_override("outline_size", 4)
+	prompt.add_theme_font_override("font", UiTheme.ui_font(UiTheme.WGHT_SEMIBOLD))
+	prompt.add_theme_font_size_override("font_size", UiTokens.FONT_BODY)
+	prompt.add_theme_color_override("font_color", UiTokens.TEXT)
+	prompt.add_theme_color_override("font_outline_color", UiTokens.NIGHT)
+	prompt.add_theme_constant_override("outline_size", UiTokens.PROMPT_OUTLINE)
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	context.hud.add_layer_child(prompt)
+	prompt.visible = false
+	context.hud.add_native_child(prompt)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 	Events.enemy_incapacitated.connect(_on_enemy_incapacitated)
 	Events.enemy_captured.connect(_on_enemy_captured)
@@ -68,7 +75,7 @@ func _exit_tree() -> void:
 	for sig in [[Events.enemy_incapacitated, _on_enemy_incapacitated], [Events.enemy_captured, _on_enemy_captured]]:
 		if sig[0].is_connected(sig[1]):
 			sig[0].disconnect(sig[1])
-	for n in [prompt, post]:
+	for n in [prompt, post, dialogue]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -182,7 +189,10 @@ func visit_vespera() -> Dictionary:
 	if lines.is_empty():
 		var c := ledger.active()
 		lines.append(("Bring me live captives: %s." % c.title.to_lower()) if c else "Every contract is complete. Well done, Rascal.")
-	_flash("  ".join(lines))
+	if dialogue_open():
+		dialogue_runner.vars["report"] = "\n".join(lines)
+	else:
+		_flash("  ".join(lines))
 	return res
 
 
@@ -193,6 +203,73 @@ func _remove_escort_actors() -> void:
 		if a.combatant.state == Combatant.State.CAPTURED and ledger.delivered_ids.has(a.combatant.id):
 			combat.enemies.erase(a)
 			a.queue_free()
+
+
+# --- Vespera's dialogue ---------------------------------------------------------------------
+
+## Opens Vespera's conversation: her status, then the choices the ledger allows right now. The
+## choices call visit_vespera(); this adds no rules of its own.
+func talk_to_vespera() -> DialogueView:
+	var def := DialogueLibrary.get_def(DIALOGUE_ID)
+	if def == null:
+		visit_vespera()  # No dialogue data: fall back to the old one-press delivery.
+		return null
+	if dialogue == null or not is_instance_valid(dialogue):
+		dialogue = DialogueView.new()
+		dialogue.name = "VesperaDialogue"
+		dialogue.closed.connect(_on_dialogue_closed)
+		context.hud.add_native_child(dialogue)
+	dialogue_runner = DialogueRunner.new(def, dialogue_flags(), dialogue_vars())
+	dialogue_runner.choice_selected.connect(_on_dialogue_choice)
+	context.rascal.input_enabled = false
+	dialogue.open(dialogue_runner)
+	return dialogue
+
+
+func dialogue_open() -> bool:
+	return dialogue != null and is_instance_valid(dialogue) and dialogue.is_open()
+
+
+func close_dialogue() -> void:
+	if dialogue_open():
+		dialogue.close()
+
+
+## Which of Vespera's choices are offered (read from the ledger; decides nothing).
+func dialogue_flags() -> Dictionary:
+	return {
+		"has_captives": not ledger.captives.is_empty(),
+		"can_accept": ledger.next_offer() != null,
+	}
+
+
+## Text fields for her lines, from the same messages the prompt used before.
+func dialogue_vars() -> Dictionary:
+	var n := ledger.captives.size()
+	var c := ledger.active()
+	var greeting := ""
+	if c != null:
+		greeting = "Bring me live captives: %s.\nContract: %d/%d delivered, %d silver and %d XP on completion." % [
+			c.title.to_lower(), ledger.progress(c), c.required, c.silver, c.xp]
+	elif ledger.next_offer() != null:
+		greeting = "I have another contract for you, Rascal."
+	else:
+		greeting = "Every contract is complete. Well done, Rascal."
+	return {
+		"greeting": greeting,
+		"captives_text": "%d captive%s" % [n, "" if n == 1 else "s"],
+		"report": "",
+	}
+
+
+func _on_dialogue_choice(choice: Dictionary) -> void:
+	if choice.get("event", &"") == &"bounty_visit":
+		visit_vespera()
+
+
+func _on_dialogue_closed() -> void:
+	if context != null and context.rascal != null and (combat == null or not combat.in_combat):
+		context.rascal.input_enabled = true
 
 
 # --- Escorts --------------------------------------------------------------------------------
@@ -249,9 +326,11 @@ func _trail_point(dist: float) -> Vector2:
 func _unhandled_input(event: InputEvent) -> void:
 	if context == null or not event.is_action_pressed(&"interact") or not context.rascal.input_enabled:
 		return
+	if dialogue_open():
+		return  # The dialogue view takes E while it is open.
 	if post_in_range():
 		get_viewport().set_input_as_handled()
-		visit_vespera()
+		talk_to_vespera()
 
 
 func _process(delta: float) -> void:
@@ -281,8 +360,12 @@ func _process(delta: float) -> void:
 	context.hud.quest_tracker.set_quest(title, goals, footer)
 	if post != null:
 		post.highlighted = post_in_range()
+	if dialogue_open() and in_combat:
+		close_dialogue()
 	var p := ""
-	if _message_t > 0.0:
+	if dialogue_open():
+		p = ""
+	elif _message_t > 0.0:
 		p = _message
 	elif not in_combat and post_in_range():
 		p = "E: Talk to Dame Vespera" + (" (deliver %d captive%s)" % [ledger.captives.size(), "" if ledger.captives.size() == 1 else "s"] if not ledger.captives.is_empty() else "")
@@ -290,6 +373,28 @@ func _process(delta: float) -> void:
 		p = "E: Capture (%d rope%s)" % [ropes(), "" if ropes() == 1 else "s"] if ropes() > 0 else "No rope left to capture her"
 	prompt.text = p
 	prompt.visible = p != ""
+	if prompt.visible:
+		_place_prompt()
+
+
+## HUD lines the prompt stacks above (bottom centre); found by node name, skipped if absent.
+const PROMPT_STACK_ABOVE: Array[String] = ["Controls", "Readouts", "Hint"]
+
+
+## Centres the prompt above the hotbar and the HUD's bottom-centre lines (native 1080p).
+func _place_prompt() -> void:
+	var hud := context.hud
+	var area := hud.native_root.size
+	var top := area.y
+	if hud.hotbar != null and hud.hotbar.visible and hud.hotbar.size.y > 0.0:
+		top = hud.hotbar.position.y
+	var to_native := hud.native_root.get_global_transform().affine_inverse()
+	for n in PROMPT_STACK_ABOVE:
+		var c := hud.find_child(n, true, false) as Control
+		if c != null and c.is_visible_in_tree() and c.size.y > 1.0 and c.get_combined_minimum_size().y > 1.0:
+			top = minf(top, (to_native * c.get_global_rect().position).y)
+	prompt.size = prompt.get_combined_minimum_size()
+	prompt.position = Vector2(roundf((area.x - prompt.size.x) * 0.5), top - prompt.size.y - UiTokens.PROMPT_GAP)
 
 
 func _flash(t: String) -> void:

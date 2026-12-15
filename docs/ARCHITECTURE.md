@@ -282,6 +282,23 @@ ranged attacks and stray arrows in `Encounter`, `Encounter.capture()` and `Comba
 `BountyLedger` (persistent like `HeroSheet`) owns captives, delivery, sequential contracts and the
 unique Kharak ids; contract XP goes through `Progression.award_contract`. `features/bounty/` draws
 captive escorts, Dame Vespera's placeholder post, the bounty panel and the capture tutorial.
+Its "E: ..." prompt is a native 1080p label (`hud.add_native_child`) above the hotbar; E at the
+post opens Vespera's conversation (`data/dialogue/vespera_bounty.json`) in the dialogue panel, and
+her yellow "?" / "!" choices call the unchanged `visit_vespera()`.
 `features/combat/enemy_spawner.gd` stocks ordinary caves by contract (`CombatFeature.natural_spawns`
 is switched off by the test runner). New events: `enemy_incapacitated`, `enemy_captured`,
 `captives_delivered`, `bounty_contract_completed`.
+
+### Dialogue (`ui/dialogue/`, `ui/components/ui_dialogue_*.gd`, `data/dialogue/`)
+Proposal pending Quill/Stalker review; format in `docs/DIALOGUE_DATA.md`. `DialogueLibrary`
+registers every `data/dialogue/*.json` as a `DialogueDef` by id (like `Defs`). `DialogueRunner`
+(RefCounted) walks one conversation line by line; the owner feeds it `flags` (which choices are
+offered) and `vars` ({name} text) and handles each choice's `event` from `choice_selected`; it
+decides no game outcome. Highlight rules live in `DialogueRunner.highlight_of` / `symbols_of`
+(yellow quest with ! or ?, violet temporary until chosen once, yellow wins and keeps both
+symbols); `seen` is the owner's dictionary of chosen temporary choices. `DialogueView` is the
+native 1080p screen: scrim, left `UiDialoguePortrait`, `UiDialoguePanel` (approved UI-DLG art
+assembled live; optional tails), right portrait, anchored bottom centre. Add it with
+`hud.add_native_child`. Input while open: E / Enter / click advance, 1-9 or E on the focused row
+choose, Escape closes when `closable` (before the pause menu). The owner disables
+`rascal.input_enabled` while it is open. Screenshots: `tests/capture_dialogue.tscn`.

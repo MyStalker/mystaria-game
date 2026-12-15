@@ -1956,3 +1956,22 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   derivatives (B08 and B10 are RGB on black, so their alpha is derived by an edge flood fill).
   Each family folder has an `asset_manifest.json` (source, state, size, SHA-256). Tokens in
   `UiTokens`; `UiTheme.tex()` searches the new families; the UI preview shows each family.
+
+## 2026-12-15: UI overhaul N01 and S11 (dialogue panel, Vespera's prompt)
+
+- N01: the approved indigo dialogue panel (UI-DLG-002..007) is assembled live in
+  `UiDialoguePanel`: nine-slice L100 T180 R100 B100, rails at (14, 153), fixed star at
+  floor((w - 86) / 2) + 12, 124, right rail 8 px inside the star, optional left or upward tail
+  behind the panel (12 px overlap), all at art scale 0.5. The PNG's outer 4 px padding and a 1 px
+  light extraction line beside it are left out by a 6 px region trim (slice lines unchanged).
+  `DialogueView` is the two-portrait screen (question-mark placeholder cards, active speaker gold
+  and full colour, listener dimmed with their last expression), 24 px Source Sans 3 text, choice
+  rows with yellow "!" / "?" and violet temporary marks (yellow wins, both symbols stay).
+  Proposed data format (pending Quill/Stalker review): `data/dialogue/*.json` via `DialogueLibrary`,
+  walked by the presentation-only `DialogueRunner`; see `docs/DIALOGUE_DATA.md`. Captures:
+  `tests/capture_dialogue.tscn`; tests: `tests/unit/test_dialogue.gd`.
+- S11: Vespera's "E: ..." prompt is a native 1080p label above the hotbar (no `add_layer_child`;
+  nothing else uses it now). E at her post opens her conversation in the dialogue panel; the yellow
+  "?" (hand over captives) and "!" (next contract) choices run the unchanged `visit_vespera()`, and
+  her reply lists the result. Captures: `tests/capture_bounty.tscn` (`_vespera`, `_vespera_report`);
+  tests: `tests/unit/test_bounty_dialogue.gd`.
