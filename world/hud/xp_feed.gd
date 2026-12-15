@@ -92,16 +92,8 @@ func visible_tracks() -> Array:
 func _make_row() -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiTokens.NIGHT, 0.82)
-	sb.border_color = Color(UiTokens.GOLD, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = UiTokens.SPACE_S
-	sb.content_margin_right = UiTokens.SPACE_M
-	sb.content_margin_top = UiTokens.SPACE_XS
-	sb.content_margin_bottom = UiTokens.SPACE_XS
-	panel.add_theme_stylebox_override("panel", sb)
+	# The HUD's message pill (F5), so XP rows match prompts and hints.
+	panel.theme_type_variation = &"HudMessage"
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(row)
@@ -111,8 +103,8 @@ func _make_row() -> Dictionary:
 	var gain := Label.new()
 	gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gain.add_theme_font_override("font", UiTheme.display_font(700))
-	gain.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE + 2)
-	gain.custom_minimum_size.x = 96
+	gain.add_theme_font_size_override("font_size", UiTheme.font_px(UiTokens.FONT_DENSE + 2))
+	gain.custom_minimum_size.x = 96 * UiTheme.text_scale()
 	gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gain.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(gain)

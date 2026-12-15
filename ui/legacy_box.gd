@@ -3,6 +3,9 @@ extends Container
 ## Holds one widget laid out for the old 1280x720 base inside a native 1920x1080 layout: the child
 ## keeps its own size and is drawn (and takes input) scaled up by LegacyUiRoot's factor, and this
 ## box reports the scaled size to its parent container. Lets old and new widgets share one column.
+##
+## Deprecated (F5, 2026-12-15): nothing uses it any more; the HUD's top-left column is native.
+## Kept only so a branch that still wraps a widget keeps compiling; delete it once all merge.
 
 var child_scale := 1.5
 

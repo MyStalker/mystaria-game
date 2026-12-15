@@ -2,14 +2,16 @@ class_name Hud
 extends CanvasLayer
 ## The in-game HUD. It owns the layout; features and the HUD's own widgets fill its regions:
 ##
-##   top left      add_panel()         anything a feature wants in the left column
+##   top left      add_panel()         anything a feature wants in the left column (a Label
+##                                     gets the hint style on a message pill)
 ##   top centre    add_alert()         structural warnings
 ##   top right     add_corner_panel()  the circular minimap, then quest_tracker (the active
 ##                                     bounty, Questie style), the seed label and the F1 info text
 ##   bottom left   add_vitals()        health, mana with the sprint overlay, food, water: the same
 ##                                     place in and out of combat (food and water fold away in it)
 ##   bottom centre show_hint()         short messages ("Inventory full", "Tools repaired")
-##                 add_prompt()        "E: ..." prompts
+##                 add_prompt()        "E: ..." prompts (a Label gets the prompt style on a pill
+##                                     that shows and hides with it)
 ##                 add_readout()       the selected tool's result line (prospector readings)
 ##                 set_control_hint()  one line of controls for what is selected
 ##                 HudHotbar           the one hotbar (native 1080p): tools out of combat, every
@@ -18,7 +20,12 @@ extends CanvasLayer
 ##   centre        HudInventoryWindow  the pack, Shimmer, tools and character page (Tab or I)
 ##                 show_tutorial()     a tutorial window (HudTutorialWindow)
 ##
-## Sound settings live in the pause menu (Escape, autoload PauseMenu).
+## Every region is native 1920x1080 under native_root, a UiScaleRoot that follows the player's
+## UI scale (pause menu); text follows the text scale through the shared UiTheme. Prompts, hints,
+## the controls line and alerts use the theme's HudPrompt / HudHint / HudControls / HudAlert
+## styles on HudMessage pills (F5). Only add_layer_child() still uses the 1280x720 legacy root.
+##
+## Sound, UI scale and text scale live in the pause menu (Escape, autoload PauseMenu).
 ##
 ## Passive widgets ignore the mouse, so pointer_over_ui() is only true over real controls
 ## (buttons, sliders, open windows). Mouse-driven features check it so a click on a button
@@ -54,7 +61,8 @@ var tutorial_window: HudTutorialWindow
 
 ## Root for the HUD's older widgets, laid out for 1280x720 and scaled to fit (LegacyUiRoot).
 var legacy_root: LegacyUiRoot
-## Root for widgets built for the 1920x1080 base with the shared UiTheme (the pack window).
+## Root for widgets built for the 1920x1080 base with the shared UiTheme: every HUD region. A
+## UiScaleRoot, so it follows the UI scale setting.
 var native_root: Control
 
 var _vitals: VBoxContainer
@@ -67,7 +75,9 @@ var _readouts: VBoxContainer
 var _hint: Label
 var _hint_time := 0.0
 var _controls: Label
-## Keeps the legacy bottom column (prompts, readouts, controls line) above the hotbar.
+var _hint_pill: PanelContainer
+var _controls_pill: PanelContainer
+## Keeps the bottom column (prompts, readouts, controls line) above the hotbar.
 var _hotbar_spacer: Control
 var _control_hints: Dictionary = {}
 var _debug_label: Label
@@ -78,14 +88,10 @@ func _ready() -> void:
 	layer = 10
 	legacy_root = LegacyUiRoot.new()
 	add_child(legacy_root)
-	native_root = Control.new()
+	native_root = UiScaleRoot.new()
 	native_root.name = "NativeUi"
-	native_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	native_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiTheme.apply(native_root)
 	add_child(native_root)
-	# Top-left column is native 1080p; older panels added to it are wrapped in a LegacyBox so
-	# they keep their layout.
 	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	left.add_theme_constant_override("separation", 8)
 	_panels = _column(left)
@@ -97,24 +103,26 @@ func _ready() -> void:
 	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_corner.name = "Corner"
 	_corner.add_theme_constant_override("separation", 10)
-	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN)
+	_alerts = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_alerts.name = "Alerts"
-	_bottom = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END)
+	_bottom = _region(Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END, native_root, NATIVE_MARGIN)
 	_bottom.name = "Bottom"
+	_bottom.add_theme_constant_override("separation", UiTokens.SPACE_S)
 
-	_hint = make_label("", 15, HINT_COLOR)
+	_hint = make_message_label("", &"HudHint")
 	_hint.name = "Hint"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_pill = _pill(_hint, _bottom)
+	_hint_pill.name = "HintPill"
 	_hint.visible = false
-	_bottom.add_child(_hint)
 	_prompts = _column(_bottom)
 	_prompts.name = "Prompts"
+	_prompts.add_theme_constant_override("separation", UiTokens.SPACE_XS)
 	_readouts = _column(_bottom)
 	_readouts.name = "Readouts"
-	_controls = make_label("", 12, TEXT_DIM)
+	_controls = make_message_label("", &"HudControls")
 	_controls.name = "Controls"
-	_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bottom.add_child(_controls)
+	_controls_pill = _pill(_controls, _bottom)
+	_controls_pill.name = "ControlsPill"
 	_hotbar_spacer = Control.new()
 	_hotbar_spacer.name = "HotbarSpace"
 	_hotbar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -175,10 +183,15 @@ func add_layer_child(control: Control) -> Control:
 	return control
 
 
-## Adds a widget to the left column, under the vitals. Returns it for chaining. The widget is laid
-## out for 1280x720 and shown scaled (LegacyBox).
+## Adds a widget to the top-left column. Returns it for chaining. Native 1080p: a Label gets the
+## hint style on a message pill that shows and hides with it; other controls go in as they are.
 func add_panel(control: Control) -> Control:
-	_panels.add_child(LegacyBox.wrap(control))
+	if control is Label:
+		_style_message(control, &"HudHint")
+		(control as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_pill(control, _panels)
+	else:
+		_panels.add_child(control)
 	return control
 
 
@@ -217,8 +230,8 @@ func tool_panels_hidden() -> bool:
 	return (_controls != null and not _controls.visible) or (hotbar != null and hotbar.in_combat_mode())
 
 
-## Keeps the hotbar centred a little above the bottom edge, and the legacy bottom column (hints,
-## prompts, the prospector readout) just above it, centred over the hotbar.
+## Keeps the hotbar centred a little above the bottom edge, and the bottom column (hints, prompts,
+## the prospector readout, the controls line) just above it, centred over the hotbar.
 func _place_hotbar() -> void:
 	if hotbar == null:
 		return
@@ -231,9 +244,25 @@ func _place_hotbar() -> void:
 		var right := area.x - COMBAT_LOG_ROOM
 		x = roundf((left + right - w) * 0.5)
 	hotbar.position = Vector2(x, area.y - hotbar.size.y - 14)
-	var scale := LegacyUiRoot.factor(get_viewport()) if is_inside_tree() else 1.5
 	var frame_h := hotbar.frame.size.y if hotbar.frame.size.y > 0 else 220.0
-	_hotbar_spacer.custom_minimum_size.y = (frame_h + 14 + 4) / maxf(scale, 0.01)
+	# Bottom margin of the column (NATIVE_MARGIN) plus this spacer clears the hotbar by 6 px.
+	_hotbar_spacer.custom_minimum_size.y = maxf(frame_h + 14 + 6 - NATIVE_MARGIN, 0.0)
+	_fit_controls_line(area.x)
+
+
+## The controls line wraps onto a second line when it would run past the screen edges (small
+## windows, large UI or text scale) instead of running off screen.
+func _fit_controls_line(area_w: float) -> void:
+	var room := area_w - 2.0 * NATIVE_MARGIN - 2.0 * UiTokens.SPACE_XL
+	var font := _controls.get_theme_font("font")
+	var fs := _controls.get_theme_font_size("font_size")
+	var wide := font != null and font.get_string_size(_controls.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room
+	var mode := TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+	if _controls.autowrap_mode != mode:
+		_controls.autowrap_mode = mode
+	var w := room if wide else 0.0
+	if not is_equal_approx(_controls.custom_minimum_size.x, w):
+		_controls.custom_minimum_size.x = w
 
 
 ## Adds a widget to the top-right corner (the minimap), above the quest tracker and the seed and
@@ -254,12 +283,16 @@ func add_alert(control: Control) -> Control:
 	return control
 
 
-## Adds an "E: ..." prompt above the tool bar. The feature shows and hides it.
+## Adds an "E: ..." prompt above the tool bar. The feature shows and hides it. A Label gets the
+## prompt style (HudPrompt) on a message pill that follows its visibility; anything else goes in
+## as it is.
 func add_prompt(control: Control) -> Control:
 	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if control is Label:
-		style_label(control, 15)
-	_prompts.add_child(control)
+		_style_message(control, &"HudPrompt")
+		_pill(control, _prompts)
+	else:
+		_prompts.add_child(control)
 	return control
 
 
@@ -272,7 +305,8 @@ func add_readout(control: Control) -> Control:
 
 # --- Messages ---------------------------------------------------------------------------------
 
-## Shows a short message above the tool bar for a few seconds (repeats refresh the timer).
+## Shows a short message above the tool bar for a few seconds (repeats refresh the timer). Native
+## hint style on a message pill.
 func show_hint(text: String, seconds: float = 2.0) -> void:
 	_hint.text = text
 	_hint.visible = not text.is_empty()
@@ -360,6 +394,35 @@ static func style_button(b: BaseButton, font_size: int = 13) -> void:
 		b.add_theme_stylebox_override(state, box)
 
 
+## A Label in one of the theme's native HUD message styles (HudPrompt, HudHint, HudControls,
+## HudAlert). Live text; ignores the mouse.
+static func make_message_label(text: String, variation: StringName = &"HudPrompt") -> Label:
+	var l := Label.new()
+	l.text = text
+	_style_message(l, variation)
+	return l
+
+
+## The theme's message pill (night backing, thin gold edge) for a readout or custom message.
+static func message_panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = &"HudMessage"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+static func _style_message(l: Label, variation: StringName) -> void:
+	# Drop the old 1280x720 look (outline, size, colour overrides) so the theme style shows.
+	for c in ["font_color", "font_outline_color"]:
+		l.remove_theme_color_override(c)
+	l.remove_theme_font_size_override("font_size")
+	l.remove_theme_constant_override("outline_size")
+	l.theme_type_variation = variation
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Legacy 1280x720 label style, kept for the debug panel. HUD regions use make_message_label().
 static func make_label(text: String, font_size: int = 13, color: Color = Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -377,6 +440,42 @@ static func style_label(l: Label, font_size: int = 13, color: Color = Color.WHIT
 
 # --- Internals --------------------------------------------------------------------------------
 
+## Puts `label` on a message pill in `parent`. The pill shows only while the label is visible and
+## has text, and goes away with it.
+func _pill(label: Label, parent: Control) -> PanelContainer:
+	var pill := MessagePill.new()
+	pill.size_flags_horizontal = label.size_flags_horizontal if label.size_flags_horizontal != Control.SIZE_FILL \
+			else Control.SIZE_SHRINK_CENTER
+	if parent == _panels:
+		pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pill.add_child(label)
+	parent.add_child(pill)
+	pill.sync()
+	return pill
+
+
+## A HudMessage pill around one Label that mirrors the label's visibility (features show and hide
+## their prompt label, not the pill).
+class MessagePill:
+	extends PanelContainer
+
+	func _init() -> void:
+		theme_type_variation = &"HudMessage"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func sync() -> void:
+		var l := get_child(0) as Label if get_child_count() > 0 else null
+		if l == null:
+			queue_free()
+			return
+		var show := l.visible and not l.text.is_empty()
+		if visible != show:
+			visible = show
+
+	func _process(_delta: float) -> void:
+		sync()
+
+
 ## A full-screen, mouse-transparent margin holding one column pinned to a corner or edge.
 func _region(h_flag: int, v_flag: int, parent: Control = null, margin_px: int = MARGIN) -> VBoxContainer:
 	var margin := MarginContainer.new()
@@ -384,7 +483,7 @@ func _region(h_flag: int, v_flag: int, parent: Control = null, margin_px: int = 
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, margin_px)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(parent if parent != null else legacy_root).add_child(margin)
+	(parent if parent != null else native_root).add_child(margin)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = h_flag
 	box.size_flags_vertical = v_flag

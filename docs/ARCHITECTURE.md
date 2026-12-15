@@ -128,6 +128,14 @@ mode, crafting Guide, shop, pack, tutorial, Keys menu, debug panel) handles it f
 `hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
 action then, so clicking the HUD never digs or places a support. Passive widgets set
 `MOUSE_FILTER_IGNORE` so they never block the world.
+All regions are native 1920x1080 under `hud.native_root`, a `UiScaleRoot` that follows the UI
+scale setting (75 to 150 %, `AccessibilitySettings.ui_scale()`); text follows the text scale
+(100 to 150 %) through the shared `UiTheme` (`UiTheme.set_text_scale`, `UiTheme.font_px()` for code
+that overrides a size). Both sliders are in the pause menu for now. A Label passed to `add_prompt`
+or `add_panel` is restyled (`HudPrompt` / `HudHint`) and put on a `HudMessage` pill that shows and
+hides with the label; `Hud.make_message_label(text, variation)` and `Hud.message_panel()` build the
+same look for readouts and alerts (`HudAlert`, `HudAlertPanel`). `LegacyBox` is no longer used by
+the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `LegacyUiRoot`.
 
 ### Inventory, weight and XP (`core/inventory/`, `features/inventory/`, `ui/components/`)
 - `WorldContext.carry_load` (`CarryLoad`) is the one source for hauled weight: pack + carried tools,

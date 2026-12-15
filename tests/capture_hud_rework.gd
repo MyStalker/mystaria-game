@@ -1,13 +1,15 @@
 extends Node
 ## Screenshots of the reworked HUD (needs a display; on Linux use xvfb-run):
-##   <out>_explore.png    vitals bottom left, circular minimap, quest tracker under it
+##   <out>_explore.png    vitals bottom left, circular minimap, quest tracker under it, a prompt,
+##                        a hint and the controls line above the hotbar (native message pills)
 ##   <out>_fade_mid.png   0.75 s into combat: food and water half faded, health and mana sliding down
 ##   <out>_combat.png     combat layout settled
 ##   <out>_tutorial.png   the capture tutorial window
 ##   <out>_pause.png      the pause menu with the sound sliders
 ##   <out>_tooltip.png    an item tooltip in the display face
 ##   <out>_prospector.png a prospector reading above the centred hotbar
-##   godot --path . res://tests/capture_hud_rework.tscn -- --out=/tmp/hud.png
+##   <out>_alert.png      a top-centre structural warning (native alert pill)
+##   godot --path . res://tests/capture_hud_rework.tscn -- --out=/tmp/hud.png [--size=1280x720]
 
 const WORLD := preload("res://world/world.tscn")
 
@@ -17,6 +19,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--size="):
+			var p := arg.trim_prefix("--size=").split("x")
+			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
 	var base := out.get_basename()
 	HotbarState.persist = false
 	HotbarState.reset_persistent()
@@ -30,7 +35,24 @@ func _ready() -> void:
 	ctx.inventory.add(Defs.item(&"healing_draught"), 2)
 	ctx.hud.hotbar.layout.place_item(&"tools", 12, &"trail_bread")
 	await _frames(30)
+	var prompt := Label.new()
+	prompt.text = "E: Leave the cave"
+	ctx.hud.add_prompt(prompt)
+	ctx.hud.show_hint("Tools repaired", 30.0)
+	await _frames(5)
 	await _shot(base + "_explore.png")
+	prompt.visible = false
+	ctx.hud.show_hint("")
+	var alert := Label.new()
+	alert.text = "CAVE-IN!  Get clear or brace it: 3.2 s"
+	var alert_panel := PanelContainer.new()
+	alert_panel.theme_type_variation = &"HudAlertPanel"
+	alert.theme_type_variation = &"HudAlert"
+	alert_panel.add_child(alert)
+	ctx.hud.add_alert(alert_panel)
+	await _frames(3)
+	await _shot(base + "_alert.png")
+	alert_panel.queue_free()
 
 	# Prospector reading.
 	for i in ctx.tools.tools.size():

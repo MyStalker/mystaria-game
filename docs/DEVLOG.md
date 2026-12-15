@@ -1956,3 +1956,62 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   derivatives (B08 and B10 are RGB on black, so their alpha is derived by an edge flood fill).
   Each family folder has an `asset_manifest.json` (source, state, size, SHA-256). Tokens in
   `UiTokens`; `UiTheme.tex()` searches the new families; the UI preview shows each family.
+
+## 2026-12-15: UI overhaul F1, F2, F3, F5 (foundations, branch claude/ui-wt-found)
+
+- F1 tokens and theme: the palette stays at the component-board hexes (night #0F1220, indigo
+  #232A46, twilight #4A426E, Shimmer #B68BFF, ivory #F6F1E6, mist #D8D1C9, gold #E9C76A, ink
+  #252938; HP #D86B79, mana #76AFDF, stamina #90C39C), now labelled "trial values, final approval
+  after composited contrast check" (confirmed as the trial set by Morrie's Dec 14 brief). New
+  tokens: FOCUS_RING, SELECTION, nine-slice margins (main 32, support 16, dialogue 24, tooltip 12,
+  button 16/12), contrast minimums, equipment/icon/action/portrait sizes, HUD message colours, and
+  TEXT_PAIRS / SHAPE_PAIRS tables. `tests/unit/test_ui_contrast.gd` checks every text token on its
+  intended surface (4.5:1; large-only text and shapes 3:1) and the six states of every variation.
+  The grade A letter is now ink (ivory on the A green was 2.8:1) and grade letters draw at 19 px
+  bold (large text) so C's ivory letter clears 3:1. Every button family has normal, hover,
+  pressed, selected, disabled and focused: focus is a ring cut from each family's own "focused" art
+  (corner brackets and glow, body removed) drawn over whichever state shows; tabs get a violet
+  underline; checkboxes and toggles a hover wash and a flat ring. New `ToggleButton` and
+  `SecondaryToggleButton` show the selected art while on. Slots draw the focus ring over hover,
+  pressed and selection; action and hotbar slots add a flat ring when a focused slot shows another
+  state. Captures: `tests/capture_ui_preview.tscn` now also saves `_preview_buttons`.
+- F2 scale: `AccessibilitySettings` gains `ui_scale` (75 to 150 %) and `text_scale` (100 to
+  150 %), saved in user://accessibility.cfg, default 100 %. `UiScaleRoot` (ui/components) applies
+  the UI scale to the HUD's native root and the pause menu live; `UiTheme.set_text_scale` rescales
+  every theme font size in place, `UiTheme.font_px()` serves code that overrides a size. Sliders
+  ("Interface size", "Text size") are in the pause menu; a slider applies when let go. New capture
+  `tests/capture_hud_scale.tscn` renders the HUD at 1280x720, 1920x1080, 2560x1440, 3840x2160,
+  1920x1200 and 3440x1440 at 100 %, at UI 75 % and at UI and text 150 %, and lists labels below
+  12 px on screen. At 1280x720 / 100 % eleven labels land at 9 to 11 px (bar values, quest
+  footer, controls line, hotbar tabs); at 150 % none do. Note: `AccessibilitySettings.reload()`
+  would have called GDScript's own `Script.reload()` and reset its static state; the test helper
+  is `forget_loaded()`. The test runner now resets the settings after the pause menu reads them.
+- F3 component geometry: button states map each state's own painted rim (`UiTheme.rim_pad`, which
+  ignores the selected star and the focus brackets) onto the control rect and share content
+  margins, so neither button nor label moves between states; the primary "selected" star is
+  covered in an in-memory copy with the rim beside it (the PNG is untouched). Slot overlays
+  (selected, focus, tints, Shimmer celestial) are shifted by `UiTheme.overlay_offset` so their
+  painted body is centred on the slot body (they were 1.5 to 3 px off). Bars already share one
+  20 px interior and a closed frame (combat UI pack 1.1); nothing to change.
+- F3 art re-export requests (for Quill / Morrie): (1) primary button "selected": move the star off
+  the bottom centre or deliver it as a separate piece; (2) one canvas and body per button family
+  (primary, secondary, icon still differ by up to 7 px; code compensates); (3) slot overlays
+  (selected, focus, Shimmer selected / focus) centred on the slot base's body; (4) toggle track and
+  thumb as separate pieces so the thumb can slide; (5) 4 px transparent padding on effect sprites;
+  (6) badges (lock, favourite, equipped, attention) with clean alpha instead of approximate mattes;
+  (7) the Shimmer centre sigil; (8) a tab "focused" state that differs from hover (brackets like
+  the buttons); (9) a darker ochre outline on the gold selection ring: gold on ivory is 1.5:1.
+- F5 HUD shell: every HUD region is native 1080p under the scaled root. Prompts (`HudPrompt`,
+  display face), hints (`HudHint`), the controls line (`HudControls`, wraps when too wide) and
+  alerts (`HudAlert` on `HudAlertPanel`) are theme styles on a `HudMessage` night pill; the pill
+  follows its label's visibility. `add_panel` no longer wraps in `LegacyBox` (now unused and
+  marked deprecated). Shop and workshop prompts moved from `add_panel` to `add_prompt`; the
+  surface arrival hint stays in the top-left column (native width 450); the prospector readout
+  and structural warnings use the native styles. Tutorial window and XP feed sizes follow the
+  text scale; XP rows use the message pill. Captures: `tests/capture_hud_rework.tscn` takes
+  `--size=` and adds an `_alert` shot.
+- Open questions: (a) palette: does the painted watercolor composite (not the flat token) keep
+  every pair above its minimum? Needs Morrie's composited check before the trial values are final;
+  (b) should the UI scale default to 125 % at 1280x720 and below (720p labels land at 9 to 11 px
+  at 100 %)? (c) focus ring colour: the art's violet, while violet is otherwise reserved for
+  Shimmer and temporary dialogue; keep, or move focus to gold?

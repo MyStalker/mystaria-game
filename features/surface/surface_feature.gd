@@ -68,7 +68,7 @@ func _setup_surface() -> void:
 		_hint = _make_label()
 		# Wrapped to the HUD column's width so it doesn't stretch the other panels.
 		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_hint.custom_minimum_size.x = 300
+		_hint.custom_minimum_size.x = 450
 		_hint.text = "Surface mining area: break the ore rocks with the pickaxe. " \
 				+ "The prospector points to the nearest one. The signpost leads home."
 		context.hud.add_panel(_hint)

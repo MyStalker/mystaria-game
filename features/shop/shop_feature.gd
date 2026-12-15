@@ -60,11 +60,8 @@ func setup(p_context: WorldContext) -> void:
 	shop = Shop.new(config, state(config), progress(), context.inventory, CraftingFeature.workshop())
 	shop.grant_starting_silver()
 	_prompt = Label.new()
-	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	_prompt.add_theme_constant_override("outline_size", 4)
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt.visible = false
-	context.hud.add_panel(_prompt)
+	context.hud.add_prompt(_prompt)
 	# Placed after the other features' props (the bed now, the surface signpost and the
 	# workshop stations a moment later) so the stall can keep clear of them all.
 	_place_stall_later.call_deferred()

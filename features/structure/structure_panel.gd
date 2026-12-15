@@ -7,9 +7,9 @@ extends PanelContainer
 ## Hidden when there is nothing to warn about. Short hints go to the HUD's shared hint line.
 ## Polls StructureFeature each frame.
 
-const DANGER := Color(1.0, 0.33, 0.28)
-const NEARBY := Color(1.0, 0.6, 0.3)
-const CAUTION := Color(1.0, 0.82, 0.4)
+const DANGER := UiTokens.ALERT_DANGER
+const NEARBY := UiTokens.ALERT_NEARBY
+const CAUTION := UiTokens.ALERT_CAUTION
 
 var feature: Node
 var hud: Hud
@@ -22,11 +22,10 @@ var _pulse := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style = Hud.panel_style(Color(0.1, 0.03, 0.03, 0.85), 8)
-	_style.set_border_width_all(2)
+	# Native HUD alert (F5): the theme's alert pill, its border recoloured per warning level.
+	_style = (UiTheme.build().get_stylebox("panel", "HudAlertPanel") as StyleBoxFlat).duplicate()
 	add_theme_stylebox_override("panel", _style)
-	_danger = Hud.make_label("", 20, DANGER)
-	_danger.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_danger = Hud.make_message_label("", &"HudAlert")
 	add_child(_danger)
 	visible = false
 
@@ -68,7 +67,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_danger.text = text
-	_danger.add_theme_font_size_override("font_size", 20 if color == DANGER else 15)
+	_danger.add_theme_font_size_override("font_size",
+			UiTheme.font_px(UiTokens.FONT_SECTION if color == DANGER else UiTokens.FONT_BODY))
 	# The cave-in warning pulses; the calmer ones hold steady.
 	var glow := 0.65 + 0.35 * absf(sin(_pulse * 7.0)) if color == DANGER else 1.0
 	_danger.add_theme_color_override("font_color", Color(color, 1.0).lerp(Color.WHITE, 0.25 * (glow - 0.65)))

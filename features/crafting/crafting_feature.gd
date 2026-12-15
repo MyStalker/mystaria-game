@@ -61,9 +61,7 @@ func setup(p_context: WorldContext) -> void:
 	_prompt = Label.new()
 	_prompt.text = "E: Use the workshop"
 	_prompt.visible = false
-	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	_prompt.add_theme_constant_override("outline_size", 4)
-	context.hud.add_panel(_prompt)
+	context.hud.add_prompt(_prompt)
 	var cell: Variant = context.terrain.metadata.get("workshop_cell")
 	if cell == null and not CraftRules.load_default().stations_in_world_kinds().has(context.kind):
 		return

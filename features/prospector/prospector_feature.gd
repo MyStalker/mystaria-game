@@ -42,11 +42,9 @@ func setup(p_context: WorldContext) -> void:
 	_ore_overlay.bind(context.terrain)
 	context.overlay_root.add_child(_ore_overlay)
 
-	_panel = PanelContainer.new()
+	_panel = Hud.message_panel()
 	_panel.name = "ProspectorReadout"
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_theme_stylebox_override("panel", Hud.panel_style(Hud.PANEL_COLOR, 6))
-	_label = Hud.make_label("", 15)
+	_label = Hud.make_message_label("", &"HudPrompt")
 	_panel.add_child(_label)
 	context.hud.add_readout(_panel)
 	_refresh_hud()
@@ -145,7 +143,7 @@ func _refresh_hud() -> void:
 		return
 	_label.text = hud_text(last_reading, mode)
 	# Green for a find, red for nothing, white before the first scan.
-	var color := Color.WHITE
+	var color := UiTokens.HUD_PROMPT
 	if last_reading != null:
 		color = ProspectorView.POSITIVE_COLOR if last_reading.positive else Color(1.0, 0.6, 0.55)
 	_label.add_theme_color_override("font_color", color)

@@ -21,14 +21,14 @@ var _time_left := 0.0
 func _init() -> void:
 	super(true)
 	name = "TutorialWindow"
-	custom_minimum_size.x = WIDTH
+	custom_minimum_size.x = WIDTH * UiTheme.text_scale()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiTokens.SPACE_S)
 	add_child(col)
 	_title = Label.new()
 	_title.theme_type_variation = &"DisplayTitle"
-	_title.add_theme_font_size_override("font_size", 26)
+	_title.add_theme_font_size_override("font_size", UiTheme.font_px(26))
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_title)
 	var rule := ColorRect.new()
@@ -40,11 +40,12 @@ func _init() -> void:
 	_body.fit_content = true
 	_body.scroll_active = false
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size.x = WIDTH - 2.0 * UiTokens.SPACE_XXL
+	_body.custom_minimum_size.x = WIDTH * UiTheme.text_scale() - 2.0 * UiTokens.SPACE_XXL
 	_body.add_theme_font_override("normal_font", UiTheme.ui_font())
 	_body.add_theme_font_override("bold_font", UiTheme.ui_font(UiTheme.WGHT_BOLD))
-	_body.add_theme_font_size_override("normal_font_size", 18)
-	_body.add_theme_font_size_override("bold_font_size", 18)
+	# Sizes go through font_px so the text scale setting (F2) applies to each new window.
+	_body.add_theme_font_size_override("normal_font_size", UiTheme.font_px(18))
+	_body.add_theme_font_size_override("bold_font_size", UiTheme.font_px(18))
 	_body.add_theme_color_override("default_color", UiTokens.TEXT)
 	_body.add_theme_constant_override("line_separation", 2)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,7 +54,7 @@ func _init() -> void:
 	ok.name = "GotIt"
 	ok.text = "Got it"
 	ok.focus_mode = Control.FOCUS_NONE
-	ok.custom_minimum_size = Vector2(150, 44)
+	ok.custom_minimum_size = UiTokens.BUTTON_MIN
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ok.pressed.connect(dismiss)
 	col.add_child(ok)
