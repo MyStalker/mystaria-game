@@ -31,9 +31,6 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	context.overlay_root = overlays
 	context.hud = hud
 	context.inventory = inventory if inventory != null else Inventory.starting_pack()
-	if inventory == null:
-		# A fresh game: the lit oil lantern (hotbar, no hand needed) and a torch for the off hand.
-		ToolBelt.starting_lights(context.inventory)
 	context.tools = tools if tools != null else ToolBelt.starting_kit()
 	context.carry_load = CarryLoad.new(context.inventory, context.tools)
 	context.kind = kind
@@ -56,6 +53,10 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 		features.add_child(node)
 		if node.has_method("setup"):
 			node.setup(context)
+	if inventory == null:
+		# A fresh game: the lit oil lantern (hotbar, no hand needed) and a torch for the off hand,
+		# after the features' own starting items so those keep their pack slots.
+		ToolBelt.starting_lights(context.inventory)
 	Events.world_ready.emit(context)
 
 
