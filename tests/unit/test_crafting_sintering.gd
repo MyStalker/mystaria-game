@@ -105,3 +105,11 @@ func test_config_changes_behaviour_without_code() -> void:
 	var g := _open({"config": cfg})
 	check_near(g.ideal, 1350.0, 0.01, "the ideal comes from the config")
 	g.queue_free()
+
+
+## With the painted crucible art loaded, sintering must still show its tray of compacts, not
+## the molten crucible (the painted crucible path used to return before the tray was drawn).
+func test_sintering_never_shows_the_painted_crucible() -> void:
+	var view := SinteringView.new()
+	check(not view._draw_crucible_art(Rect2(0, 0, 100, 100), Color.WHITE), "sintering skips the crucible art")
+	view.free()

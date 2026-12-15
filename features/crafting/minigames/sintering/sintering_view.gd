@@ -32,6 +32,12 @@ func _draw_title() -> void:
 	_text(Vector2(size.x * 0.02, 46), "  ".join(kit), 13, TEXT_DIM)
 
 
+## Sintering heats compacts on a tray, not metal in a crucible, so the painted crucible is
+## never shown here; _draw_crucible() below draws the tray (placeholder until Morrie's art).
+func _draw_crucible_art(_chamber: Rect2, _glow: Color) -> bool:
+	return false
+
+
 ## A refractory tray holding the compacts, in place of the crucible.
 func _draw_crucible(chamber: Rect2, glow: Color) -> void:
 	var sg := game as SinteringMinigame
