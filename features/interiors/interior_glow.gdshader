@@ -45,8 +45,12 @@ uniform float sdf_range = 64.0;
 uniform float px_per_src = 1.0;
 uniform float rim_px = 2.5;
 uniform float glow_px = 18.0;
+// Minimum softness (Gaussian sigma, logical px) of the rim's profile.
+uniform float rim_softness_px = 1.25;
 uniform float rim_strength = 0.9;
-uniform float glow_strength = 0.55;
+uniform float glow_strength = 0.7;
+// The summed light rolls off smoothly towards this (was a hard clamp at 1.5).
+uniform float soft_limit = 1.4;
 uniform float wash_strength = 0.07;
 uniform float flare_boost = 0.9;
 uniform vec4 glow_colour : source_color = vec4(1.0, 0.84, 0.48, 1.0);
@@ -62,12 +66,16 @@ float decode(sampler2D t, vec2 uv) {
 
 // d: signed distance in logical px (+ inside).
 float slot(float p_d, vec2 p_src, vec2 p_cursor, float p_falloff, float p_flare, float p_even, float p_pulse) {
-	// Rim: a band just outside the outline, antialiased over a pixel.
+	// Rim: a soft band centred just outside the outline. A Gaussian profile (sigma at least
+	// rim_softness_px) instead of a hard-edged band, so the line never shows pixel steps even
+	// where the art is scaled up (R3 glow, Stalker: "jagged").
 	float half_rim = rim_px * 0.5;
-	float rim = 1.0 - smoothstep(half_rim, half_rim + 1.0, abs(p_d + half_rim));
-	// Halo: outside only, easing out over glow_px.
+	float sigma = max(half_rim, rim_softness_px);
+	float rim_x = (p_d + half_rim) / sigma;
+	float rim = exp(-0.5 * rim_x * rim_x);
+	// Halo: outside, easing out over glow_px, faded in across the outline (no hard step at 0).
 	float out_d = max(-p_d, 0.0);
-	float halo = p_d < 0.0 ? pow(1.0 - clamp(out_d / glow_px, 0.0, 1.0), 2.0) : 0.0;
+	float halo = pow(1.0 - clamp(out_d / glow_px, 0.0, 1.0), 2.0) * (1.0 - smoothstep(-1.0, 1.0, p_d));
 	// Warm wash: inside, ramping in over a few pixels so it never reads as a flat fill.
 	float wash = smoothstep(0.0, 6.0, p_d) * wash_strength;
 	// Spotlight around the cursor (or the object's centre under keyboard focus).
@@ -98,6 +106,11 @@ void fragment() {
 	if (amount_b > 0.001) {
 		b = slot(decode(sdf_b, UV) * px_per_src, src, cursor_b, falloff_b, flare_b, even_b, pulse_b) * amount_b;
 	}
-	float light = clamp(a + b, 0.0, 1.5);
+	// Soft limit instead of a hard clamp: light passes unchanged up to a knee (60% of the limit,
+	// so the faint proximity glow keeps its strength), then rolls off smoothly towards
+	// soft_limit rather than flattening into a plateau with a visible edge.
+	float knee = soft_limit * 0.6;
+	float sum = max(a + b, 0.0);
+	float light = sum <= knee ? sum : knee + (soft_limit - knee) * (1.0 - exp(-(sum - knee) / (soft_limit - knee)));
 	COLOR = vec4(glow_colour.rgb * light, 1.0);
 }

@@ -17,11 +17,18 @@ extends Resource
 @export var falloff_px: float = 140.0
 ## Thin bright line hugging the outline.
 @export var rim_px: float = 2.5
+## The rim's profile is soft (Gaussian), never narrower than this (logical px); keeps the line
+## smooth where the art is scaled up. R3 glow: was a hard band with 1 px of smoothing.
+@export var rim_softness_px: float = 1.25
 ## Soft halo outside the outline.
 @export var glow_px: float = 24.0
 @export var colour := Color(1.0, 0.86, 0.52)
-@export_range(0.0, 2.0) var rim_strength: float = 1.3
-@export_range(0.0, 2.0) var glow_strength: float = 1.0
+## R3 glow: 1.3 / 1.0 with a hard clamp made the outline harsh; softer now, tuned on
+## 1920 x 1080 captures, day and night.
+@export_range(0.0, 2.0) var rim_strength: float = 0.9
+@export_range(0.0, 2.0) var glow_strength: float = 0.7
+## The summed light rolls off smoothly towards this instead of being clamped.
+@export_range(0.5, 3.0) var soft_limit: float = 1.4
 ## Subtle warm wash on the object itself (never a flat tint).
 @export_range(0.0, 0.5) var wash_strength: float = 0.07
 

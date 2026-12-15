@@ -406,6 +406,8 @@ func _push_uniforms(reduced: bool) -> void:
 	m.set_shader_parameter("px_per_src", art_scale())
 	m.set_shader_parameter("rim_px", cfg.rim_px)
 	m.set_shader_parameter("glow_px", cfg.glow_px)
+	m.set_shader_parameter("rim_softness_px", cfg.rim_softness_px)
+	m.set_shader_parameter("soft_limit", cfg.soft_limit)
 	m.set_shader_parameter("rim_strength", cfg.rim_strength)
 	m.set_shader_parameter("glow_strength", cfg.glow_strength)
 	m.set_shader_parameter("wash_strength", cfg.wash_strength)
