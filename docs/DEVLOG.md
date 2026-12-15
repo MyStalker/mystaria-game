@@ -1965,3 +1965,7 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   (sources, uses, recipe diagram, comparison with the tool in hand, projected load, water payload
   support). New shared pieces: `UiFilterBar`, `UiItemGrid`, `UiItemTooltip`, `ItemInspection`.
   Captures `tests/capture_inventory.tscn` at 1080p and 720p.
+- S07 stall screen: native 1080p (legacy root dropped), theme frame, shared filter bar and item
+  tooltip on every row, ∞ / "N left" stock, quantity selector with a deal preview (appraisal,
+  price or tariff, offer, total, silver before → after), Favor gate display only. No rule changes.
+  Repair and shared storage are not built (no rules yet). Captures `tests/capture_shop.tscn`.

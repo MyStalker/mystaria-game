@@ -1,6 +1,7 @@
 extends Node
 ## Opens the start area, walks Rascal to the shop stall and opens it with a few crafted items in
-## his pack, then saves screenshots. Needs a display:
+## his pack, then saves screenshots (_stall, _screen with a buying preview, _filtered with the tool
+## filter and a selling preview). Needs a display:
 ##   xvfb-run godot --path . res://tests/capture_shop.tscn -- --out=/tmp/shop
 
 func _ready() -> void:
@@ -35,7 +36,14 @@ func _ready() -> void:
 	shop.screen.sell_buttons[ShopState.key(&"boughsteel_pickaxe", CraftGrade.S)].pressed.emit()
 	shop.screen.sell_buttons[ShopState.key(&"boughsteel_billet", CraftGrade.B)].pressed.emit()
 	shop.screen.buy_buttons[ShopState.key(&"iron_ore", CraftGrade.NONE)].pressed.emit()
+	shop.screen.set_quantity(3)
+	shop.screen.preview_key(&"buy", ShopState.key(&"coal", CraftGrade.NONE))
 	await _shot(out + "_screen.png")
+	# The tool and graded filters, and the selling preview.
+	shop.screen.filter_bar.set_active(&"tool", true)
+	shop.screen.set_quantity(1)
+	shop.screen.preview_key(&"sell", ShopState.key(&"boughsteel_pickaxe", CraftGrade.B))
+	await _shot(out + "_filtered.png")
 	get_tree().quit()
 
 

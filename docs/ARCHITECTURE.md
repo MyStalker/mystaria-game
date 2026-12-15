@@ -268,6 +268,13 @@ the start area (`config.stall_map_kinds`) and opens `ShopScreen` with E. Prices 
 starting-silver flag live in `ShopFeature.state()`, which survives map changes and restocks after
 a productive expedition (`Events.item_collected` between `expedition_started` and
 `expedition_ended`). Announces `Events.shop_bought` / `shop_sold`.
+`ShopScreen` (S07) is native at 1080p (no `LegacyUiRoot`) on a `UiFrame` in a CanvasLayer: the
+shared `UiFilterBar` over both lists, rows with a `UiItemSlot` (rich `ItemInspection` tooltip),
+price / tariff / offer / appraisal lines, stock as ∞ (stock < 0) or "N left", and an ivory deal
+card with the quantity selector and a preview (`preview_lines()`: appraisal, price or offer,
+tariff, total, silver before → after). Row buttons trade the deal quantity through `Shop`;
+`buy_buttons` / `sell_buttons` / `sell_all_buttons` stay keyed "item_id|grade". An offer with
+`favor_gated` shows the gate only. Repair and shop-accessible storage wait for their rules.
 
 ## Battlefield environment (Assignment 002, Milestone 3, non-spell part)
 
