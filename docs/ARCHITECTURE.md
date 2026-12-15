@@ -122,16 +122,23 @@ The Hud owns the layout; features never position widgets themselves. Regions:
 hotbar. Messages: `show_hint(text, seconds)` (one shared line above the hotbar),
 `set_control_hint(key, text)` (the controls line; "" removes), `show_tutorial(title, bbcode, seconds)`
 (a framed `HudTutorialWindow`; Esc or Got it closes). The HUD's own widgets: `HudHotbar` (tools,
-selection, durability), `HudInventoryWindow` (Tab/I). Sound settings (`VolumePanel`) live in the
-`PauseMenu` autoload: Escape pauses the SceneTree; anything that uses Escape for itself (rebind
-mode, crafting Guide, shop, pack, tutorial, Keys menu, debug panel) handles it first.
+selection, durability), `HudInventoryWindow` (Tab/I). The `PauseMenu` autoload (Resume, Settings,
+Quit game): Escape pauses the SceneTree; anything that uses Escape for itself (rebind mode,
+crafting Guide, shop, pack, tutorial, Keys menu, debug panel) handles it first. Settings opens
+`SettingsScreen` (`ui/settings/settings_screen.gd`, S06) in the menu's place, still paused; Escape
+or Back returns to the menu. Its six categories (gameplay, controls, interface, accessibility,
+audio, automation) list only settings whose system exists: hotbar keys (current keys, Rebind,
+which closes the menu and calls `HudHotbar.start_rebind()`, and Reset) and the fixed game keys;
+interface and text size; reduced effects and minigame speed; the `VolumePanel`. Gameplay and
+automation say they have none yet. The screen keeps no state: each setting is saved by its owner
+(`AccessibilitySettings`, `Audio`, `CraftSettings`, `HotbarState`) and `refresh()` re-reads them.
 `hud.pointer_over_ui()` is true over buttons and open windows; mouse-driven features skip their
 action then, so clicking the HUD never digs or places a support. Passive widgets set
 `MOUSE_FILTER_IGNORE` so they never block the world.
 All regions are native 1920x1080 under `hud.native_root`, a `UiScaleRoot` that follows the UI
 scale setting (75 to 150 %, `AccessibilitySettings.ui_scale()`); text follows the text scale
 (100 to 150 %) through the shared `UiTheme` (`UiTheme.set_text_scale`, `UiTheme.font_px()` for code
-that overrides a size). Both sliders are in the pause menu for now. A Label passed to `add_prompt`
+that overrides a size). Both sliders are in Settings > Interface. A Label passed to `add_prompt`
 or `add_panel` is restyled (`HudPrompt` / `HudHint`) and put on a `HudMessage` pill that shows and
 hides with the label; `Hud.make_message_label(text, variation)` and `Hud.message_panel()` build the
 same look for readouts and alerts (`HudAlert`, `HudAlertPanel`). `LegacyBox` is no longer used by

@@ -144,7 +144,13 @@ func test_escape_pauses_everything_and_resumes() -> void:
 	await physics_frames(10)
 	check_eq(world.rascal.global_position, pos, "Rascal frozen while paused")
 	check(PauseMenu.find_child("QuitGame", true, false) != null, "Quit game button")
-	check(PauseMenu.volume != null and PauseMenu.volume.is_visible_in_tree(), "sound sliders in the menu")
+	check(PauseMenu.find_child("Settings", true, false) != null, "Settings button")
+	# S06: the sound sliders moved into Settings > Audio.
+	PauseMenu.open_settings(&"audio")
+	check(PauseMenu.volume != null and PauseMenu.volume.is_visible_in_tree(), "sound sliders in Settings > Audio")
+	_escape()
+	await get_tree().process_frame
+	check(PauseMenu.is_open() and not PauseMenu.settings_open(), "Escape leaves the settings first")
 	_escape()
 	await get_tree().process_frame
 	check(not PauseMenu.is_open() and not get_tree().paused, "Escape resumes")

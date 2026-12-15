@@ -6,17 +6,18 @@ extends CanvasLayer
 ## countdown, minigame clocks, everything that is not PROCESS_MODE_ALWAYS. Only this menu and the
 ## Audio autoload (so the sliders can be heard) keep running.
 ##
-## It holds the sound settings (VolumePanel: Master, Effects, Ambience), Reduced effects, the UI
-## scale (75 to 150 %) and text scale (100 to 150 %) sliders (F2, here until the settings screen
-## exists) and Quit game. Both scales apply as soon as a slider is let go (or on each key step),
-## to the HUD behind the menu and to the menu itself; they are saved by AccessibilitySettings.
+## It shows Resume, Settings and Quit game. Settings opens the settings screen (SettingsScreen,
+## S06: gameplay, controls, interface, accessibility, audio, automation) in place of the menu; the
+## game stays paused while it is open, and Escape or Back returns to the menu. The sound sliders,
+## Reduced effects, the UI and text scales (F2), the minigame speed and the hotbar keys live there.
 ##
 ## Escape is shared. Whoever uses it for something closer at hand gets it first and marks it
 ## handled, and the menu only opens on an Escape nobody took:
 ## - hotbar rebind mode takes every key in _input (Escape clears the pointed-at button's keys);
 ## - the crafting screen closes its Guide or, on its home page, itself (_unhandled_key_input);
 ## - the shop stall, the UI preview, the open pack and an open tutorial window close themselves.
-## Autoloads sit before the map in the tree, so this node sees unhandled input last.
+## Autoloads sit before the map in the tree, so this node sees unhandled input last. Inside the
+## menu, Escape first closes the settings screen, then the menu.
 
 signal opened
 signal closed
@@ -24,10 +25,14 @@ signal closed
 const LAYER := 120
 
 var _root: Control
+var _menu: Control
 var _resume: Button
+var _settings_button: Button
 var _quit: Button
+## The settings screen (S06), and shortcuts to its sound sliders and its UI and text scale
+## sliders (F2).
+var settings: SettingsScreen
 var volume: VolumePanel
-## The UI scale and text scale sliders (F2).
 var ui_scale_slider: HSlider
 var text_scale_slider: HSlider
 
@@ -52,10 +57,11 @@ func open() -> void:
 	opened.emit()
 
 
-## Closes the menu and lets the game run again.
+## Closes the menu (and the settings screen) and lets the game run again.
 func close() -> void:
 	if not is_open():
 		return
+	_show_settings(false)
 	_root.visible = false
 	get_tree().paused = false
 	closed.emit()
@@ -68,6 +74,42 @@ func toggle() -> void:
 		open()
 
 
+## True while the settings screen shows (the game is paused under it).
+func settings_open() -> bool:
+	return is_open() and settings.visible
+
+
+## Opens the settings screen (pausing first if needed), on `category` or the one shown last.
+func open_settings(category: StringName = &"") -> void:
+	open()
+	_show_settings(true)
+	settings.show_category(category if category != &"" else settings.category)
+
+
+## Back from the settings screen to the menu; the game stays paused.
+func close_settings() -> void:
+	_show_settings(false)
+
+
+## The hotbar on screen to rebind, or null (none in the world, or hidden by a full screen).
+func rebind_target() -> Node:
+	for n in get_tree().root.find_children("*", "HudHotbar", true, false):
+		var bar := n as Control
+		if bar != null and bar.is_visible_in_tree() and bar.has_method("start_rebind"):
+			return bar
+	return null
+
+
+## Settings > Controls > Rebind hotbar keys: closes the menu and starts the hotbar's rebind mode
+## (its own banner, Done button and Escape handling take over from there).
+func start_hotbar_rebind() -> void:
+	var bar := rebind_target()
+	if bar == null:
+		return
+	close()
+	bar.start_rebind()
+
+
 func quit_game() -> void:
 	close()
 	Audio.silence_and_quit()
@@ -77,7 +119,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_escape(event):
 		return
 	get_viewport().set_input_as_handled()
-	toggle()
+	if settings_open():
+		close_settings()
+	else:
+		toggle()
 
 
 static func _is_escape(event: InputEvent) -> bool:
@@ -95,19 +140,21 @@ func _build() -> void:
 	add_child(_root)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.04, 0.62)
+	dim.color = UiTokens.PAUSE_DIM
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(dim)
 
 	var centre := CenterContainer.new()
+	centre.name = "Menu"
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(centre)
+	_menu = centre
 
 	var frame := UiFrame.new()
 	frame.name = "Window"
-	frame.custom_minimum_size = Vector2(620, 0)
+	frame.custom_minimum_size = Vector2(UiTokens.PAUSE_WINDOW_WIDTH, 0)
 	centre.add_child(frame)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiTokens.SPACE_L)
@@ -116,52 +163,16 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "Paused"
 	title.theme_type_variation = &"DisplayTitle"
-	title.add_theme_font_size_override("font_size", 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
-	_resume = Button.new()
-	_resume.name = "Resume"
-	_resume.text = "Resume"
-	_resume.focus_mode = Control.FOCUS_NONE
-	_resume.custom_minimum_size = Vector2(260, 52)
-	_resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_resume = _menu_button(col, "Resume", "Resume", &"")
 	_resume.pressed.connect(close)
-	col.add_child(_resume)
-
+	_settings_button = _menu_button(col, "Settings", "Settings", &"")
+	_settings_button.pressed.connect(open_settings)
 	col.add_child(_rule())
-	var sound := Label.new()
-	sound.text = "Sound"
-	sound.theme_type_variation = &"SectionLabel"
-	col.add_child(sound)
-	volume = VolumePanel.new()
-	volume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(volume)
-	col.add_child(_rule())
-	var reduced := CheckButton.new()
-	reduced.name = "ReducedEffects"
-	reduced.text = "Reduced effects"
-	reduced.tooltip_text = "Interiors show a still outline instead of the moving glow, with near-instant fades."
-	reduced.focus_mode = Control.FOCUS_NONE
-	reduced.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	reduced.button_pressed = AccessibilitySettings.reduced_effects()
-	reduced.toggled.connect(AccessibilitySettings.set_reduced_effects)
-	col.add_child(reduced)
-	ui_scale_slider = _scale_row(col, "UiScale", "Interface size", AccessibilitySettings.UI_SCALE_MIN,
-			AccessibilitySettings.UI_SCALE_MAX, AccessibilitySettings.ui_scale(), AccessibilitySettings.set_ui_scale)
-	text_scale_slider = _scale_row(col, "TextScale", "Text size", AccessibilitySettings.TEXT_SCALE_MIN,
-			AccessibilitySettings.TEXT_SCALE_MAX, AccessibilitySettings.text_scale(), AccessibilitySettings.set_text_scale)
-	col.add_child(_rule())
-
-	_quit = Button.new()
-	_quit.name = "QuitGame"
-	_quit.text = "Quit game"
-	_quit.theme_type_variation = &"SecondaryButton"
-	_quit.focus_mode = Control.FOCUS_NONE
-	_quit.custom_minimum_size = Vector2(260, 48)
-	_quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_quit = _menu_button(col, "QuitGame", "Quit game", &"SecondaryButton")
 	_quit.pressed.connect(quit_game)
-	col.add_child(_quit)
 
 	var hint := Label.new()
 	hint.text = "Esc: resume"
@@ -169,45 +180,41 @@ func _build() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(hint)
 
+	settings = SettingsScreen.new()
+	settings.has_rebind_target = func() -> bool: return rebind_target() != null
+	settings.back_requested.connect(close_settings)
+	settings.rebind_requested.connect(start_hotbar_rebind)
+	_root.add_child(settings)
+	volume = settings.volume
+	ui_scale_slider = settings.ui_scale_slider
+	text_scale_slider = settings.text_scale_slider
+	_show_settings(false)
 
-## One "name  NN %" label over a slider. The value is applied when the slider is let go, or at
-## once for a key or wheel step, so the menu never resizes under the pointer mid-drag.
-func _scale_row(col: VBoxContainer, node_name: String, caption: String, lo: float, hi: float,
-		value: float, apply: Callable) -> HSlider:
-	var row := VBoxContainer.new()
-	row.name = node_name
-	row.add_theme_constant_override("separation", UiTokens.SPACE_XS)
-	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var label := Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(label)
-	var slider := HSlider.new()
-	slider.name = "Slider"
-	slider.min_value = lo
-	slider.max_value = hi
-	slider.step = AccessibilitySettings.SCALE_STEP
-	slider.value = value
-	slider.focus_mode = Control.FOCUS_NONE
-	slider.custom_minimum_size = Vector2(360, 32)
-	row.add_child(slider)
-	col.add_child(row)
-	var dragging := [false]
-	var show := func(v: float) -> void: label.text = "%s  %d%%" % [caption, roundi(v * 100.0)]
-	show.call(value)
-	slider.drag_started.connect(func() -> void: dragging[0] = true)
-	slider.drag_ended.connect(func(_changed: bool) -> void:
-		dragging[0] = false
-		apply.call(slider.value))
-	slider.value_changed.connect(func(v: float) -> void:
-		show.call(v)
-		if not dragging[0]:
-			apply.call(v))
-	return slider
+
+func _show_settings(on: bool) -> void:
+	if settings == null:
+		return
+	settings.visible = on
+	_menu.visible = not on
+	if on:
+		settings.refresh()
+
+
+func _menu_button(col: VBoxContainer, node_name: String, text: String, variation: StringName) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.theme_type_variation = variation
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = UiTokens.PAUSE_BUTTON
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(b)
+	return b
 
 
 func _rule() -> Control:
 	var r := ColorRect.new()
-	r.color = Color(UiTokens.GOLD, 0.35)
+	r.color = UiTokens.PAUSE_RULE
 	r.custom_minimum_size = Vector2(0, 1)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

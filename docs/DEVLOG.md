@@ -2126,3 +2126,19 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   (so a text-size setting reaches them), tokenised outline and fade colours, and reduced effects
   now soften the click flare to a steady brighter thin outline. Captures `tests/capture_attic.tscn`
   day and night at 1080p and 720p, plus `--reduced --flare`.
+
+## 2026-12-15: UI overhaul S06 (branch claude/ui-wt-s06)
+
+- Pause menu is now Resume, Settings, Quit game. Settings opens a native 1080p settings screen
+  (`SettingsScreen`) with the six approved categories; the game stays paused and Escape steps back
+  (settings, then the menu, keeping the core brief's Escape order). The window shrinks to fit at
+  large UI scales and its page scrolls.
+- Moved in: volume (Audio), interface and text size (Interface), reduced effects and the existing
+  penalty-free minigame speed 100/85/70/50 % (Accessibility; the same setting as the crafting
+  Guide, and an open crafting screen picks up a change when the menu closes), hotbar keys with a
+  Rebind entry point and Reset, plus a read-only list of the fixed game keys (Controls). All
+  persist through their existing stores; `CraftSettings` gained a `path` for tests.
+- Absent because their systems don't exist yet: animation speeds (combat has only the designer
+  value `CombatConfig.animation_speed_scale`), visual equivalents for audio cues, and every
+  automation setting (no automatic drinking exists yet). Gameplay and Automation say "none yet".
+- Tests `tests/unit/test_settings_screen.gd`; captures `tests/capture_settings.tscn` (`--size`).

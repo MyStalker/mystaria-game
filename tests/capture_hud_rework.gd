@@ -5,7 +5,7 @@ extends Node
 ##   <out>_fade_mid.png   0.75 s into combat: food and water half faded, health and mana sliding down
 ##   <out>_combat.png     combat layout settled
 ##   <out>_tutorial.png   the capture tutorial window
-##   <out>_pause.png      the pause menu with the sound sliders
+##   <out>_pause.png      the pause menu (its settings: capture_settings)
 ##   <out>_tooltip.png    an item tooltip in the display face
 ##   <out>_prospector.png a prospector reading above the centred hotbar
 ##   <out>_alert.png      a top-centre structural warning (native alert pill)

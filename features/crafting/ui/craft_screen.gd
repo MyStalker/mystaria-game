@@ -61,6 +61,8 @@ func _init() -> void:
 func _ready() -> void:
 	_build_frame()
 	CraftAudio.register_cues("res://features/crafting/audio/cues/")
+	# The minigame speed can also change in the pause menu's settings (S06).
+	PauseMenu.closed.connect(_on_pause_menu_closed)
 	if session != null:
 		open(session)
 
@@ -788,6 +790,15 @@ func _on_speed_chosen(speed: float) -> void:
 		_go_home()
 		if dev_drawer.visible:
 			dev_drawer.rebuild.call_deferred()
+
+
+## Picks up a minigame speed chosen in Settings > Accessibility while the game was paused.
+func _on_pause_menu_closed() -> void:
+	if session == null:
+		return
+	var speed := CraftSettings.minigame_speed(session.rules.speed)
+	if not is_equal_approx(speed, session.clock.speed):
+		_on_speed_chosen(speed)
 
 
 # --- Assembly animation -----------------------------------------------------------------------

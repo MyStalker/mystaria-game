@@ -571,3 +571,23 @@ const INTERIOR_CAPTION_OUTLINE := Color(0.06, 0.04, 0.05, 0.9)
 const INTERIOR_CAPTION_OUTLINE_SIZE := 8
 const INTERIOR_HINT_OUTLINE_SIZE := 6
 const INTERIOR_FADE := Color(0.02, 0.015, 0.02, 1.0)
+# --- S06 ---------------------------------------------------------------------------------------
+## Pause menu (S06): window width, its stacked buttons, the dim over the game and its dividers.
+const PAUSE_WINDOW_WIDTH := 520.0
+const PAUSE_BUTTON := Vector2(280, 52)
+const PAUSE_DIM := Color(0.02, 0.02, 0.04, 0.62)
+const PAUSE_RULE := Color(GOLD, 0.35)
+## Settings screen (S06). The window is at most SETTINGS_WINDOW; on a smaller visible area (large
+## UI scale) it shrinks to fit with SETTINGS_MARGIN around it and its page scrolls.
+const SETTINGS_WINDOW := Vector2(1200, 800)
+const SETTINGS_MARGIN := 32.0
+const SETTINGS_TAB_WIDTH := 260.0
+## A setting's name column, its slider and the value after it ("100%").
+const SETTINGS_LABEL_WIDTH := 240.0
+const SETTINGS_SLIDER_WIDTH := 420.0
+const SETTINGS_VALUE_WIDTH := 72.0
+## One choice of a row of choices (minigame speed 100 / 85 / 70 / 50 %).
+const SETTINGS_CHOICE := Vector2(120, 48)
+## Key reference grids (Controls): the name column and the key column (long key lists wrap).
+const SETTINGS_KEY_NAME_WIDTH := 200.0
+const SETTINGS_KEY_WIDTH := 160.0
