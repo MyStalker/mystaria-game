@@ -2,7 +2,7 @@ extends Control
 ## Plays the smelting minigame with the perfect scripted player for a while and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
 ##   godot --path . res://tests/capture_smelting.tscn -- --out=/tmp/smelt.png [--kit=c --tier=low
-##       --seconds=12 --pose=shovel|brush|brush_left|none --size=1920x1080 --stage=WxH
+##       --seconds=12 --pose=shovel|spill|scoop|brush|brush_left|none --size=1920x1080 --stage=WxH
 ##       --state=normal|cold|uneven|hot|cooling|pump|done --reduced --full]
 ## States only stage what the furnace looks like (they move coal or hold the heat the way play
 ## could); the art and effects read the simulation either way. --stage gives the minigame a
@@ -103,12 +103,57 @@ func _ready() -> void:
 			game.move_brush(Vector2(x0 + (-i if left else i) * 0.6, y))
 			game.advance(dt)
 		view.pointer = view.to_screen(game.brush_anchor)
-	elif pose == "shovel":
+	elif pose == "shovel" or pose == "spill" or pose == "scoop":
+		# The physics shovel: carried down to the pile, filled, then (shovel) carried part-way to
+		# the bed, (spill) jerked hard so coal flies off, or (scoop) left in the pile mid-scoop.
+		var s := {}
+		var sh := game.shovel
+		var pile := Vector2(sh.pile_rect.get_center().x, sh.pile_rect.position.y + 4.0)
+		for d in [Vector2(pile.x, game.cfg.bot_carry_y), pile]:
+			for i in 300:
+				if SmeltingBots._carry(game, s, d, dt, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel):
+					break
+				game.advance(dt)
 		game.start_scooping()
-		for i in (60 if full else 12):
+		for i in (240 if full or pose != "scoop" else 20):
 			game.advance(dt)
-		game.stop_scooping()
-		view.pointer = view.to_screen(Vector2(38, -6))
+			if not game.scooping:
+				break
+		if pose != "scoop":
+			game.stop_scooping()
+			var lift := Vector2(pile.x, game.cfg.bot_carry_y)
+			for i in 300:
+				if SmeltingBots._carry(game, s, lift, dt, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel):
+					break
+				game.advance(dt)
+			if pose == "shovel":
+				for i in 48:
+					SmeltingBots._carry(game, s, Vector2(30.0, game.cfg.bot_carry_y), dt, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel)
+					game.advance(dt)
+			else:
+				# A clumsy flick of the mouse toward the furnace and back, outside it, high enough that
+				# the coal thrown off is seen falling to the floor. Stop while it is in the air.
+				var high := Vector2(pile.x, 12.0)
+				for i in 300:
+					if SmeltingBots._carry(game, s, high, dt, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel):
+						break
+					game.advance(dt)
+				game.move_shovel(Vector2(-6.0, 12.0))
+				for i in 12:
+					game.advance(dt)
+				game.move_shovel(high)
+				var flying := 0
+				var seen := 0
+				for i in 120:
+					game.advance(dt)
+					flying = 0
+					for p in sh.pieces:
+						flying += 0 if p.on_blade else 1
+					seen = seen + 1 if flying > 0 else 0
+					if seen >= 6:
+						break
+				print("spill pose: %d on the blade, %d falling" % [sh.load_count(), flying])
+		view.pointer = view.to_screen(sh.target)
 	view.hover = view.hit(view.pointer) if pose != "none" else &""
 	view.queue_redraw()
 	for i in 5:

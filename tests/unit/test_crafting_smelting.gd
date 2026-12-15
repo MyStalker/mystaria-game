@@ -44,6 +44,45 @@ func _typical_mean(options: Dictionary) -> float:
 	return total / TYPICAL_SEEDS.size()
 
 
+## Holds the shovel in the coal pile until it is full (the scripted way a person scoops).
+func _fill(game: SmeltingMinigame) -> void:
+	var sh := game.shovel
+	var s := {}
+	var pile := Vector2(sh.pile_rect.get_center().x, sh.pile_rect.position.y + 4.0)
+	for i in 240:
+		if SmeltingBots._carry(game, s, pile, 1.0 / 60.0, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel):
+			break
+		game.advance(1.0 / 60.0)
+	game.start_scooping()
+	for i in 240:
+		game.advance(1.0 / 60.0)
+		if not game.scooping:
+			break
+	for i in 30:
+		game.advance(1.0 / 60.0)
+	game.set_meta(&"carry", s)
+
+
+## Carries the shovel to each point in turn at the scripted players' calm pace times `haste`.
+func _carry_to(game: SmeltingMinigame, points: Array, haste: float = 1.0) -> void:
+	var s: Dictionary = game.get_meta(&"carry", {})
+	for d: Vector2 in points:
+		for i in 600:
+			if SmeltingBots._carry(game, s, d, 1.0 / 60.0, game.cfg.bot_carry_speed * haste, game.cfg.bot_carry_accel * haste):
+				break
+			game.advance(1.0 / 60.0)
+	game.set_meta(&"carry", s)
+
+
+## Over the pile at carrying height, and in the bed (pouring at `x`) at carrying height.
+func _above_pile(game: SmeltingMinigame) -> Vector2:
+	return Vector2(game.shovel.pile_rect.get_center().x, game.cfg.bot_carry_y)
+
+
+func _above_bed(game: SmeltingMinigame, x: float = 50.0) -> Vector2:
+	return Vector2(x - (game.shovel.pour_x() - game.shovel.pos.x), game.cfg.bot_carry_y)
+
+
 func test_smelting_is_registered_for_the_smelt_operation() -> void:
 	var def := CraftMinigames.find(&"smelt")
 	check(def != CraftMinigames.stand_in(), "smelt steps no longer use the stand-in")
@@ -165,16 +204,11 @@ func test_grade_only_changes_difficulty() -> void:
 func test_every_sway_is_visible_and_truthful() -> void:
 	var game := _open(_kit(CraftGrade.C, &"low"))
 	var pushes := []
-	var offsets := []
-	var landings := []
 	for i in 240:
 		game.advance(1.0 / 60.0)
 		pushes.append(game.draught_push)
-		offsets.append(game.shovel_offset())
-		landings.append(game.landing_x(50.0))
 	check(pushes.max() > 1.0 and pushes.min() < -1.0, "the draught swings both ways, shown by the needle and arrow")
-	check(offsets.max() > 0.5 and offsets.min() < -0.5, "the C shovel blade swings, drawn at the mouse")
-	check(landings.max() > 60.0 and landings.min() < 40.0, "and coal lands under the blade, not the mouse")
+	check_near(game.shovel.angle, 0.0, 0.0001, "a shovel held still stays level")
 	# The hollow marker (forecast) tells the truth about heat on its way.
 	for i in 4:
 		game.pump()
@@ -189,9 +223,24 @@ func test_every_sway_is_visible_and_truthful() -> void:
 	var calm := _open(_kit(CraftGrade.S, &"high"))
 	for i in 120:
 		calm.advance(1.0 / 60.0)
-		check(absf(calm.draught_push) < 0.001 and calm.shovel_offset() == 0.0, "no sway at all with the best kit")
-	check_near(calm.landing_x(30.0), 30.0, 0.001, "the S shovel drops right under the mouse")
+		check(absf(calm.draught_push) < 0.001 and calm.shovel.angle == 0.0, "no sway at all with the best kit")
 	calm.queue_free()
+	# The shovel's sway is how much it rocks when moved: the same move rocks the C shovel more. The
+	# rocking is the blade's drawn tilt, so the player sees it and can move more gently.
+	var rock := {}
+	for grade in [CraftGrade.S, CraftGrade.C]:
+		var g := _open(_kit(grade, &"high"))
+		g.move_shovel(_above_pile(g))
+		for i in 90:
+			g.advance(1.0 / 60.0)
+		g.move_shovel(_above_pile(g) + Vector2(60, 0))
+		var most := 0.0
+		for i in 90:
+			g.advance(1.0 / 60.0)
+			most = maxf(most, absf(g.shovel.angle))
+		rock[grade] = most
+		g.queue_free()
+	check(rock[CraftGrade.C] > rock[CraftGrade.S] * 1.3, "the C shovel rocks more than the S (%.1f vs %.1f degrees)" % [rad_to_deg(rock[CraftGrade.C]), rad_to_deg(rock[CraftGrade.S])])
 
 
 func test_actions() -> void:
@@ -206,9 +255,25 @@ func test_actions() -> void:
 	check_eq(game.pumps, 2, "the remembered press pumps when the stroke ends")
 	check(game.temperature > t0 + 40.0, "two pumps heat the furnace")
 
-	# Shovel: hold on the coal pile to fill it, a handful of pieces at a time.
-	check(not game.drop_coal(50.0), "an empty shovel drops nothing")
-	check(game.start_scooping(), "holding on the coal pile scoops")
+	# Shovel (Stalker, Dec 15: physics instead of click-to-fill): it follows the mouse, a little
+	# behind; holding left click with it in the pile scoops pieces on until it is full.
+	check(not game.tip(), "an empty shovel tips nothing")
+	game.move_shovel(_above_bed(game))
+	game.advance(0.1)
+	check(game.shovel.pos.distance_to(game.shovel.target) > 1.0, "the shovel lags a little behind the mouse")
+	_carry_to(game, [_above_bed(game)])
+	check(game.start_scooping(), "holding left click starts scooping")
+	game.advance(0.4)
+	check_near(game.shovel_fuel(), 0.0, 0.0001, "but nothing comes on until the blade is in the pile")
+	game.stop_scooping()
+	var s := {}
+	var pile := Vector2(game.shovel.pile_rect.get_center().x, game.shovel.pile_rect.position.y + 4.0)
+	for i in 300:
+		if SmeltingBots._carry(game, s, pile, 1.0 / 60.0, game.cfg.bot_carry_speed, game.cfg.bot_carry_accel):
+			break
+		game.advance(1.0 / 60.0)
+	check(game.shovel.in_pile(), "carried down into the pile")
+	check(game.start_scooping(), "holding in the pile scoops")
 	game.advance(0.25)
 	var part := game.shovel_fuel()
 	check(part > 0.0 and part < game.shovel_capacity, "a short hold picks up a little (%.2f lumps)" % part)
@@ -220,16 +285,27 @@ func test_actions() -> void:
 		game.advance(1.0 / 60.0)
 	check_near(game.shovel_fuel(), game.shovel_capacity, 0.08, "the shovel fills to what it can carry")
 	check(not game.scooping, "and stops when full")
-	check(game.shovel_load.size() >= 3, "several pieces, none a whole lump (%d)" % game.shovel_load.size())
+	check(game.shovel.load_count() >= 3, "several pieces, none a whole lump (%d)" % game.shovel.load_count())
 	for f in game.shovel_load:
 		check(f < 1.0, "a piece is less than a whole lump")
+	check(not game.start_brush(Vector2(10, 55)), "the brush waits until the shovel is tipped out")
+	game.set_meta(&"carry", s)
+	_carry_to(game, [_above_pile(game), _above_bed(game)])
 	var fuel := game.fuel
 	var carried := game.shovel_fuel()
 	var pieces := game.firebox.pieces.size()
-	check(game.drop_coal(50.0), "one click drops the whole shovelful")
-	check(game.shovel_load.is_empty(), "the shovel is empty again")
+	var delivered := game.coal_into_bed
+	check_near(carried, game.shovel_capacity, 0.08, "carried calmly, the whole shovelful is still on")
+	check(game.tip(), "a click over the bed tips the shovel out")
+	check(game.shovel.tipping(), "the blade turns over")
+	for i in 120:
+		game.advance(1.0 / 60.0)
+	check(game.shovel.is_empty(), "the shovel is empty again")
+	check(not game.shovel.tipping(), "and the blade has come back")
 	check(game.firebox.pieces.size() > pieces, "the pieces are in the bed")
-	check_near(game.fuel, fuel + carried, 0.001, "every piece lands in the fire bed")
+	check_near(game.coal_into_bed - delivered, carried, 0.0001, "every piece lands in the fire bed")
+	check(game.fuel > fuel + carried * 0.8, "where it is fuel")
+	check_eq(game.spilled_on_floor, 0, "none fell on the floor")
 	game.set_paused(true)
 	check(not game.pump(), "nothing happens while the Guide is open")
 	check(not game.start_scooping(), "nor scooping")
@@ -241,20 +317,19 @@ func test_actions() -> void:
 func test_dropped_coal_falls_and_settles() -> void:
 	var game := _open(_kit(CraftGrade.S, &"high"))
 	var box := game.firebox
-	game.start_scooping()
-	for i in 120:
-		game.advance(1.0 / 60.0)
+	_fill(game)
+	_carry_to(game, [_above_pile(game), _above_bed(game)])
 	var before := box.pieces.size()
-	check(game.drop_coal(50.0), "dropped")
+	check(game.tip(), "tipped")
+	for i in 40:
+		game.advance(1.0 / 60.0)
 	var fresh := box.pieces.slice(before)
-	var y0 := []
-	for p in fresh:
-		y0.append(p.pos.y)
+	check(fresh.size() >= 3, "the shovelful came down into the bed (%d pieces)" % fresh.size())
 	for i in 120:
 		game.advance(1.0 / 60.0)
 	for k in fresh.size():
 		var p: SmeltingFirebox.Piece = fresh[k]
-		check(p.pos.y > y0[k] + 5.0, "a dropped piece falls (%.1f to %.1f)" % [y0[k], p.pos.y])
+		check(p.pos.y > 10.0, "a tipped piece falls into the bed (%.1f)" % p.pos.y)
 		check(p.vel.length() < 20.0, "and comes to rest (speed %.1f)" % p.vel.length())
 		check(p.pos.y <= box.height - p.r + 0.1, "inside the box")
 	# Pieces do not overlap much once settled.
@@ -457,6 +532,137 @@ func test_config_changes_behaviour_without_code() -> void:
 	var quick_burn := _play(_kit(CraftGrade.S, &"high", {"config": cfg}), SmeltingBots.burner)
 	var normal_burn := _play(_kit(CraftGrade.S, &"high"), SmeltingBots.burner)
 	check(quick_burn.result.seconds < normal_burn.result.seconds, "the burn limit comes from the config")
+
+
+# --- The physics shovel (Stalker, Dec 15) -------------------------------------------------------
+
+func test_calm_carrying_spills_nothing() -> void:
+	# At the scripted players' calm pace, and the typical player's quicker one, there and back
+	# twice, with the best and the worst shovel: a full load arrives whole.
+	for kit: Array in [[CraftGrade.S, &"high"], [CraftGrade.C, &"low"]]:
+		for haste in [1.0, SmeltingConfig.new().bot_typical_carry_haste]:
+			var game := _open(_kit(kit[0], kit[1]))
+			_fill(game)
+			var n := game.shovel.load_count()
+			var f := game.shovel_fuel()
+			_carry_to(game, [_above_pile(game), _above_bed(game, 30.0), _above_pile(game), _above_bed(game, 70.0)], haste)
+			var label := "%s shovel, pace x%.2f" % [CraftGrade.letter(kit[0]), haste]
+			check_eq(game.shovel.load_count(), n, "every piece is still on (%s)" % label)
+			check_near(game.shovel_fuel(), f, 0.0001, "the full load arrives (%s)" % label)
+			check_eq(game.spilled_on_floor + game.spilled_into_bed, 0, "nothing spilled (%s)" % label)
+			game.queue_free()
+	# Holding it still at the furthest it tilts by itself does not pour it either.
+	var still := _open(_kit(CraftGrade.C, &"low"))
+	_fill(still)
+	_carry_to(still, [_above_pile(still)])
+	var n := still.shovel.load_count()
+	still.tilt_shovel(100.0)
+	for i in 180:
+		still.advance(1.0 / 60.0)
+	check_near(still.shovel.angle, still.shovel.tilt_down_limit, 0.001, "the wheel tilts it only to its limit")
+	check_eq(still.shovel.load_count(), n, "and held there, the coal stays on")
+	still.queue_free()
+
+
+func test_a_hard_jerk_spills_coal() -> void:
+	for kit: Array in [[CraftGrade.S, &"high"], [CraftGrade.C, &"low"]]:
+		var game := _open(_kit(kit[0], kit[1]))
+		_fill(game)
+		_carry_to(game, [_above_pile(game)])
+		var n := game.shovel.load_count()
+		var scooped := game.coal_scooped
+		# Flick the mouse a long way at once and back.
+		game.move_shovel(_above_pile(game) + Vector2(150, 0))
+		for i in 30:
+			game.advance(1.0 / 60.0)
+		game.move_shovel(_above_pile(game))
+		for i in 120:
+			game.advance(1.0 / 60.0)
+		var lost := n - game.shovel.load_count()
+		var label := CraftGrade.letter(kit[0])
+		check(lost >= 2, "a hard jerk throws coal off the %s shovel (%d of %d)" % [label, lost, n])
+		check_eq(game.spilled_on_floor + game.spilled_into_bed, lost, "every piece that came off is counted (%s)" % label)
+		if game.spilled_on_floor > 0:
+			check(game.coal_scooped < scooped, "coal on the floor goes back to the pile (%s)" % label)
+			check(game.message.contains("gently"), "and the player is told (%s)" % label)
+		game.queue_free()
+	# Over the bed (the whole blade inside the furnace), coal jerked off is fuel there.
+	var bed := _open(_kit(CraftGrade.S, &"high"))
+	_fill(bed)
+	_carry_to(bed, [_above_pile(bed), _above_bed(bed, 60.0)])
+	var on := bed.shovel_fuel()
+	var delivered := bed.coal_into_bed
+	bed.move_shovel(_above_bed(bed, 60.0) + Vector2(40, 0))
+	for i in 12:
+		bed.advance(1.0 / 60.0)
+	bed.move_shovel(_above_bed(bed, 60.0))
+	for i in 90:
+		bed.advance(1.0 / 60.0)
+	check(bed.spilled_into_bed > 0, "a jerk over the bed spills into it (%d pieces)" % bed.spilled_into_bed)
+	# (Measured by what went in: the bed burns some of its fuel meanwhile.)
+	check(bed.coal_into_bed > delivered + 0.1, "where it is added to the fire as fuel")
+	check_near(bed.coal_into_bed - delivered + bed.shovel_fuel(), on, 0.0001, "no coal is lost in between")
+	bed.queue_free()
+
+
+func test_the_shovel_never_flips_without_a_click() -> void:
+	var game := _open(_kit(CraftGrade.C, &"low"))
+	_fill(game)
+	var sh := game.shovel
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var lo := 0.0
+	var hi := 0.0
+	# Five seconds of the worst handling: the mouse thrown about and the wheel spun both ways.
+	for i in 300:
+		if i % 4 == 0:
+			game.move_shovel(Vector2(rng.randf_range(-100.0, 130.0), rng.randf_range(-60.0, 70.0)))
+		if i % 7 == 0:
+			game.tilt_shovel(rng.randf_range(-20.0, 20.0))
+		game.advance(1.0 / 60.0)
+		lo = minf(lo, sh.angle)
+		hi = maxf(hi, sh.angle)
+	check(hi <= sh.tilt_down_limit + 0.0001, "never tips down past its limit (%.1f of %.1f degrees)" % [rad_to_deg(hi), rad_to_deg(sh.tilt_down_limit)])
+	check(lo >= -sh.tilt_up_limit - 0.0001, "never tips up past its limit (%.1f of %.1f degrees)" % [rad_to_deg(lo), -rad_to_deg(sh.tilt_up_limit)])
+	check(sh.tilt_down_limit < deg_to_rad(45.0), "the limit is well short of upside down")
+	check(not sh.tipping(), "only a click tips it out")
+	# A click (with coal on) tips it past the limit to empty it, then it comes back.
+	game.tilt_shovel(-100.0)
+	_fill(game)
+	_carry_to(game, [_above_pile(game)])
+	check(game.tip(), "a click tips it")
+	var most := 0.0
+	for i in 120:
+		game.advance(1.0 / 60.0)
+		most = maxf(most, sh.angle)
+	check(most > deg_to_rad(90.0), "past upright, so the coal pours off (%.0f degrees)" % rad_to_deg(most))
+	check(sh.is_empty(), "it empties the shovel")
+	check(sh.angle <= sh.tilt_down_limit + 0.0001 and not sh.tipping(), "and turns back within its limits")
+	game.queue_free()
+
+
+func test_the_shovel_is_deterministic_for_a_seed() -> void:
+	var runs := []
+	for k in 2:
+		var game := _open(_kit(CraftGrade.C, &"low", {"seed": 11}))
+		_fill(game)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		for i in 240:
+			if i % 5 == 0:
+				game.move_shovel(Vector2(rng.randf_range(-90.0, 110.0), rng.randf_range(-40.0, 40.0)))
+			game.advance(1.0 / 60.0)
+		var desc := []
+		for p in game.shovel.pieces:
+			desc.append(p.pos)
+		for p in game.firebox.pieces:
+			desc.append(p.pos)
+		runs.append([desc, game.spilled_on_floor, game.spilled_into_bed, game.shovel.pos, game.shovel.angle])
+		game.queue_free()
+	check_eq(str(runs[0]), str(runs[1]), "the same seed and the same moves give exactly the same shovel and bed")
+	var a := _play(_kit(CraftGrade.C, &"low", {"seed": 4}), SmeltingBots.perfect)
+	var b := _play(_kit(CraftGrade.C, &"low", {"seed": 4}), SmeltingBots.perfect)
+	check_eq(a.verdict.score, b.verdict.score, "and a scripted game scores the same every time")
 
 
 func test_bench_opens_the_smelting_minigame() -> void:
