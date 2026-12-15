@@ -2578,3 +2578,30 @@ of checkpoint 1 in `assets/ui/hud_v05/00_README.md`). No more big bars across th
 - **Tests.** New `tests/unit/test_hud_v05_portraits.gd` (7 tests). Updated for the changed layout:
   `test_hud.gd` (vitals at the top left) and `test_hud_rework.gd` (food and water fade while
   Health and Mana stay fixed). Captures: `tests/capture_hud_v05_portraits.tscn`.
+
+## R4 lantern
+
+Stalker after the Dec 15 demo: "It should be possible to activate a lantern as an item in your
+hotbar, you don't need an off hand slot for it. You do need an off hand slot for a torch."
+
+- **Lantern.** The oil lantern is an ordinary carried item (pack or Shimmer), no longer worn in the
+  off hand. It hangs at Rascal's belt; its hotbar button (any slot, any tab), L, or right-click in
+  the pack opens and closes the shutter whatever is in his hands. `ToolBelt.lantern` /
+  `lantern_lit` hold the shutter (carried between maps); a lantern that leaves the inventory goes
+  out. It still starts lit. The Tools tab starts with its button in slot 4 (key 4); a hotbar save
+  from before gets it once (`HotbarLayout.seed_lantern`, `lantern_seeded` in the view).
+- **Torch.** New `data/items/torch.tres` (`LightItemDef.needs_hand`), wall-torch reach (5 tiles).
+  Only gives light held in the off hand; its hotbar button takes it there (the held item goes back
+  to the pack) and pressing again puts it away. The pack's off-hand slot takes torches only. A fresh
+  game starts with one in the pack.
+- **Light sources.** `CarriedLantern` has two sources on Rascal: the belt lantern (drawn at his hip)
+  and the off-hand torch (`lighting.torch`, drawn in his hand with the torch flame).
+- **Hotbar.** A light's button glows (warm glow, amber ring, a small flame) while it gives light;
+  the dock's off-hand slot shows a held torch. In combat the lantern toggles free on Rascal's turn;
+  a torch can't change hands (like tools).
+- **Placeholders.** `assets/ui/placeholders/torch_item.png` (the wall torch cut from its bracket)
+  and `oil_lantern_item.png` (the lantern art padded square so the icon is not squashed).
+- **Tests.** New `tests/unit/test_hotbar_lights.gd` (5). Updated for the asked change:
+  `test_lighting` (lantern starts at the belt, leaves the pack -> no light), `test_hotbar`
+  (lantern button on the default Tools tab), `test_inventory_ui` (off-hand weight is a torch).
+  Captures: `tests/capture_hotbar_lights.tscn`.

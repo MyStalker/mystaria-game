@@ -103,7 +103,9 @@ func test_layout_rearranges_items_and_keeps_actions() -> void:
 	check_eq(l.get_entry(&"combat", 1).kind, &"item", "item button made")
 	check(l.find(&"combat", &"action", &"quick_attack") >= 0, "the displaced action moved to a free slot")
 	check(l.place_item(&"combat", 20, &"trail_bread"), "the same item again moves its button")
-	check_eq(l.item_ids().size(), 1, "one button per item")
+	# R4 lantern: the Tools tab starts with the oil lantern's button, so two item ids in all.
+	check_eq(l.item_ids().size(), 2, "one button per item")
+	check(&"trail_bread" in l.item_ids() and &"oil_lantern" in l.item_ids(), "the bread and the lantern")
 	check(l.remove(&"combat", 20), "item buttons can be taken off")
 	var copy := HotbarLayout.new()
 	copy.from_dict(l.to_dict())
@@ -114,6 +116,8 @@ func test_layout_follows_the_tool_belt() -> void:
 	var l := HotbarLayout.new()
 	l.sync_tools([&"basic_pickaxe", &"prospector", &"sword"])
 	check_eq(l.get_entry(&"tools", 1).id, &"prospector", "tools fill the top row in belt order")
+	# R4 lantern: slot 4 starts with the lantern's button; the third tool still takes slot 3.
+	check_eq(l.get_entry(&"tools", HotbarLayout.DEFAULT_LANTERN_SLOT).id, &"oil_lantern", "the lantern starts in slot 4")
 	l.move(&"tools", 1, 5)
 	l.sync_tools([&"basic_pickaxe", &"sword"])
 	check(l.find(&"tools", &"tool", &"prospector") < 0, "a stowed tool leaves the bar")
