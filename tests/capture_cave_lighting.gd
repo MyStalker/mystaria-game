@@ -191,6 +191,7 @@ func _set_neutral(on: bool) -> void:
 			l.set_on(not on)
 	lighting.ambient.color = Color(0.92, 0.9, 0.95) if on else lighting.config.ambient
 	vis.vis.light_filter = Callable() if on else Callable(lighting, &"is_cell_lit")
+	vis.fog.set_light_field(null if on else lighting.field, world.context.rascal)
 	lighting.update_now()
 
 

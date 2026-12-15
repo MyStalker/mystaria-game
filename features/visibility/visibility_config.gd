@@ -28,6 +28,20 @@ extends Resource
 @export var remembered_tint: Color = Color(0.86, 0.9, 1.0)
 ## Colour of never-seen areas.
 @export var unseen_color: Color = Color(0.0, 0.0, 0.0)
+## Soft fog edges (Stalker, 2026-12-15: no squares). Drawing only; sight stays per cell.
+## Narrow soft edge (tiles) inside a seen cell against any hidden cell. Nothing inside a hidden
+## cell ever shows, whatever these are set to.
+@export_range(0.05, 0.9) var soft_edge_tiles: float = 0.3
+## Blur of the wide soft edge against hidden cells: tap offset in tiles (the fade spans about
+## 0.5 + this inside the seen cells).
+@export_range(0.0, 0.6) var soft_blur_tiles: float = 0.35
+## Where sight needs light: each light is fully seen out to this share of its radius, then fades
+## smoothly to nothing `light_edge_tiles` past its radius (so the lit area reads as a circle).
+@export_range(0.1, 1.0) var light_full_share: float = 0.55
+@export_range(0.0, 1.5) var light_edge_tiles: float = 0.25
+## Rascal's own cell is always seen: a soft disc this wide round his feet (tiles).
+@export var eye_full_tiles: float = 0.35
+@export var eye_reach_tiles: float = 0.95
 
 @export_group("Minimap")
 @export var minimap_enabled: bool = true

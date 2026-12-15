@@ -58,6 +58,7 @@ func setup(p_context: WorldContext) -> void:
 	if lighting != null and lighting.sight_needs_light():
 		vis.light_filter = lighting.is_cell_lit
 		lighting.field.changed.connect(_on_light_changed)
+		fog.set_light_field(lighting.field, context.rascal)
 	else:
 		lighting = null
 	refresh()

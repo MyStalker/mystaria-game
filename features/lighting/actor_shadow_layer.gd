@@ -25,6 +25,8 @@ const MIN_LENGTH := 0.35
 const MAX_LENGTH := 2.1
 ## Lights dimmer than this at the actor cast no visible shadow.
 const MIN_LEVEL := 0.05
+## A light's shadow fades out over this many tiles before the edge of its reach.
+const EDGE_FADE_TILES := 1.5
 
 var field: LightField
 ## Shadows drawn last frame (for tests and captures): Array of { caster, light, dir, length, alpha }.
@@ -85,6 +87,10 @@ func shadows_for(info: Dictionary) -> Array[Dictionary]:
 		var alpha := MAX_ALPHA * lv / (total + FILL)
 		if dist < 6.0:
 			alpha *= dist / 6.0
+		# Fades out smoothly over the last tiles of the light's reach (the lit test is per cell, so
+		# without this the shadow would pop on or off as the actor crosses a cell border).
+		var reach: float = src.light_radius_tiles()
+		alpha *= 1.0 - smoothstep(reach - EDGE_FADE_TILES, reach, dist / Grid.TILE_SIZE)
 		out.append({ "light": src, "dir": dir, "length": length, "alpha": alpha })
 	return out
 
