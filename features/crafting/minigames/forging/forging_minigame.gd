@@ -396,7 +396,7 @@ func _strike(charge_power: float, in_sweet: bool, charge: float, shake: Vector2)
 		info.cut = r.cut
 		info.needed = r.needed
 		play_impact(&"forge_chisel" if r.cut > 0.0 else &"forge_thud")
-		_sparks_at(land, 4 if r.cut > 0.0 else 2, heat)
+		_sparks_at(land, 4 if r.cut > 0.0 else 2, heat, r.cut > 0.0)
 		_shake = maxf(_shake, (2.0 + 2.0 * force) * handling.mass)
 		if r.cut > 0.0:
 			_flash[cell] = 0.25
@@ -738,24 +738,57 @@ func _build_ui() -> void:
 
 func _relayout() -> void:
 	var s := size if size.x > 10.0 else Vector2(1280, 620)
-	var left := 200.0
-	var right := 250.0
-	var top := 70.0
-	var cell := floorf(minf((s.x - left - right - 60.0) / wp.columns, (s.y - top - 70.0) / wp.rows))
-	cell = maxf(cell, 16.0)
+	# Side panels grow with the stage from the 1280x620 base (native sizes at 1080p).
+	var u := clampf(minf(s.x / 1280.0, s.y / 620.0), 1.0, 1.4)
+	var left := 200.0 * u
+	var right := 250.0 * u
+	var top := 70.0 * u
+	var avail := Vector2(s.x - left - right - 60.0, s.y - top - 70.0)
+	var anvil_tex := UiTheme.tex(UiTokens.FORGE_ANVIL)
+	var cell := 0.0
+	var origin := Vector2.ZERO
+	var art := Rect2()
+	if anvil_tex != null:
+		# The work grid sits on the anvil's flat face (S09-forging); the whole anvil, horn and
+		# heel, fits the stage, so the cell size follows from the painting.
+		var face := UiTokens.FORGE_ANVIL_FACE
+		var per_cell := minf(face.size.x / wp.columns, face.size.y / wp.rows)
+		var a := anvil_tex.get_size()
+		cell = floorf(minf(avail.x / (a.x / per_cell), avail.y / (a.y / per_cell)))
+		cell = maxf(cell, 16.0)
+		var k := cell / per_cell
+		art = Rect2(Vector2(left + 30.0 + (avail.x - a.x * k) * 0.5, top + (avail.y - a.y * k) * 0.5), a * k)
+		var grid_src := Vector2(wp.columns, wp.rows) * per_cell
+		origin = art.position + (face.position + (face.size - grid_src) * 0.5) * k
+	else:
+		cell = floorf(minf(avail.x / wp.columns, avail.y / wp.rows))
+		cell = maxf(cell, 16.0)
+		var grid_px := Vector2(wp.columns, wp.rows) * cell
+		origin = Vector2(left + 30.0 + (avail.x - grid_px.x) * 0.5, top + 10.0)
 	var grid_size := Vector2(wp.columns, wp.rows) * cell
-	var origin := Vector2(left + 30.0 + (s.x - left - right - 60.0 - grid_size.x) * 0.5, top + 10.0)
+	var rack := Rect2(Vector2(s.x - right + 10.0, top), Vector2(right - 20.0, 300.0 * u))
+	var slot_w := (rack.size.x - 10.0) / 3.0
 	_layout = {
+		"u": u,
 		"cell": cell,
 		"origin": origin,
 		"anvil": Rect2(origin - Vector2(14, 14), grid_size + Vector2(28, 28)),
-		"forge": Rect2(Vector2(20, top + 40.0), Vector2(left - 30.0, 220.0)),
-		"rack": Rect2(Vector2(s.x - right + 10.0, top), Vector2(right - 20.0, 300.0)),
-		"gauge": Rect2(Vector2(20, top + 320.0), Vector2(left - 30.0, 26.0)),
-		"strain": Rect2(Vector2(20, top + 392.0), Vector2(left - 30.0, 16.0)),
+		"anvil_art": art,
+		"forge": Rect2(Vector2(20, top + 40.0 * u), Vector2(left - 30.0, 220.0 * u)),
+		"rack": rack,
+		"slot": Vector2(slot_w, minf(slot_w * 4.0 / 3.0, 100.0 * u)),
+		"gauge": Rect2(Vector2(20, top + 320.0 * u), Vector2(left - 30.0, 26.0 * u)),
+		"strain": Rect2(Vector2(20, top + 392.0 * u), Vector2(left - 30.0, 16.0 * u)),
 	}
 	if _done_button != null:
-		_done_button.position = Vector2(s.x - right + 10.0 + (right - 20.0 - 200.0) * 0.5, s.y - 70.0)
+		_done_button.custom_minimum_size = UiTokens.BUTTON_MIN if u > 1.2 else Vector2(200, 44)
+		_done_button.size = _done_button.custom_minimum_size
+		_done_button.position = Vector2(s.x - right + 10.0 + (right - 20.0 - _done_button.size.x) * 0.5, s.y - 70.0)
+
+
+## A font size from the 1280x620 base, grown with the stage.
+func _fs(base: int) -> int:
+	return maxi(base, roundi(base * float(_layout.get("u", 1.0))))
 
 
 func screen_to_grid(pos: Vector2) -> Vector2:
@@ -774,10 +807,10 @@ func _on_anvil(pos: Vector2) -> bool:
 
 func _rack_slot_rect(i: int) -> Rect2:
 	var r: Rect2 = _layout.rack
-	var w := (r.size.x - 10.0) / 3.0
+	var slot: Vector2 = _layout.slot
 	var row := i / 3
 	var col := i % 3
-	return Rect2(r.position + Vector2(col * (w + 5.0), 26.0 + row * 112.0), Vector2(w, 100.0))
+	return Rect2(r.position + Vector2(col * (slot.x + 5.0), 26.0 * float(_layout.u) + row * (slot.y + 12.0)), slot)
 
 
 func _rack_slot_at(pos: Vector2) -> int:
@@ -807,9 +840,9 @@ func _heat_colour(t: float) -> Color:
 func _draw() -> void:
 	if wp == null or _layout.is_empty():
 		return
-	var font := get_theme_default_font()
+	var font := UiTheme.ui_font()
 	var s := size if size.x > 10.0 else Vector2(1280, 620)
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.075, 0.065, 0.07))
+	_draw_backdrop(s)
 	var shake := Vector2.ZERO
 	if _shake > 0.0:
 		shake = Vector2(sin(_vis_time * 91.0), cos(_vis_time * 77.0)) * _shake
@@ -819,19 +852,26 @@ func _draw() -> void:
 	# Header: shape, match, time.
 	var m := wp.match_ratio()
 	var title := "Forge: %s" % String(shape_name).replace("_", " ").capitalize()
-	draw_string(font, Vector2(20, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.9, 0.85))
+	draw_string(UiTheme.heading_font(), Vector2(20, 30 * float(_layout.u)), title, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(22), UiTokens.TEXT)
 	var match_col := Color(0.6, 0.6, 0.65).lerp(Color(1.0, 0.85, 0.3), clampf((m - cfg.match_for_zero_precision) / maxf(0.01, cfg.match_for_full_precision - cfg.match_for_zero_precision), 0.0, 1.0))
-	draw_string(font, Vector2(s.x * 0.5 - 90.0, 34), "Match %d%%" % roundi(m * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, match_col)
+	draw_string(UiTheme.heading_font(), Vector2(s.x * 0.5 - 90.0, 34 * float(_layout.u)), "Match %d%%" % roundi(m * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(28), match_col)
 	var t_col := Color(0.85, 0.85, 0.9) if elapsed() <= context.par_seconds else Color(1.0, 0.6, 0.5)
-	draw_string(font, Vector2(s.x - 240.0, 30), "Time %.1f / par %d s" % [elapsed(), roundi(context.par_seconds)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, t_col)
-	draw_string(font, Vector2(s.x - 240.0, 50), "Speed so far %d%%   Precision %d%%" % [roundi(speed_score_now() * 100.0), roundi(precision_now() * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.72, 0.78))
+	var rx: float = (_layout.rack as Rect2).position.x
+	draw_string(font, Vector2(rx, 30 * float(_layout.u)), "Time %.1f / par %d s" % [elapsed(), roundi(context.par_seconds)], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(16), t_col)
+	draw_string(font, Vector2(rx, 50 * float(_layout.u)), "Speed so far %d%%   Precision %d%%" % [roundi(speed_score_now() * 100.0), roundi(precision_now() * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.72, 0.78))
 
 	# Anvil.
 	var anvil: Rect2 = _layout.anvil
 	anvil.position += shake
-	draw_rect(Rect2(anvil.position + Vector2(anvil.size.x * 0.3, anvil.size.y), Vector2(anvil.size.x * 0.4, 30.0)), Color(0.16, 0.16, 0.18))
-	draw_rect(anvil, Color(0.22, 0.22, 0.25))
-	draw_rect(anvil.grow(-4.0), Color(0.27, 0.27, 0.30))
+	var anvil_tex := UiTheme.tex(UiTokens.FORGE_ANVIL)
+	var art := anvil_tex != null and (_layout.anvil_art as Rect2).size.x > 0.0
+	if art:
+		var ar: Rect2 = _layout.anvil_art
+		draw_texture_rect(anvil_tex, Rect2(ar.position + shake, ar.size), false)
+	else:
+		draw_rect(Rect2(anvil.position + Vector2(anvil.size.x * 0.3, anvil.size.y), Vector2(anvil.size.x * 0.4, 30.0)), Color(0.16, 0.16, 0.18))
+		draw_rect(anvil, Color(0.22, 0.22, 0.25))
+		draw_rect(anvil.grow(-4.0), Color(0.27, 0.27, 0.30))
 
 	# Metal and outline.
 	var piece_col := _heat_colour(temperature)
@@ -843,13 +883,18 @@ func _draw() -> void:
 			var amount := wp.at(c)
 			var tgt := wp.is_target(c)
 			if tgt:
-				draw_rect(r.grow(-1.0), Color(0.36, 0.33, 0.30, 0.55))
+				draw_rect(r.grow(-1.0), Color(0.36, 0.33, 0.30, 0.55) if not art else Color(0.12, 0.1, 0.14, 0.32))
 			if amount > 0.001 and on_anvil:
 				var fill := clampf(amount / wp.flat, 0.0, 1.0)
 				var col := piece_col
 				var inner := r.grow(-cell * 0.5 * (1.0 - sqrt(fill)) - 1.0)
-				draw_rect(inner, col)
-				if amount > wp.flat + 0.05:
+				if art:
+					_draw_metal_cell(c, r, inner, fill, amount, tgt, piece_col)
+				else:
+					draw_rect(inner, col)
+				if amount > wp.flat + 0.05 and art:
+					draw_string(font, r.position + Vector2(3, cell - 4), "+%.1f" % (amount - wp.flat), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11), Color(0.12, 0.05, 0.02))
+				elif amount > wp.flat + 0.05:
 					# Thick (excess) metal: a raised lump that grows with the extra metal.
 					var extra := amount - wp.flat
 					var lump := r.grow(-cell * 0.5 * (1.0 - clampf(0.35 + 0.3 * extra, 0.35, 0.9)))
@@ -862,7 +907,13 @@ func _draw() -> void:
 						var a := r.position + Vector2(k * cell / 3.0, cell)
 						draw_line(a, a + Vector2(cell / 3.0, -cell), Color(0.95, 0.3, 0.25, 0.8), 2.0)
 			if _flash.has(c):
-				draw_rect(r, Color(1, 1, 0.8, 0.6 * float(_flash[c]) / 0.25))
+				var flash_tex := UiTheme.tex(UiTokens.FORGE_FX_FLASH)
+				var fa := float(_flash[c]) / 0.25
+				if flash_tex != null and not AccessibilitySettings.reduced_effects():
+					var fs := r.size * (1.0 + 0.6 * (1.0 - fa))
+					draw_texture_rect(flash_tex, Rect2(r.get_center() - fs * 0.5, fs), false, Color(1, 1, 1, 0.85 * fa))
+				else:
+					draw_rect(r, Color(1, 1, 0.8, 0.6 * fa))
 	_draw_outline(origin, cell)
 
 	# Aim ring, landing point and push preview.
@@ -878,15 +929,23 @@ func _draw() -> void:
 	_draw_rack(font)
 	# Stamina.
 	if context.stamina != null and not context.practice:
-		var sr := Rect2(Vector2(20, s.y - 46.0), Vector2(170, 12))
-		draw_rect(sr, Color(0.15, 0.15, 0.2))
-		draw_rect(Rect2(sr.position, Vector2(sr.size.x * clampf(context.stamina.current / maxf(1.0, context.stamina.capacity()), 0.0, 1.0), sr.size.y)), Color(0.35, 0.6, 1.0))
-		draw_string(font, sr.position + Vector2(0, -4), "Working stamina", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.8, 0.9))
+		var sr := Rect2(Vector2(20, s.y - 46.0), Vector2(170 * float(_layout.u), 12 * float(_layout.u)))
+		draw_rect(sr, UiTokens.MINIGAME_TRACK)
+		draw_rect(Rect2(sr.position, Vector2(sr.size.x * clampf(context.stamina.current / maxf(1.0, context.stamina.capacity()), 0.0, 1.0), sr.size.y)), UiTokens.STAMINA)
+		draw_string(font, sr.position + Vector2(0, -4), "Working stamina", HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(12), UiTokens.TEXT_DIM)
 
 	# Effects.
 	for sp in _sparks:
 		var p := origin + (sp.pos as Vector2) * cell
-		draw_circle(p, 2.0, Color(1.0, 0.8 + 0.2 * sp.life, 0.4, clampf(sp.life * 2.0, 0.0, 1.0)))
+		var a := clampf(sp.life * 2.0, 0.0, 1.0)
+		var fx_tex := UiTheme.tex(UiTokens.FORGE_FX_CHIP if sp.get("chip", false) else UiTokens.FORGE_FX_SPARK) if art else null
+		if fx_tex != null:
+			var sz := cell * (0.32 if sp.get("chip", false) else 0.26)
+			draw_set_transform(p, (sp.vel as Vector2).angle() + PI * 0.25, Vector2.ONE)
+			draw_texture_rect(fx_tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(1, 1, 1, a))
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		else:
+			draw_circle(p, 2.0, Color(1.0, 0.8 + 0.2 * sp.life, 0.4, a))
 	for pu in _popups:
 		var p := origin + (pu.pos as Vector2) * cell + Vector2(-20, -18 - 30.0 * (1.0 - pu.life))
 		var col: Color = pu.colour
@@ -938,6 +997,10 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 	if land.distance_to(aim) > 0.02:
 		draw_line(aim_px, land_px, Color(1.0, 0.5, 0.4, 0.8), 1.5)
 	# Landing marker: a hammer-face circle where the blow lands.
+	var face_tex := UiTheme.tex(UiTokens.FORGE_ROUND_MARKER)
+	if face_tex != null:
+		var fr := cell * 0.3
+		draw_texture_rect(face_tex, Rect2(land_px - Vector2(fr, fr), Vector2(fr, fr) * 2.0), false, Color(1, 1, 1, 0.55))
 	draw_arc(land_px, cell * 0.28, 0, TAU, 32, mark_col, 3.0)
 	draw_circle(land_px, 3.5, mark_col)
 	_draw_charge_bar(aim_px + Vector2(-cell, cell * 0.75), cell * 2.0)
@@ -964,10 +1027,17 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 ## The charge bar under the cursor: fills while the left button is held, green sweet spot, red
 ## past it (the hammer rattles there).
 func _draw_charge_bar(at: Vector2, width: float) -> void:
-	var bar := Rect2(at, Vector2(maxf(width, 90.0), 10.0))
+	var u := float(_layout.get("u", 1.0))
+	var track_tex := UiTheme.tex(UiTokens.FORGE_BAR_TRACK)
+	var bar := Rect2(at, Vector2(maxf(width, 90.0 * u), 10.0 * u))
 	bar.position.x = at.x + (width - bar.size.x) * 0.5
-	draw_rect(bar.grow(2.0), Color(0.05, 0.05, 0.06, 0.85))
-	draw_rect(bar, Color(0.2, 0.2, 0.23))
+	if track_tex != null:
+		# Painted iron track; the zones and the fill sit in its inner channel.
+		var frame := bar.grow_individual(8.0 * u, 5.0 * u, 8.0 * u, 5.0 * u)
+		_draw_three_slice(track_tex, frame, 40.0)
+	else:
+		draw_rect(bar.grow(2.0), Color(0.05, 0.05, 0.06, 0.85))
+		draw_rect(bar, Color(0.2, 0.2, 0.23))
 	var lo := bar.position.x + bar.size.x * hammer.sweet_low()
 	var hi := bar.position.x + bar.size.x * hammer.sweet_high()
 	draw_rect(Rect2(Vector2(lo, bar.position.y), Vector2(hi - lo, bar.size.y)), Color(0.3, 0.75, 0.3, 0.8))
@@ -979,12 +1049,92 @@ func _draw_charge_bar(at: Vector2, width: float) -> void:
 			col = Color(0.6, 1.0, 0.5)
 		elif over > 0.0:
 			col = Color(1.0, 0.25, 0.2, 0.7 + 0.3 * sin(_vis_time * 40.0))
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * hammer.charge, bar.size.y)), col)
+		var fill_rect := Rect2(bar.position, Vector2(bar.size.x * hammer.charge, bar.size.y))
+		var fill_tex := UiTheme.tex(UiTokens.FORGE_BAR_FILL)
+		if fill_tex != null:
+			var src := Rect2(Vector2.ZERO, Vector2(fill_tex.get_width() * clampf(hammer.charge, 0.0, 1.0), fill_tex.get_height()))
+			draw_texture_rect_region(fill_tex, fill_rect, src, col.lightened(0.2))
+		else:
+			draw_rect(fill_rect, col)
 		var cx := bar.position.x + bar.size.x * hammer.charge
-		draw_line(Vector2(cx, bar.position.y - 3), Vector2(cx, bar.end.y + 3), Color.WHITE, 2.0)
+		var marker_tex := UiTheme.tex(UiTokens.FORGE_BAR_MARKER)
+		if marker_tex != null:
+			var mh := bar.size.y + 10.0 * u
+			var mw := mh * marker_tex.get_width() / marker_tex.get_height() * 1.6
+			draw_texture_rect(marker_tex, Rect2(Vector2(cx - mw * 0.5, bar.position.y - 5.0 * u), Vector2(mw, mh)), false)
+		else:
+			draw_line(Vector2(cx, bar.position.y - 3), Vector2(cx, bar.end.y + 3), Color.WHITE, 2.0)
 	else:
-		var font := get_theme_default_font()
-		draw_string(font, bar.position + Vector2(0, bar.size.y + 13), "Hold to charge", HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 11, Color(0.85, 0.85, 0.9, 0.7))
+		draw_string(UiTheme.ui_font(), bar.position + Vector2(0, bar.size.y + 15.0 * u), "Hold to charge", HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, _fs(11), Color(0.85, 0.85, 0.9, 0.75))
+
+
+## A horizontal bar drawn in three pieces so its rounded ends keep their shape.
+func _draw_three_slice(tex: Texture2D, r: Rect2, cap_src: float) -> void:
+	var ts := tex.get_size()
+	var cap := minf(r.size.y * cap_src / ts.y, r.size.x * 0.5)
+	draw_texture_rect_region(tex, Rect2(r.position, Vector2(cap, r.size.y)), Rect2(0, 0, cap_src, ts.y))
+	draw_texture_rect_region(tex, Rect2(r.position + Vector2(cap, 0), Vector2(r.size.x - cap * 2.0, r.size.y)), Rect2(cap_src, 0, ts.x - cap_src * 2.0, ts.y))
+	draw_texture_rect_region(tex, Rect2(Vector2(r.end.x - cap, r.position.y), Vector2(cap, r.size.y)), Rect2(ts.x - cap_src, 0, cap_src, ts.y))
+
+
+## Workshop backdrop under a dark wash, so the anvil and the panels read first.
+func _draw_backdrop(s: Vector2) -> void:
+	var back := UiTheme.tex(UiTokens.SMELT_BACKDROP)
+	draw_rect(Rect2(Vector2.ZERO, s), Color(0.075, 0.065, 0.07))
+	if back == null:
+		return
+	var ts := back.get_size()
+	var k := maxf(s.x / ts.x, s.y / ts.y)
+	var src_size := s / k
+	draw_texture_rect_region(back, Rect2(Vector2.ZERO, s), Rect2((ts - src_size) * 0.5, src_size))
+	draw_rect(Rect2(Vector2.ZERO, s), Color(0.04, 0.03, 0.035, 0.62))
+
+
+## The painted metal is grey; cold iron keeps it, hot iron takes the heat colour but keeps
+## enough light for the hammer marks to read.
+func _metal_tint(heat_col: Color) -> Color:
+	var hot := clampf(heat_col.r * 1.6 - 0.55, 0.0, 1.0)
+	var glow := Color(1.0, clampf(heat_col.g * 0.9 + 0.2, 0.0, 0.95), clampf(heat_col.b * 0.9 + 0.15, 0.0, 0.8))
+	var t := Color(0.95, 0.95, 0.97).lerp(glow, hot)
+	t.a = 1.0
+	return t
+
+
+## A wash of the heat colour over painted metal, so hot iron glows (up to near white) without
+## losing its hammer marks.
+func _heat_wash(rect: Rect2, heat_col: Color, alpha: float) -> void:
+	if heat_col.r <= 0.5:
+		return
+	var glow := heat_col.lightened(0.15)
+	glow.a = clampf((heat_col.r - 0.5) * 0.6 + (heat_col.g - 0.3) * 0.4, 0.0, 0.5) * alpha
+	draw_rect(rect.grow(-rect.size.x * 0.07), glow)
+
+
+## One grid cell of metal, painted: hammered flat when full and in the outline, worked when
+## partly drawn out or spilled, a thin smear when little is left, a lump on top of excess.
+func _draw_metal_cell(c: Vector2i, r: Rect2, inner: Rect2, fill: float, amount: float, tgt: bool, heat_col: Color) -> void:
+	var tint := _metal_tint(heat_col)
+	var id := UiTokens.FORGE_METAL_WORKED
+	var rect := inner
+	if fill >= 0.95:
+		id = UiTokens.FORGE_METAL_FLAT if tgt else UiTokens.FORGE_METAL_WORKED
+		rect = r.grow(1.0)
+	elif fill < 0.35:
+		id = UiTokens.FORGE_METAL_THIN
+		rect = r.grow(-1.0)
+		tint.a = 0.45 + fill
+	var tex := UiTheme.tex(id)
+	if tex == null:
+		draw_rect(inner, heat_col)
+		return
+	draw_texture_rect(tex, rect, false, tint)
+	_heat_wash(rect, heat_col, tint.a)
+	if amount > wp.flat + 0.05:
+		var extra := amount - wp.flat
+		var lump_tex := UiTheme.tex(UiTokens.FORGE_METAL_LUMP)
+		var lump := r.grow(-r.size.x * 0.5 * (1.0 - clampf(0.45 + 0.25 * extra, 0.45, 0.95)))
+		if lump_tex != null:
+			draw_texture_rect(lump_tex, lump, false, tint.lightened(0.2 + 0.05 * minf(extra, 2.0)))
 
 
 func _arrow(a: Vector2, b: Vector2, col: Color) -> void:
@@ -996,13 +1146,21 @@ func _arrow(a: Vector2, b: Vector2, col: Color) -> void:
 
 func _draw_forge(font: Font) -> void:
 	var r: Rect2 = _layout.forge
-	draw_rect(r, Color(0.2, 0.15, 0.13))
-	var mouth := Rect2(r.position + Vector2(14, 40), Vector2(r.size.x - 28, r.size.y - 80))
+	var u := float(_layout.u)
+	var panel := UiTheme.build().get_stylebox("panel", "HudFrame")
+	if panel != null:
+		draw_style_box(panel, r)
+	else:
+		draw_rect(r, Color(0.2, 0.15, 0.13))
+	var mouth := Rect2(r.position + Vector2(14, 40) * u, Vector2(r.size.x - 28.0 * u, r.size.y - 80.0 * u))
 	var flicker := 0.5 + 0.5 * sin(_vis_time * 11.0) * sin(_vis_time * 7.3)
+	if AccessibilitySettings.reduced_effects():
+		flicker = 0.5
 	var fire := Color(0.9, 0.35, 0.08).lerp(Color(1.0, 0.7, 0.2), flicker * (1.0 if in_forge else 0.35))
 	draw_rect(mouth, Color(0.08, 0.05, 0.04))
 	draw_rect(Rect2(mouth.position + Vector2(0, mouth.size.y * 0.55), Vector2(mouth.size.x, mouth.size.y * 0.45)), fire)
-	var bar := Rect2(r.position + Vector2(14, r.size.y - 30), Vector2(r.size.x - 28, 10))
+	_draw_forge_flames(mouth, flicker)
+	var bar := Rect2(r.position + Vector2(14.0 * u, r.size.y - 30.0 * u), Vector2(r.size.x - 28.0 * u, 10.0 * u))
 	if in_forge:
 		var share := clampf(fire_seconds / cfg.burn_seconds_in_forge, 0.0, 1.0)
 		draw_rect(bar, Color(0.15, 0.1, 0.1))
@@ -1012,14 +1170,14 @@ func _draw_forge(font: Font) -> void:
 		draw_rect(bar, Color(0.15, 0.12, 0.1))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * tongs, bar.size.y)), Color(0.75, 0.7, 0.6))
 		draw_string(font, bar.position + Vector2(0, -4), "Tongs: %s" % ("into the fire" if forge_held else "back to the anvil"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.9, 0.85, 0.75))
-	draw_string(font, r.position + Vector2(14, 26), "Forge", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.75))
+	draw_string(UiTheme.heading_font(), r.position + Vector2(14, 26) * u, "Forge", HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(16), UiTokens.TEXT)
 	# Key cap: lights up while Space is held.
-	var cap := Rect2(r.position + Vector2(r.size.x - 74, 10), Vector2(60, 22))
+	var cap := Rect2(r.position + Vector2(r.size.x - 74.0 * u, 10.0 * u), Vector2(60, 22) * u)
 	draw_rect(cap, Color(1.0, 0.75, 0.3) if forge_held else Color(0.3, 0.27, 0.25))
 	draw_rect(cap, Color(0.9, 0.85, 0.75), false, 1.5)
-	draw_string(font, cap.position + Vector2(0, 16), "Space", HORIZONTAL_ALIGNMENT_CENTER, cap.size.x, 13, Color(0.12, 0.08, 0.05) if forge_held else Color(0.9, 0.85, 0.75))
+	draw_string(font, cap.position + Vector2(0, 16 * u), "Space", HORIZONTAL_ALIGNMENT_CENTER, cap.size.x, _fs(13), Color(0.12, 0.08, 0.05) if forge_held else Color(0.9, 0.85, 0.75))
 	var hint := "Let go to take it out" if forge_held else "Hold Space to reheat"
-	draw_string(font, r.position + Vector2(14, r.size.y + 18), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.8, 0.5) if forge_held else Color(0.8, 0.75, 0.7))
+	draw_string(font, r.position + Vector2(14, r.size.y + 18 * u), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(13), Color(1.0, 0.8, 0.5) if forge_held else Color(0.8, 0.75, 0.7))
 
 	# Temperature gauge with the working band.
 	var g: Rect2 = _layout.gauge
@@ -1053,16 +1211,44 @@ func _draw_forge(font: Font) -> void:
 ## The tongs carrying the piece from the anvil (tongs = 0) into the fire (tongs = 1).
 func _draw_tongs(origin: Vector2, cell: float) -> void:
 	var r: Rect2 = _layout.forge
-	var mouth := Rect2(r.position + Vector2(14, 40), Vector2(r.size.x - 28, r.size.y - 80))
+	var u := float(_layout.u)
+	var mouth := Rect2(r.position + Vector2(14, 40) * u, Vector2(r.size.x - 28.0 * u, r.size.y - 80.0 * u))
 	var anvil_c := origin + Vector2(wp.columns, wp.rows) * cell * 0.5
 	var fire_c := mouth.get_center() + Vector2(0, mouth.size.y * 0.1)
 	var t := ease(tongs, -2.0)
 	# Lift in an arc so the piece clears the anvil edge on its way.
-	var p := anvil_c.lerp(fire_c, t) + Vector2(0, -60.0 * sin(PI * t))
-	var piece := Rect2(p - Vector2(42, 12), Vector2(84, 24))
-	draw_rect(piece.grow(2.0), _heat_colour(temperature).darkened(0.5))
-	draw_rect(piece, _heat_colour(temperature))
+	var p := anvil_c.lerp(fire_c, t) + Vector2(0, -60.0 * u * sin(PI * t))
+	var piece := Rect2(p - Vector2(42, 12) * u, Vector2(84, 24) * u)
+	var metal := UiTheme.tex(UiTokens.FORGE_METAL_FLAT)
+	if metal != null:
+		# The bar as a row of hammered squares, so the texture is not stretched.
+		var tint := _metal_tint(_heat_colour(temperature))
+		var n := ceili(piece.size.x / piece.size.y)
+		var sq := piece.size.x / n
+		for i in n:
+			var sq_rect := Rect2(piece.position + Vector2(i * sq, (piece.size.y - sq) * 0.5), Vector2(sq, sq)).grow(1.0)
+			draw_texture_rect(metal, sq_rect, false, tint)
+			_heat_wash(sq_rect, _heat_colour(temperature), 1.0)
+	else:
+		draw_rect(piece.grow(2.0), _heat_colour(temperature).darkened(0.5))
+		draw_rect(piece, _heat_colour(temperature))
 	var grip := piece.position + Vector2(piece.size.x, piece.size.y * 0.5)
+	var open_tex := UiTheme.tex(UiTokens.FORGE_TONGS_OPEN)
+	var grip_tex := UiTheme.tex(UiTokens.FORGE_TONGS_GRIP)
+	if open_tex != null and grip_tex != null:
+		# Open at the very ends of the 1-second carry (picking up / letting go), gripped between.
+		var gripping := tongs > 0.08 and tongs < 0.97
+		var tex := grip_tex if gripping else open_tex
+		var hinge := UiTokens.FORGE_TONGS_HINGE_GRIP if gripping else UiTokens.FORGE_TONGS_HINGE_OPEN
+		var k := UiTokens.FORGE_TONGS_LENGTH * u / tex.get_width()
+		# The jaw tips sit on the piece's right end; the handles trail down to the right.
+		var tip_src := Vector2(hinge.x + UiTokens.FORGE_TONGS_JAW.x, hinge.y)
+		var rot := 0.15
+		var xf := Transform2D(rot, Vector2(k, k), 0.0, grip - Vector2(tip_src.x * k, tip_src.y * k).rotated(rot) + Vector2(-piece.size.x * 0.4, 0))
+		draw_set_transform_matrix(xf)
+		draw_texture(tex, Vector2.ZERO)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	var pivot := grip + Vector2(46, 8)
 	var handle := pivot + Vector2(110, 40)
 	var iron := Color(0.32, 0.32, 0.36)
@@ -1073,34 +1259,64 @@ func _draw_tongs(origin: Vector2, cell: float) -> void:
 	draw_circle(pivot, 5.0, Color(0.5, 0.5, 0.55))
 
 
+## Flames in the forge mouth, reusing the smelting forge VFX sprites (S09-forging).
+func _draw_forge_flames(mouth: Rect2, flicker: float) -> void:
+	var flame_ids: Array = [UiTokens.SMELT_FX_FLAME]
+	var strength := 1.0 if in_forge else 0.55
+	var glow := UiTheme.tex(UiTokens.SMELT_FX_GLOW)
+	if glow != null:
+		draw_texture_rect(glow, mouth.grow(mouth.size.x * 0.04), false, Color(1, 0.75, 0.45, 0.35 + 0.35 * strength * flicker))
+	var n := 3
+	for i in n:
+		var tex := UiTheme.tex(flame_ids[i % flame_ids.size()])
+		if tex == null:
+			return
+		var h := mouth.size.y * (0.55 + 0.25 * strength) * (0.85 + 0.15 * sin(_vis_time * (5.0 + i) + i * 1.7) if not AccessibilitySettings.reduced_effects() else 1.0)
+		var w := h * tex.get_width() / tex.get_height()
+		var x := mouth.position.x + mouth.size.x * (i + 0.5) / n - w * 0.5
+		var col := Color(1, 1, 1, (0.55 + 0.4 * flicker) * strength)
+		draw_texture_rect(tex, Rect2(Vector2(x, mouth.end.y - h), Vector2(w, h)), false, col)
+
+
 func _draw_rack(font: Font) -> void:
 	var r: Rect2 = _layout.rack
-	draw_string(font, r.position + Vector2(0, 14), "Tools (1 to 6, right-click swaps)", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.8, 0.85))
+	var u := float(_layout.u)
+	draw_string(font, r.position + Vector2(0, 14 * u), "Tools (1 to 6, right-click swaps)", HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(13), UiTokens.TEXT_DIM)
+	var slot_tex := UiTheme.tex(UiTokens.FORGE_RACK_SLOT)
+	var burn_tex := UiTheme.tex(UiTokens.FORGE_BURN)
 	for i in slots.size():
 		var slot := slots[i]
 		var sr := _rack_slot_rect(i)
-		var bg := Color(0.17, 0.17, 0.2)
-		if i == current_slot:
-			bg = Color(0.32, 0.28, 0.18)
-		draw_rect(sr, bg)
-		if i == current_slot:
-			draw_rect(sr, Color(1.0, 0.85, 0.3), false, 2.0)
 		var usable: bool = slot.available and not slot.burnt
+		if slot_tex != null:
+			var base_tint := Color.WHITE if usable else Color(0.55, 0.55, 0.58)
+			if i == current_slot:
+				base_tint = Color(1.25, 1.12, 0.9)
+			draw_texture_rect(slot_tex, sr, false, base_tint)
+		else:
+			var bg := Color(0.17, 0.17, 0.2)
+			if i == current_slot:
+				bg = Color(0.32, 0.28, 0.18)
+			draw_rect(sr, bg)
+		if i == current_slot:
+			draw_rect(sr.grow(1.0), UiTokens.GOLD, false, 2.0)
+		if slot.burnt and burn_tex != null:
+			draw_texture_rect(burn_tex, Rect2(sr.position + Vector2(0, sr.size.y * 0.15), Vector2(sr.size.x, sr.size.x * burn_tex.get_height() / burn_tex.get_width())), false)
 		var tint := Color(0.85, 0.85, 0.9) if usable else Color(0.4, 0.4, 0.45)
 		# Icon: a hammer head or a chisel, sized by weight.
-		var w_scale := {&"light": 0.7, &"standard": 1.0, &"heavy": 1.35}[slot.weight] as float
-		var c := sr.position + Vector2(sr.size.x * 0.5, 34)
+		var w_scale := ({&"light": 0.7, &"standard": 1.0, &"heavy": 1.35}[slot.weight] as float) * u
+		var c := sr.position + Vector2(sr.size.x * 0.5, 34 * u)
 		if slot.design == &"hammer":
 			draw_line(c + Vector2(0, -4), c + Vector2(0, 22), Color(0.55, 0.4, 0.25) if usable else tint, 4.0)
 			draw_rect(Rect2(c - Vector2(14, 12) * w_scale, Vector2(28, 12) * w_scale), tint)
 		else:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -16) * w_scale, c + Vector2(4, -16) * w_scale, c + Vector2(4, 12) * w_scale, c + Vector2(0, 20) * w_scale, c + Vector2(-4, 12) * w_scale]), tint)
-		draw_string(font, sr.position + Vector2(4, 14), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.7, 0.7, 0.75))
+		draw_string(font, sr.position + Vector2(6, 16) * u, str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(12), UiTokens.TEXT_DIM)
 		var label: String = String(slot.weight).capitalize()
 		var mat: CraftMaterialDef = slot.material
 		if mat != null:
 			label = mat.display_name
-		draw_string(font, sr.position + Vector2(4, sr.size.y - 24), label, HORIZONTAL_ALIGNMENT_LEFT, sr.size.x - 6, 11, tint)
+		draw_string(font, sr.position + Vector2(6 * u, sr.size.y - 26 * u), label, HORIZONTAL_ALIGNMENT_LEFT, sr.size.x - 10 * u, _fs(11), tint)
 		var sub := ""
 		if slot.burnt:
 			sub = "burned"
@@ -1108,7 +1324,7 @@ func _draw_rack(font: Font) -> void:
 			sub = "grade %s" % (slot.implement as CraftImplement).grade_label
 		else:
 			sub = "not owned"
-		draw_string(font, sr.position + Vector2(4, sr.size.y - 8), sub, HORIZONTAL_ALIGNMENT_LEFT, sr.size.x - 6, 11, tint)
+		draw_string(font, sr.position + Vector2(6 * u, sr.size.y - 10 * u), sub, HORIZONTAL_ALIGNMENT_LEFT, sr.size.x - 10 * u, _fs(11), tint)
 		if mat != null and not mat.safe_on_hot_work and usable and mat.ignite_seconds > 0.0:
 			var share := clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
 			draw_rect(Rect2(sr.position + Vector2(2, sr.size.y - 4), Vector2((sr.size.x - 4) * share, 3)), Color(1.0, 0.4, 0.1))
@@ -1122,18 +1338,19 @@ func _draw_rack(font: Font) -> void:
 		var sway := sway_cells()
 		lines.append("Sway %.2f cells, steady figure 8" % sway if sway > 0.005 else "No sway (steady hand)")
 		lines.append("Past the sweet spot it rattles")
-	var y := r.position.y + 26.0 + 2.0 * 112.0 + 6.0
+	var y := _rack_slot_rect(5).end.y + 18.0 * u
 	for line in lines:
-		draw_string(font, Vector2(r.position.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 12, Color(0.75, 0.75, 0.8))
-		y += 16.0
+		draw_string(font, Vector2(r.position.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, _fs(12), UiTokens.TEXT_DIM)
+		y += 16.0 * u
 
 
 # --- Effects (clock-driven) -------------------------------------------------------------------
 
-func _sparks_at(point: Vector2, count: int, heat: float) -> void:
+func _sparks_at(point: Vector2, count: int, heat: float, chip := false) -> void:
 	for k in count:
 		var v := Vector2.from_angle(_rng.randf_range(-PI, 0.0)) * _rng.randf_range(2.0, 6.0) * (0.4 + heat)
-		_sparks.append({"pos": point, "vel": v, "life": _rng.randf_range(0.3, 0.7)})
+		# "chip" is presentation only: chisel cuts throw metal chips instead of sparks.
+		_sparks.append({"pos": point, "vel": v, "life": _rng.randf_range(0.3, 0.7), "chip": chip})
 
 
 func _popup(text: String, point: Vector2, colour: Color) -> void:

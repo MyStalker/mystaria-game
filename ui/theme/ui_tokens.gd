@@ -242,3 +242,37 @@ const MINIGAME_TITLE := FONT_SECTION
 ## Translucent wash behind minigame readout panels (over painted backdrops).
 const MINIGAME_PANEL := Color(0.06, 0.07, 0.12, 0.82)
 const MINIGAME_TRACK := Color(0.16, 0.15, 0.2, 1.0)
+## Anvil forging set v01 (assets/ui/forging, approved 2026-12-14).
+const FORGE_ANVIL := "forge_anvil_northlight"
+## The 14x8 work grid on the anvil's flat face, in the anvil's 1659x948 source px.
+const FORGE_ANVIL_FACE := Rect2(400, 170, 1060, 606)
+const FORGE_METAL_FLAT := "forge_metal_flat"
+const FORGE_METAL_WORKED := "forge_metal_worked"
+const FORGE_METAL_LUMP := "forge_metal_lump"
+const FORGE_METAL_THIN := "forge_metal_thin"
+## Cells per repeat of a metal texture across the grid (so the face reads as one sheet).
+const FORGE_METAL_REPEAT := 4
+const FORGE_TONGS_OPEN := "forge_tongs_open"
+const FORGE_TONGS_GRIP := "forge_tongs_grip"
+## Hinge rivet of each tongs painting (1768 wide; about 31% x), the shared anchor for the swap.
+const FORGE_TONGS_HINGE_OPEN := Vector2(548, 171)
+const FORGE_TONGS_HINGE_GRIP := Vector2(552, 138)
+## Where the grip jaws hold the billet, relative to the hinge (grip painting px).
+const FORGE_TONGS_JAW := Vector2(-470, 0)
+const FORGE_TONGS_LENGTH := 360.0
+const FORGE_BAR_TRACK := "forge_bar_track"
+const FORGE_BAR_FILL := "forge_bar_tintable_fill"
+const FORGE_BAR_MARKER := "forge_bar_marker"
+const FORGE_ROUND_MARKER := "forge_round_marker"
+const FORGE_RACK_SLOT := "forge_rack_slot_base"
+const FORGE_BURN := "forge_burn_overlay"
+const FORGE_FX_SPARK := "forge_fx_spark"
+const FORGE_FX_CHIP := "forge_fx_chip"
+const FORGE_FX_FLASH := "forge_fx_flash"
+## Quench reference art (assets/ui/quench, approved_reference).
+const QUENCH_BODY := "quench_liquid_body"
+const QUENCH_BODY_NEUTRAL := "quench_liquid_body_neutral"
+const QUENCH_SURFACE := "quench_liquid_surface"
+const QUENCH_SURFACE_NEUTRAL := "quench_liquid_surface_neutral"
+const QUENCH_SUBMERSION_MASK := "quench_submersion_mask"
+const QUENCH_RIPPLES := ["quench_ripple_smooth", "quench_ripple_irregular", "quench_ripple_broken"]

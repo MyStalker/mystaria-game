@@ -5,8 +5,13 @@ extends Node
 ## (charge bar in the sweet spot), <out>_overcharge.png (held to full: the hammer rattles),
 ## <out>_tongs.png
 ## (Space held, the tongs halfway to the fire) and <out>_strain.png (strain past its limit) and <out>_cast-start.png (a cast pick head on the anvil).
+## --size=WxH sets the window (default 1280x720); the stage is the logical viewport it gives,
+## or --stage=WxH (a smaller crafting stage, e.g. 1280x620).
 
 const DEF := preload("res://features/crafting/minigames/forging/minigame.tres")
+
+var stage := Vector2(1280, 720)
+var stage_override := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -14,7 +19,17 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
-	get_window().size = Vector2i(1280, 720)
+		elif arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			stage = Vector2(int(parts[0]), int(parts[1]))
+		elif arg.begins_with("--stage="):
+			var sp := arg.trim_prefix("--stage=").split("x")
+			stage_override = Vector2(int(sp[0]), int(sp[1]))
+	get_window().size = Vector2i(stage)
+	await _frames(2)
+	# The stage is the logical viewport (the project stretches from its 1920x1080 base).
+	stage = get_viewport().get_visible_rect().size if stage_override == Vector2.ZERO else stage_override
+	print("stage ", stage)
 	var game := _open(CraftGrade.C, &"low")
 	# Play a few seconds with the flawless scripted player, then hold the aim on a lump.
 	var player := ForgingBots.perfect()
@@ -52,7 +67,7 @@ func _ready() -> void:
 	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"forge", {"kit_grade": CraftGrade.C, "station_tier": &"low", "seed": 7})
 	ctx.inputs = [{"item_id": &"boughsteel_pick_head_casting", "qty": 1, "grade": CraftGrade.B}]
 	var cast := CraftBench.open(DEF.scene, ctx, self) as ForgingMinigame
-	cast.size = Vector2(1280, 720)
+	cast.size = stage
 	cast.aim_at_cell(Vector2i(6, 3), Vector2i.UP, 0.3)
 	_run(cast, 0.3)
 	await _frames(3)
@@ -63,7 +78,7 @@ func _ready() -> void:
 func _open(kit: int, tier: StringName) -> ForgingMinigame:
 	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"forge", {"kit_grade": kit, "station_tier": tier, "seed": 7})
 	var game := CraftBench.open(DEF.scene, ctx, self) as ForgingMinigame
-	game.size = Vector2(1280, 720)
+	game.size = stage
 	return game
 
 
