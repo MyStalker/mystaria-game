@@ -106,6 +106,12 @@ func show_track(t: Dictionary, p_gained: int = 0) -> void:
 	_gain_marks.queue_redraw()
 
 
+## Badge size (the symbol-first profession tiles use a larger one than the default card row).
+func set_badge_size(s: Vector2) -> void:
+	_badge.custom_minimum_size = s
+	_badge.queue_redraw()
+
+
 func level_text() -> String:
 	return _level.text
 

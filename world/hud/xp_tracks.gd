@@ -77,11 +77,14 @@ static func crafting(profession: StringName, label: String, item: StringName) ->
 	var info := progress.level_info(rules, catalog, profession)
 	var max_level := rules.records_xp.max_level
 	var at_max: bool = info.level >= max_level
+	# Rounded down, and never shown as a full bar before the level is actually reached.
+	var needed := maxi(roundi(info.xp_per_level), 1)
+	var into := mini(floori(info.xp_into_level + 0.0001), needed - 1)
 	var detail := "Tier: %s" % info.tier_name if String(info.tier_name) != "" else ""
 	return {
 		"id": profession, "label": label, "kind": &"skill", "level": info.level,
-		"into": 0 if at_max else roundi(info.xp_into_level),
-		"needed": 0 if at_max else maxi(roundi(info.xp_per_level), 1),
+		"into": 0 if at_max else into,
+		"needed": 0 if at_max else needed,
 		"total": progress.total_xp(profession),
 		"icon": "icon_skill_" + String(profession), "item": item,
 		"detail": detail,
