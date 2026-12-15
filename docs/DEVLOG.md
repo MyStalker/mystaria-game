@@ -1969,3 +1969,7 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   tooltip on every row, ∞ / "N left" stock, quantity selector with a deal preview (appraisal,
   price or tariff, offer, total, silver before → after), Favor gate display only. No rule changes.
   Repair and shared storage are not built (no rules yet). Captures `tests/capture_shop.tscn`.
+- S10 interiors: captions and the attic hint use theme label types with sizes read from the theme
+  (so a text-size setting reaches them), tokenised outline and fade colours, and reduced effects
+  now soften the click flare to a steady brighter thin outline. Captures `tests/capture_attic.tscn`
+  day and night at 1080p and 720p, plus `--reduced --flare`.

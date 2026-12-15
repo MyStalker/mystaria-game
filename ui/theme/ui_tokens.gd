@@ -198,3 +198,10 @@ const INFINITY_GLYPH := "∞"
 ## Shop screen (S07): the two list columns and a row's height.
 const SHOP_LIST_WIDTH := 640.0
 const SHOP_ROW_HEIGHT := 88.0
+## Illustrated interiors (S10): the object caption is the DisplayTitle size times this, so it
+## follows the theme's text size; outline and the transition's dark.
+const INTERIOR_CAPTION_SCALE := 1.2
+const INTERIOR_CAPTION_OUTLINE := Color(0.06, 0.04, 0.05, 0.9)
+const INTERIOR_CAPTION_OUTLINE_SIZE := 8
+const INTERIOR_HINT_OUTLINE_SIZE := 6
+const INTERIOR_FADE := Color(0.02, 0.015, 0.02, 1.0)
