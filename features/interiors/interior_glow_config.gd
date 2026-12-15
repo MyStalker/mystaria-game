@@ -33,6 +33,15 @@ extends Resource
 ## ...then the screen fades over this long into the destination.
 @export var transition_seconds: float = 0.3
 @export_range(0.0, 3.0) var flare_boost: float = 0.9
+## With the cursor on the object the light spreads evenly all round it (like a button); it eases
+## between the leaning (near) and the round (on) look over this long.
+@export var even_fade_seconds: float = 0.12
+## A click pulses the light: one swell and fall over this long, while a ring of light runs out
+## from the outline by pulse_ring_px (width pulse_ring_width_px), fading as it goes.
+@export var pulse_seconds: float = 0.45
+@export var pulse_ring_px: float = 34.0
+@export var pulse_ring_width_px: float = 7.0
+@export_range(0.0, 2.0) var pulse_ring_strength: float = 0.7
 
 @export_group("Keyboard focus")
 ## With keyboard / controller focus the light sits at the object's centre with this radius, so
