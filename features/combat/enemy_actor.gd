@@ -1,7 +1,8 @@
 class_name EnemyActor
 extends Node2D
 ## Enemy body. Holds the persistent Combatant (so HP and state survive disengagement), draws its
-## four-way character sprite (CharacterSprites) with an HP bar, and plays reusable lunge / recoil / flash / fall
+## four-way character sprite (CharacterSprites) with an HP bar (outside combat; in combat the small
+## under-feet bars of CombatantFootBars), and plays reusable lunge / recoil / flash / fall
 ## feedback. Overworld behaviour (idle, notice, approach) is driven by CombatFeature.
 
 var combatant: Combatant
@@ -22,6 +23,9 @@ var sprinting := false
 var shot_cooldown := 0.8
 ## Captive walking behind Rascal (drawn upright with bound hands).
 var escorting := false
+## Set by CombatantFootBars while this body fights: its HP, Mana and status show in the small bars
+## under its feet (v05), so the overhead HP bar steps aside (no duplicate bars).
+var underfoot := false
 
 var _shown_hp := 0.0
 var _flash := 0.0
@@ -159,11 +163,12 @@ func _draw() -> void:
 		CharacterSprites.draw_character(self, character_id(), facing, feet, col, false, _bob)
 		if captured:
 			_draw_rope(o + Vector2(0, -_bob), s)
-	# HP bar (only once hurt, highlighted or carrying a status).
+	# HP bar outside combat (only once hurt, highlighted or carrying a status); in combat the
+	# under-feet bars (CombatantFootBars) carry it.
 	var w := 22.0 * s
 	var top := -30.0 * s
 	var has_status := not combatant.statuses.is_empty()
-	if combatant.state != Combatant.State.CAPTURED and (combatant.pool.get_hp() < combatant.pool.get_max_hp() or highlighted or has_status):
+	if not underfoot and combatant.state != Combatant.State.CAPTURED and (combatant.pool.get_hp() < combatant.pool.get_max_hp() or highlighted or has_status):
 		draw_rect(Rect2(-w / 2, top, w, 3), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, top, w * clampf(_shown_hp / combatant.pool.get_max_hp(), 0, 1), 3), Color("d0453c"))
 		if has_status:
