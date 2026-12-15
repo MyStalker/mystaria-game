@@ -17,8 +17,8 @@ extends CanvasLayer
 
 const OVERLAYS := [
 	# flag, label
-	[&"info_panel", "Info text: position, speed, tile, seed (F1)"],
-	[&"grid", "Tile grid (F2)"],
+	[&"info_panel", "Info text: position, speed, tile, seed (Ctrl+F1)"],
+	[&"grid", "Tile grid (Ctrl+F2)"],
 	[&"line_of_sight", "Line of sight (F3)"],
 	[&"stability", "Structural stability, in caves (F4)"],
 	[&"hidden_ore", "Hidden ore (F5)"],

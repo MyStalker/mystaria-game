@@ -573,5 +573,5 @@ func _process(delta: float) -> void:
 	var tool := context.tools.selected()
 	lines.append("Tool %s  durability %d/%d" % [tool.def.id, tool.durability, tool.def.max_durability] if tool else "Tool -")
 	lines.append("Zoom %.2f" % context.camera.current_zoom_level())
-	lines.append("F1 info  F2 grid  F3 sight  F4 stability  F5 ore  F10 panel")
+	lines.append("Ctrl+F1 info  Ctrl+F2 grid  F3 sight  F4 stability  F5 ore  F10 panel")
 	_debug_label.text = "\n".join(lines)

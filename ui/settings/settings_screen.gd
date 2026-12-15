@@ -58,6 +58,8 @@ const GAME_KEYS := {
 	&"zoom_in": "Zoom in",
 	&"zoom_out": "Zoom out",
 	&"combat_cancel": "Cancel (combat)",
+	&"hotbar_row_up": "Hotbar: scroll rows up",
+	&"hotbar_row_down": "Hotbar: scroll rows down",
 }
 const SPEED_CONFIG := CraftRules.CONFIG_DIR + "minigame_speed.tres"
 
@@ -362,8 +364,7 @@ func _fill_hotbar_keys() -> void:
 		var ib := Keybinds.slot_index(b)
 		return (ia if ia >= 0 else 999) < (ib if ib >= 0 else 999))
 	for t in targets:
-		var i := Keybinds.slot_index(t)
-		_key_pair(_hotbar_keys, "Slot %d" % (i + 1) if i >= 0 else "End Turn", kb.full_label(t))
+		_key_pair(_hotbar_keys, Keybinds.target_label(t), kb.full_label(t))
 	if targets.is_empty():
 		_key_pair(_hotbar_keys, "No keys", "")
 
@@ -375,7 +376,10 @@ func _game_actions() -> Array[StringName]:
 			out.append(a)
 	for a: StringName in InputMap.get_actions():
 		var s := String(a)
-		if not s.begins_with("ui_") and not s.begins_with("debug_") and not out.has(a):
+		# hotbar_* actions (the dock's tab keys and row scrolling) are listed with the hotbar keys
+		# or are fixed; ui_* and debug_* never show.
+		if not s.begins_with("ui_") and not s.begins_with("debug_") and not s.begins_with("hotbar_tab_") \
+				and not out.has(a):
 			out.append(a)
 	return out
 

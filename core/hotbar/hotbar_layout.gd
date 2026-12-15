@@ -11,12 +11,27 @@ extends RefCounted
 ##   action  a combat action id (Encounter.QUICK_ATTACK ...)
 ##   tool    a tool's item id; pressing it takes that tool from the belt in hand
 ##   item    a usable item's id (potion, food, rope); the button reuses the item's art
+##
+## Rows (v05 dock, Morrie's checkpoint 2): each tab has its own number of 12-slot rows
+## (MIN_ROWS..MAX_ROWS, DEFAULT_ROWS to start, "- row" / "+ row" in the dock), of which ROWS show
+## at once; the rest scroll. A slot index is its place on the whole page (row * COLUMNS + column),
+## so keys stay with the slot (Keybinds slot_N) whichever rows are scrolled into view. The view
+## (row count, scroll per tab, the layout lock) is saved next to the pages (view_to_dict()).
 
 signal changed
+## Scroll or lock changed (saved, but nothing on the page moved).
+signal view_changed
 
+## Rows visible at once in the dock.
 const ROWS := 2
 const COLUMNS := 12
+## Slots visible at once (the first two rows of a page; a page can be longer).
 const SIZE := ROWS * COLUMNS
+const MIN_ROWS := ROWS
+const MAX_ROWS := 8
+## Rows a tab starts with: two visible and two more to scroll to. A guess (the v05 reference shows
+## "ROWS 1-2 / 6" as an example); the player changes it with - row / + row.
+const DEFAULT_ROWS := 4
 
 const OVERWORLD := &"overworld"
 const COMBAT := &"combat"
@@ -32,8 +47,12 @@ const TABS := [
 const DEFAULT_COMBAT := [&"quick_attack", &"full_attack", &"dash", &"double_dash",
 	&"half_parry", &"full_parry", &"interact", &"capture"]
 
-## tab id -> Array (SIZE) of entry Dictionaries or null.
+## tab id -> Array (row_count(tab) * COLUMNS) of entry Dictionaries or null.
 var pages: Dictionary = {}
+## tab id -> first visible row (0 .. row_count - ROWS).
+var scroll: Dictionary = {}
+## Dragging can't rearrange the bar while locked (the dock's lock button).
+var locked := false
 
 
 func _init() -> void:
@@ -61,6 +80,8 @@ static func entry(kind: StringName, id: StringName) -> Dictionary:
 
 func reset() -> void:
 	pages = {}
+	scroll = {}
+	locked = false
 	for t in TABS:
 		reset_tab(t.id, false)
 	changed.emit()
@@ -68,7 +89,8 @@ func reset() -> void:
 
 func reset_tab(tab: StringName, notify: bool = true) -> void:
 	var page := []
-	page.resize(SIZE)
+	page.resize(DEFAULT_ROWS * COLUMNS)
+	scroll.erase(tab)
 	if tab == &"combat":
 		for i in DEFAULT_COMBAT.size():
 			page[i] = entry(&"action", DEFAULT_COMBAT[i])
@@ -89,10 +111,79 @@ func get_entry(tab: StringName, index: int) -> Variant:
 
 
 func set_entry(tab: StringName, index: int, e: Variant) -> void:
-	if index < 0 or index >= SIZE:
+	if index < 0 or index >= slot_count(tab):
 		return
 	page(tab)[index] = e
 	changed.emit()
+
+
+# --- Rows and scrolling ---------------------------------------------------------------------------
+
+func row_count(tab: StringName) -> int:
+	return int(ceil(page(tab).size() / float(COLUMNS)))
+
+
+func slot_count(tab: StringName) -> int:
+	return page(tab).size()
+
+
+## Adds an empty row at the end of `tab` (up to MAX_ROWS). Returns false when full.
+func add_row(tab: StringName) -> bool:
+	if row_count(tab) >= MAX_ROWS:
+		return false
+	var p := page(tab)
+	p.resize(p.size() + COLUMNS)
+	changed.emit()
+	return true
+
+
+## Removes the last row of `tab` if it is empty (never below MIN_ROWS; nothing is ever lost).
+func remove_row(tab: StringName) -> bool:
+	if row_count(tab) <= MIN_ROWS or not last_row_empty(tab):
+		return false
+	var p := page(tab)
+	p.resize(p.size() - COLUMNS)
+	set_scroll(tab, get_scroll(tab), false)
+	changed.emit()
+	return true
+
+
+func last_row_empty(tab: StringName) -> bool:
+	var p := page(tab)
+	for i in range(p.size() - COLUMNS, p.size()):
+		if i >= 0 and p[i] != null:
+			return false
+	return true
+
+
+## First visible row of `tab`.
+func get_scroll(tab: StringName) -> int:
+	return clampi(int(scroll.get(tab, 0)), 0, max_scroll(tab))
+
+
+func max_scroll(tab: StringName) -> int:
+	return maxi(0, row_count(tab) - ROWS)
+
+
+## Scrolls `tab` so `row` is the first visible row (clamped). Returns the row it settled on.
+func set_scroll(tab: StringName, row: int, notify: bool = true) -> int:
+	var r := clampi(row, 0, max_scroll(tab))
+	if int(scroll.get(tab, 0)) != r:
+		scroll[tab] = r
+		if notify:
+			view_changed.emit()
+	return r
+
+
+## Row a slot index sits on.
+static func row_of(index: int) -> int:
+	return index / COLUMNS
+
+
+func set_locked(on: bool) -> void:
+	if locked != on:
+		locked = on
+		view_changed.emit()
 
 
 ## Slot of the first entry of `kind`/`id` on `tab`, or -1.
@@ -111,7 +202,7 @@ func first_empty(tab: StringName) -> int:
 ## Rearranges: the entry at `from` goes to `to`; whatever was at `to` goes to `from`.
 func move(tab: StringName, from: int, to: int) -> bool:
 	var p := page(tab)
-	if from == to or from < 0 or to < 0 or from >= SIZE or to >= SIZE or p[from] == null:
+	if from == to or from < 0 or to < 0 or from >= p.size() or to >= p.size() or p[from] == null:
 		return false
 	var held: Variant = p[to]
 	p[to] = p[from]
@@ -124,7 +215,7 @@ func move(tab: StringName, from: int, to: int) -> bool:
 ## instead (one button per item). Whatever was at `index` swaps into the old place, or is
 ## pushed to the first empty slot. Returns false when there is no room.
 func place_item(tab: StringName, index: int, item_id: StringName) -> bool:
-	if index < 0 or index >= SIZE:
+	if index < 0 or index >= slot_count(tab):
 		return false
 	var p := page(tab)
 	var existing := find(tab, &"item", item_id)
@@ -208,15 +299,49 @@ func to_dict() -> Dictionary:
 	return out
 
 
+## Rows, scroll and lock (saved beside to_dict(); HotbarState).
+func view_to_dict() -> Dictionary:
+	var r := {}
+	var sc := {}
+	for tab in pages:
+		r[String(tab)] = row_count(tab)
+		sc[String(tab)] = get_scroll(tab)
+	return { "rows": r, "scroll": sc, "locked": locked }
+
+
+## Applies a saved view. Row counts never drop a row that holds something.
+func view_from_dict(v: Dictionary) -> void:
+	var r: Dictionary = v.get("rows", {}) if v.get("rows", {}) is Dictionary else {}
+	for tab in r:
+		var id := StringName(tab)
+		if tab_info(id).is_empty() or typeof(r[tab]) not in [TYPE_INT, TYPE_FLOAT]:
+			continue
+		var want := clampi(int(r[tab]), MIN_ROWS, MAX_ROWS)
+		while row_count(id) < want:
+			page(id).resize(page(id).size() + COLUMNS)
+		while row_count(id) > want and last_row_empty(id):
+			page(id).resize(page(id).size() - COLUMNS)
+	var sc: Dictionary = v.get("scroll", {}) if v.get("scroll", {}) is Dictionary else {}
+	for tab in sc:
+		if not tab_info(StringName(tab)).is_empty() and typeof(sc[tab]) in [TYPE_INT, TYPE_FLOAT]:
+			set_scroll(StringName(tab), int(sc[tab]), false)
+	locked = bool(v.get("locked", false))
+	changed.emit()
+
+
+## Loads pages saved by to_dict(). A page keeps its length (rounded up to whole rows, at least
+## DEFAULT_ROWS: older two-row saves gain the new scroll rows); view_from_dict() then applies the
+## saved row count.
 func from_dict(d: Dictionary) -> void:
 	reset()
 	for tab in d:
 		if tab_info(StringName(tab)).is_empty():
 			continue
-		var p := []
-		p.resize(SIZE)
 		var list: Array = d[tab] if d[tab] is Array else []
-		for i in mini(list.size(), SIZE):
+		var n_rows := clampi(int(ceil(list.size() / float(COLUMNS))), DEFAULT_ROWS, MAX_ROWS)
+		var p := []
+		p.resize(n_rows * COLUMNS)
+		for i in mini(list.size(), p.size()):
 			var e: Variant = list[i]
 			if e is Dictionary and e.has("kind") and e.has("id") \
 					and String(e.kind) in ["action", "tool", "item"]:

@@ -2,6 +2,9 @@ class_name HotbarState
 ## The hotbar layout and keybindings outlive a single World (like survival's stats) and are
 ## saved to user://hotbar.cfg whenever they change, so they survive restarting the game.
 ## Tests switch `persist` off so they never read or write the player's file.
+## The v05 dock adds the view (rows per tab, scroll per tab, the lock) under "view", and the tab
+## keys (F1 / F2) are Keybinds targets mirrored onto their InputMap actions
+## (Keybinds.apply_to_input_map) whenever the keys load or change.
 
 const SAVE_PATH := "user://hotbar.cfg"
 
@@ -36,7 +39,15 @@ static func _make_defaults() -> void:
 
 static func _watch() -> void:
 	_layout.changed.connect(save)
+	_layout.view_changed.connect(save)
 	_keybinds.changed.connect(save)
+	_keybinds.changed.connect(_sync_input_map)
+	_sync_input_map()
+
+
+static func _sync_input_map() -> void:
+	if _keybinds != null:
+		_keybinds.apply_to_input_map()
 
 
 static func _load() -> void:
@@ -52,8 +63,11 @@ static func _read_file() -> void:
 		return
 	var lay: Variant = cfg.get_value("hotbar", "layout", null)
 	var keys: Variant = cfg.get_value("hotbar", "keybinds", null)
+	var view: Variant = cfg.get_value("hotbar", "view") if cfg.has_section_key("hotbar", "view") else null
 	if lay is Dictionary:
 		_layout.from_dict(lay)
+	if view is Dictionary:
+		_layout.view_from_dict(view)
 	if keys is Dictionary:
 		_keybinds.from_dict(keys)
 
@@ -63,5 +77,6 @@ static func save() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("hotbar", "layout", _layout.to_dict())
+	cfg.set_value("hotbar", "view", _layout.view_to_dict())
 	cfg.set_value("hotbar", "keybinds", _keybinds.to_dict())
 	cfg.save(SAVE_PATH)
