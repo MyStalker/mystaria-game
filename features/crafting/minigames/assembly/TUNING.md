@@ -5,14 +5,18 @@ step of the chain. Every number below lives in `assembly.tres`; open it in Godot
 with a tooltip. Grade never changes the best possible score: a worse hammer only makes clean play
 harder, a worse workbench only straightens less.
 
-**How a blow works.** Hold the left mouse button (or Space) and the hammer rises while a charge
-bar fills. Let go in the green sweet spot for a full, square blow; clean blows also take some
-lean out of the handle. Let go below it for a lighter tap that drives less: the small white tick
-beside the bar shows where a tap would stop the head exactly home. Hold past the sweet spot and
-the hammer rattles (the shared `CraftHammerCharge`, also used by forging): the blow lands off
-centre, cocks the handle over and starts to split the wood. The step ends by itself as soon as
-the head is home. Precision is lost for driving past home, for lean and for any split. A handle
-that splits through is an F; the head comes back unharmed and only the handle is lost.
+**How a blow works (since Dec 15: the same hammer as crush and press).** Hold the left mouse
+button (or Space) and the hammer winds back (`CraftHammerView`: it pulls up and back over the
+smith's shoulder in proportion to the charge) while the charge bar fills. It cannot be
+overcharged: at full it holds there and holding longer costs nothing. Weak swings do much less:
+a blow drives charge ^ `power_exponent` (2) of a full one, so half a charge drives a quarter as
+far. Let go and the hammer swings down; the blow lands `swing_seconds` (0.12 s) later, where the
+hammer was when you let go. Square blows take lean out of the handle, a full one most. The small
+white tick beside the bar shows where a tap would stop the head exactly home. A crude hammer
+drifts side to side (drawn; `hammer_sway_max_widths`), so the player leads the handle's top.
+The step ends by itself as soon as the head is home. Precision is lost for driving past home,
+for lean and for any split. Driving past home splits the wood; a handle that splits through is
+an F; the head comes back unharmed and only the handle is lost.
 
 **Two fits, picked by the recipe step's `fit` setting.**
 
@@ -28,11 +32,11 @@ that splits through is an F; the head comes back unharmed and only the handle is
 
 | Setting | Now | What it does |
 |---|---|---|
-| `charge_fill_seconds_best` / `_worst` | 0.9 / 0.65 | Seconds from empty to full charge with the S / C hammer. A cruder hammer is harder to hold steady, so the sweet spot passes sooner. |
-| `sweet_centre` | 0.70 | Centre of the sweet spot (share of a full charge). |
-| `sweet_half_width_best` / `_worst` | 0.12 / 0.07 | Half the sweet spot's width with the S / C hammer. |
-| `shake_max_widths` | 0.9 | How far the hammer rattles at a full overcharge, in handle widths. |
-| `shake_interval` | 0.03 | Seconds between rattle jumps. |
+| `charge_fill_seconds_best` / `_worst` | 0.9 / 0.65 | Seconds from empty to full charge with the S / C hammer. A cruder hammer's charge rises faster, so a finishing tap is harder to time. |
+| `power_exponent` | 2.0 | A release at charge c drives c ^ this of a full blow. |
+| `swing_seconds` | 0.12 | Seconds from letting go to the blow landing (on the minigame clock). |
+| `hammer_sway_max_widths` / `hammer_sway_period_seconds` | 0.25 / 1.1 | How far the C hammer drifts side to side (handle widths; 0 with the S hammer) and how fast. |
+| `hammer_length` | 170 | Drawn hammer length in pixels (drawing only). |
 | `glance_drive_loss` | 0.5 | Drive lost per handle width a blow lands off centre. |
 | `recover_seconds` | 0.2 | Pause after a blow before the hammer can be raised again. |
 | `blow_stamina_action` | `blow_light` | Working stamina a blow costs (from `stamina.tres`). |
@@ -49,7 +53,6 @@ that splits through is an F; the head comes back unharmed and only the handle is
 | `tilt_tolerance_degrees` / `tilt_for_zero_degrees` | 2 / 12 | 2 / 12 | Lean that is still straight / that scores nothing for straightness. |
 | `tilt_weight` | 0.5 | 0.5 | Most precision the lean can cost. |
 | `straighten_best` / `_worst` | 0.60 / 0.45 | 0.60 / 0.45 | Share of the lean a clean blow takes out on a High / Low workbench. |
-| `split_per_overcharged_blow` | 0.30 | 0.45 | Split from a blow at full overcharge. At 1.0 the handle splits (F). |
 | `split_per_overshoot` | 1.5 | 2.5 | Split per share of the depth driven past home. |
 | `split_precision_weight` | 0.5 | 0.5 | Precision lost per unit of split that did not break the handle. |
 
@@ -65,10 +68,13 @@ that splits through is an F; the head comes back unharmed and only the handle is
 |---|---|---|
 | Perfect, S kit on High | 100 | 100 |
 | Perfect, C kit on Low | 100 | 100 |
-| Typical, S kit on High | 96 (S) | 99 (S) |
-| Typical, C kit on Low | 94 (S/A) | 91 (S/A) |
-| Holds every blow to full | F (split) | F (split) |
+| Typical, S kit on High | 95 (S) | 99 (S) |
+| Typical, C kit on Low | 93.5 (S/A) | 94.5 (S/A) |
+| Holds every blow to full, S kit | 50 | 86 |
+| Holds every blow to full, C kit | 66 | 68 |
 
-The design's usual target is a typical B with the C kit; assembly is deliberately easier than
-that. To make it harder, narrow `sweet_half_width_worst`, lower `charge_fill_seconds_worst` or
-raise `split_per_overcharged_blow`.
+(Measured Dec 15 with the new hammer. Holding to full is no longer an F: the cost is driving the
+last blow past home. The shovel's S drive, 0.25, happens to reach home in exactly four full
+blows.) The design's usual target is a typical B with the C kit; assembly is deliberately easier
+than that. To make it harder, raise `hammer_sway_max_widths`, lower `charge_fill_seconds_worst`
+or raise `split_per_overshoot`.

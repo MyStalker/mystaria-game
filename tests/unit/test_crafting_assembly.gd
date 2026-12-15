@@ -72,11 +72,15 @@ func test_typical_player_does_worse_with_the_c_kit() -> void:
 		check(c >= 75.0, "%s: and at least an A with the C kit (%.1f)" % [recipe, c])
 
 
-func test_overcharging_every_blow_splits_the_handle() -> void:
-	for recipe: StringName in [&"boughsteel_pickaxe", &"boughsteel_shovel"]:
-		var out := _play(recipe, CraftGrade.C, &"low", AssemblyBots.basher())
-		check(out.result.failed, "%s: always holding to full is an F" % recipe)
-		check_eq(out.result.fail_reason, &"split", "%s: the handle split" % recipe)
+## Changed Dec 15 (Stalker: "you cannot charge it too much here"): holding every blow to full used
+## to shake the hammer and split the handle (an F). Now a full hold is just a full blow; the cost
+## of never tapping is driving the last blow past home.
+func test_holding_every_blow_to_full_overdrives_but_does_not_shake() -> void:
+	var perfect := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.perfect())
+	var out := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.basher())
+	check(not out.result.failed, "always holding to full is no longer an F")
+	check(out.seat > 1.0 + CONFIG.haft.seat_tolerance, "but the last full blow drives the head past home (%.2f)" % out.seat)
+	check(out.score < perfect.score - 15.0, "and scores well below a finishing tap (%.1f against %.1f)" % [out.score, perfect.score])
 
 
 func test_never_swinging_times_out() -> void:
@@ -110,24 +114,25 @@ func _steady_game(kit: int = CraftGrade.S, tier: StringName = &"high") -> Assemb
 	return CraftBench.open(DEF.scene, ctx, self) as AssemblyMinigame
 
 
-func _blow(game: AssemblyMinigame, charge: float = -1.0, shake: float = 0.0) -> Dictionary:
+## One blow applied at once (as it lands), `charge` 1 (full) by default.
+func _blow(game: AssemblyMinigame, charge: float = 1.0) -> Dictionary:
 	game.recover = 0.0
-	var c := game.hammer.sweet_centre if charge < 0.0 else charge
-	return game.strike({"charge": c, "in_sweet": charge < 0.0, "power": 1.0, "shake": Vector2(shake, 0.0)})
+	return game.strike({"charge": charge, "in_sweet": game.hammer.in_sweet(charge), "power": game.hammer.power_share(charge), "shake": Vector2.ZERO})
 
 
-func test_a_square_clean_blow_straightens_and_an_overcharged_one_cocks() -> void:
+## Changed Dec 15: there is no overcharge shake to cock the handle any more; a blow that lands
+## right of the handle's top (aimed there) does it instead, and nothing splits.
+func test_a_square_full_blow_straightens_and_an_off_square_one_cocks() -> void:
 	var game := _steady_game()
 	game.tilt = 6.0
 	game.set_aim(game.handle_top())
 	_blow(game)
-	check(absf(game.tilt) < 6.0 * 0.5, "a square blow in the green took out most of the lean (%.2f)" % game.tilt)
+	check(absf(game.tilt) < 6.0 * 0.5, "a square full blow took out most of the lean (%.2f)" % game.tilt)
 	check_eq(game.clean_blows, 1, "and counts as clean")
-	var before := game.split
-	game.set_aim(game.handle_top())
-	_blow(game, 1.0, 0.5)
-	check(game.tilt < -2.0, "a shaking blow landing right of the handle's top pushes it over to the left (%.2f)" % game.tilt)
-	check(game.split > before, "and starts to split it")
+	game.set_aim(game.handle_top() + 0.5)
+	_blow(game)
+	check(game.tilt < -2.0, "a blow landing right of the handle's top pushes it over to the left (%.2f)" % game.tilt)
+	check_near(game.split, 0.0, 0.0001, "and full blows do not split it")
 	game.queue_free()
 
 
@@ -139,7 +144,7 @@ func test_each_blow_bends_the_handle_less_as_it_goes_home() -> void:
 	check_near(game.tilt, 0.0, 0.0001, "no starting bend in this config")
 	game.straighten = 0.0
 	game.set_aim(0.0)
-	var info := _blow(game, game.hammer.sweet_low() * 0.3)
+	var info := _blow(game, 0.3)
 	var first := absf(info.tilt)
 	check(first >= cfg.haft.bend_per_blow_degrees * 0.5 - 0.0001, "a blow bends the handle (%.2f degrees)" % first)
 	game.seat = 0.95
@@ -154,12 +159,12 @@ func test_missing_the_top_leans_it_further_or_overcorrects() -> void:
 	var game := _steady_game()
 	game.tilt = 5.0
 	game.set_aim(0.0)
-	var short := _blow(game, game.hammer.sweet_low() * 0.2)
+	var short := _blow(game, 0.2)
 	check(game.tilt > 5.0, "leaving the hammer in the middle hits the near side: it leans further (%.2f)" % game.tilt)
 	check(not short.square, "and is not square")
 	game.tilt = 5.0
 	game.set_aim(game.handle_top() + 0.5)
-	var far := _blow(game, game.hammer.sweet_low() * 0.2)
+	var far := _blow(game, 0.2)
 	check(game.tilt < 0.0, "moving the hammer too far overcorrects it past straight (%.2f)" % game.tilt)
 	check(far.overcorrected, "and says so")
 	game.tilt = 5.0
@@ -175,24 +180,97 @@ func test_perfect_aim_converges_on_straight() -> void:
 		check(out.score >= 95.0, "%s: square, clean blows end straight with the C kit on the A forge (%.1f)" % [recipe, out.score])
 
 
-func test_a_better_forge_widens_the_sweet_spot_and_the_square_window() -> void:
+## Changed Dec 15: the hammer has no sweet spot any more, so the forge only widens the square
+## window.
+func test_a_better_forge_widens_the_square_window() -> void:
 	var c := _steady_game(CraftGrade.B, &"c")
 	var a := _steady_game(CraftGrade.B, &"a")
 	var s := _steady_game(CraftGrade.B, &"s")
 	check(c.square_tolerance < a.square_tolerance and a.square_tolerance < s.square_tolerance, "square window C < A < S forge")
-	check(c.hammer.sweet_half_width < a.hammer.sweet_half_width and a.hammer.sweet_half_width < s.hammer.sweet_half_width, "sweet spot C < A < S forge")
 	for g in [c, a, s]:
+		check(g.hammer.no_overcharge, "the hammer has no sweet spot or overcharge")
 		g.queue_free()
 
 
-func test_the_hammer_swings_down_and_plays_a_hit_sound() -> void:
+func test_the_blow_lands_after_the_swing_not_on_release() -> void:
 	check(ResourceLoader.exists("res://features/crafting/audio/cues/craft_assemble_hit.tres"), "the hit sound cue exists")
 	var game := _steady_game()
+	var struck := []
+	game.blow_struck.connect(func(info: Dictionary) -> void: struck.append(info))
 	game.set_aim(game.handle_top())
-	_blow(game)
-	check_near(game._swing, 1.0, 0.0001, "a blow starts the swing down")
-	game.advance(0.1)
-	check_near(game._swing, 0.0, 0.0001, "and it lands within swing_seconds")
+	check(game.hold_hammer(), "the hammer can be wound back")
+	_advance(game, game.hammer.fill_seconds * 1.1)
+	game.set_aim(game.handle_top() - game.drift_offset())
+	var swing := game.release_hammer()
+	check(not swing.is_empty() and game.hammer.swinging, "letting go starts the swing down")
+	check_eq(game.blows, 0, "nothing lands on release")
+	check_near(game.seat, 0.0, 0.0001, "the handle has not moved")
+	check(not game.hold_hammer(), "and the hammer cannot be wound back mid-swing")
+	# Moving the hammer mid-swing does not move the blow: it lands where it was let go.
+	var aimed := game.aim
+	game.set_aim(aimed + 0.6)
+	_advance(game, game.cfg.swing_seconds * 0.5)
+	check_eq(game.blows, 0, "halfway down: still nothing")
+	_advance(game, game.cfg.swing_seconds * 0.5 + 0.02)
+	check_eq(struck.size(), 1, "the blow lands at the end of the swing")
+	check(game.seat > 0.0, "and drives the handle")
+	check(struck[0].square, "where the hammer was when it was let go")
+	game.queue_free()
+
+
+func _advance(game: CraftMinigame, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds - 0.00001:
+		game.advance(1.0 / 120.0)
+		t += 1.0 / 120.0
+
+
+# --- The hammer (Stalker, Dec 15: charge, pull back, swing; no overcharge; weak swings do less) ----
+
+func test_the_hammer_pulls_back_with_the_charge() -> void:
+	var game := _steady_game()
+	var rest := CraftHammerView.pose_for(game.hammer)
+	game.hold_hammer()
+	var last := rest
+	var last_dist := CraftHammerView.face_point(Vector2.ZERO, rest, 100.0).length()
+	for i in 4:
+		_advance(game, game.hammer.fill_seconds * 0.25)
+		var pose := CraftHammerView.pose_for(game.hammer)
+		var dist := CraftHammerView.face_point(Vector2.ZERO, pose, 100.0).length()
+		check(pose > last, "held longer, it pulls back further (%.2f after %.2f)" % [pose, last])
+		check(dist > last_dist, "the head swings further from the handle's top (%.0f after %.0f)" % [dist, last_dist])
+		last = pose
+		last_dist = dist
+	check_near(last, 1.0, 0.02, "fully back at a full charge")
+	game.queue_free()
+
+
+func test_holding_at_full_has_no_penalty() -> void:
+	var game := _steady_game(CraftGrade.C, &"low")
+	game.set_aim(game.handle_top())
+	game.hold_hammer()
+	_advance(game, game.hammer.fill_seconds * 4.0)
+	check_near(game.hammer.charge, 1.0, 0.0001, "the charge holds at full")
+	check(game.hammer.shake_offset() == Vector2.ZERO, "the hammer does not shake")
+	# Lead the C hammer's visible drift so the blow lands square.
+	game.set_aim(game.handle_top() - game.drift_offset())
+	game.release_hammer()
+	_advance(game, game.cfg.swing_seconds + 0.02)
+	check_eq(game.blows, 1, "the blow landed")
+	check_near(game.split, 0.0, 0.0001, "no split from a long hold")
+	check_near(game.seat, game.drive_full, 0.0001, "and it drove a full blow")
+	game.queue_free()
+
+
+func test_a_weak_swing_drives_much_less() -> void:
+	var game := _steady_game()
+	game.set_aim(game.handle_top())
+	var weak := _blow(game, 0.5)
+	game.seat = 0.0
+	var full := _blow(game)
+	check_near(full.drive, game.drive_full, 0.0001, "a full blow drives a full step")
+	check_near(weak.drive, full.drive * 0.25, 0.0001, "half a charge drives a quarter as far")
+	check_near(game.charge_for(game.drive_full * 0.25), 0.5, 0.0001, "and the finishing-tap mark knows it")
 	game.queue_free()
 
 
@@ -239,3 +317,24 @@ func test_the_head_grade_still_caps_the_tool() -> void:
 	check_eq(review.earned_grade, CraftGrade.S, "a perfect fit earns an S")
 	check_eq(review.grade, CraftGrade.B, "but the pickaxe is only as good as its B head")
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_pickaxe", CraftGrade.B), 1, "a grade B pickaxe was made")
+
+
+func test_a_crude_hammer_drifts_visibly_and_can_be_led() -> void:
+	var best := _steady_game(CraftGrade.S, &"high")
+	var worst := _steady_game(CraftGrade.C, &"low")
+	check_near(best.drift_offset(), 0.0, 0.0001, "the best hammer does not drift")
+	var seen := 0.0
+	for i in 70:
+		seen = maxf(seen, absf(worst.drift_offset(i / 60.0)))
+	check(seen > worst.square_tolerance, "the C hammer drifts further than the square window (%.2f)" % seen)
+	worst.set_aim(worst.handle_top() - worst.drift_offset())
+	worst.hold_hammer()
+	_advance(worst, worst.hammer.fill_seconds * 1.2)
+	worst.set_aim(worst.handle_top() - worst.drift_offset())
+	worst.release_hammer()
+	var struck := []
+	worst.blow_struck.connect(func(info: Dictionary) -> void: struck.append(info))
+	_advance(worst, worst.cfg.swing_seconds + 0.02)
+	check(struck.size() == 1 and struck[0].square, "leading the drift lands it square")
+	best.queue_free()
+	worst.queue_free()

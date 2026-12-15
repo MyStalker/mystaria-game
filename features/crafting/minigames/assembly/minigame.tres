@@ -10,4 +10,4 @@ operation = &"assemble"
 display_name = "Assembly"
 scene = ExtResource("2_scene")
 config = ExtResource("3_config")
-guide_text = "Hold the left mouse button to charge the hammer and let go in the green to drive the handle home. Finish with a light tap so the head stops exactly home. Overcharged blows shake, cock the handle and split the wood."
+guide_text = "Hold the left mouse button to wind the hammer back and let go to swing it down onto the handle. Hold to full for a full blow (holding longer costs nothing; weak swings drive much less). Finish with a light tap so the head stops exactly home: driving past home splits the wood."

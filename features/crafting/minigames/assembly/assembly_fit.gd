@@ -66,11 +66,9 @@ extends Resource
 @export var glance_widths: float = 0.6
 
 @export_group("Splitting")
-## Split added by a blow at full overcharge (scaled down for smaller overcharges). At 1.0 the
-## handle splits and the step is an F.
-@export var split_per_overcharged_blow: float = 0.3
 ## Split added per share of the depth driven past the tolerance (driving past home crushes and
-## splits the wood).
+## splits the wood). At 1.0 the handle splits and the step is an F. (Since Dec 15 the hammer
+## cannot be overcharged, so overdriving is the only way to split it.)
 @export var split_per_overshoot: float = 1.5
 ## Precision lost per unit of split that did not break the handle (0.5: half split costs 0.25).
 @export var split_precision_weight: float = 0.5
