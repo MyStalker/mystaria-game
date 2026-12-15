@@ -228,12 +228,16 @@ func test_inspect_panel_and_flow_mode_button() -> void:
 	hud.pinned = runt.combatant
 	await get_tree().process_frame
 	check(panel.visible and panel.combatant == runt.combatant, "pinned combatant stays inspected")
-	# Flow Mode: toggle only.
+	# Flow Mode: the button shows the state; clicking it opens the settings (N05), where the
+	# master switch turns it on.
 	var bar: HudHotbar = world.context.hud.hotbar
 	check(bar.flow_button.is_visible_in_tree(), "Flow Mode button on the hotbar")
 	check_eq(bar.flow_button.text, "Flow: Off", "off by default")
-	bar.flow_button.button_pressed = true
-	check(FlowMode.state().enabled and bar.flow_button.text == "Flow: On", "click toggles it on")
+	bar.flow_button.pressed.emit()
+	check(bar.flow_panel.visible and not FlowMode.state().enabled, "click opens the settings")
+	bar.flow_panel.master_switch.button_pressed = true
+	check(FlowMode.state().enabled and bar.flow_button.text == "Flow: On", "the settings' switch turns it on")
+	bar.flow_panel.close()
 	FlowMode.state().set_button_visible(false)
 	check(not bar.flow_button.visible, "hideable")
 	FlowMode.reset()

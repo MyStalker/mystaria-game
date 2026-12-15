@@ -2126,3 +2126,14 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   (so a text-size setting reaches them), tokenised outline and fade colours, and reduced effects
   now soften the click flare to a steady brighter thin outline. Captures `tests/capture_attic.tscn`
   day and night at 1080p and 720p, plus `--reduced --flare`.
+## 2026-12-15: UI overhaul N05 (branch claude/ui-wt-n05)
+
+- N05 Flow Mode settings: `FlowMode` now holds and saves (`user://flow_mode.cfg`) the master
+  toggle, button visibility, the three eligibility checkboxes (party ambush on, normal on, enemy
+  ambush off, as approved) and independent HP-damage and mana-spent limits (% of max, each with
+  its own switch; defaults 25 % / 50 % are provisional). New `FlowModePanel` edits them, with
+  Defaults and Done. Opened by clicking the hotbar's Flow Mode button (it no longer toggles), by
+  holding the new `flow_mode` key (F; a tap toggles), or from the Keys menu when the button is
+  hidden. No combat code reads the settings and there is no result summary: Flow Mode resolution
+  is not built. Tests `tests/unit/test_flow_mode_settings.gd`; captures
+  `tests/capture_flow_mode.tscn` (`--size`).

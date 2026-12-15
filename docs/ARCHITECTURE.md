@@ -196,8 +196,16 @@ the HUD; only `add_layer_child()` (bounty prompts) still uses the 1280x720 `Lega
 - Combat calls `hud.hotbar.enter_combat(self)` / `exit_combat()`; the CombatHud keeps portraits,
   banner, log and End Combat.
 - Offensive actions (`Encounter.OFFENSIVE`) carry the offensive pip in the slot's lower left;
-  preview pips get an ivory centre dot. The Flow Mode button in the top row is a toggle only:
-  it sets `FlowMode.state().enabled` (`features/combat/flow_mode.gd`); nothing reads it yet (N05).
+  preview pips get an ivory centre dot.
+- Flow Mode (N05): `FlowMode` (`features/combat/flow_mode.gd`) holds the settings: master toggle,
+  button visibility, eligibility per opening context (party ambush / normal / enemy ambush, approved
+  defaults on / on / off), HP-damage and mana-spent limits (each on or off, % of max; provisional
+  defaults 25 / 50), saved to `user://flow_mode.cfg` (the test runner sets `persist = false` and
+  resets it before every test). `FlowModePanel` edits them; the hotbar attaches it to the HUD's
+  native layer. Clicking the Flow Mode button opens it; the `flow_mode` key (F) toggles on a tap
+  and opens it when held `UiTokens.FLOW_HOLD_SECONDS`; Keys menu > Flow Mode settings opens it when
+  the button is hidden; Escape closes it. Nothing in combat reads these settings: the pre-combat
+  resolution is not built.
 
 ### Debug panel (`scenes/debug_panel.gd`)
 Lives under Main (survives map changes). Overlays tab: one switch per `DebugFlags.FLAGS` entry, kept
@@ -266,7 +274,7 @@ assembly and carving minigame views.
 `debug_line_of_sight` F3 · `debug_stability` F4 · `debug_hidden_ore` F5 · `debug_danger_range` F6 ·
 `debug_restore_all` F7 · `debug_repair_tool` F8 · `debug_new_expedition` F9 · `debug_panel` F10 ·
 `debug_surface_area` F11 (added by the surface thread) · `debug_return_hub` F12 ·
-`toggle_inventory` Tab / I (wave 4).
+`toggle_inventory` Tab / I (wave 4) · `flow_mode` F (N05: tap toggles Flow Mode, hold opens its settings).
 
 ## File ownership for parallel work
 

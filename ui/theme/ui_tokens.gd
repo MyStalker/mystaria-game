@@ -571,3 +571,13 @@ const INTERIOR_CAPTION_OUTLINE := Color(0.06, 0.04, 0.05, 0.9)
 const INTERIOR_CAPTION_OUTLINE_SIZE := 8
 const INTERIOR_HINT_OUTLINE_SIZE := 6
 const INTERIOR_FADE := Color(0.02, 0.015, 0.02, 1.0)
+# --- N05 N04 -------------------------------------------------------------------------------------
+## Flow Mode settings panel (N05): width, limit rows (check label column, slider, value column),
+## the thin gold rule between its parts, and how long the Flow Mode hotkey must be held to open it
+## (a shorter press is a tap, which toggles Flow Mode).
+const FLOW_PANEL_WIDTH := 620.0
+const FLOW_LIMIT_LABEL_WIDTH := 236.0
+const FLOW_SLIDER_WIDTH := 180.0
+const FLOW_LIMIT_VALUE_WIDTH := 120.0
+const FLOW_RULE := Color(GOLD, 0.35)
+const FLOW_HOLD_SECONDS := 0.4
