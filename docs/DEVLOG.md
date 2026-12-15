@@ -1981,3 +1981,8 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   submersion mask is not used (the liquid shape comes from the simulation's columns).
 - Captures: `tests/capture_smelting.tscn` (`--size`, `--stage`, `--state`, `--reduced`),
   `tests/capture_forging.tscn` (`--size`, `--stage`), `tests/capture_quenching.tscn` (`--size`).
+- S09 other views: `MinigameArt` (features/crafting/minigames/shared) puts the workshop backdrop
+  under casting, assembly, alloying, carving and pressing (each keeps its own colour as a wash) and
+  gives them the theme's body font. Their layouts are not yet scaled for native 1080p; casting
+  still draws its code-shape placeholders (no casting art exists yet).
+- Verified: full suite (Linux, Godot 4.7.2 headless), 690 passed, 0 failed.
