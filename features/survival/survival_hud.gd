@@ -1,17 +1,33 @@
 class_name SurvivalHud
-extends PanelContainer
-## Survival bars: health, mana (with the sprint reserve as a thin translucent bar laid over it),
-## food and water, with the live number centred on each bar in bold. Plus a status line (mana
-## reserve in use, too exhausted to work, the message after sleeping) and, while F6 is on, buttons
-## that refill or empty each stat. Sits at the bottom left of the HUD, the same place in and out of
-## combat; the sleep prompt is with the other "E:" prompts above the hotbar.
+extends VBoxContainer
+## Rascal's vitals, top left (v05 painted HUD, Morrie's handoff, approved by Stalker Dec 15: "No
+## more big bars across the scene. Rascal's portrait shows in the top left with some smaller,
+## minimalistic bars that have no text unless moused over."):
 ##
-## Combat never makes anything pop: when it starts, the food and water rows fade out and fold away
-## over COMBAT_FADE_SECONDS while health and mana slide down into their place (the window is
-## anchored at the bottom); when it ends they fade back in.
+##   VitalsPlate    the v05 washed plate (UiHudPlate): Rascal's portrait in the original party
+##                  frame (his approved v05 crop, with the injury fill and status strips) and a
+##                  level badge, then slim text-free Health and Mana bars (UiHudVitalBar) with
+##                  their resource symbols. Health carries the status buildup (UiStatusOverlay,
+##                  a band along its bottom edge) and Mana the translucent sprint reserve overlay.
+##   SurvivalPlate  Food and Water in the same plate style, smaller. When combat starts the plate
+##                  fades out and folds away over COMBAT_FADE_SECONDS (never pops); it fades back
+##                  in when combat ends. Health and Mana never move.
+##
+## Hover or keyboard focus on a bar shows its value centred on it and a small name plate at the
+## cursor (UiHudVitalBar). Below the plates: a status line (mana reserve in use, too exhausted to
+## work, the message after sleeping) and, while F6 is on, buttons that refill or empty each stat.
+## The sleep prompt is with the other "E:" prompts above the hotbar.
 
-const BAR_WIDTH := 260.0
-const BAR_HEIGHT := 26.0
+## Health and Mana: slim bars beside the portrait.
+const BAR_WIDTH := 172.0
+const BAR_HEIGHT := 14.0
+## Food and Water: slimmer still, in the smaller plate.
+const SMALL_BAR_WIDTH := 140.0
+const SMALL_BAR_HEIGHT := 10.0
+## The portrait in the party frame (the 72 canvas drawn at this size).
+const PORTRAIT_SIZE := Vector2(86, 86)
+## The food and water plate overlaps the main plate's soft bottom edge by this much.
+const PLATE_TUCK := 5.0
 ## Seconds for food and water to fade out (or back in) when combat starts (or ends).
 const COMBAT_FADE_SECONDS := 1.5
 const STATS := [
@@ -23,8 +39,7 @@ const STATS := [
 ]
 ## The rows that fold away in combat.
 const OUT_OF_COMBAT_ONLY: Array[StringName] = [&"food", &"water"]
-## Small resource symbol per stat (assets/ui/icons/resources). The resource name lives in the
-## tooltip / accessible name.
+## Small resource symbol per stat (assets/ui/icons/resources). The name shows in the hover plate.
 const SYMBOLS := {
 	&"health": "icon_resource_health",
 	&"mana": "icon_resource_mana",
@@ -32,8 +47,9 @@ const SYMBOLS := {
 	&"water": "icon_resource_hydration",
 }
 const SHIMMER_SYMBOL := "icon_resource_shimmer"
-const SYMBOL_SIZE := Vector2(24, 24)
-const ROW_SEPARATION := 6.0
+const SYMBOL_SIZE := Vector2(18, 18)
+const SMALL_SYMBOL_SIZE := Vector2(15, 15)
+const ROW_SEPARATION := 9.0
 ## Which painted fill each stat uses (assets/ui/bars).
 const BAR_KINDS := {
 	&"health": &"health",
@@ -45,98 +61,122 @@ const SHIMMER_COLOR := UiTokens.SHIMMER
 
 var feature: SurvivalFeature
 var _bars := {}
-## stat -> the row's fold wrapper (a clipping Control whose height and opacity animate).
+## stat -> the row (symbol + bar). Food and water rows fade with their plate.
 var _rows := {}
 ## Tactical combat layout: food and water folded away (TACTICAL_COMBAT_DESIGN). Set at once;
 ## the look follows over COMBAT_FADE_SECONDS.
 var combat_layout := false
 ## 0 = exploration layout, 1 = combat layout; eases toward combat_layout each frame.
 var combat_blend := 0.0
-var _health_fill: StyleBoxFlat
 var _health_label: Label
 var _health_symbol: TextureRect
 var _status: Label
 var _debug_row: HFlowContainer
-## Sprint reserve, drawn over the bottom of the mana bar.
+## Sprint reserve, drawn over the mana bar.
 var sprint_bar: ProgressBar
-## Status buildup (frost...) as translucent bars over the health bar, icons at its right end.
+## Status buildup (frost...) as a translucent band along the health bar's bottom edge (its icon
+## is on the portrait's corner, with the portrait's status strip).
 var status_overlay: UiStatusOverlay
+## The main plate (portrait, Health, Mana) and the food and water plate with its fold wrapper.
+var vitals_plate: UiHudPlate
+var survival_plate: UiHudPlate
+var _survival_fold: Control
+## Rascal's portrait (UiInitiativePortrait drawn larger) and its level badge.
+var portrait: UiInitiativePortrait
+var level_badge: Label
 
 
 func _init() -> void:
 	name = "SurvivalHud"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A HUD window (watercolor wash + gold border) at the 1920x1080 layout.
-	theme_type_variation = &"HudFrame"
-	size_flags_vertical = Control.SIZE_SHRINK_END
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	add_theme_constant_override("separation", 0)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
+	vitals_plate = UiHudPlate.new()
+	vitals_plate.name = "VitalsPlate"
+	vitals_plate.padding = [7, 7, 18, 7]
+	vitals_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add_child(vitals_plate)
+	var main_row := HBoxContainer.new()
+	main_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_row.add_theme_constant_override("separation", 10)
+	vitals_plate.add_child(main_row)
+	main_row.add_child(_make_portrait())
+	var main_col := _column()
+	main_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	main_row.add_child(main_col)
 
-	_status = _label("")
-	_status.add_theme_color_override("font_color", Color("ffd27a"))
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.x = BAR_WIDTH + SYMBOL_SIZE.x
-	_status.visible = false
-	col.add_child(_status)
+	# Food and water: a smaller plate under the main one, its bars lined up with Health and Mana.
+	_survival_fold = Control.new()
+	_survival_fold.name = "SurvivalFold"
+	_survival_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_survival_fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add_child(_survival_fold)
+	survival_plate = UiHudPlate.new()
+	survival_plate.name = "SurvivalPlate"
+	survival_plate.padding = [12, 7, 16, 8]
+	_survival_fold.add_child(survival_plate)
+	var small_col := _column()
+	small_col.add_theme_constant_override("separation", 7)
+	survival_plate.add_child(small_col)
 
 	for i in STATS.size():
 		var s: Array = STATS[i]
-		# Each row sits in a clipping wrapper so it can fold to zero height without squashing.
-		var fold := Control.new()
-		fold.name = "%sRow" % s[1]
-		fold.clip_contents = true
-		fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fold.custom_minimum_size = Vector2(0, _row_height(i))
-		col.add_child(fold)
+		var small: bool = s[0] in OUT_OF_COMBAT_ONLY
 		var row := HBoxContainer.new()
+		row.name = "%sRow" % s[1]
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 10)
-		row.position = Vector2(0, _row_height(i) - BAR_HEIGHT)
-		fold.add_child(row)
-		var label := _label(s[1])
-		label.visible = false  # kept for the accessible name; the symbol is what shows
+		row.add_theme_constant_override("separation", 7)
+		(small_col if small else main_col).add_child(row)
+		var label := Label.new()
+		label.text = s[1]
+		label.visible = false  # kept for the accessible name; the symbol and the hover plate show
 		row.add_child(label)
 		var symbol := TextureRect.new()
 		symbol.name = "Symbol"
 		symbol.texture = UiTheme.tex(SYMBOLS[s[0]])
-		symbol.custom_minimum_size = SYMBOL_SIZE
+		symbol.custom_minimum_size = SMALL_SYMBOL_SIZE if small else SYMBOL_SIZE
 		symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		symbol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		symbol.tooltip_text = s[1]
-		symbol.mouse_filter = Control.MOUSE_FILTER_PASS
+		symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(symbol)
-		# Painted track / fill / frame bars (UiResourceBar is a ProgressBar) with the number on top.
-		var bar := UiResourceBar.new()
+		var bar := UiHudVitalBar.new()
+		bar.name = "%sBar" % s[1]
 		bar.kind = BAR_KINDS[s[0]]
-		bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)
+		bar.stat_label = s[1]
+		bar.custom_minimum_size = Vector2(SMALL_BAR_WIDTH, SMALL_BAR_HEIGHT) if small else Vector2(BAR_WIDTH, BAR_HEIGHT)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.tooltip_text = s[1]
-		bar.value_font_size = 17
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = s[2]
+		bar.value_font_size = UiTokens.HUD_VITAL_VALUE_FONT
 		row.add_child(bar)
-		fold.custom_minimum_size.x = SYMBOL_SIZE.x + 10 + BAR_WIDTH
-		_rows[s[0]] = fold
+		_rows[s[0]] = row
+		_bars[s[0]] = bar
 		if s[0] == &"health":
-			_health_fill = fill
 			_health_label = label
 			_health_symbol = symbol
-		_bars[s[0]] = bar
-		if s[0] == &"mana":
+			status_overlay = UiStatusOverlay.new()
+			# A band along the bar's bottom edge; the icon is on the portrait's corner.
+			status_overlay.inset = Vector2(2, 2)
+			status_overlay.band = 0.45
+			status_overlay.icons = false
+			bar.add_child(status_overlay)
+		elif s[0] == &"mana":
 			sprint_bar = _make_sprint_overlay()
 			bar.add_child(sprint_bar)
-		if s[0] == &"health":
-			status_overlay = UiStatusOverlay.new()
-			bar.add_child(status_overlay)
+
+	_status = _label("")
+	_status.name = "StatusLine"
+	_status.add_theme_color_override("font_color", Color("ffd27a"))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 280
+	_status.visible = false
+	add_child(_status)
 
 	_debug_row = HFlowContainer.new()
 	_debug_row.add_theme_constant_override("h_separation", 3)
-	_debug_row.custom_minimum_size.x = BAR_WIDTH + SYMBOL_SIZE.x
+	_debug_row.custom_minimum_size.x = 300
 	for pair in [["HP", &"health"], ["MP", &"mana"], ["Sprint", &"sprint"], ["Food", &"food"],
 			["Water", &"water"], ["All (F7)", &"all"]]:
 		var b := Button.new()
@@ -155,13 +195,65 @@ func _init() -> void:
 		b.theme_type_variation = &"SecondaryButton"
 		b.pressed.connect(_on_empty.bind(pair[1]))
 		_debug_row.add_child(b)
-	col.add_child(_debug_row)
-	col.move_child(_debug_row, 0)
+	add_child(_debug_row)
+	_layout_survival_plate()
 
 
-## Height of row `i` in the exploration layout: the bar plus the gap above it.
-func _row_height(i: int) -> float:
-	return BAR_HEIGHT + (ROW_SEPARATION if i > 0 else 0.0)
+func _column() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", ROW_SEPARATION)
+	return col
+
+
+func _make_portrait() -> Control:
+	portrait = UiInitiativePortrait.new()
+	portrait.name = "Portrait"
+	portrait.portrait_id = "portrait_rascal"
+	portrait.portrait_texture = UiInitiativePortrait.rascal_crop()
+	portrait.party = true
+	portrait.custom_minimum_size = PORTRAIT_SIZE
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.focus_mode = Control.FOCUS_NONE
+	portrait.mouse_filter = Control.MOUSE_FILTER_PASS
+	portrait.tooltip_text = "Rascal"
+	# Level badge: a small dark plate with the gold number over the frame's bottom-right corner
+	# (a code placeholder in the v05 look until Morrie paints one).
+	level_badge = Label.new()
+	level_badge.name = "LevelBadge"
+	level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	level_badge.add_theme_font_override("font", UiTheme.heading_font())
+	level_badge.add_theme_font_size_override("font_size", UiTokens.HUD_LEVEL_BADGE_FONT)
+	level_badge.add_theme_color_override("font_color", UiTokens.GOLD)
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTokens.HUD_LEVEL_BADGE_BG
+	box.set_corner_radius_all(4)
+	box.border_color = Color(UiTokens.GOLD, 0.35)
+	box.set_border_width_all(1)
+	box.content_margin_left = 3
+	box.content_margin_right = 3
+	level_badge.add_theme_stylebox_override("normal", box)
+	level_badge.custom_minimum_size = UiTokens.HUD_LEVEL_BADGE_SIZE
+	level_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	level_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	level_badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	level_badge.offset_right = -1
+	level_badge.offset_bottom = -1
+	portrait.add_child(level_badge)
+	return portrait
+
+
+## Places the food and water plate under the main plate, indented so its symbols and bars line up
+## under Health's and Mana's (the main plate's padding, the portrait and the row gap).
+func _layout_survival_plate() -> void:
+	var symbol_x: float = vitals_plate.padding[0] + PORTRAIT_SIZE.x + 10.0
+	var x := symbol_x - float(survival_plate.padding[0]) + (SYMBOL_SIZE.x - SMALL_SYMBOL_SIZE.x) * 0.5
+	# Tucked up over the plates' soft transparent edges so the two read as one group.
+	survival_plate.position = Vector2(maxf(x, 0.0), -PLATE_TUCK)
+	survival_plate.size = survival_plate.get_combined_minimum_size()
+	_apply_blend()
 
 
 ## Switches between the exploration and tactical combat layouts. The change animates over
@@ -175,22 +267,26 @@ func set_combat_layout(on: bool, instant: bool = false) -> void:
 
 ## Opacity of a stat's row right now (1 shown, 0 folded away). For tests.
 func row_opacity(stat: StringName) -> float:
-	return (_rows[stat] as Control).modulate.a
+	var a := (_rows[stat] as Control).modulate.a
+	if stat in OUT_OF_COMBAT_ONLY:
+		a *= survival_plate.modulate.a
+	return a
 
 
 func _apply_blend() -> void:
-	# Smoothstep: the fold starts and ends gently.
+	# Smoothstep: the fade starts and ends gently.
 	var t := combat_blend * combat_blend * (3.0 - 2.0 * combat_blend)
-	for i in STATS.size():
-		var stat: StringName = STATS[i][0]
-		if not stat in OUT_OF_COMBAT_ONLY:
-			continue
-		var fold: Control = _rows[stat]
-		# Fade a little ahead of the fold so the bar is mostly gone before the rows slide.
-		fold.modulate.a = clampf(1.0 - t * 1.25, 0.0, 1.0)
-		fold.custom_minimum_size.y = _row_height(i) * (1.0 - t)
-		fold.visible = t < 0.999
-	sprint_bar.modulate.a = 1.0 - t
+	# Fade a little ahead of the fold so the plate is mostly gone before the space closes.
+	survival_plate.modulate.a = clampf(1.0 - t * 1.25, 0.0, 1.0)
+	var plate := survival_plate.get_combined_minimum_size()
+	_survival_fold.custom_minimum_size = Vector2(survival_plate.position.x + plate.x, (plate.y - PLATE_TUCK) * (1.0 - t))
+	# Clip only while folding, so a bar's hover name plate is never cut off.
+	_survival_fold.clip_contents = t > 0.001
+	_survival_fold.visible = t < 0.999
+	for stat in OUT_OF_COMBAT_ONLY:
+		(_rows[stat] as Control).visible = t < 0.999
+	if sprint_bar != null:
+		sprint_bar.modulate.a = 1.0 - t
 
 
 func _make_sprint_overlay() -> ProgressBar:
@@ -207,17 +303,13 @@ func _make_sprint_overlay() -> ProgressBar:
 	return b
 
 
-func _draw() -> void:
-	draw_style_box(UiTheme.main_border(), Rect2(Vector2.ZERO, size))
-
-
 func _label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE + 2)
+	l.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
 	l.add_theme_color_override("font_color", UiTokens.TEXT)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	l.add_theme_constant_override("outline_size", 2)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	l.add_theme_constant_override("outline_size", 4)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -232,35 +324,44 @@ func _process(delta: float) -> void:
 	var st := feature.stats
 	if status_overlay.statuses != st.statuses:
 		status_overlay.statuses = st.statuses
+		portrait.statuses = st.statuses
 	for s in STATS:
 		var bar: ProgressBar = _bars[s[0]]
 		bar.max_value = st.get_max(s[0])
 		bar.value = st.get_value(s[0])
-		(bar as UiResourceBar).value_text = "%d/%d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
+		(bar as UiResourceBar).value_text = "%d / %d" % [ceili(st.get_value(s[0])), roundi(st.get_max(s[0]))]
 	# Shimmer: once the reserve is active the health bar shows Shimmer HP (purple).
 	var shimmer_active := st.shimmer_state == 2
-	_health_fill.bg_color = SHIMMER_COLOR if shimmer_active else STATS[0][2]
-	(_bars[&"health"] as UiResourceBar).kind = &"shimmer" if shimmer_active else &"health"
+	var hb := _bars[&"health"] as UiHudVitalBar
+	hb.kind = &"shimmer" if shimmer_active else &"health"
+	hb.stat_label = "Shimmer Guard" if shimmer_active else "Health"
 	_health_label.text = "Shimmer" if shimmer_active else "Health"
 	_health_symbol.texture = UiTheme.tex(SHIMMER_SYMBOL if shimmer_active else SYMBOLS[&"health"])
-	_health_symbol.tooltip_text = "Shimmer Guard" if shimmer_active else "Health"
-	# Keep the live number clear of the status icons at the bar's right end.
-	var value_label := _bars[&"health"].get_node_or_null(^"ValueText") as Label
-	if value_label != null:
-		value_label.offset_right = -UiStatusOverlay.icons_width(st.statuses.entries(), BAR_HEIGHT)
 	# Text equivalent of the status overlay (never colour alone): each status, severity, buildup.
+	# Kept on the bar for accessibility and shown in the portrait's tooltip; the bar itself pops
+	# no tooltip (its hover plate holds just the name).
 	var status_text := UiStatusOverlay.describe(st.statuses.entries()) if not st.statuses.is_empty() else ""
-	_bars[&"health"].tooltip_text = _health_symbol.tooltip_text + ("\n" + status_text if status_text != "" else "")
+	hb.tooltip_text = hb.stat_label + ("\n" + status_text if status_text != "" else "")
 	if shimmer_active:
-		_bars[&"health"].max_value = st.max_shimmer()
-		_bars[&"health"].value = st.shimmer
-		(_bars[&"health"] as UiResourceBar).value_text = "%d/%d" % [ceili(st.shimmer), roundi(st.max_shimmer())]
+		hb.max_value = st.max_shimmer()
+		hb.value = st.shimmer
+		hb.value_text = "%d / %d" % [ceili(st.shimmer), roundi(st.max_shimmer())]
 	elif combat_layout:
 		# In combat the Shimmer Guard waiting behind health is shown on the same bar.
-		var hb := _bars[&"health"] as UiResourceBar
 		hb.value_text += "  +%d" % ceili(st.shimmer) if st.shimmer_state == 1 else "  (broken)"
 	sprint_bar.max_value = st.max_sprint_reserve()
 	sprint_bar.value = st.sprint_reserve
+	for s in STATS:
+		(_bars[s[0]] as UiHudVitalBar).sync_reveal()
+	# Portrait: red rising as health is lost (Shimmer purple while the Guard is up), level badge.
+	if shimmer_active:
+		portrait.injury = 1.0 - st.shimmer / maxf(st.max_shimmer(), 1.0)
+	else:
+		portrait.injury = 1.0 - st.health / maxf(st.max_health(), 1.0)
+	portrait.injury_shimmer = shimmer_active
+	var level := HeroSheet.get_persistent().level
+	level_badge.text = str(level)
+	portrait.tooltip_text = "Rascal, level %d" % level + ("\n" + status_text if status_text != "" else "")
 
 	var lines := PackedStringArray()
 	if not st.can_work(1.0):

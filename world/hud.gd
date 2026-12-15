@@ -2,13 +2,14 @@ class_name Hud
 extends CanvasLayer
 ## The in-game HUD. It owns the layout; features and the HUD's own widgets fill its regions:
 ##
-##   top left      add_panel()         anything a feature wants in the left column (a Label
-##                                     gets the hint style on a message pill)
+##   top left      add_vitals()        Rascal's portrait with slim Health and Mana bars on the v05
+##                                     washed plate, food and water on a smaller plate under it
+##                                     (they fade away in combat; health and mana never move)
+##                 add_panel()         anything a feature wants in the left column, under the
+##                                     vitals (a Label gets the hint style on a message pill)
 ##   top centre    add_alert()         structural warnings
 ##   top right     add_corner_panel()  the circular minimap, then quest_tracker (the active
 ##                                     bounty, Questie style), the seed label and the F1 info text
-##   bottom left   add_vitals()        health, mana with the sprint overlay, food, water: the same
-##                                     place in and out of combat (food and water fold away in it)
 ##   bottom centre show_hint()         short messages ("Inventory full", "Tools repaired")
 ##                 add_prompt()        "E: ..." prompts (a Label gets the prompt style on a pill
 ##                                     that shows and hides with it)
@@ -91,12 +92,12 @@ func _ready() -> void:
 	add_child(native_root)
 	var left := _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	left.add_theme_constant_override("separation", 8)
+	# Top left (v05): the vitals plate first, the feature panels under it. No more big bars at the
+	# bottom left (Stalker, Dec 15).
+	_vitals = _column(left)
+	_vitals.name = "Vitals"
 	_panels = _column(left)
 	_panels.add_theme_constant_override("separation", 6)
-	# Bottom left: the vitals window, anchored at the bottom so rows folding away in combat let
-	# health and mana slide down into their place.
-	_vitals = _region(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, native_root, NATIVE_MARGIN)
-	_vitals.name = "Vitals"
 	_corner = _region(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN, native_root, NATIVE_MARGIN)
 	_corner.name = "Corner"
 	_corner.add_theme_constant_override("separation", 10)
@@ -189,7 +190,7 @@ func add_panel(control: Control) -> Control:
 	return control
 
 
-## Adds the survival bars at the bottom left (native 1080p widget).
+## Adds Rascal's vitals plate at the top left (native 1080p widget).
 func add_vitals(control: Control) -> Control:
 	_vitals.add_child(control)
 	return control
@@ -233,10 +234,11 @@ func _place_hotbar() -> void:
 	var area := native_root.size
 	var x := roundf((area.x - w) * 0.5) - HOTBAR_SHIFT
 	if hotbar.in_combat_mode():
-		# The wider Combat tab sits centred in the room between the vitals and the combat log.
-		var left := _vitals.get_global_rect().end.x - native_root.get_global_rect().position.x + 8.0
+		# The vitals moved to the top left in v05, so the wider Combat tab stays centred like the
+		# v05 reference unless that would run under the combat log; then it moves left just enough.
 		var right := area.x - COMBAT_LOG_ROOM
-		x = roundf((left + right - w) * 0.5)
+		if x + w > right:
+			x = maxf(float(NATIVE_MARGIN), roundf(right - w))
 	hotbar.position = Vector2(x, area.y - hotbar.size.y - 14)
 	var frame_h := hotbar.frame.size.y if hotbar.frame.size.y > 0 else 220.0
 	# Bottom margin of the column (NATIVE_MARGIN) plus this spacer clears the hotbar by 6 px.
