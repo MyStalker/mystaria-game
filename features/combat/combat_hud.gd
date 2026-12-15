@@ -65,6 +65,7 @@ func _init() -> void:
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_turn_plate.add_child(_banner)
 	_top = top
+	top.name = "InitiativeRow"
 	# The inspect panel (R1 art) under the initiative row, aimed at the inspected portrait.
 	_inspect = CombatInspectPanel.new()
 	add_child(_inspect)
@@ -90,6 +91,10 @@ func _init() -> void:
 	_end_combat.visible = false
 	_end_combat.pressed.connect(func() -> void: feature.end_combat_pressed())
 	add_child(_end_combat)
+	_end_combat.name = "EndCombat"
+	# HUD notifications (the XP feed, alerts, hints) keep clear of these while they show (R4 toasts).
+	for c: Control in [_top, _inspect, _log, _end_combat]:
+		c.add_to_group(HudPlacement.GROUP)
 
 
 func _label(t: String, size: int, c: Color) -> Label:

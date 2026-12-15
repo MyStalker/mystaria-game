@@ -2596,3 +2596,32 @@ dark, no squares").
   unchanged and green.
 - **Captures.** `tests/capture_cave_lighting.tscn` (neutral shots now also lift the light limit
   from the fog).
+## R4 toasts
+
+Stalker, Dec 15, after playing the demo: the mining XP notification covered the quest log, and a
+prospector in hand when a fight started kept displaying.
+
+- **Notification placement.** New `world/hud/hud_placement.gd` (`HudPlacement`, owned by the HUD
+  as `hud.placement`). Panels that take screen space are occupants: the HUD registers its own
+  (vitals, side panels, every minimap/corner panel, quest tracker, seed and debug text, the dock,
+  the controls line above it, the pack window, tutorial windows, the hotbar's menu, banner and Flow
+  panel) and other panels join the group `HudPlacement.GROUP` (the combat HUD's initiative row,
+  inspect panel, combat log and End Combat). An occupant counts while it is visible, with its rect
+  as drawn, in the native root's coordinates, so nothing has to report opening, closing,
+  collapsing, resizing or a UI-scale change. Each notification stack asks `find_spot()` every frame
+  from its usual place: the XP feed slides down the right edge (under the minimap, then under the
+  quest tracker, debug text or End Combat) and steps left of a panel only when the edge is full;
+  the top-centre alerts (structural warnings, level-up notice) slide down; the hints, prompts and
+  readouts above the dock rise. A best-first search over "just past this panel" places, where a
+  step aside costs three times a step along the slide; with nowhere free it takes the place that
+  covers least. Stacks also give way to each other (alerts, then the messages, then the XP feed).
+  The look of every notification is unchanged.
+- **Prospector in combat.** `ProspectorFeature` listens to `Events.combat_started/ended`. A fight
+  that starts with the prospector in hand brings out the sword (else the next tool on the belt),
+  stops the pulse (`ProspectorView.stop()`), clears the ore symbols, the HUD line and the controls
+  hint; during the fight it never draws its aim cone or scans. It stays put away afterwards and is
+  picked again as usual.
+- **Tests.** New `tests/unit/test_hud_placement.gd` (5: the search, XP bar clear of the quest
+  tracker, moves when a panel opens/shrinks and back when it closes, alerts and hints give way, the
+  pack window, 720p and 150 % UI scale with a tutorial and the level-up notice up) and
+  `tests/unit/test_prospector_combat.gd` (2). Captures: `tests/capture_toasts.tscn`.

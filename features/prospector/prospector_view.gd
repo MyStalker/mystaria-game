@@ -36,6 +36,13 @@ func play(reading: ProspectorScan.Reading, aim: Vector2) -> void:
 	_age = 0.0
 
 
+## Ends any pulse, ring or arrow at once (the prospector was put away).
+func stop() -> void:
+	_reading = null
+	_age = INF
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if rascal != null:
 		global_position = rascal.global_position

@@ -787,3 +787,8 @@ const FOOT_BAR_RIM := Color(0.86, 0.72, 0.42, 0.75)
 const FOOT_BAR_HP := Color("d2525c")
 const FOOT_BAR_MP := Color("5f9fe0")
 const FOOT_BAR_ICON := 7.0
+
+# --- R4 toasts ---
+## Room kept between a HUD notification (XP feed, alerts, hints) and an open panel it slides past
+## (HudPlacement).
+const HUD_PLACEMENT_GAP := 8.0
