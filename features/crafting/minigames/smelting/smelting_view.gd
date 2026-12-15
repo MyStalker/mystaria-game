@@ -9,15 +9,22 @@ extends Control
 ## The furnace body is the approved painted pack (SmeltingFurnaceArt, drawn behind this node and
 ## lit by the fire); the fire bed and the crucible chamber map onto the pack's two gameplay
 ## regions, so the simulation is unchanged, only where it is drawn. The divider and the lower lip
-## are drawn over the coal and ash, the interface over everything. Bellows, crucible, coal, ash,
-## flames, shovel and brush stay drawn with shapes until their art exists. Without the pack (or
-## with `furnace_art_enabled` off) the old all-shapes furnace is drawn.
+## are drawn over the coal and ash, the interface over everything.
+##
+## Over the pilot (S09-smelting): the workshop backdrop behind everything; the painted bellows
+## (stationary frame, leather squeezing toward its centreline through each stroke); coal pieces,
+## ash and the coal pile from the coal and ash sets; the crucible stack (rear wall, liquid rising
+## with the melt, front wall); the shovel and brush as assembled art at the mouse; the heat gauge
+## frame and tintable strip with live bands, ticks and numbers; the draught dial with a turning
+## needle; and the forge fire effects (SmeltingFx: per-coal glows and flames, shared flames,
+## embers, smoke, the pump gust). All of it reads the simulation and changes nothing. Without the
+## pack (or with `furnace_art_enabled` off) the old all-shapes furnace is drawn.
 
 const BRICK := Color("6b3a2a")
 const BRICK_DARK := Color("3d2119")
 const SOOT := Color("1c1412")
-const TEXT := Color("ece6dc")
-const TEXT_DIM := Color("a89f92")
+const TEXT := UiTokens.TEXT
+const TEXT_DIM := UiTokens.TEXT_DIM
 const BAND := Color("c9a04a")
 const COLD := Color("4a5a78")
 const HOT := Color("d64541")
@@ -41,15 +48,27 @@ var hover: StringName = &"":
 ## Last mouse position (set by the minigame); the shovel is drawn there.
 var pointer := Vector2(-1000, -1000)
 
+## The forge fire effects (null without the painted furnace).
+var fx: SmeltingFx
+
 var _art: SmeltingFurnaceArt
-var _backdrop: ColorRect
+var _backdrop: Control
 
 
 func _ready() -> void:
 	if furnace_art_enabled and SmeltingFurnaceArt.available():
 		# Behind this node's own drawing: the backdrop first, then the furnace.
-		_backdrop = ColorRect.new()
-		_backdrop.color = BACKDROP
+		var painted := UiTheme.tex(UiTokens.SMELT_BACKDROP)
+		if painted != null:
+			var tr := TextureRect.new()
+			tr.texture = painted
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			_backdrop = tr
+		else:
+			var cr := ColorRect.new()
+			cr.color = BACKDROP
+			_backdrop = cr
 		_backdrop.show_behind_parent = true
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -58,6 +77,17 @@ func _ready() -> void:
 		add_child(_art)
 		resized.connect(_place_art)
 		_place_art()
+		if game != null:
+			fx = SmeltingFx.new(game)
+
+
+## Steps the fire effects by `dt` minigame seconds (called from the minigame's tick, so the Guide
+## pause and the speed slider apply) and redraws. Reads the simulation only.
+func advance_fx(dt: float) -> void:
+	if fx != null:
+		fx.reduced = AccessibilitySettings.reduced_effects()
+		fx.step(dt)
+	queue_redraw()
 
 
 func has_art() -> bool:
@@ -119,8 +149,13 @@ func chamber_rect() -> Rect2:
 	var f := furnace_rect()
 	var fb := firebox_rect()
 	return Rect2(fb.position.x, f.position.y + f.size.y * 0.12, fb.size.x, fb.position.y - f.position.y - f.size.y * 0.12)
-func thermo_rect() -> Rect2: return _r(0.62, 0.05, 0.655, 0.88)
-func panel_rect() -> Rect2: return _r(0.71, 0.04, 0.985, 0.96)
+## The heat gauge's strip (the painted frame goes round it).
+func thermo_rect() -> Rect2:
+	return _r(0.628, 0.1, 0.652, 0.84) if props() else _r(0.62, 0.05, 0.655, 0.88)
+
+
+func panel_rect() -> Rect2:
+	return _r(0.72, 0.04, 0.985, 0.96) if props() else _r(0.71, 0.04, 0.985, 0.96)
 
 
 ## The fire bed on screen: as wide as the furnace allows, keeping the firebox's proportions,
@@ -194,6 +229,12 @@ static func fire_colour(t: float) -> Color:
 
 # --- Drawing -----------------------------------------------------------------------------------
 
+## True when the props art (bellows, coal, ash, crucible, tools, gauges) is drawn: with the
+## painted furnace.
+func props() -> bool:
+	return _art != null
+
+
 func _draw() -> void:
 	if game == null or game.cfg == null:
 		return
@@ -209,30 +250,74 @@ func _draw() -> void:
 
 
 func _font() -> Font:
-	return ThemeDB.fallback_font
+	return UiTheme.ui_font()
 
 
-func _text(pos: Vector2, s: String, font_size: int = 15, colour: Color = TEXT, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+func _text(pos: Vector2, s: String, font_size: int = UiTokens.MINIGAME_TEXT_SMALL, colour: Color = TEXT, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	draw_string(_font(), pos, s, align, width, font_size, colour)
 
 
 func _draw_title() -> void:
 	var ctx := game.context
 	var name := ctx.recipe.display_name if ctx.recipe else "Smelting"
-	_text(Vector2(size.x * 0.02, 26), "Smelting: %s" % name, 20)
+	draw_string(UiTheme.heading_font(), Vector2(size.x * 0.02, 32), "Smelting: %s" % name, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTokens.MINIGAME_TITLE, TEXT)
 	var kit := PackedStringArray()
 	for role: StringName in [&"bellows", &"furnace", &"shovel"]:
 		kit.append(ctx.implement(role).describe())
-	_text(Vector2(size.x * 0.02, 46), "  ".join(kit), 13, TEXT_DIM)
+	_text(Vector2(size.x * 0.02, 56), "  ".join(kit), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
+
+
+## Bellows compression through the stroke: 0 at rest, 1 halfway, back to 0.
+func bellows_squeeze() -> float:
+	if game.stroke_left > 0.0:
+		var k := 1.0 - game.stroke_left / game.cfg.pump_stroke_seconds
+		return sin(k * PI)
+	return 0.0
+
+
+## Where the bellows art is drawn: [origin, scale] mapping its canvas to the view, the nozzle on
+## the painted inlet. Empty without the art.
+func bellows_art_xform() -> Array:
+	if _art == null or UiTheme.tex(UiTokens.SMELT_BELLOWS_FRAME) == null:
+		return []
+	var r := bellows_rect()
+	var inlet := _art.to_view(SmeltingFurnaceArt.BELLOWS_INLET)
+	var nozzle := UiTokens.SMELT_BELLOWS_NOZZLE
+	var k := (inlet.x - r.position.x) / (nozzle.x - 17.0)
+	return [inlet - nozzle * k, k]
 
 
 func _draw_bellows() -> void:
 	var r := bellows_rect()
-	# Compression follows the stroke: 0 at rest, 1 halfway, back to 0.
-	var squeeze := 0.0
-	if game.stroke_left > 0.0:
-		var k := 1.0 - game.stroke_left / game.cfg.pump_stroke_seconds
-		squeeze = sin(k * PI)
+	var squeeze := bellows_squeeze()
+	var xf := bellows_art_xform()
+	if xf.is_empty():
+		_draw_bellows_shapes(r, squeeze)
+	else:
+		var origin: Vector2 = xf[0]
+		var k: float = xf[1]
+		var cy := UiTokens.SMELT_BELLOWS_NOZZLE.y
+		# Leather: squeezed toward its centreline, cross-fading to the compressed painting.
+		var h_exp := lerpf(1.0, UiTokens.SMELT_BELLOWS_SQUEEZE, squeeze)
+		var w := smoothstep(0.25, 0.85, squeeze)
+		var lit := Color(1, 1, 1)
+		for layer: Array in [[UiTokens.SMELT_BELLOWS_EXPANDED, h_exp, clampf((1.0 - w) * 2.0, 0.0, 1.0)],
+				[UiTokens.SMELT_BELLOWS_COMPRESSED, h_exp / UiTokens.SMELT_BELLOWS_SQUEEZE, clampf(w * 2.0, 0.0, 1.0)]]:
+			var tex := UiTheme.tex(layer[0])
+			if tex == null or layer[2] <= 0.0:
+				continue
+			draw_set_transform(origin + Vector2(0, cy * k), 0.0, Vector2(k, k * layer[1]))
+			draw_texture(tex, Vector2(0, -cy), Color(lit, layer[2]))
+		draw_set_transform(origin, 0.0, Vector2(k, k))
+		draw_texture(UiTheme.tex(UiTokens.SMELT_BELLOWS_FRAME), Vector2.ZERO)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	if hover == &"bellows":
+		draw_rect(r, HOVER, false, 2.0)
+	_text(Vector2(r.position.x, r.position.y - 10), "SPACE: pump", UiTokens.MINIGAME_TEXT, TEXT)
+	_text(Vector2(r.position.x, r.end.y + 22), "Each pump: +%d degrees" % roundi(game.next_pump_heat()), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
+
+
+func _draw_bellows_shapes(r: Rect2, squeeze: float) -> void:
 	var nozzle := Vector2(r.end.x, r.get_center().y)
 	var back_top := Vector2(r.position.x, r.position.y + r.size.y * (0.05 + 0.33 * squeeze))
 	var back_bot := Vector2(r.position.x, r.end.y - r.size.y * (0.05 + 0.33 * squeeze))
@@ -250,10 +335,6 @@ func _draw_bellows() -> void:
 		for i in 3:
 			var x := lerpf(nozzle.x, pipe_end, fposmod(game.elapsed() * 4.0 + i / 3.0, 1.0))
 			draw_circle(Vector2(x, nozzle.y), 3.0, Color(1, 1, 1, 0.5 * squeeze))
-	if hover == &"bellows":
-		draw_rect(r, HOVER, false, 2.0)
-	_text(Vector2(r.position.x, r.position.y - 10), "SPACE: pump", 16, TEXT)
-	_text(Vector2(r.position.x, r.end.y + 20), "Each pump: +%d degrees" % roundi(game.next_pump_heat()), 13, TEXT_DIM)
 
 
 func _draw_furnace() -> void:
@@ -287,12 +368,19 @@ func _draw_furnace() -> void:
 		# Chamber above the grate, lit by the fire.
 		draw_rect(chamber, SOOT)
 		draw_rect(chamber.grow(-3), glow.darkened(0.75 - 0.3 * strength))
-	_draw_crucible(chamber, glow)
+	if not _draw_crucible_art(chamber, glow):
+		_draw_crucible(chamber, glow)
 	_draw_firebox(fb, glow, strength)
 	if _art != null:
+		if fx != null:
+			var xf := bellows_art_xform()
+			var from := _art.to_view(SmeltingFurnaceArt.BELLOWS_INLET)
+			if not xf.is_empty():
+				from = xf[0] + UiTokens.SMELT_BELLOWS_NOZZLE * float(xf[1])
+			fx.draw_gust(self, from, fb)
 		_draw_front_pieces()
 	if game.message_left > 0.0:
-		_text(Vector2(f.position.x - 40, chamber.position.y - 8), game.message, 14, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, f.size.x + 80)
+		_text(Vector2(f.position.x - 40, chamber.position.y - 8), game.message, UiTokens.MINIGAME_TEXT, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, f.size.x + 80)
 
 
 func _draw_crucible(chamber: Rect2, glow: Color) -> void:
@@ -323,21 +411,97 @@ func _draw_crucible(chamber: Rect2, glow: Color) -> void:
 			draw_circle(Vector2(cx - half_w * 0.6 + i * half_w * 0.4, liquid_top - 4), 7.0 * al + 2.0, Color("7d7672").lerp(glow, melt))
 	draw_polyline(body + PackedVector2Array([body[0]]), Color("2d2622"), 3.0)
 	if game.lopsided():
-		_text(Vector2(chamber.position.x, top - 6), "Uneven heat!", 14, HOT, HORIZONTAL_ALIGNMENT_CENTER, chamber.size.x)
+		_text(Vector2(chamber.position.x, top - 6), "Uneven heat!", UiTokens.MINIGAME_TEXT, HOT, HORIZONTAL_ALIGNMENT_CENTER, chamber.size.x)
+
+
+## Where the crucible stack's 1312x1199 canvas sits on screen: [origin, scale].
+func crucible_xform(chamber: Rect2) -> Array:
+	var canvas := UiTokens.SMELT_CRUCIBLE_CANVAS
+	var h := chamber.size.y * 0.8
+	var k := h / canvas.y
+	return [Vector2(chamber.get_center().x - canvas.x * k * 0.5, chamber.end.y - 4.0 - h), k]
+
+
+## Liquid surface in the crucible canvas for the current melt: its rect (canvas px).
+func crucible_liquid_rect() -> Rect2:
+	var m := clampf(game.melt, 0.0, 1.0)
+	var top := lerpf(UiTokens.SMELT_CRUCIBLE_LIQUID_TOP_EMPTY, UiTokens.SMELT_CRUCIBLE_LIQUID_TOP_FULL, m)
+	# Lower in the crucible the cavity is narrower.
+	var w := UiTokens.SMELT_CRUCIBLE_LIQUID_SIZE.x * lerpf(0.9, 1.0, m)
+	var h := w * UiTokens.SMELT_CRUCIBLE_LIQUID_SIZE.y / UiTokens.SMELT_CRUCIBLE_LIQUID_SIZE.x
+	return Rect2(UiTokens.SMELT_CRUCIBLE_CANVAS.x * 0.5 - w * 0.5, top, w, h)
+
+
+## The crucible stack: rear wall, the charge and its liquid, front wall. The front wall hides the
+## liquid below the rim, so the pool shows more as the melt rises. False without the art.
+func _draw_crucible_art(chamber: Rect2, glow: Color) -> bool:
+	if not props():
+		return false
+	var rear := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_REAR)
+	var front := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_FRONT)
+	var liquid := UiTheme.tex(UiTokens.SMELT_CRUCIBLE_LIQUID)
+	if rear == null or front == null or liquid == null:
+		return false
+	var xf := crucible_xform(chamber)
+	var origin: Vector2 = xf[0]
+	var k: float = xf[1]
+	var canvas := UiTokens.SMELT_CRUCIBLE_CANVAS
+	var lit := _art.modulate_at(SmeltingFurnaceArt.UPPER.get_center())
+	draw_texture_rect(rear, Rect2(origin + UiTokens.SMELT_CRUCIBLE_REAR_OFFSET * k, canvas * UiTokens.SMELT_CRUCIBLE_REAR_SCALE * k), false, lit)
+	var melt := clampf(game.melt, 0.0, 1.0)
+	var lr := crucible_liquid_rect()
+	# The solid charge: billets sinking into the pool as they melt.
+	if melt < 0.98:
+		var lump := UiTheme.tex(UiTokens.SMELT_ASH[0])
+		if lump != null:
+			for i in 3:
+				var s := (1.0 - melt) * 260.0 * (1.0 - 0.15 * i)
+				var c := Vector2(canvas.x * (0.36 + 0.14 * i), lr.position.y + 30.0 - s * 0.2)
+				draw_set_transform(origin + c * k, -0.3 + 0.35 * i, Vector2.ONE * (s * k / lump.get_size().x))
+				draw_texture(lump, -lump.get_size() * 0.5, Color(0.55, 0.57, 0.62).lerp(glow, melt * 0.6) * Color(lit.r, lit.g, lit.b))
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+	# The pool: grey and dull at first, glowing as it melts, with a slow swirl.
+	var molten := Color(0.6, 0.62, 0.68).lerp(Color(1.0, 0.78, 0.5), melt)
+	var screen := Rect2(origin + lr.position * k, lr.size * k)
+	draw_texture_rect(liquid, screen, false, molten)
+	var swirl := 0.0 if fx == null or fx.reduced else 0.5 + 0.5 * sin(game.elapsed() * 1.3)
+	if swirl > 0.0:
+		draw_set_transform(screen.get_center(), 0.0, Vector2(-1, 1))
+		draw_texture_rect(liquid, Rect2(-screen.size * 0.5, screen.size), false, Color(molten, 0.25 * swirl))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_texture_rect(front, Rect2(origin, canvas * k), false, lit)
+	# The side the fire is piled under glows hotter; red when it is lopsided enough to crack.
+	var b := game.balance
+	var glow_tex := UiTheme.tex(UiTokens.SMELT_FX_GLOW)
+	if absf(b) > 0.05 and glow_tex != null:
+		var side := 1.0 if b > 0.0 else -1.0
+		var a := clampf(absf(b) / maxf(game.cfg.balance_limit, 0.01), 0.0, 1.0) * 0.75
+		var hot := HOT if game.lopsided() else glow
+		var gs := Vector2(canvas.x * 0.5, canvas.y * 0.55) * k
+		var gc := origin + Vector2(canvas.x * (0.5 + 0.3 * side), canvas.y * 0.68) * k
+		draw_texture_rect(glow_tex, Rect2(gc - gs * 0.5, gs), false, Color(hot, a))
+	if game.lopsided():
+		_text(Vector2(chamber.position.x, origin.y + 4), "Uneven heat!", UiTokens.MINIGAME_TEXT, HOT, HORIZONTAL_ALIGNMENT_CENTER, chamber.size.x)
+	return true
 
 
 func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 	var box := game.firebox
 	var k := box_scale()
+	var art := props()
 	if _art == null:
 		draw_rect(fb, Color("120c0a"))
-	# Heat across the bed: a glow strip along the grate where the coal is.
 	var strips := box.heat_strips(24)
 	var sw := fb.size.x / strips.size()
-	for i in strips.size():
-		var a := strips[i] * (0.25 + 0.45 * strength)
-		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y, sw + 1.0, fb.size.y), Color(glow, a * (0.22 if _art != null else 0.35)))
-		draw_rect(Rect2(fb.position.x + i * sw, fb.position.y - 6.0, sw + 1.0, 6.0), Color(glow, a))
+	var to_scr := Callable(self, "to_screen")
+	if fx != null:
+		fx.draw_glows(self, to_scr, k)
+	else:
+		# Heat across the bed: a glow strip along the grate where the coal is.
+		for i in strips.size():
+			var a := strips[i] * (0.25 + 0.45 * strength)
+			draw_rect(Rect2(fb.position.x + i * sw, fb.position.y, sw + 1.0, fb.size.y), Color(glow, a * (0.22 if _art != null else 0.35)))
+			draw_rect(Rect2(fb.position.x + i * sw, fb.position.y - 6.0, sw + 1.0, 6.0), Color(glow, a))
 	# Settled dust: ash (grey) and powder (black), grain by grain.
 	var cw := box.column_width()
 	var gh := game.cfg.grain_height
@@ -346,15 +510,17 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 		for j in col.size():
 			var jitter := fposmod(i * 0.37 + j * 0.61, 1.0) - 0.5
 			var centre := Vector2((i + 0.5 + jitter * 0.3) * cw, box.height - (j + 0.5) * gh)
-			draw_circle(to_screen(centre), gh * 0.62 * k, ASH_COLOUR if col[j] == SmeltingFirebox.ASH else POWDER_COLOUR)
+			_draw_grain(to_screen(centre), gh * 0.62 * k, col[j], i * 7 + j * 3, art)
 	for gr in box.falling:
-		draw_circle(to_screen(gr.pos), gh * 0.45 * k, ASH_COLOUR if gr.kind == SmeltingFirebox.ASH else POWDER_COLOUR)
+		_draw_grain(to_screen(gr.pos), gh * 0.45 * k, gr.kind, int(gr.pos.x * 13.0), art)
 	# Coal pieces, glowing by the fire.
 	var flick_t := game.elapsed()
 	for p in box.pieces:
 		var c := to_screen(p.pos)
 		var r := p.r * k
 		var heavy := p.fuel > game.cfg.brush_push_max_fuel
+		if art and _draw_coal_art(p, c, r, glow, strength, heavy, flick_t):
+			continue
 		var pts := PackedVector2Array()
 		for s in 7:
 			var a := TAU * s / 7.0 + p.look * 3.0
@@ -363,18 +529,25 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 		draw_colored_polygon(pts, COAL.lerp(glow.darkened(0.2), 0.35 + 0.25 * sin(flick_t * 5.0 + p.look * 20.0) * strength))
 		draw_polyline(pts + PackedVector2Array([pts[0]]), Color("0c0a0a") if not heavy else Color("5a4a40"), 1.5 if not heavy else 2.5)
 		draw_circle(c + Vector2(-r * 0.25, -r * 0.25), r * 0.28, glow.lightened(0.1) * Color(1, 1, 1, 0.55 * strength))
-	# Flames rising from the bed through the grate.
-	var lean := clampf(game.draught_push / 10.0, -1.0, 1.0) if game.draught_amplitude > 0.0 else 0.0
-	for i in strips.size():
-		if strips[i] < 0.15:
-			continue
-		var x := fb.position.x + (i + 0.5) * sw
-		var flick := 0.75 + 0.25 * sin(flick_t * 9.0 + i * 1.9)
-		var h := 28.0 * strips[i] * strength * flick
-		draw_colored_polygon(PackedVector2Array([Vector2(x - sw * 0.6, fb.position.y), Vector2(x + lean * 8.0, fb.position.y - h), Vector2(x + sw * 0.6, fb.position.y)]), Color(glow, 0.8))
+	if fx != null:
+		fx.draw_shared(self, to_scr, k, Callable(box, "surface_y"))
+		fx.draw_flames(self, to_scr, k)
+		fx.draw_embers(self, to_scr, k)
+	else:
+		# Flames rising from the bed through the grate.
+		var lean := clampf(game.draught_push / 10.0, -1.0, 1.0) if game.draught_amplitude > 0.0 else 0.0
+		for i in strips.size():
+			if strips[i] < 0.15:
+				continue
+			var x := fb.position.x + (i + 0.5) * sw
+			var flick := 0.75 + 0.25 * sin(flick_t * 9.0 + i * 1.9)
+			var h := 28.0 * strips[i] * strength * flick
+			draw_colored_polygon(PackedVector2Array([Vector2(x - sw * 0.6, fb.position.y), Vector2(x + lean * 8.0, fb.position.y - h), Vector2(x + sw * 0.6, fb.position.y)]), Color(glow, 0.8))
 	# The brush.
 	if game.brushing:
 		_draw_brush()
+	if fx != null:
+		fx.draw_smoke(self, to_scr, k)
 	# Walls and grate (the painted furnace has its own).
 	if _art == null:
 		draw_rect(fb, Color("2d2622"), false, 3.0)
@@ -383,6 +556,49 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 			draw_line(Vector2(gx - 8, fb.position.y), Vector2(gx + 8, fb.position.y), Color("4a4448"), 3.0)
 	if hover == &"firebox":
 		draw_rect(fb.grow(3), HOVER, false, 1.5)
+
+
+## One grain of dust: an ash fragment (grey) or a fleck of coal powder (black).
+func _draw_grain(c: Vector2, r: float, kind: int, pick: int, art: bool) -> void:
+	var tex: Texture2D = null
+	if art:
+		var ids: Array = UiTokens.SMELT_ASH if kind == SmeltingFirebox.ASH else UiTokens.SMELT_DUST
+		tex = UiTheme.tex(ids[absi(pick) % ids.size()])
+	if tex == null:
+		draw_circle(c, r, ASH_COLOUR if kind == SmeltingFirebox.ASH else POWDER_COLOUR)
+		return
+	var s := r * 2.5
+	var tint := Color(0.78, 0.76, 0.74) if kind == SmeltingFirebox.ASH else Color(0.4, 0.37, 0.37)
+	draw_texture_rect(tex, Rect2(c - Vector2(s, s * 0.8) * 0.5, Vector2(s, s * 0.8)), false, tint)
+
+
+## A coal piece from the painted coal set, warmed by its own heat. False without the art.
+func _draw_coal_art(p: SmeltingFirebox.Piece, c: Vector2, r: float, glow: Color, strength: float, heavy: bool, t: float) -> bool:
+	var tex := UiTheme.tex(UiTokens.SMELT_COAL[int(p.look * 60.0) % UiTokens.SMELT_COAL.size()])
+	if tex == null:
+		return false
+	var heat := strength
+	if fx != null:
+		var state: SmeltingFx.Coal = fx.coals.get(p)
+		heat = state.heat if state != null else 0.0
+	_coal_sprite(tex, c, r, (p.look - 0.5) * 0.7, p.look > 0.5)
+	var flick := 1.0 if fx != null and fx.reduced else 0.85 + 0.15 * sin(t * 5.0 + p.look * 20.0)
+	var a := clampf(heat, 0.0, 1.0) * 0.42 * flick
+	if a > 0.02:
+		_coal_sprite(tex, c, r, (p.look - 0.5) * 0.7, p.look > 0.5, Color(glow.lightened(0.15), a))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if heavy:
+		# Too heavy to brush: a pale rim (the brush stops against it).
+		draw_arc(c, r * 1.02, 0, TAU, 24, Color(0.9, 0.8, 0.65, 0.45), 2.0)
+	return true
+
+
+func _coal_sprite(tex: Texture2D, c: Vector2, r: float, rot: float, flip: bool, colour := Color.WHITE) -> void:
+	var sz := tex.get_size()
+	var k := (r * 2.3) / maxf(sz.x, sz.y)
+	draw_set_transform(c, rot, Vector2(-k if flip else k, k))
+	draw_texture(tex, -sz * 0.5, colour)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## Firelight on the painted furnace: colour and strength from the fire, each half of the bed by
@@ -417,18 +633,19 @@ func _draw_brush() -> void:
 	var r := Rect2(to_screen(head.position), head.size * box_scale())
 	var down := game.brush_down()
 	var facing := game.brush_facing
-	# Handle leans back from the way it sweeps.
-	var top := r.get_center() + Vector2(-facing * r.size.x * 0.9, -r.size.y * 3.2)
-	draw_line(r.get_center() + Vector2(0, -r.size.y * 0.4), top, Color("8a6a40"), 4.0)
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, r.size.y * 0.45), Color("6a4a2a"))
-	var bristle := Color("d8c48a") if down else Color("a89870")
-	for i in 7:
-		var x := r.position.x + r.size.x * (i + 0.5) / 7.0
-		draw_line(Vector2(x, r.position.y + r.size.y * 0.45), Vector2(x - facing * 3.0 * (1.0 if down else 0.3), r.end.y), bristle, 2.0)
+	if not (props() and _draw_brush_art(r, down, facing)):
+		# Handle leans back from the way it sweeps.
+		var top := r.get_center() + Vector2(-facing * r.size.x * 0.9, -r.size.y * 3.2)
+		draw_line(r.get_center() + Vector2(0, -r.size.y * 0.4), top, Color("8a6a40"), 4.0)
+		draw_rect(Rect2(r.position.x, r.position.y, r.size.x, r.size.y * 0.45), Color("6a4a2a"))
+		var bristle := Color("d8c48a") if down else Color("a89870")
+		for i in 7:
+			var x := r.position.x + r.size.x * (i + 0.5) / 7.0
+			draw_line(Vector2(x, r.position.y + r.size.y * 0.45), Vector2(x - facing * 3.0 * (1.0 if down else 0.3), r.end.y), bristle, 2.0)
 	if game.firebox.brush_blocked and down:
-		_text(Vector2(r.position.x - 40, r.position.y - 6), "Too heavy: smack it", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80)
+		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: smack it", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	elif game.firebox.brush_jammed and down:
-		_text(Vector2(r.position.x - 40, r.position.y - 6), "Too much coal to shove", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80)
+		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too much coal to shove", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	# Which way it sweeps.
 	var ay := r.position.y - 14.0
 	var ax := r.get_center().x
@@ -436,28 +653,75 @@ func _draw_brush() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(ax + facing * 14, ay), Vector2(ax + facing * 7, ay - 4), Vector2(ax + facing * 7, ay + 4)]), TEXT)
 
 
+## The brush from its head and handle paintings, joined at the ferrule; the handle leans back from
+## the sweep, the head mirrors with it and lifts a little on the way back.
+func _draw_brush_art(r: Rect2, down: bool, facing: float) -> bool:
+	var head := UiTheme.tex(UiTokens.SMELT_BRUSH_HEAD)
+	var handle := UiTheme.tex(UiTokens.SMELT_BRUSH_HANDLE)
+	if head == null or handle == null:
+		return false
+	var hs := head.get_size()
+	var w := r.size.x * 1.15
+	var h := w * hs.y / hs.x
+	var lift := 0.0 if down else r.size.y * 0.5
+	var head_rect := Rect2(r.get_center().x - w * 0.5, r.end.y - h - lift, w, h)
+	# Handle: from the head's top centre, up and back.
+	var ferrule := Vector2(head_rect.get_center().x, head_rect.position.y + h * 0.12)
+	var dir := Vector2(-facing * 0.5, -1.0).normalized()
+	var length := r.size.y * 3.6 + w * 0.6
+	var k := length / handle.get_size().x
+	draw_set_transform(ferrule, dir.angle(), Vector2(k, k))
+	draw_texture(handle, -UiTokens.SMELT_BRUSH_FERRULE)
+	draw_set_transform(head_rect.get_center(), 0.0, Vector2(facing * w / hs.x, h / hs.y))
+	draw_texture(head, -hs * 0.5, Color(1, 1, 1) if down else Color(0.85, 0.85, 0.85))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	return true
+
+
 ## The draught: a needle on the chimney showing which way it is pushing the heat right now.
 func _draw_draught_dial() -> void:
 	var c := chimney_rect()
 	var rad := minf(size.y * 0.055, 34.0)
 	var centre := Vector2(c.end.x + size.x * 0.05, c.get_center().y + 4)
+	var face := UiTheme.tex(UiTokens.SMELT_DIAL_FACE) if props() else null
 	if _art != null:
 		# Clear of the painted cornice: up and to the right of the chimney cap.
+		if face != null:
+			rad = minf(size.y * 0.05, 46.0)
 		var art := art_rect()
-		centre = Vector2(art.end.x - rad - 4.0, art.position.y + rad + 18.0)
-	draw_circle(centre, rad, Color("2a2328"))
-	draw_arc(centre, rad, 0, TAU, 32, Color("8a8078"), 2.0)
-	_text(centre + Vector2(-rad, -rad - 6), "Draught", 13, TEXT_DIM)
+		centre = Vector2(art.end.x - rad - 4.0, art.position.y + rad + 22.0)
+	var push := 0.0
+	if game.draught_amplitude > 0.0:
+		push = clampf(game.draught_push / maxf(game.draught_amplitude * TAU / game.cfg.draught_period_seconds, 0.001), -1.0, 1.0)
+	_text(centre + Vector2(-rad - 20, -rad - 8), "Draught", UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, rad * 2 + 40)
+	if face != null:
+		var fs := face.get_size()
+		var k := rad * 2.0 / fs.x
+		draw_texture_rect(face, Rect2(centre - UiTokens.SMELT_DIAL_CENTRE * k, fs * k), false)
+		var needle := UiTheme.tex(UiTokens.SMELT_DIAL_NEEDLE)
+		if needle != null and game.draught_amplitude > 0.0:
+			# Only the needle turns, about its boss; the length reaches just inside the face.
+			var nk := rad * 0.82 / (UiTokens.SMELT_DIAL_PIVOT.y - 6.0)
+			draw_set_transform(centre, push * 1.2, Vector2(nk, nk))
+			draw_texture(needle, -UiTokens.SMELT_DIAL_PIVOT)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		var cap := UiTheme.tex(UiTokens.SMELT_DIAL_CAP)
+		if cap != null:
+			var cs := rad * 0.32
+			draw_texture_rect(cap, Rect2(centre - Vector2(cs, cs) * 0.5, Vector2(cs, cs)), false)
+	else:
+		draw_circle(centre, rad, Color("2a2328"))
+		draw_arc(centre, rad, 0, TAU, 32, Color("8a8078"), 2.0)
 	if game.draught_amplitude <= 0.0:
-		_text(centre + Vector2(-rad, 5), "steady", 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, rad * 2)
+		_text(centre + Vector2(-rad - 20, rad + 20), "steady", UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, rad * 2 + 40)
 		return
 	# Needle angle follows the draught's push: up = heating, down = cooling.
-	var push := clampf(game.draught_push / maxf(game.draught_amplitude * TAU / game.cfg.draught_period_seconds, 0.001), -1.0, 1.0)
-	var tip := centre + Vector2(sin(push * 1.2), -cos(push * 1.2)) * rad * 0.85
 	var colour := HOT if push > 0.0 else Color("7fb0ff")
-	draw_line(centre, tip, colour, 3.0)
-	draw_circle(centre, 3.0, TEXT)
-	_text(centre + Vector2(-rad - 10, rad + 15), "pushing %s" % ("up" if push > 0.0 else "down"), 12, colour, HORIZONTAL_ALIGNMENT_CENTER, rad * 2 + 20)
+	if face == null:
+		var tip := centre + Vector2(sin(push * 1.2), -cos(push * 1.2)) * rad * 0.85
+		draw_line(centre, tip, colour, 3.0)
+		draw_circle(centre, 3.0, TEXT)
+	_text(centre + Vector2(-rad - 20, rad + 20), "pushing %s" % ("up" if push > 0.0 else "down"), UiTokens.MINIGAME_TEXT_SMALL, colour, HORIZONTAL_ALIGNMENT_CENTER, rad * 2 + 40)
 
 
 func _draw_coal() -> void:
@@ -474,12 +738,16 @@ func _draw_coal() -> void:
 			row += 1
 		var x := r.position.x + r.size.x * 0.15 + (idx + row * 0.5) * r.size.x * 0.15
 		var y := r.end.y - 18 - row * 14
-		draw_circle(Vector2(x, y), 11.0, COAL)
-		draw_circle(Vector2(x - 3, y - 3), 4.0, Color("3a383c"))
+		var tex := UiTheme.tex(UiTokens.SMELT_COAL[(i * 5 + row) % UiTokens.SMELT_COAL.size()]) if props() else null
+		if tex != null:
+			_coal_sprite(tex, Vector2(x, y), 15.0, (fposmod(i * 0.37, 1.0) - 0.5) * 0.8, i % 2 == 0)
+		else:
+			draw_circle(Vector2(x, y), 11.0, COAL)
+			draw_circle(Vector2(x - 3, y - 3), 4.0, Color("3a383c"))
 	if hover == &"coal":
 		draw_rect(r, HOVER, false, 2.0)
 	var label := "Hold left click: scoop coal" + (" (practice)" if game.context.practice else " (%d left)" % count)
-	_text(Vector2(r.position.x, r.position.y + 2), label, 14, TEXT)
+	_text(Vector2(r.position.x, r.position.y + 2), label, UiTokens.MINIGAME_TEXT, TEXT)
 
 
 ## The shovel at the mouse: its load, and (over the fire bed) where the coal would land. A worse
@@ -495,16 +763,30 @@ func _draw_shovel() -> void:
 	else:
 		blade_x += game.shovel_offset() * game.cfg.shovel_drop_sway * k
 	var blade := Rect2(blade_x - 22, pointer.y - 8, 44, 14)
-	draw_line(Vector2(pointer.x + 30, pointer.y - 60), Vector2(blade_x, blade.position.y + 4), Color("8a6a40"), 5.0)
-	draw_rect(blade, Color("8a8e92"))
-	draw_rect(blade, Color("4a4e52"), false, 2.0)
+	var tex := UiTheme.tex(UiTokens.SMELT_SHOVEL) if props() else null
+	if tex != null:
+		# The assembled shovel (phase one fallback): scoop centred on the blade point, handle up
+		# and to the right.
+		var sk := UiTokens.SMELT_SHOVEL_LENGTH / tex.get_size().x
+		draw_set_transform(Vector2(blade_x, pointer.y), -0.32, Vector2(sk, sk))
+		draw_texture(tex, -UiTokens.SMELT_SHOVEL_BLADE)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		blade = Rect2(blade_x - 30, pointer.y - 4, 60, 12)
+	else:
+		draw_line(Vector2(pointer.x + 30, pointer.y - 60), Vector2(blade_x, blade.position.y + 4), Color("8a6a40"), 5.0)
+		draw_rect(blade, Color("8a8e92"))
+		draw_rect(blade, Color("4a4e52"), false, 2.0)
 	var n := game.shovel_load.size()
 	for i in n:
 		var f: float = game.shovel_load[i]
 		var rr := SmeltingFirebox.radius_for(f, game.cfg.coal_radius_per_lump) * k * 0.8
 		var x := blade.position.x + 6 + fposmod(i * 9.0, blade.size.x - 12.0)
 		var y := blade.position.y - rr * 0.7 - (i / 5) * rr
-		draw_circle(Vector2(x, y), rr, COAL)
+		var coal_tex := UiTheme.tex(UiTokens.SMELT_COAL[i % UiTokens.SMELT_COAL.size()]) if tex != null else null
+		if coal_tex != null:
+			_coal_sprite(coal_tex, Vector2(x, y), rr, (fposmod(i * 0.61, 1.0) - 0.5) * 0.8, i % 2 == 1)
+		else:
+			draw_circle(Vector2(x, y), rr, COAL)
 	if over_bed and n > 0:
 		var fb := firebox_rect()
 		draw_dashed_line(Vector2(blade_x, blade.end.y), Vector2(blade_x, fb.end.y), Color(1, 0.9, 0.6, 0.5), 2.0, 6.0)
@@ -512,33 +794,67 @@ func _draw_shovel() -> void:
 		# Where the mouse is: the blade swings either side of this.
 		draw_line(Vector2(pointer.x, pointer.y + 10), Vector2(pointer.x, pointer.y + 20), Color("e8b923"), 2.0)
 	var cap := "%.1f / %.1f lumps" % [game.shovel_fuel(), game.shovel_capacity]
-	_text(Vector2(blade.position.x - 20, blade.end.y + 16), cap, 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade.size.x + 40)
+	_text(Vector2(blade.position.x - 40, blade.end.y + 20), cap, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade.size.x + 80)
+
+
+## The heat gauge frame (nine-sliced so its caps keep their shape) around `r`, the strip's rect.
+## Returns how far the frame reaches left and right of the strip.
+func _draw_gauge_frame(r: Rect2) -> Vector2:
+	var frame := UiTheme.tex(UiTokens.SMELT_HEAT_FRAME) if props() else null
+	if frame == null:
+		draw_rect(r.grow(3), Color("2a2328"))
+		return Vector2(3, 3)
+	var slot := UiTokens.SMELT_HEAT_SLOT
+	var fs := frame.get_size()
+	var s := r.size.x / slot.size.x
+	var sb := StyleBoxTexture.new()
+	sb.texture = frame
+	sb.texture_margin_left = slot.position.x
+	sb.texture_margin_top = slot.position.y
+	sb.texture_margin_right = fs.x - slot.end.x
+	sb.texture_margin_bottom = fs.y - slot.end.y
+	var outer := Rect2(r.position / s - slot.position, r.size / s + fs - slot.size)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
+	draw_style_box(sb, outer)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	return Vector2(slot.position.x, fs.x - slot.end.x) * s
 
 
 func _draw_thermometer() -> void:
 	var r := thermo_rect()
-	draw_rect(r.grow(3), Color("2a2328"))
+	var edge := _draw_gauge_frame(r)
 	# Coloured zones: cold, band, ideal (gold), too hot.
 	var y_min := temp_to_y(game.band_min)
 	var y_max := temp_to_y(game.band_max)
 	var y_i0 := temp_to_y(game.ideal - game.ideal_half)
 	var y_i1 := temp_to_y(game.ideal + game.ideal_half)
-	draw_rect(Rect2(r.position.x, y_min, r.size.x, r.end.y - y_min), COLD)
-	draw_rect(Rect2(r.position.x, y_max, r.size.x, y_min - y_max), BAND.darkened(0.25))
-	draw_rect(Rect2(r.position.x, y_i1, r.size.x, y_i0 - y_i1), Color("e8b923"))
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, y_max - r.position.y), HOT.darkened(0.3))
+	var strip := UiTheme.tex(UiTokens.SMELT_HEAT_STRIP) if props() else null
+	var zones := [
+		[y_min, r.end.y, COLD], [y_max, y_min, BAND.darkened(0.25)], [y_i1, y_i0, Color("e8b923")],
+		[r.position.y, y_max, HOT.darkened(0.3)]]
+	for z: Array in zones:
+		var zr := Rect2(r.position.x, z[0], r.size.x, z[1] - z[0])
+		if zr.size.y <= 0.0:
+			continue
+		draw_rect(zr, z[2])
+		if strip != null:
+			# The grayscale strip's wash over each zone (bounds stay live, from the material).
+			var ss := strip.get_size()
+			var src := Rect2(0, (zr.position.y - r.position.y) / r.size.y * ss.y, ss.x, zr.size.y / r.size.y * ss.y)
+			draw_texture_rect_region(strip, zr, src, Color(Color(z[2]).lightened(0.45), 0.5))
 	for t in [game.band_min, game.ideal, game.band_max, display_max()]:
 		var y := temp_to_y(t)
 		draw_line(Vector2(r.position.x - 6, y), Vector2(r.position.x, y), TEXT_DIM, 1.0)
-		_text(Vector2(r.position.x - 56, y + 5), str(roundi(t)), 12, TEXT_DIM)
-	_text(Vector2(r.end.x + 40, (y_i0 + y_i1) * 0.5 + 5), "ideal", 12, Color("e8b923"))
-	_text(Vector2(r.end.x + 40, y_max - 4), "burns", 12, HOT)
+		_text(Vector2(r.position.x - edge.x - 52, y + 6), str(roundi(t)), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 46)
+	var label_x := r.end.x + maxf(edge.y + 6.0, 56.0 if props() else 0.0)
+	_text(Vector2(label_x, (y_i0 + y_i1) * 0.5 + 6), "ideal", UiTokens.MINIGAME_TEXT_SMALL, Color("e8b923"))
+	_text(Vector2(label_x, y_max - 4), "burns", UiTokens.MINIGAME_TEXT_SMALL, HOT)
 	# Hollow marker: where the heat already on its way (and the draught) will take the furnace.
 	# Worse bellows deliver their heat later, so this runs further ahead of the real marker.
 	var ahead := game.forecast(game.heat_arrival)
 	var y_ahead := temp_to_y(ahead)
 	var ahead_pts := PackedVector2Array([Vector2(r.position.x - 2, y_ahead), Vector2(r.position.x - 16, y_ahead - 8), Vector2(r.position.x - 16, y_ahead + 8), Vector2(r.position.x - 2, y_ahead)])
-	draw_polyline(ahead_pts, Color(1, 1, 1, 0.8), 2.0)
+	draw_polyline(ahead_pts, Color(1, 1, 1, 0.85), 2.0)
 	# Current temperature marker.
 	var y := temp_to_y(game.temperature)
 	var colour := TEXT
@@ -546,55 +862,79 @@ func _draw_thermometer() -> void:
 		colour = HOT
 	elif game.in_ideal():
 		colour = Color("ffe680")
-	draw_colored_polygon(PackedVector2Array([Vector2(r.end.x + 2, y), Vector2(r.end.x + 16, y - 8), Vector2(r.end.x + 16, y + 8)]), colour)
 	draw_line(Vector2(r.position.x - 4, y), Vector2(r.end.x + 2, y), colour, 3.0)
-	_text(Vector2(r.position.x - 30, r.end.y + 22), "%d°" % roundi(game.temperature), 18, colour, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 60)
+	var pointer_tex := UiTheme.tex(UiTokens.SMELT_HEAT_POINTER) if props() else null
+	if pointer_tex != null:
+		var ps := pointer_tex.get_size()
+		var pk := 30.0 / ps.y
+		draw_texture_rect(pointer_tex, Rect2(Vector2(r.end.x - 4, y - ps.y * pk * 0.5), ps * pk), false)
+	else:
+		draw_colored_polygon(PackedVector2Array([Vector2(r.end.x + 2, y), Vector2(r.end.x + 16, y - 8), Vector2(r.end.x + 16, y + 8)]), colour)
+	var readout_y := r.end.y + (70.0 if props() else 22.0)
+	_text(Vector2(r.position.x - 40, readout_y), "%d°" % roundi(game.temperature), UiTokens.MINIGAME_TEXT + 4, colour, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80)
 	# Draught arrow beside the marker: which way, and how hard, it is pushing.
 	if game.draught_amplitude > 0.0:
 		var push := game.draught_push
 		var len := clampf(push * 2.0, -40.0, 40.0)
 		if absf(len) > 2.0:
-			var ax := r.end.x + 26
+			var ax := label_x + 62.0 if pointer_tex != null else r.end.x + 26.0
 			var arrow_colour := HOT if push > 0.0 else Color("7fb0ff")
-			draw_line(Vector2(ax, y), Vector2(ax, y - len), arrow_colour, 3.0)
-			var head := y - len
-			var dir := -signf(len)
-			draw_colored_polygon(PackedVector2Array([Vector2(ax - 6, head), Vector2(ax + 6, head), Vector2(ax, head + dir * 8.0)]), arrow_colour)
+			var trend := UiTheme.tex(UiTokens.SMELT_HEAT_TREND_UP if push > 0.0 else UiTokens.SMELT_HEAT_TREND_DOWN) if props() else null
+			if trend != null:
+				var th := 18.0 + absf(len) * 0.5
+				var tw := th * trend.get_size().x / trend.get_size().y
+				var ty := y - th - 18.0 if push > 0.0 else y + 18.0
+				draw_texture_rect(trend, Rect2(ax - tw * 0.5, ty, tw, th), false, Color(1, 1, 1).lerp(arrow_colour, 0.35))
+			else:
+				draw_line(Vector2(ax, y), Vector2(ax, y - len), arrow_colour, 3.0)
+				var head := y - len
+				var dir := -signf(len)
+				draw_colored_polygon(PackedVector2Array([Vector2(ax - 6, head), Vector2(ax + 6, head), Vector2(ax, head + dir * 8.0)]), arrow_colour)
+
+
+const BAR_STEP := 54.0
 
 
 func _bar(pos: Vector2, w: float, label: String, value: float, colour: Color, right_text: String, flash := false) -> float:
-	_text(pos + Vector2(0, 14), label, 14, TEXT)
-	var bar := Rect2(pos + Vector2(0, 20), Vector2(w, 14))
-	draw_rect(bar, Color("2a2328"))
+	_text(pos + Vector2(0, 18), label, UiTokens.MINIGAME_TEXT, TEXT)
+	var bar := Rect2(pos + Vector2(0, 26), Vector2(w, 16))
+	draw_rect(bar, UiTokens.MINIGAME_TRACK)
 	var c := colour
 	if flash and fposmod(game.elapsed(), 0.5) < 0.25:
 		c = c.lightened(0.5)
 	draw_rect(Rect2(bar.position, Vector2(w * clampf(value, 0.0, 1.0), bar.size.y)), c)
-	_text(Vector2(pos.x, pos.y + 14), right_text, 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
-	return 44.0
+	draw_rect(bar, Color(UiTokens.GOLD, 0.35), false, 1.0)
+	_text(Vector2(pos.x, pos.y + 18), right_text, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	return BAR_STEP
 
 
 ## Fire balance: where the heat sits across the bed, with the safe zone marked.
 func _balance_bar(pos: Vector2, w: float) -> float:
-	_text(pos + Vector2(0, 14), "Fire balance", 14, TEXT)
-	var bar := Rect2(pos + Vector2(0, 20), Vector2(w, 14))
-	draw_rect(bar, Color("2a2328"))
+	_text(pos + Vector2(0, 18), "Fire balance", UiTokens.MINIGAME_TEXT, TEXT)
+	var bar := Rect2(pos + Vector2(0, 26), Vector2(w, 16))
+	draw_rect(bar, UiTokens.MINIGAME_TRACK)
 	var lim := game.cfg.balance_limit
 	var safe := Rect2(bar.position.x + bar.size.x * (0.5 - lim * 0.5), bar.position.y, bar.size.x * lim, bar.size.y)
 	draw_rect(safe, Color("3f5a3a"))
 	var mx := bar.position.x + bar.size.x * (0.5 + 0.5 * clampf(game.balance, -1.0, 1.0))
 	draw_rect(Rect2(mx - 3, bar.position.y - 2, 6, bar.size.y + 4), HOT if game.lopsided() else TEXT)
+	draw_rect(bar, Color(UiTokens.GOLD, 0.35), false, 1.0)
 	var side := "even" if absf(game.balance) < 0.08 else ("left" if game.balance < 0.0 else "right")
-	_text(Vector2(pos.x, pos.y + 14), side, 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
-	return 44.0
+	_text(Vector2(pos.x, pos.y + 18), side, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	return BAR_STEP
 
 
 func _draw_panel() -> void:
 	var p := panel_rect()
-	draw_rect(p, Color(0.1, 0.09, 0.11, 0.9))
-	var x := p.position.x + 14
-	var w := p.size.x - 28
-	var y := p.position.y + 10
+	var frame := UiTheme.build().get_stylebox("panel", "HudFrame") if props() else null
+	if frame != null:
+		draw_style_box(frame, p)
+	else:
+		draw_rect(p, UiTokens.MINIGAME_PANEL)
+	var pad := float(UiTokens.SPACE_XL)
+	var x := p.position.x + pad
+	var w := p.size.x - pad * 2.0
+	var y := p.position.y + pad * 0.75
 	var cfg := game.cfg
 	y += _bar(Vector2(x, y), w, "Melt", game.melt, MELT, "%d%%" % roundi(game.melt * 100.0))
 	y += _bar(Vector2(x, y), w, "Burn meter", game.burn_seconds / cfg.burn_seconds_to_fail, HOT,
@@ -609,21 +949,21 @@ func _draw_panel() -> void:
 	var st := game.context.stamina
 	if st != null:
 		var cap := maxf(st.capacity(), 0.001)
-		y += _bar(Vector2(x, y), w, "Working stamina", st.current / cap, Color("5aa0e0"),
+		y += _bar(Vector2(x, y), w, "Working stamina", st.current / cap, UiTokens.STAMINA,
 				"free (practice)" if game.context.practice else "%d / %d" % [roundi(st.current), roundi(cap)])
 	y += 8
 	var par := game.context.par_seconds
-	_text(Vector2(x, y + 14), "Time %.1f s  (par %d s)" % [game.elapsed(), roundi(par)], 15, TEXT)
+	_text(Vector2(x, y + 18), "Time %.1f s  (par %d s)" % [game.elapsed(), roundi(par)], UiTokens.MINIGAME_TEXT, TEXT)
+	y += 26
+	_text(Vector2(x, y + 18), "Speed so far: %d%%" % roundi(game.speed_score_now() * 100.0), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
 	y += 22
-	_text(Vector2(x, y + 14), "Speed so far: %d%%" % roundi(game.speed_score_now() * 100.0), 14, TEXT_DIM)
-	y += 20
 	var prec := game.precision_now() if game.reached_band else 0.0
-	_text(Vector2(x, y + 14), "Heat control so far: %s" % ("%d%%" % roundi(prec * 100.0) if game.reached_band else "starts at %d°" % roundi(game.band_min)), 14, TEXT_DIM)
-	y += 20
+	_text(Vector2(x, y + 18), "Heat control so far: %s" % ("%d%%" % roundi(prec * 100.0) if game.reached_band else "starts at %d°" % roundi(game.band_min)), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
+	y += 22
 	if game.reached_band:
 		var share := 100.0 * game.ideal_seconds / maxf(game.measured_seconds, 0.001)
-		_text(Vector2(x, y + 14), "In the ideal zone: %d%%" % roundi(share), 14, TEXT_DIM)
-	y += 28
+		_text(Vector2(x, y + 18), "In the ideal zone: %d%%" % roundi(share), UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
+	y += 30
 	var tips := [
 		"Keep the marker in the gold zone.",
 		"Hold left click on the coal, click the bed to drop.",
@@ -632,9 +972,11 @@ func _draw_panel() -> void:
 		"Shift + left click smacks big lumps.",
 	]
 	for tip in tips:
-		_text(Vector2(x, y + 14), tip, 13, TEXT_DIM)
-		y += 18
+		if y + 22 > p.end.y - pad * 0.5:
+			break
+		_text(Vector2(x, y + 18), tip, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM)
+		y += 22
 	if not game.running and game.result != null:
 		y += 10
 		var text := "Melt complete." if not game.result.failed else game.result.fail_text
-		_text(Vector2(x, y + 16), text, 16, Color("ffcf8a") if game.result.failed else Color("ffe680"), HORIZONTAL_ALIGNMENT_LEFT, w)
+		_text(Vector2(x, y + 18), text, UiTokens.MINIGAME_TEXT, Color("ffcf8a") if game.result.failed else Color("ffe680"), HORIZONTAL_ALIGNMENT_LEFT, w)

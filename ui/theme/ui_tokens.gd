@@ -174,3 +174,71 @@ const XP_SKILL := Color("8fd0c9")
 
 static func grade_color(grade: StringName) -> Color:
 	return GRADE_COLORS.get(grade, MIST)
+
+
+# --- S09-smelting, S09-forging, S09-quenching (crafting minigame views) -------------------------
+## Smelting forge VFX v2 (assets/ui/smelting/forge), over the modular furnace pilot.
+const SMELT_FX_FLAME := "flame_particle"
+const SMELT_FX_EMBER := "ember_particle"
+const SMELT_FX_SMOKE := "smoke_particle"
+const SMELT_FX_GLOW := "heat_glow"
+const SMELT_FX_GUST := "air_gust"
+const SMELT_FX_SHARED := ["overarching_flame_tall", "overarching_flame_broad"]
+const SMELT_FX_WINDSWEPT := "overarching_flame_windswept"
+const SMELT_BELLOWS_FRAME := "bellows_frame"
+const SMELT_BELLOWS_EXPANDED := "bellows_leather_expanded"
+const SMELT_BELLOWS_COMPRESSED := "bellows_leather_compressed"
+## Bellows layers share a 1774x887 canvas: nozzle flange tip and the leather's centreline.
+const SMELT_BELLOWS_NOZZLE := Vector2(1724, 447)
+## Leather height compressed / expanded (the leather squeezes toward its centreline).
+const SMELT_BELLOWS_SQUEEZE := 0.35
+## Smelting delta v01 (assets/ui/smelting). Shovel and crucible tongs are assembled fallbacks.
+const SMELT_COAL := ["smelt_coal_01", "smelt_coal_02", "smelt_coal_03", "smelt_coal_04",
+		"smelt_coal_05", "smelt_coal_06"]
+const SMELT_ASH := ["smelt_ash_fragment_01", "smelt_ash_fragment_02", "smelt_ash_fragment_03",
+		"smelt_ash_fragment_04", "smelt_ash_fragment_05", "smelt_ash_fragment_06"]
+const SMELT_ASH_FLAKES := ["smelt_ash_flake_01", "smelt_ash_flake_02", "smelt_ash_flake_03",
+		"smelt_ash_flake_04"]
+const SMELT_DUST := ["smelt_ash_dust_01", "smelt_ash_dust_02", "smelt_ash_dust_03",
+		"smelt_ash_dust_04", "smelt_ash_dust_05", "smelt_ash_dust_06"]
+const SMELT_CRUCIBLE_REAR := "smelt_crucible_rear_alpha_candidate_full_canvas"
+const SMELT_CRUCIBLE_FRONT := "smelt_crucible_foreground_full_canvas"
+const SMELT_CRUCIBLE_LIQUID := "smelt_crucible_liquid"
+## Crucible preview stack (handoff): 1312x1199 space, rear at 90% offset (65,7), liquid shown at
+## 1000x420. The liquid's top edge runs from just under the front rim (empty) to FULL (melted).
+const SMELT_CRUCIBLE_CANVAS := Vector2(1312, 1199)
+const SMELT_CRUCIBLE_REAR_SCALE := 0.9
+const SMELT_CRUCIBLE_REAR_OFFSET := Vector2(65, 7)
+const SMELT_CRUCIBLE_LIQUID_SIZE := Vector2(1000, 420)
+const SMELT_CRUCIBLE_LIQUID_TOP_EMPTY := 392.0
+const SMELT_CRUCIBLE_LIQUID_TOP_FULL := 214.0
+const SMELT_SHOVEL := "smelt_shovel_assembled"
+## Middle of the shovel's scoop in its 2088x470 canvas (the blade point the simulation uses).
+const SMELT_SHOVEL_BLADE := Vector2(360, 250)
+const SMELT_SHOVEL_LENGTH := 230.0
+const SMELT_CRUCIBLE_TONGS := "smelt_crucible_tongs_assembled"
+const SMELT_BRUSH_HEAD := "smelt_brush_head"
+const SMELT_BRUSH_HANDLE := "smelt_brush_handle"
+## Ferrule end of the handle (its 1191x213 canvas), joined to the head's top centre.
+const SMELT_BRUSH_FERRULE := Vector2(30, 107)
+const SMELT_HEAT_FRAME := "smelt_heat_frame"
+## Slot inside the heat gauge frame (251x1007 canvas) that the tintable strip fills.
+const SMELT_HEAT_SLOT := Rect2(70, 102, 114, 801)
+const SMELT_HEAT_STRIP := "smelt_heat_tintable_strip"
+const SMELT_HEAT_POINTER := "smelt_heat_pointer"
+const SMELT_HEAT_TREND_UP := "smelt_heat_trend_up"
+const SMELT_HEAT_TREND_DOWN := "smelt_heat_trend_down"
+const SMELT_DIAL_FACE := "smelt_draught_face"
+const SMELT_DIAL_NEEDLE := "smelt_draught_needle"
+const SMELT_DIAL_CAP := "smelt_draught_pivot_cap"
+## Needle pivot (centre of its boss) in its 128x511 crop, and the face's centre in 502x517.
+const SMELT_DIAL_PIVOT := Vector2(64, 454)
+const SMELT_DIAL_CENTRE := Vector2(250, 259)
+const SMELT_BACKDROP := "smelt_workshop_backdrop_candidate"
+## Minigame panel text sizes at 1080p (dense readouts, labels, the step title).
+const MINIGAME_TEXT_SMALL := FONT_DENSE
+const MINIGAME_TEXT := FONT_DENSE + 2
+const MINIGAME_TITLE := FONT_SECTION
+## Translucent wash behind minigame readout panels (over painted backdrops).
+const MINIGAME_PANEL := Color(0.06, 0.07, 0.12, 0.82)
+const MINIGAME_TRACK := Color(0.16, 0.15, 0.2, 1.0)
