@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/cave_art/cave_art_feature.gd" id="1_cave_art"]
+
+[node name="CaveArtFeature" type="Node"]
+script = ExtResource("1_cave_art")

@@ -6,6 +6,25 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-15: Walkable painted cave (demo v0)
+
+Branch `claude/cave-walkaround`, from `claude/project-thread-o65wi5`. Stalker approved Morrie's
+cave environment handoff; this puts that art into the existing underground cave.
+
+- **Painted cave** (`features/cave_art/`): ground, rock tops and wall faces painted from Terrain
+  01/02 with a stone-to-earth blend; seeded dressing: damp alcove with pool, worked tunnel with
+  collapsed shaft, kobold camp, one set of approved P06 remains; wall torch and exit lantern with
+  flickering, shadowed light; painted exit frame. Details in `docs/CAVE_ART.md`.
+- Terrain, collision, digging, pathing, controls and the exit are unchanged (checked by
+  `tests/unit/test_cave_art.gd`). `--classic-cave` shows the old tiles, `--peaceful` turns off
+  wandering enemies.
+- Verified: full headless test suite; screenshots of seeds 12345 and 777 under Xvfb (OpenGL).
+  Not yet run on Windows; the export preset now ships the art manifest JSON.
+- Known issues: short earth/stone wall runs switch hard, no outer-corner art, props have no
+  collision, remembered areas show live art.
+
+---
+
 ## 2026-12-15: Natural sounds replace every synthesised placeholder
 
 Branch `claude/project-thread-o65wi5`. Stalker's brief: no game blips and boops; natural sounds,

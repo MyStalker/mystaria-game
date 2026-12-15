@@ -12,6 +12,9 @@ extends Node
 ##
 ## Also hosts the test and debug panel (F10), which lives here so it survives map changes.
 ##
+## `-- --peaceful` turns off wandering cave enemies for a walkthrough; `-- --classic-cave` shows
+## the placeholder cave art instead of the painted cave (features/cave_art).
+##
 ## Repeatable scenarios: `-- --combat-test`, `-- --bounty-test` (features/combat) and
 ## `-- --environment-test` (features/environment) open cave seed 12345 (or `--seed=N`).
 
@@ -32,6 +35,9 @@ func _ready() -> void:
 	Events.debug_panel_requested.connect(debug_panel.toggle)
 	var args := OS.get_cmdline_user_args()
 	var seed := _seed_from_args()
+	if args.has("--peaceful"):
+		# Walkthrough mode: caves without wandering enemies (normal play keeps them).
+		CombatFeature.natural_spawns = false
 	if args.has("--combat-test") or args.has("--bounty-test") or args.has("--environment-test"):
 		# Repeatable tactical combat scenarios: fixed cave, fixed dice. --combat-test: Milestone 1
 		# test runt. --bounty-test: Milestone 2 runts, miner and hunter. --environment-test:
