@@ -2306,3 +2306,24 @@ detirmine mana."
 - Tests `tests/unit/test_attic_smithy.gd` (new); `test_interiors`, `test_crafting_screen`,
   `test_home_screens` and `capture_crafting` updated for the door and room flow. Captures
   `tests/capture_attic_smithy.tscn` (`--size`); `capture_home` and `capture_attic_world` updated.
+
+## R3 alloy: Alloying bench with measuring cups, the mixing bin and a recipe book (branch claude/ui-wt-r3-alloy)
+
+- Stalker's playtest (Dec 15, written under "Crush and press"; the bins, ratios and coal live in
+  Alloying): three containers. Two measuring cups on scales that weigh them live (grams) and the
+  mixing bin (the old crucible). Drag from a supply onto a cup to scoop; a cup holds one
+  ingredient (a second is refused with a message); right click scoops 30 g back out, Dump back
+  pours it all back. Drag a cup onto the bin to tip it in where it is held. Scooping straight
+  into the bin is refused.
+- The bin goes back to the supply only while it holds one ingredient; once mixed it is refused,
+  unless the alloy transmutation is learned: "Transmute it back apart" separates it for the step's
+  transmutation cost (3 real mana; free in practice). New context field
+  `CraftMinigameContext.transmutation_known`, set by `CraftSession.build_context` from
+  `CraftProgress.knows_transmutation`.
+- Ratio bars kept, target band and marker off (`show_ratio_target`); the Guide and hints no longer
+  give the proportions. A small recipe book (placeholder drawn in code, bottom left) opens with a
+  click, closes with a click or Escape: every alloy by Quality I to V and grade C/B/A/S, from the
+  new `AlloyingMixDef.quality_parts` (Quality I falls back to `parts`); undecided tiers are "—".
+- Bots measure through the cups; perfect still S at every kit (Adamantite C/Low 98.6 at 15.8 s),
+  typical means unchanged (94 / 77). New tests in `test_crafting_alloying.gd`; captures
+  `tests/capture_alloying.tscn --pose=bench|book --size=WxH`.

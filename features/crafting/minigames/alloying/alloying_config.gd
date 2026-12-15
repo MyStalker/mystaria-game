@@ -37,8 +37,27 @@ extends Resource
 ## higher heap slides its top cell sideways (the powder's angle of repose).
 @export var repose_step: int = 1
 
+@export_group("Measuring cups")
+## Measuring cups on the bench (Stalker, Dec 15: two cups that are weighed, then the mixing bin).
+@export var cup_count: int = 2
+## Most a cup holds, as a share of the fill line (the largest share any alloy asks for must fit).
+@export var cup_capacity_share: float = 0.85
+## Weight of one cell of powder, in grams, for the scales under the cups and the bin. One weight
+## for every ingredient, so the share by weight is the share the proportions are scored on.
+@export var grams_per_cell: float = 5.0
+## Cells a right click scoops out of a cup, back to its supply.
+@export var scoop_cells: int = 6
+## Cells per second a cup empties into the mixing bin while it is tipped. Not slowed by a heavy
+## material: a tipped cup empties by gravity (scooping and stirring are what drag). Quicker than
+## scooping from a supply, so measuring in cups adds little time to the step.
+@export var tip_cells_per_second: float = 900.0
+
+@export_group("Recipe book")
+## Quality tiers the recipe book lists for every alloy (Quality I to this).
+@export var book_quality_tiers: int = 5
+
 @export_group("Loading")
-## Cells of powder a bin pours per second while it is held.
+## Cells of powder a supply pours into a cup per second while it is held.
 ## Multiplied by the material's manipulation_speed (Adamantite 0.5): a heavy charge pours slower.
 @export var pour_cells_per_second: float = 240.0
 ## Seconds a poured grain takes to fall from the spout into the crucible. Grains in the air are
@@ -130,6 +149,10 @@ func mix_for(alloy: StringName) -> AlloyingMixDef:
 
 func fill_cells() -> int:
 	return bed_columns * fill_rows
+
+
+func cup_capacity_cells() -> int:
+	return maxi(int(fill_cells() * cup_capacity_share), 1)
 
 
 func capacity_cells() -> int:

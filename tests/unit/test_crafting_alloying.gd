@@ -108,10 +108,13 @@ func test_doing_nothing_times_out() -> void:
 
 func test_tipping_out_too_little_is_refused() -> void:
 	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
-	game.start_pour(0)
+	game.start_pour(0, 0)
 	for i in 30:
 		game.advance(1.0 / 60.0)
 	game.stop_pour()
+	game.start_tip(0)
+	for i in 30:
+		game.advance(1.0 / 60.0)
 	check(not game.finish(), "a few handfuls cannot be tipped out")
 	check(game.running, "the step goes on")
 	check(game.message.contains("fill"), "the player is told to fill it to the line")
@@ -237,3 +240,280 @@ func test_real_run_alloy_grade_reaches_the_billets() -> void:
 	check(review != null and review.passed(), "perfect alloying passes")
 	check_eq(review.grade, CraftGrade.S, "as an S")
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_alloy_charge", CraftGrade.S), 1, "leaving an S alloy charge for the furnace")
+
+
+# --- The bench: two measuring cups and the mixing bin (Stalker's playtest, Dec 15) -------------
+
+## Lays the bench out at a known size (the scene root is anchored full rect).
+func _size(game: AlloyingMinigame) -> void:
+	game.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	game.size = Vector2(1600, 800)
+
+
+func _advance(game: AlloyingMinigame, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		game.advance(1.0 / 60.0)
+		t += 1.0 / 60.0
+
+
+## Scoops `cells` (about) of ingredient `kind` into `cup`.
+func _measure(game: AlloyingMinigame, kind: int, cup: int, cells: int) -> void:
+	check(game.start_pour(kind, cup), "scooping %s into cup %d starts" % [game.mix.label(kind), cup + 1])
+	while game.cup_cells[cup] < cells and game.pouring >= 0:
+		game.advance(1.0 / 60.0)
+	game.stop_pour()
+
+
+## Tips `cup` into the bin until it is empty and lets the grains land.
+func _tip_all(game: AlloyingMinigame, cup: int) -> void:
+	game.start_tip(cup)
+	while game.tipping >= 0:
+		game.advance(1.0 / 60.0)
+	_advance(game, game.cfg.fall_seconds + 0.1)
+
+
+func test_the_bench_has_two_measuring_cups_and_the_mixing_bin() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	check_eq(game.cup_kind.size(), 2, "two measuring cups")
+	check(not game.crucible_rect().intersects(game.cup_rect(0)) and not game.crucible_rect().intersects(game.cup_rect(1)), "they stand apart from the mixing bin")
+	_measure(game, 0, 0, 100)
+	check_eq(game.bed.filled() + game.bed.falling.size(), 0, "scooping goes into the cup, not the bin")
+	check_near(game.cup_grams(0), game.cup_cells[0] * game.cfg.grams_per_cell, 0.001, "the scale weighs the cup")
+	check(game.cup_cells[0] >= 100, "the cup holds what was scooped (%d cells)" % game.cup_cells[0])
+	check(game.grams_text(game.cup_cells[0]).ends_with(" g"), "and reads in grams (%s)" % game.grams_text(game.cup_cells[0]))
+	var before := game.cup_cells[0]
+	_tip_all(game, 0)
+	check_eq(game.cup_cells[0], 0, "tipping empties the cup")
+	check_eq(game.cup_kind[0], -1, "and frees it for another ingredient")
+	check_near(game.cells_of(0), float(before), 0.5, "everything in the cup went into the bin")
+	game.queue_free()
+
+
+func test_a_cup_refuses_a_second_ingredient() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_measure(game, 0, 0, 60)
+	var iron := game.cup_cells[0]
+	check(not game.start_pour(1, 0), "coal cannot go into the cup holding iron ore")
+	check_eq(game.pouring, -1, "nothing pours")
+	check(game.message.contains("Cup 1 holds iron ore"), "the player is told why: %s" % game.message)
+	_advance(game, 0.3)
+	check_eq(game.cup_cells[0], iron, "the cup still holds only its iron ore")
+	check_eq(game.cup_kind[0], 0, "of one kind")
+	check(game.start_pour(1, 1), "the other cup takes the coal")
+	game.queue_free()
+
+
+func test_a_cup_can_be_dumped_or_scooped_back_into_its_supply() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_measure(game, 0, 0, 100)
+	var full := game.cup_cells[0]
+	var scooped := game.scoop_back(0)
+	check_eq(scooped, game.cfg.scoop_cells, "right click scoops a little back out")
+	check_eq(game.cup_cells[0], full - scooped, "and the scale reads less")
+	check_eq(game.dump_cup(0), full - scooped, "dumping pours the rest back")
+	check_eq(game.cup_cells[0], 0, "the cup is empty")
+	check_eq(game.cup_kind[0], -1, "and can take any ingredient")
+	check(game.start_pour(1, 0), "such as coal")
+	game.queue_free()
+	# Right click on the cup, through the mouse.
+	var g2 := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_size(g2)
+	_measure(g2, 1, 1, 40)
+	var had := g2.cup_cells[1]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = g2.cup_rect(1).get_center()
+	g2._gui_input(click)
+	check_eq(g2.cup_cells[1], had - g2.cfg.scoop_cells, "a right click on the cup scoops from it")
+	g2.queue_free()
+
+
+func test_the_mouse_drags_from_a_supply_into_a_cup_and_a_cup_onto_the_bin() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_size(game)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = game.supply_rect(0).get_center()
+	game._gui_input(press)
+	check_eq(game.pouring, -1, "holding on the supply alone pours nothing")
+	var move := InputEventMouseMotion.new()
+	move.position = game.cup_rect(0).get_center()
+	game._gui_input(move)
+	check_eq(game.pouring, 0, "dragged onto cup 1, the iron ore scoops in")
+	check_eq(game.pour_cup, 0, "into that cup")
+	_advance(game, 0.5)
+	move = InputEventMouseMotion.new()
+	move.position = game.crucible_rect().get_center()
+	game._gui_input(move)
+	check_eq(game.pouring, -1, "over the bin a supply pours nothing: it is measured in a cup first")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = move.position
+	game._gui_input(release)
+	var in_cup := game.cup_cells[0]
+	check(in_cup > 0, "the cup has iron ore in it")
+	press = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = game.cup_rect(0).get_center()
+	game._gui_input(press)
+	move = InputEventMouseMotion.new()
+	move.position = game.crucible_rect().get_center()
+	game._gui_input(move)
+	check_eq(game.tipping, 0, "the cup dragged onto the bin tips in")
+	_advance(game, 1.5)
+	check_eq(game.cup_cells[0], 0, "until it is empty")
+	check_near(game.cells_of(0), float(in_cup), 0.5, "all of it in the bin")
+	game.queue_free()
+
+
+func test_the_bin_returns_to_its_supply_only_while_it_holds_one_ingredient() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_measure(game, 0, 0, 200)
+	_tip_all(game, 0)
+	check(game.bin_return_option().ok, "a bin of iron ore alone can go back")
+	check(game.return_bin(), "and does")
+	check_eq(game.bed.filled() + game.bed.falling.size(), 0, "the bin is empty")
+	check_eq(game.bed.totals()[0], 0.0, "nothing is counted in it")
+	# A crumb of coal in the iron: it cannot go back.
+	_measure(game, 0, 0, 200)
+	_tip_all(game, 0)
+	_measure(game, 1, 1, 1)
+	_tip_all(game, 1)
+	check(game.cells_of(1) >= 1.0, "a crumb of coal went in")
+	var filled := game.bed.filled()
+	var option := game.bin_return_option()
+	check(not option.ok and not option.transmute, "mixed powder cannot go back to the supplies")
+	check(not game.return_bin(), "the return is refused")
+	check(game.message.contains("mixed"), "with a clear message: %s" % game.message)
+	check_eq(game.bed.filled(), filled, "and the bin keeps its charge")
+	game.queue_free()
+
+
+func test_transmutation_separates_a_mixed_bin_for_mana() -> void:
+	var progress := CraftProgress.new()
+	progress.learn_transmutation(&"alloy")
+	var opts := _kit(CraftGrade.S, &"high", {"progress": progress})
+	var ctx := CraftBench.context(RECIPES[&"boughsteel"], &"alloy", opts)
+	ctx.practice = false
+	check(ctx.transmutation_known, "the context says transmutation is learned")
+	var game := CraftBench.open(DEF.scene, ctx, self) as AlloyingMinigame
+	_measure(game, 0, 0, 200)
+	_tip_all(game, 0)
+	_measure(game, 1, 1, 10)
+	_tip_all(game, 1)
+	var option := game.bin_return_option()
+	check(option.ok and option.transmute, "a mixed bin can be transmuted apart")
+	check_near(option.mana, 3.0, 0.001, "for the step's transmutation cost (1 work unit x 3 mana)")
+	var mana_before: float = ctx.stamina.vitals.mana()
+	check(game.return_bin(), "it goes back")
+	check_eq(game.bed.filled() + game.bed.falling.size(), 0, "the bin is empty again")
+	check_near(ctx.stamina.vitals.mana(), mana_before - 3.0, 0.001, "real mana was paid")
+	check_near(game.result.mana_spent, 3.0, 0.001, "and recorded")
+	check(game.guide_lines().any(func(l: String) -> bool: return l.contains("transmute")), "the Guide mentions it")
+	game.queue_free()
+	var plain := CraftBench.context(RECIPES[&"boughsteel"], &"alloy", _kit(CraftGrade.S, &"high"))
+	check(not plain.transmutation_known, "without it, the context says so")
+
+
+func test_ratio_bars_no_longer_show_the_target() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	check(not game.show_ratio_target, "the target marker and band are off")
+	CraftBench.play(game, func(g: AlloyingMinigame, dt: float) -> void:
+		var plan := PackedFloat32Array([g.target_cells(0), g.target_cells(1)])
+		if not AlloyingBots._load(g, plan, dt):
+			g.set_paused(true), 1.0 / 60.0, 20.0)
+	for k in game.mix.kinds():
+		var label := game.ratio_bar_label(k)
+		check(not label.to_lower().contains("target"), "bar %d's label names no target: %s" % [k, label])
+	check(label_has_share(game, 0), "the bars still show what is in the bin")
+	for line in game.guide_lines():
+		check(not line.contains("75%") and not line.contains("25%"), "the Guide does not give the proportions away: %s" % line)
+	check(not game.message.contains("75") and not game.message.contains("target"), "nor does the hint line")
+	check_near(game.ratio_quality(), 1.0, 0.0001, "scoring still uses the recipe's proportions")
+	game.queue_free()
+
+
+func label_has_share(game: AlloyingMinigame, k: int) -> bool:
+	return game.ratio_bar_label(k).contains("%d%%" % roundi(game.bed.settled_shares()[k] * 100.0))
+
+
+func test_the_recipe_book_lists_every_alloy_and_tier_with_blanks_where_undecided() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	var entries := game.book_entries()
+	check_eq(entries.size(), game.cfg.mixes.size(), "one page for every alloy in alloying.tres")
+	var names := entries.map(func(e: Dictionary) -> StringName: return e.alloy)
+	check(names.has(&"boughsteel") and names.has(&"adamantite"), "Boughsteel and Adamantite are both in it")
+	for e: Dictionary in entries:
+		check_eq(e.rows.size(), game.cfg.book_quality_tiers, "%s lists Quality I to %d" % [e.name, game.cfg.book_quality_tiers])
+		check_eq(e.grades, CraftGrade.ITEM_GRADES, "%s has a column for every grade letter (C, B, A, S)" % e.name)
+		for row: Dictionary in e.rows:
+			check_eq(row.cells.size(), CraftGrade.ITEM_GRADES.size(), "%s %s: one cell per grade" % [e.name, row.label])
+	var b: Dictionary = entries[names.find(&"boughsteel")]
+	check_eq(b.rows[0].label, "Quality I", "the first tier is Quality I")
+	check(not b.rows[0].blank, "Boughsteel Quality I is decided")
+	check_eq(b.rows[0].cells[0], "75 : 25", "three parts iron ore to one of coal, from the config")
+	check_eq(b.ingredients, PackedStringArray(["Iron ore", "Coal"]), "in the order of its ingredients")
+	var a: Dictionary = entries[names.find(&"adamantite")]
+	check_eq(a.rows[0].cells[3], "67 : 33", "Adamantite Quality I, grade S: two parts tungsten to one of iron")
+	for e: Dictionary in entries:
+		for q in range(1, e.rows.size()):
+			var row: Dictionary = e.rows[q]
+			check(row.blank, "%s %s is not decided: left blank" % [e.name, row.label])
+			for cell in row.cells:
+				check_eq(cell, AlloyingMinigame.BLANK, "a blank placeholder, not a made-up number")
+	# A tier the config does define shows up without code.
+	var cfg: AlloyingConfig = DEF.config.duplicate(true)
+	cfg.mix_for(&"boughsteel").quality_parts = [PackedFloat32Array(), PackedFloat32Array([4, 1])] as Array[PackedFloat32Array]
+	var g2 := _open(&"boughsteel", {"config": cfg})
+	var b2: Dictionary = g2.book_entries()[0]
+	check_eq(b2.rows[1].cells[2], "80 : 20", "Quality II comes from the config once it is decided")
+	check_eq(b2.rows[0].cells[2], "75 : 25", "an empty Quality I entry falls back to the scored proportions")
+	game.queue_free()
+	g2.queue_free()
+
+
+func test_the_book_opens_with_a_click_and_closes_with_a_click_or_escape() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_size(game)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = game.book_rect().get_center()
+	game._gui_input(click)
+	check(game.book_open, "a click on the book opens it")
+	var again := InputEventMouseButton.new()
+	again.button_index = MOUSE_BUTTON_LEFT
+	again.pressed = true
+	again.position = Vector2(400, 300)
+	game._gui_input(again)
+	check(not game.book_open, "a click closes it")
+	game.open_book()
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game._input(esc)
+	check(not game.book_open, "Escape closes it")
+	game.queue_free()
+
+
+func test_putting_down_keeps_what_is_in_the_cups() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	_measure(game, 0, 0, 120)
+	_measure(game, 1, 1, 40)
+	var cups := [game.cup_cells[0], game.cup_cells[1]]
+	game.put_down()
+	var r := game.result
+	game.queue_free()
+	var ctx := CraftBench.context(&"boughsteel_billets", &"alloy", _kit(CraftGrade.S, &"high"))
+	ctx.workpiece = CraftWorkpiece.new()
+	ctx.workpiece.state = r.state
+	ctx.workpiece.seconds = r.seconds
+	var again := CraftBench.open(DEF.scene, ctx, self) as AlloyingMinigame
+	check_eq([again.cup_cells[0], again.cup_cells[1]], cups, "the cups are as they were left")
+	check_eq([again.cup_kind[0], again.cup_kind[1]], [0, 1], "each with its own ingredient")
+	again.queue_free()

@@ -18,6 +18,12 @@ extends Resource
 ## Parts of each ingredient in the target mix, by volume. 3 and 1 = 75% and 25%. Only the
 ## proportions matter, so 6 and 2 is the same mix.
 @export var parts: PackedFloat32Array = PackedFloat32Array()
+## Parts of each ingredient at each Quality tier, for the recipe book: entry 0 is Quality I,
+## entry 1 Quality II and so on. An empty entry (or a missing one) is a tier whose recipe is not
+## decided yet, and the book leaves it blank. Quality I falls back to `parts` (what the minigame
+## scores against). Higher Qualities may later change the ingredients themselves
+## (BLACKSMITHING_DESIGN.md); for now only the proportions of these ingredients can be listed.
+@export var quality_parts: Array[PackedFloat32Array] = []
 
 
 func kinds() -> int:
@@ -33,6 +39,30 @@ func target_shares() -> PackedFloat32Array:
 	for i in kinds():
 		var p := maxf(parts[i], 0.0) if i < parts.size() else 0.0
 		out.append(p / total if total > 0.0 else 1.0 / maxi(kinds(), 1))
+	return out
+
+
+## Parts at Quality `quality` (1 = Quality I). Empty when that tier is not decided.
+func parts_for_quality(quality: int) -> PackedFloat32Array:
+	var i := quality - 1
+	if i >= 0 and i < quality_parts.size() and quality_parts[i].size() > 0:
+		return quality_parts[i]
+	if quality == 1:
+		return parts
+	return PackedFloat32Array()
+
+
+## Shares (summing to 1) of `p`, one per ingredient; empty if `p` is empty.
+func shares_of(p: PackedFloat32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if p.is_empty():
+		return out
+	var total := 0.0
+	for v in p:
+		total += maxf(v, 0.0)
+	for i in kinds():
+		var v := maxf(p[i], 0.0) if i < p.size() else 0.0
+		out.append(v / total if total > 0.0 else 0.0)
 	return out
 
 

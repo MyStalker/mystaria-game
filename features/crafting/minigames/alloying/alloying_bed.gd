@@ -22,6 +22,8 @@ class Grain:
 	var kind: int = 0
 	var x: float = 0.0
 	var t: float = 0.0
+	## Height it fell from, in rows above the crucible's bottom (for drawing only).
+	var y0: float = 0.0
 
 
 var cols: int = 48
@@ -143,11 +145,39 @@ func evenness() -> float:
 # --- Changes ------------------------------------------------------------------------------------
 
 ## Starts one grain of `kind` falling at column position `x` (it lands after `fall_seconds`).
-func drop(kind: int, x: float) -> void:
+## `from_row` is only where it is drawn from (rows above the bottom; default just over the rim).
+func drop(kind: int, x: float, from_row: float = -1.0) -> void:
 	var g := Grain.new()
 	g.kind = kind
 	g.x = clampf(x, 0.0, cols - 0.001)
+	g.y0 = from_row if from_row >= 0.0 else rows + 4.0
 	falling.append(g)
+
+
+## Ingredients in the crucible (settled or still falling), as a list of kinds.
+func kinds_present() -> Array[int]:
+	var out: Array[int] = []
+	var air := in_flight()
+	for k in kinds:
+		if landed[k] > 0 or air[k] > 0:
+			out.append(k)
+	return out
+
+
+## Empties the crucible: every cell, every grain in the air, the counts of what was loaded.
+## Returns how many cells of each ingredient were taken out (settled plus falling).
+func clear() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(kinds)
+	var air := in_flight()
+	for k in kinds:
+		out[k] = landed[k] + air[k]
+		landed[k] = 0
+	falling.clear()
+	heights.fill(0)
+	shares.fill(0.0)
+	spilled = 0
+	return out
 
 
 ## Lands every grain in the air at once (when the charge is tipped out or put down).
