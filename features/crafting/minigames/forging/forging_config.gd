@@ -94,6 +94,10 @@ extends Resource
 @export var cool_seconds_high: float = 15.0
 ## The same at a Low forge (it holds heat less well).
 @export var cool_seconds_low: float = 12.0
+## How fast the piece actually loses heat, as a multiple of the cool_seconds rates above
+## (0.5 = half as fast, Stalker's Dec 15 playtest). The strain bar still falls on the
+## cool_seconds timing, so only the heat changes.
+@export var heat_loss_multiplier: float = 0.5
 ## Seconds a reheat takes from the bottom of the band to the top, at a High forge.
 @export var reheat_seconds_high: float = 1.0
 ## The same at a Low forge.

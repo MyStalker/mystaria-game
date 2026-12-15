@@ -112,7 +112,7 @@ func _start() -> void:
 		_half_below = mat.value(&"forge_half_below", _half_below)
 		_burn_above = mat.value(&"forge_burn_above", _burn_above)
 	var forge := context.implement(&"forge")
-	_cool_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
+	_cool_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low)) * cfg.heat_loss_multiplier
 	_heat_rate = (_band_max - _band_min) / maxf(0.1, forge.by_power(cfg.reheat_seconds_high, cfg.reheat_seconds_low))
 	_strain_fall = cfg.strain_fall_vs_heat / maxf(0.1, forge.by_power(cfg.cool_seconds_high, cfg.cool_seconds_low))
 	_shake_rng.seed = context.rng_seed + 17
