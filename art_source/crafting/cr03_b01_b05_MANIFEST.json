@@ -1,0 +1,66 @@
+[
+  {
+    "asset": "B01",
+    "file": "B01/Antique Bronze UI Tab Panels.png",
+    "source": "Antique Bronze UI Tab Panels.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "28af395d53456dfb833556a24f917af93268639b0764490166e28a50b18e412b",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "B02",
+    "file": "B02/Rustic Charcoal Stone UI Bar.png",
+    "source": "Rustic Charcoal Stone UI Bar.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2119,
+      742
+    ],
+    "sha256": "f707ac323c0ab8881ea0c75588972f3065430d658a3e4714f129ac7ef2eb4edf",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "B05",
+    "file": "B05/B05_dropdown_backings_pair.png",
+    "source": "B05_dropdown_backings_pair.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1983,
+      793
+    ],
+    "sha256": "bbd0c084567567469dfa27a503bb75467ce25d8d6a28b440aadc442974bda0ce",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "B03",
+    "file": "B03/B03_selection_highlight.png",
+    "source": "B03_selection_highlight.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1983,
+      793
+    ],
+    "sha256": "f694b93580e720fefe9bbdf48348c30d304b2332ec4d24e2b756596df8196284",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  }
+]

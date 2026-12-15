@@ -1,0 +1,50 @@
+[
+  {
+    "asset": "A07",
+    "file": "A07/Ornate Fantasy Scrollbar Panel.png",
+    "source": "Ornate Fantasy Scrollbar Panel.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "1fd725e26873c413205cdead73874a8fcd1b26a7e63898ceb39890c3f7706fb6",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "A08",
+    "file": "A08/Fiery Crystal Scrollbar Handle.png",
+    "source": "Fiery Crystal Scrollbar Handle.png",
+    "state": "approved_reference",
+    "mode": "RGBA",
+    "dimensions": [
+      1024,
+      1536
+    ],
+    "sha256": "e7603c8e2f64381d9905b385dd826f1a302883d47bb168c327860295d0a07f81",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "A08-alt",
+    "file": "A08-alt/Molten Crystal Scrollbar Handle.png",
+    "source": "Molten Crystal Scrollbar Handle.png",
+    "state": "candidate",
+    "mode": "RGBA",
+    "dimensions": [
+      1024,
+      1536
+    ],
+    "sha256": "b7fa3b1995c0030ac64220615089100d2d959520d7b8f0287383f897ef5bc31c",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  }
+]

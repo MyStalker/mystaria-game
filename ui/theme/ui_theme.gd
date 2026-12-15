@@ -90,7 +90,7 @@ static func tex(asset_id: String) -> Texture2D:
 	if _textures.has(asset_id):
 		return _textures[asset_id]
 	var found: Texture2D = null
-	for family in ["slots", "frames", "buttons", "bars", "hotbar", "initiative", "icons", "icons/actions", "icons/resources", "ornaments", "effects"]:
+	for family in UiTokens.UI_FAMILIES:
 		var path := "%s%s/%s.png" % [UiTokens.UI_DIR, family, asset_id]
 		if ResourceLoader.exists(path):
 			found = load(path)

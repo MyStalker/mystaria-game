@@ -1940,3 +1940,19 @@ Branch `claude/project-thread-sfbmi4`. Engine Godot 4.7.2-stable (matches Stalke
   is bold gold; hit/miss/critical/final damage/incapacitated are highlighted; "Round N." becomes a
   centred divider. Screenshot: `tests/capture_combat_log.tscn`.
 - Verified: full suite (Linux, Godot 4.7.2 headless), 562 passed, 0 failed.
+
+## 2026-12-15: UI overhaul P00 and F4 (branch claude/ui-overhaul)
+
+- P00: merged main's 8 newer design and catalogue docs (ASSET_CATALOGUE, CRAFTING_UI_PRODUCTION,
+  SMELTING_PIPELINE, ART_ASSET_WORKFLOW, the forge VFX handoff, music log, UI direction and audio
+  additions) into the code branch `claude/project-thread-o65wi5`. No conflicts.
+  `HEAD..origin/main` is now empty; `origin/main..HEAD` is the 113 code commits main lacks.
+- F4: imported Morrie's approved art from the Dec 14 handoffs. All ten download zips matched the
+  briefs' SHA-256, and every manifested PNG inside matched its manifest. Runtime-ready families are
+  byte-identical copies: `assets/ui/minimap` (I1 to I3), `quest_tracker` (J1), `hud_info` (R1),
+  `dialogue` (UI-DLG), `smelting` (delta v01), `smelting/forge` (VFX v2), `forging` (anvil v01),
+  `quench`. Crafting A01 to A08 and B01 to B11 sources are preserved untouched in
+  `art_source/crafting/` (gdignored); `assets/ui/crafting/` holds trimmed, resized runtime
+  derivatives (B08 and B10 are RGB on black, so their alpha is derived by an edge flood fill).
+  Each family folder has an `asset_manifest.json` (source, state, size, SHA-256). Tokens in
+  `UiTokens`; `UiTheme.tex()` searches the new families; the UI preview shows each family.

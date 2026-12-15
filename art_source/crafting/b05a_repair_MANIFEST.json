@@ -1,0 +1,23 @@
+[
+  {
+    "file": "original/B05_dropdown_backings_pair.png",
+    "sha256": "bbd0c084567567469dfa27a503bb75467ce25d8d6a28b440aadc442974bda0ce",
+    "bytes": 1227146,
+    "state": "approved_reference",
+    "note": "Unchanged original bytes; both A and B variants."
+  },
+  {
+    "file": "prepared/B05a_ivory_closed_dropdown_RGB_only.png",
+    "sha256": "adbcc92361a4b2f6d7934fd87a6f419c7edcff432a18dbc1046f918650a3bdb5",
+    "bytes": 250490,
+    "state": "approved_art_pending_engine_validation",
+    "note": "Left crop x=0..982, y=0..792; alpha copied exactly."
+  },
+  {
+    "file": "comparison/B05_dropdown_backings_pair_RGB_only.png",
+    "sha256": "1ed3054dcddd83274570f7e40b75d3d941370399abc7430e34a61a0298e46a20",
+    "bytes": 1079807,
+    "state": "approved_art_pending_engine_validation",
+    "note": "Same full canvas; right half is pixel-identical. For comparison, not an extra runtime asset."
+  }
+]

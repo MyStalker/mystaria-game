@@ -1,0 +1,78 @@
+[
+  {
+    "asset": "A01",
+    "file": "A01/Watercolor Blacksmith Forge Backdrop.png",
+    "source": "Watercolor Blacksmith Forge Backdrop.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGB",
+    "dimensions": [
+      1672,
+      941
+    ],
+    "sha256": "e01ecf717dd65e4f1f3ef68db56fdd5f47f5c15c14d911a87c341bf5e1c023e3"
+  },
+  {
+    "asset": "A02",
+    "file": "A02/Warm Parchment Watercolor Banner.png",
+    "source": "Warm Parchment Watercolor Banner.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2172,
+      724
+    ],
+    "sha256": "8e96ab9f4bb1d8edde91460011f6f626d3a77adf7cd5b0e8c6721c4a1d5d7471",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "A03",
+    "file": "A03/Glowing Gold Starburst Divider.png",
+    "source": "Glowing Gold Starburst Divider.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2172,
+      724
+    ],
+    "sha256": "00b7562e08863b8020231f7e3228b00dcdbd055aff11bc2cc04cbdf547f77272",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "A05",
+    "file": "A05/Charcoal Red Watercolor Wash.png",
+    "source": "Charcoal Red Watercolor Wash.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "d8c95a726e75d203353854cbcca4215f2d981d2e202e002b0b4b0628c303fe7c",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "A06",
+    "file": "A06/Smoky Purple Watercolor Footer Panel.png",
+    "source": "Smoky Purple Watercolor Footer Panel.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2172,
+      724
+    ],
+    "sha256": "bd5108b15680d04f51e49cb2bdd5af25fdae1876714ec77c26783fceb3f34afc",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  }
+]

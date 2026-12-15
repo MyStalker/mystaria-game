@@ -1,0 +1,111 @@
+{
+  "family": "quench",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "quench_liquid_body.png",
+      "repo_path": "res://assets/ui/quench/quench_liquid_body.png",
+      "state": "approved_reference",
+      "source": "quench liquid assets (zip 02); existing art, reuse check pending",
+      "dimensions": [
+        1774,
+        727
+      ],
+      "mode": "RGB",
+      "sha256": "aee4fb2811b733764cfda547571fa5e13d2ed197f812f22cee6fbf21fe9d0a3e",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_liquid_body_neutral.png",
+      "repo_path": "res://assets/ui/quench/quench_liquid_body_neutral.png",
+      "state": "approved_reference",
+      "source": "quench liquid assets (zip 02); existing art, reuse check pending",
+      "dimensions": [
+        1774,
+        727
+      ],
+      "mode": "RGB",
+      "sha256": "262b713e1a569f26fa981f19df6073970891670df6be90f733df746db0281401",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_liquid_surface.png",
+      "repo_path": "res://assets/ui/quench/quench_liquid_surface.png",
+      "state": "approved_reference",
+      "source": "quench liquid assets (zip 02); existing art, reuse check pending",
+      "dimensions": [
+        1774,
+        160
+      ],
+      "mode": "RGBA",
+      "sha256": "6ae00bf5b05c9cdec52bda32f4f804469cb0a08e29faea4e920d66568b1e5eb3",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_liquid_surface_neutral.png",
+      "repo_path": "res://assets/ui/quench/quench_liquid_surface_neutral.png",
+      "state": "approved_reference",
+      "source": "quench liquid assets (zip 02); existing art, reuse check pending",
+      "dimensions": [
+        1774,
+        160
+      ],
+      "mode": "RGBA",
+      "sha256": "ea99c1742dc650c086919da462c1cb21d9c7204311d67553b36bb5bb66f90e55",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_ripple_broken.png",
+      "repo_path": "res://assets/ui/quench/quench_ripple_broken.png",
+      "state": "approved_reference",
+      "source": "quench ripples (zip 02)",
+      "dimensions": [
+        512,
+        192
+      ],
+      "mode": "RGBA",
+      "sha256": "cae1fc16847eb78bf78def98ad1d8a9d5106fb210a62fd5664ea1ba8eabfffe1",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_ripple_irregular.png",
+      "repo_path": "res://assets/ui/quench/quench_ripple_irregular.png",
+      "state": "approved_reference",
+      "source": "quench ripples (zip 02)",
+      "dimensions": [
+        512,
+        192
+      ],
+      "mode": "RGBA",
+      "sha256": "fd11dd72cdf03d7c726452349acd308d2bcb8dc45cac56efb5c4f936b8d942ee",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_ripple_smooth.png",
+      "repo_path": "res://assets/ui/quench/quench_ripple_smooth.png",
+      "state": "approved_reference",
+      "source": "quench ripples (zip 02)",
+      "dimensions": [
+        512,
+        192
+      ],
+      "mode": "RGBA",
+      "sha256": "bf2948a2e16de2196017a889f814d2f98e97035ed0349d360a516d85354dda02",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_submersion_mask.png",
+      "repo_path": "res://assets/ui/quench/quench_submersion_mask.png",
+      "state": "approved_reference",
+      "source": "quench submersion mask (zip 02)",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "sha256": "69a088354c26ed273a91d41424337c418a028088958605025877d7cb2ba2f152",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

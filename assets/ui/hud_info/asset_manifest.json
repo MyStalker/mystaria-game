@@ -1,0 +1,85 @@
+{
+  "family": "hud_info",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "ui_hud_info_panel.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_panel.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        600,
+        480
+      ],
+      "mode": "RGBA",
+      "sha256": "2720d4f2ee46ed72a06a6647eb9166f2d1d33e3a59a0bfdf6f365235f4c2f4fe",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_hud_info_header_left.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_header_left.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        280,
+        11
+      ],
+      "mode": "RGBA",
+      "sha256": "3c4bbd12ca80c824e09b0269e4698608b622e711e194d0f65fcc03543d58b81f",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_hud_info_header_right.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_header_right.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        273,
+        11
+      ],
+      "mode": "RGBA",
+      "sha256": "05ae1a25904a984aa8ba1e2596f8485bef8456afb37e84d26b6f5c98c9df7b84",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_hud_info_header_star.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_header_star.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        41,
+        39
+      ],
+      "mode": "RGBA",
+      "sha256": "097b8506c95e358260f767d710df81228fdda9dbe2a58ac6a3da0b36ffd26066",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_hud_info_pointer_left.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_pointer_left.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        32,
+        48
+      ],
+      "mode": "RGBA",
+      "sha256": "54679a63e67e540801f09df515673cc8fcd41c4a5e952df3d02930446e42cdeb",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_hud_info_pointer_up.png",
+      "repo_path": "res://assets/ui/hud_info/ui_hud_info_pointer_up.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "R1 production candidate v1 (zip 01); approved by Stalker 2026-12-14 despite the Candidate filename",
+      "dimensions": [
+        48,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "f8bffa85b616c067b7322c2b35336974d6be9a59349bf606a118f4c00e3fd501",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

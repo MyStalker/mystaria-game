@@ -1,0 +1,280 @@
+{
+  "family": "crafting",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "crafting_a01_backdrop.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a01_backdrop.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A01",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "e01ecf717dd65e4f1f3ef68db56fdd5f47f5c15c14d911a87c341bf5e1c023e3",
+      "note": "byte-identical copy"
+    },
+    {
+      "file": "crafting_a02_title_banner.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a02_title_banner.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A02 (Warm Parchment Watercolor Banner.png)",
+      "dimensions": [
+        1100,
+        175
+      ],
+      "mode": "RGBA",
+      "sha256": "fed206782badedf31ca3933ea0e537dc5ef5e1a0851b66d10f0bade6c72e4671",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_a03_divider.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a03_divider.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A03 (Glowing Gold Starburst Divider.png)",
+      "dimensions": [
+        1100,
+        97
+      ],
+      "mode": "RGBA",
+      "sha256": "0d1991601a602f8cb8fab52ed14210d5245e568da9ac08138740015d665d5dd7",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_a04_divider_vertical.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a04_divider_vertical.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A03 (Glowing Gold Starburst Divider.png)",
+      "dimensions": [
+        97,
+        1100
+      ],
+      "mode": "RGBA",
+      "sha256": "b46bd82ecd16fc0fdc9d7de8ccb3227cbda9392260a8332f069c32b92806a4df",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; A04 is A03 rotated 90 degrees (Morrie's brief)"
+    },
+    {
+      "file": "crafting_a05_wash.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a05_wash.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A05 (Charcoal Red Watercolor Wash.png)",
+      "dimensions": [
+        1000,
+        494
+      ],
+      "mode": "RGBA",
+      "sha256": "97983279afe483fa356a71a6e6e445abd7e885850fa34655ca944549468067ea",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_a06_footer.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a06_footer.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A06 (Smoky Purple Watercolor Footer Panel.png)",
+      "dimensions": [
+        1100,
+        138
+      ],
+      "mode": "RGBA",
+      "sha256": "d48a78f9d599337cffa22f8555f19d717aa202637074b8f370fe6d00cebcce91",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_a07_scroll_track.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a07_scroll_track.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A07 (Ornate Fantasy Scrollbar Panel.png)",
+      "dimensions": [
+        96,
+        800
+      ],
+      "mode": "RGBA",
+      "sha256": "1da5af523fa578630e3b2861e7ec1d0731b29c371f9e6ecac02ee1e5430e360e",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_a08_scroll_handle.png",
+      "repo_path": "res://assets/ui/crafting/crafting_a08_scroll_handle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/A08 (Fiery Crystal Scrollbar Handle.png)",
+      "dimensions": [
+        90,
+        256
+      ],
+      "mode": "RGBA",
+      "sha256": "4e2ca7655357e9375ff1a95cb10b426f298018fbba345172055d81ba19efc15e",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; Option 1 Fiery Crystal, chosen by Stalker 2026-12-14"
+    },
+    {
+      "file": "crafting_b01_tab_active.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b01_tab_active.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B01 (Antique Bronze UI Tab Panels.png)",
+      "dimensions": [
+        700,
+        83
+      ],
+      "mode": "RGBA",
+      "sha256": "0c4910d67e5eb1d32834fac06cbb177281522f4d82a06ada77b4ebcd33758fa3",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; top half of the paired source (active red)"
+    },
+    {
+      "file": "crafting_b01_tab_inactive.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b01_tab_inactive.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B01 (Antique Bronze UI Tab Panels.png)",
+      "dimensions": [
+        700,
+        82
+      ],
+      "mode": "RGBA",
+      "sha256": "0bdcfea04da5e517f222a438485378703d2b0a2687fd6a28277ad4f940754d22",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; bottom half of the paired source (inactive charcoal)"
+    },
+    {
+      "file": "crafting_b02_stone_bar.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b02_stone_bar.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B02 (Rustic Charcoal Stone UI Bar.png)",
+      "dimensions": [
+        1000,
+        115
+      ],
+      "mode": "RGBA",
+      "sha256": "bd9792c44fb121db51cdfba3034cc2a3e52a9cd752aeb39eb640aaff56afb8c4",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b03_selection_highlight.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b03_selection_highlight.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B03 (B03_selection_highlight.png)",
+      "dimensions": [
+        1000,
+        158
+      ],
+      "mode": "RGBA",
+      "sha256": "e3185349fa8cc3eba058740800007dd5463723f4fc107170d1898e9cc8aef6ff",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b05a_dropdown_closed.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b05a_dropdown_closed.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B05a (B05a_ivory_closed_dropdown_RGB_only.png)",
+      "dimensions": [
+        800,
+        177
+      ],
+      "mode": "RGBA",
+      "sha256": "9f706759e5688ff1f84444b173241aa64f988a036c55b0c551b1db9e4209c908",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; Morrie's RGB-only fringe repair; rough edges intentional"
+    },
+    {
+      "file": "crafting_b05b_dropdown_open.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b05b_dropdown_open.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B05 (B05_dropdown_backings_pair.png)",
+      "dimensions": [
+        700,
+        537
+      ],
+      "mode": "RGBA",
+      "sha256": "4b7da8173f7b47889f0134cbfb2c6b9a3b2a29976f06d60806636abe7c286d14",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; right half of the original pair (B05b, unchanged)"
+    },
+    {
+      "file": "crafting_b06a_search_field.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b06a_search_field.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B06a (B06a_search_field_backing.png)",
+      "dimensions": [
+        1000,
+        200
+      ],
+      "mode": "RGBA",
+      "sha256": "4d43b69b7729fdd8fb3eb6934f438b9ad394e68d7ea91b6fa32c92fd86345867",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b06b_magnifier.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b06b_magnifier.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B06b (B06b_magnifying_glass.png)",
+      "dimensions": [
+        251,
+        256
+      ],
+      "mode": "RGBA",
+      "sha256": "b87aab65df984a69b0eabb3ab02de3ef81e2a0236e5005f3f26f84145b1749be",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b07_primary_button.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b07_primary_button.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B07 (B07_primary_button.png)",
+      "dimensions": [
+        800,
+        168
+      ],
+      "mode": "RGBA",
+      "sha256": "8a06080068ef4c7dec0dcc096158ad2580f112331ff24046c03d6497df56d1e3",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b08_secondary_button.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b08_secondary_button.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B08 (B08_secondary_button.png)",
+      "dimensions": [
+        800,
+        156
+      ],
+      "mode": "RGBA",
+      "sha256": "c278d8b71be4402bac502d3e21f08bd5599c63626085343606344d90dc4aa5ad",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; RGB source on black: alpha derived by flood-filling near-black from the border"
+    },
+    {
+      "file": "crafting_b09_quantity_selector.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b09_quantity_selector.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B09 (B09_quantity_selector.png)",
+      "dimensions": [
+        800,
+        285
+      ],
+      "mode": "RGBA",
+      "sha256": "2b13730c074065ff4b41ed25f0544d4ff12a3191d60b95125e0cd824fbf4e1c5",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos"
+    },
+    {
+      "file": "crafting_b10_tooltip.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b10_tooltip.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B10 (B10_tooltip_backing.png)",
+      "dimensions": [
+        900,
+        438
+      ],
+      "mode": "RGBA",
+      "sha256": "2bf7f336ea5378c41b39fcc6cf3302242a60063992ba99f69754c988ca3a574f",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; RGB source on black: alpha derived by flood-filling near-black from the border"
+    },
+    {
+      "file": "crafting_b11_disclosure.png",
+      "repo_path": "res://assets/ui/crafting/crafting_b11_disclosure.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "art_source/crafting/B11 (B11_ivory_disclosure_triangle_candidate.png)",
+      "dimensions": [
+        64,
+        33
+      ],
+      "mode": "RGBA",
+      "sha256": "13ecb1b7fd9e42c21f12fdf0c3e674367f93c713da5ea728dfa4a8ce96daa322",
+      "note": "runtime derivative: trimmed to alpha bounds and resized with Lanczos; region (632,484)-(852,596) per Morrie; rotate at runtime for collapse"
+    }
+  ]
+}

@@ -453,3 +453,20 @@ The three component files were extracted from the approved source sheet using al
 - Contents: previous preliminary forge handoff assets plus the approved overarching flame source sheet, three individually cropped flame textures, updated manifest/README, and a concise VFX handoff snapshot.
 - Status: preliminary transfer package; binary repository import, source-to-export reconciliation for all earlier assets, Godot import, assembly, and runtime verification remain pending.
 - Authoritative implementation brief: `docs/SMELTING_FORGE_VFX_HANDOFF.md` on main.
+
+## Import status — 2026-12-15 (UI overhaul branch `claude/ui-overhaul`)
+
+Imported into the repository. Each family folder holds an `asset_manifest.json` with the repo
+path, approval state, dimensions and SHA-256 of every file.
+
+| Family | Repo path | State |
+|---|---|---|
+| I1, I2, I3 minimap | `assets/ui/minimap/` | approved, imported (byte-identical) |
+| J1 quest tracker | `assets/ui/quest_tracker/` | approved, imported (byte-identical) |
+| R1 info panel | `assets/ui/hud_info/` | approved_art_pending_engine_validation (approved 2026-12-14; Candidate filename kept) |
+| UI-DLG-001..007 dialogue | `assets/ui/dialogue/` | approved, imported (master stays in the Library) |
+| Crafting A01..A08, B01..B11 | sources `art_source/crafting/`, runtime `assets/ui/crafting/` | approved_art_pending_engine_validation; A08 = Fiery Crystal; B05a = Morrie's fringe repair |
+| Smelting delta v01 | `assets/ui/smelting/` | approved_art_pending_engine_validation (gauge, dial, backdrop, crucible rear approved 2026-12-14) |
+| Forge VFX v2 | `assets/ui/smelting/forge/` | approved_art_pending_engine_validation; layered over the modular furnace pilot; Forge Base not imported (reference only) |
+| Anvil v01 | `assets/ui/forging/` | approved_art_pending_engine_validation (approved 2026-12-14) |
+| Quench liquid, mask, ripples | `assets/ui/quench/` | approved_reference (existing art; reuse check pending) |

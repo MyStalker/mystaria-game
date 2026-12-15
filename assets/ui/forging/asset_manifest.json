@@ -1,0 +1,215 @@
+{
+  "family": "forging",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "forge_anvil_northlight.png",
+      "repo_path": "res://assets/ui/forging/forge_anvil_northlight.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        1659,
+        948
+      ],
+      "mode": "RGBA",
+      "sha256": "857dbc38c21eea200a2f8cb1741128ad4873e6dc08beab855dbd96bcf92f9cae",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_bar_marker.png",
+      "repo_path": "res://assets/ui/forging/forge_bar_marker.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        43,
+        244
+      ],
+      "mode": "RGBA",
+      "sha256": "d79c720a5fbf3383df53dd2ef281bca351b1eee0e972d7ac5a7e29cffbf4ca3e",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_bar_tintable_fill.png",
+      "repo_path": "res://assets/ui/forging/forge_bar_tintable_fill.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        513,
+        87
+      ],
+      "mode": "RGBA",
+      "sha256": "bc7d975cfe965bb2bca1c28193f70640e6abbf358cbffa7ba9c308bb3d7d0d30",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_bar_track.png",
+      "repo_path": "res://assets/ui/forging/forge_bar_track.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        548,
+        97
+      ],
+      "mode": "RGBA",
+      "sha256": "42f98f79afe44b1d3daa9de6477166a72253bc69c41558acc5d55653bb905782",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_burn_overlay.png",
+      "repo_path": "res://assets/ui/forging/forge_burn_overlay.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        571,
+        271
+      ],
+      "mode": "RGBA",
+      "sha256": "fc51863b76935e0cb9280a486fb11a75a2c4a251778b4ba8a708a2440fa45223",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_fx_chip.png",
+      "repo_path": "res://assets/ui/forging/forge_fx_chip.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        167,
+        161
+      ],
+      "mode": "RGBA",
+      "sha256": "f73d5a93abec7d19c3b258c3b451bf008557b243743421481311971964204a96",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_fx_flash.png",
+      "repo_path": "res://assets/ui/forging/forge_fx_flash.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        183,
+        178
+      ],
+      "mode": "RGBA",
+      "sha256": "89524530ea09d52ff64cb5f90adf849e7d1f095d5326d06ce8dbd9e424fb755d",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_fx_spark.png",
+      "repo_path": "res://assets/ui/forging/forge_fx_spark.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        202,
+        190
+      ],
+      "mode": "RGBA",
+      "sha256": "ab0f61b499c4ea72133d046a220fb3dbebf5dd90a0f8810b4059300622791b5d",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_metal_flat.png",
+      "repo_path": "res://assets/ui/forging/forge_metal_flat.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        433,
+        427
+      ],
+      "mode": "RGBA",
+      "sha256": "981c07ed8cd236cb1909d5f84a92fbcd90523e949dfdd2f17a55cd0ddc6f066d",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_metal_lump.png",
+      "repo_path": "res://assets/ui/forging/forge_metal_lump.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        457,
+        444
+      ],
+      "mode": "RGBA",
+      "sha256": "42475111d01cbb867729ca106da80104ac12e0afe5c5c6d3319f21caebc338f8",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_metal_thin.png",
+      "repo_path": "res://assets/ui/forging/forge_metal_thin.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        398,
+        390
+      ],
+      "mode": "RGBA",
+      "sha256": "4759a1e79e4187a41373a95d971c89542c170bc4cf3d7b6fbbbe401a0f24320a",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_metal_worked.png",
+      "repo_path": "res://assets/ui/forging/forge_metal_worked.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        446,
+        433
+      ],
+      "mode": "RGBA",
+      "sha256": "34095feec6f725fcb855c2b5f4d650f315e5404797f7ba5357506f31a5a7d4cf",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_rack_slot_base.png",
+      "repo_path": "res://assets/ui/forging/forge_rack_slot_base.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "sha256": "2a265e191e321bdc133cffae1a5b401c556f46b48761b536278cc182e61d1d48",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_round_marker.png",
+      "repo_path": "res://assets/ui/forging/forge_round_marker.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        202,
+        207
+      ],
+      "mode": "RGBA",
+      "sha256": "8de72ee790e17178c9bc211bf5f417ff197610fcd62d2dbe5f03912b2f38a9f6",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_tongs_grip.png",
+      "repo_path": "res://assets/ui/forging/forge_tongs_grip.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        1768,
+        277
+      ],
+      "mode": "RGBA",
+      "sha256": "dc2dae9e5c525da0c8318d43a4da14ba217c4e54cc01811919834ddfbaeb9ae0",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "forge_tongs_open.png",
+      "repo_path": "res://assets/ui/forging/forge_tongs_open.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Anvil_UI_Candidates_v01.zip (archive sha 7ff5165d); anvil set approved 2026-12-14",
+      "dimensions": [
+        1768,
+        344
+      ],
+      "mode": "RGBA",
+      "sha256": "2a4763eb742e3630b9fcee23fc58e4472380d33fcb1bbcddc661124bcc5d3b88",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

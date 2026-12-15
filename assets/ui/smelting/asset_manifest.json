@@ -1,0 +1,501 @@
+{
+  "family": "smelting",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "smelt_ash_dust_01.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_01.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        46,
+        37
+      ],
+      "mode": "RGBA",
+      "sha256": "2e6c34d8bb31cb49f97195e54aeeee36dd2c7437f8fe02e892d52af871111e67",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_dust_02.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_02.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        45,
+        37
+      ],
+      "mode": "RGBA",
+      "sha256": "52f1fdad4f071ff238adaff7f295c404ffce857554ef1ed3e39babd806915ee5",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_dust_03.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_03.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        43,
+        37
+      ],
+      "mode": "RGBA",
+      "sha256": "5d72f8ad81553a164cb8bc01c1a43313c2af464d10baa6e4f59b8ce4ef2346fe",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_dust_04.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_04.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        43,
+        36
+      ],
+      "mode": "RGBA",
+      "sha256": "020de5e7aaa3fe95578464f2c942aed8303c8806133633993ca9d098ec77dcba",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_dust_05.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_05.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        42,
+        36
+      ],
+      "mode": "RGBA",
+      "sha256": "003e25b7ce041816b5087151f4da567af713b1cfdc023e4a1e07cb96a77af2b6",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_dust_06.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_dust_06.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        41,
+        36
+      ],
+      "mode": "RGBA",
+      "sha256": "90084dc1e05126af42f729b05bf566400e509b77e55d6a77b95ff1ba74347229",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_flake_01.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_flake_01.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        183,
+        130
+      ],
+      "mode": "RGBA",
+      "sha256": "337d00e82db2d19356012dd58cbbcd8f1b9baab6b9666bc90db4ab2d6da1b3e2",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_flake_02.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_flake_02.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        169,
+        115
+      ],
+      "mode": "RGBA",
+      "sha256": "caa1f16d426f9fd17a49dde71545c5127c1d05b426412a6b15e89ff47fd081f7",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_flake_03.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_flake_03.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        138,
+        105
+      ],
+      "mode": "RGBA",
+      "sha256": "84ea4ce8b113821daabe49912582c5455166f464fbdddf778444d52088942488",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_flake_04.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_flake_04.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        126,
+        105
+      ],
+      "mode": "RGBA",
+      "sha256": "87020a1677df059c3b8b5b0105c408a14bc6ee4855c3be72b1661b70991557a8",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_01.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_01.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        104,
+        100
+      ],
+      "mode": "RGBA",
+      "sha256": "422af041bac9b5d4afa65a5cf0f06272763753f5d20994905b2cbc0f814a5573",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_02.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_02.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        113,
+        81
+      ],
+      "mode": "RGBA",
+      "sha256": "c71bd401ac19e104620f9fb3f88bf658948197ffc5698a17089ed4147841c10b",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_03.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_03.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        108,
+        87
+      ],
+      "mode": "RGBA",
+      "sha256": "b10824987bf3614ec941975fa056cb1e6c3a8dc7e451da492766b28222dd0cd8",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_04.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_04.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        96,
+        73
+      ],
+      "mode": "RGBA",
+      "sha256": "c7a91005b6a784a147f29f30f82e610a7d07e69e4ce3c9c92fc89113ba8ac019",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_05.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_05.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        89,
+        70
+      ],
+      "mode": "RGBA",
+      "sha256": "350471fbad39634604104843decf4fe34c68c7db5cea89d3cd6a08040752b73d",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_ash_fragment_06.png",
+      "repo_path": "res://assets/ui/smelting/smelt_ash_fragment_06.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        78,
+        64
+      ],
+      "mode": "RGBA",
+      "sha256": "646c28c12316b988ea2286d6ca4ea51dcafa1ab21e8ff4a556f0628f5e44a8a1",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_brush_handle.png",
+      "repo_path": "res://assets/ui/smelting/smelt_brush_handle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1191,
+        213
+      ],
+      "mode": "RGBA",
+      "sha256": "32ea5c7f9ec54a419ef47bbbd059bc30aa77616362a195387a24305af357d340",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_brush_head.png",
+      "repo_path": "res://assets/ui/smelting/smelt_brush_head.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        866,
+        512
+      ],
+      "mode": "RGBA",
+      "sha256": "22849ab2c06c92cb861ff11564ec8925b5f3d0245797b81993fbc3f034dce96b",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_01.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_01.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        478,
+        393
+      ],
+      "mode": "RGBA",
+      "sha256": "76b6f1b8f9fd2b8e441dad554f6c533ac69c354cda97c262840b6236454cb568",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_02.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_02.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        503,
+        243
+      ],
+      "mode": "RGBA",
+      "sha256": "2fb66dcbb9ac29d03020392666e364a950b8ff3acea73b383fe17de38788b046",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_03.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_03.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        484,
+        394
+      ],
+      "mode": "RGBA",
+      "sha256": "edc689e8e7b4a6df7293983890fd524a5bbbbc5348e604e2d0d1fb8866bc0177",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_04.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_04.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        440,
+        388
+      ],
+      "mode": "RGBA",
+      "sha256": "ab85749b890be10035ebf5067736b63d2794ce0e4535693ca4756847b8a8bc2f",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_05.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_05.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        544,
+        332
+      ],
+      "mode": "RGBA",
+      "sha256": "6c6ead9f8715f80711f121037b615d90c3554c06e2535ded5ae363b28d04fad2",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_coal_06.png",
+      "repo_path": "res://assets/ui/smelting/smelt_coal_06.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        450,
+        335
+      ],
+      "mode": "RGBA",
+      "sha256": "23d56b790b4f8bf35bc1892bd6037e165c0380de04556aaae0f35447328df4cc",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_crucible_foreground_full_canvas.png",
+      "repo_path": "res://assets/ui/smelting/smelt_crucible_foreground_full_canvas.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1312,
+        1199
+      ],
+      "mode": "RGBA",
+      "sha256": "2750614c6e6e2902408054d5bd5279c04d3ca41ef9f9eee7e0451cbe9ca178ea",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_crucible_liquid.png",
+      "repo_path": "res://assets/ui/smelting/smelt_crucible_liquid.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1590,
+        691
+      ],
+      "mode": "RGBA",
+      "sha256": "943b9cece0f949e6b0f1363e3f255caf585738d7934614ec8c075d5baa34c827",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_crucible_rear_alpha_candidate_full_canvas.png",
+      "repo_path": "res://assets/ui/smelting/smelt_crucible_rear_alpha_candidate_full_canvas.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1312,
+        1199
+      ],
+      "mode": "RGBA",
+      "sha256": "5cfc5ddb7c044e0ba036a41b719282341af8e2b5df4d67f1fae29c4070f62461",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_crucible_tongs_assembled.png",
+      "repo_path": "res://assets/ui/smelting/smelt_crucible_tongs_assembled.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1941,
+        614
+      ],
+      "mode": "RGBA",
+      "sha256": "2328faf574021ddcf85bf449f21505bad804db876f4d6f2f268fa9334e78d996",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_draught_face.png",
+      "repo_path": "res://assets/ui/smelting/smelt_draught_face.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        502,
+        517
+      ],
+      "mode": "RGBA",
+      "sha256": "a6493eec2f31acdb57a73cb9a19bdd43f6ccf8644478373d78ec2975ad1ba239",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_draught_needle.png",
+      "repo_path": "res://assets/ui/smelting/smelt_draught_needle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        128,
+        511
+      ],
+      "mode": "RGBA",
+      "sha256": "bda5f5405452e6b1cce3126e12a97028e6fe4550e733717d30c91f4c4590ee1a",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_draught_pivot_cap.png",
+      "repo_path": "res://assets/ui/smelting/smelt_draught_pivot_cap.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        98,
+        101
+      ],
+      "mode": "RGBA",
+      "sha256": "09ca6a3814c784e218339ebd3479cd26689abf443d77a911cea05e76358bc4d3",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_heat_frame.png",
+      "repo_path": "res://assets/ui/smelting/smelt_heat_frame.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        251,
+        1007
+      ],
+      "mode": "RGBA",
+      "sha256": "0e202f010fc598b0d7f4efde9aa401bdd87f4e90d620976f8978dbaf9ef13dcf",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_heat_pointer.png",
+      "repo_path": "res://assets/ui/smelting/smelt_heat_pointer.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        302,
+        156
+      ],
+      "mode": "RGBA",
+      "sha256": "8de4bda60cebd55dc84df416b6e9f9e95406dfafc4cc201906feb1c7d8da6a4c",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_heat_tintable_strip.png",
+      "repo_path": "res://assets/ui/smelting/smelt_heat_tintable_strip.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        123,
+        754
+      ],
+      "mode": "RGBA",
+      "sha256": "c5edb051456b1d6d819e381245e1ce43b2208e91fb7354fb7ec4c3478d5eb831",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_heat_trend_down.png",
+      "repo_path": "res://assets/ui/smelting/smelt_heat_trend_down.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        155,
+        194
+      ],
+      "mode": "RGBA",
+      "sha256": "0a1bf4267a9aa81b51bc9200ce569f925b52f99010524d701342ecd73c0c527e",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_heat_trend_up.png",
+      "repo_path": "res://assets/ui/smelting/smelt_heat_trend_up.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        158,
+        202
+      ],
+      "mode": "RGBA",
+      "sha256": "531b9ad70fd60f75029b9d415f6c5d5fc88009260b6b666a6fd221179cb0dda8",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_shovel_assembled.png",
+      "repo_path": "res://assets/ui/smelting/smelt_shovel_assembled.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        2088,
+        470
+      ],
+      "mode": "RGBA",
+      "sha256": "fd43ae5c54fad7edc8b74cf72849f07291a06bf6bffb4e55af095c473f8b44a0",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smelt_workshop_backdrop_candidate.png",
+      "repo_path": "res://assets/ui/smelting/smelt_workshop_backdrop_candidate.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Mystaria_Smelting_UI_Delta_v01.zip (archive sha d336fb37)",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "95dea22046ba4f098cb0667326c1d7cd43c1e676480ff1f0363332da2828aab8",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

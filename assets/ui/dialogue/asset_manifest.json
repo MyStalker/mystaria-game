@@ -1,0 +1,85 @@
+{
+  "family": "dialogue",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "ui_dialogue_panel_base_nineslice.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_panel_base_nineslice.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        1255,
+        937
+      ],
+      "mode": "RGBA",
+      "sha256": "fe2fa722507c57d5acd713f8b5e403269c4da348f4da938ba56e2832a37433f3",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_dialogue_divider_left.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_divider_left.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        586,
+        22
+      ],
+      "mode": "RGBA",
+      "sha256": "3c74bfa11dc637260c51460bc34b0f376f7522a081e053764cc3e9c53a71afae",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_dialogue_divider_right.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_divider_right.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        571,
+        22
+      ],
+      "mode": "RGBA",
+      "sha256": "c9e2dc1c9ac2b8cda0b38be6bb5519a23cc36b6e4d589ee59c67fb3cf467ae84",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_dialogue_divider_star.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_divider_star.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        86,
+        81
+      ],
+      "mode": "RGBA",
+      "sha256": "391980f64b99efdfe1529464acee01d9c9fd414609b98bdc868c1fcc3b023846",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_dialogue_tail_bottom.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_tail_bottom.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        196,
+        162
+      ],
+      "mode": "RGBA",
+      "sha256": "4cebbd4c6b5f8e0de2bfaf120b43b5071717c3e44b7f76a67a35d19584bdce12",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_dialogue_tail_left.png",
+      "repo_path": "res://assets/ui/dialogue/ui_dialogue_tail_left.png",
+      "state": "approved",
+      "source": "dialogue repo-transfer package (zip 02)",
+      "dimensions": [
+        185,
+        150
+      ],
+      "mode": "RGBA",
+      "sha256": "d9cabb004b053b25fef9965849834608c730d19fe497425ae019c0a303a26848",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

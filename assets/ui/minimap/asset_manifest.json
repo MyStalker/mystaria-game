@@ -1,0 +1,111 @@
+{
+  "family": "minimap",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "ui_minimap_border.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_border.png",
+      "state": "approved",
+      "source": "I1 package (zip 01)",
+      "dimensions": [
+        568,
+        568
+      ],
+      "mode": "RGBA",
+      "sha256": "56da526118b5afaa23dfd56869861b5463c871de2ae5321f449b20af62f547fc",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_backing.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_backing.png",
+      "state": "approved",
+      "source": "I2 package (zip 01)",
+      "dimensions": [
+        528,
+        528
+      ],
+      "mode": "RGBA",
+      "sha256": "274a62010d99bd0813e0f9c9e54d31bbcc596dc921f2c5d2791f98b1e6f5b79f",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_vignette.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_vignette.png",
+      "state": "approved",
+      "source": "I2 package (zip 01)",
+      "dimensions": [
+        528,
+        528
+      ],
+      "mode": "RGBA",
+      "sha256": "9733d573fb7cf08666f7c375b007993c540f7d723688b6261d38ac83116a9a34",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_marker_captive.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_marker_captive.png",
+      "state": "approved",
+      "source": "I3 package (zip 01)",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "1d50635e35c9e08b92751f3770841622b264397df1d016af33495198e810b221",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_marker_exit.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_marker_exit.png",
+      "state": "approved",
+      "source": "I3 package (zip 01)",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "c60543cf78400330f6701db2f0f536cce3786f73bb0d409d162482da5b9e6ac9",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_marker_quest.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_marker_quest.png",
+      "state": "approved",
+      "source": "I3 package (zip 01)",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "cdf1571f15b2421c21ee32c0296441c6087e88626a1916cfa1d8acda7f978719",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_marker_quest_turnin.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_marker_quest_turnin.png",
+      "state": "approved",
+      "source": "I3 package (zip 01)",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "c4694642f19509ca89ead49f81b7ac98a5136b91ef9a2a5e120a2dcd36b193bc",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ui_minimap_player.png",
+      "repo_path": "res://assets/ui/minimap/ui_minimap_player.png",
+      "state": "approved",
+      "source": "I3 package (zip 01)",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "sha256": "c336ddd0771fe297f390a07078fa7cd616406d2d254957933743c2a1ce3854b3",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "asset": "B07",
+    "file": "B07/B07_primary_button.png",
+    "source": "B07_primary_button.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2137,
+      736
+    ],
+    "sha256": "ebdfdb615ba570159d557eb93c6d0ee9b8f74d50f5085eb693add9478de16b0f",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "B10",
+    "file": "B10/B10_tooltip_backing.png",
+    "source": "B10_tooltip_backing.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGB",
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "5d0ea86e098681345420cdbbcd3896c91252c13ddf43b616ca696092796b6423"
+  },
+  {
+    "asset": "B09",
+    "file": "B09/B09_quantity_selector.png",
+    "source": "B09_quantity_selector.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2138,
+      736
+    ],
+    "sha256": "2a3457eba617f627e5b0f0a469c272f6b38667f20b276a53c8a5d456415ddcf2",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "B06a",
+    "file": "B06a/B06a_search_field_backing.png",
+    "source": "B06a_search_field_backing.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      2137,
+      736
+    ],
+    "sha256": "a880ef4f4ac67ab7345ac72dca17fbb9f4650ceabe1e540fab534b64a22782b5",
+    "alpha_extrema": [
+      0,
+      254
+    ]
+  },
+  {
+    "asset": "B06b",
+    "file": "B06b/B06b_magnifying_glass.png",
+    "source": "B06b_magnifying_glass.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGBA",
+    "dimensions": [
+      1289,
+      1221
+    ],
+    "sha256": "5b4aa5164326840699046fe1d268c0bbd11cffeabe04725d174f030a96eb1987",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  {
+    "asset": "B08",
+    "file": "B08/B08_secondary_button.png",
+    "source": "B08_secondary_button.png",
+    "state": "approved_art_pending_engine_validation",
+    "mode": "RGB",
+    "dimensions": [
+      2137,
+      736
+    ],
+    "sha256": "e814dc8421ad8c217599aa86cf4b3ef787d979c5645241793d4b214ab699dc8d"
+  },
+  {
+    "asset": "B11",
+    "file": "B11/B11_ivory_disclosure_triangle_candidate.png",
+    "source": "B11 output; not owner-approved",
+    "state": "candidate",
+    "mode": "RGBA",
+    "dimensions": [
+      1484,
+      1060
+    ],
+    "sha256": "62e4bee0e60952296e25a86ebd8acde42662807251b475509e9ee10f01e9b63b",
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  }
+]

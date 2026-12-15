@@ -1,0 +1,20 @@
+{
+  "family": "quest_tracker",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "ui_quest_tracker_backing.png",
+      "repo_path": "res://assets/ui/quest_tracker/ui_quest_tracker_backing.png",
+      "state": "approved",
+      "source": "J1 package (zip 01)",
+      "dimensions": [
+        480,
+        320
+      ],
+      "mode": "RGBA",
+      "sha256": "5ea86336a0479bcd7a6d2be185d3b124cae14c95ddedeb1560d3750d9a503f7e",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}

@@ -90,6 +90,79 @@ const FONT_DISPLAY := "res://assets/fonts/Lanternwood-Regular.ttf"
 const SILVER_GLYPH := "\uE000"
 const FONT_DISPLAY_WEIGHT := 600
 
+# --- Imported art families (F4, 2026-12-15) -------------------------------------------------------
+## Families under res://assets/ui/ that UiTheme.tex() searches. Each folder has an
+## asset_manifest.json with the source, approval state and SHA-256 of every file.
+const UI_FAMILIES := ["slots", "frames", "buttons", "bars", "hotbar", "initiative", "icons",
+		"icons/actions", "icons/resources", "ornaments", "effects", "minimap", "quest_tracker",
+		"hud_info", "dialogue", "crafting", "smelting", "smelting/forge", "forging", "quench"]
+
+## Minimap I1 to I3 (approved). Live disc 264; I1 ring 568 source shown at 284; I2 backing and
+## vignette 528 source shown at 264; I3 markers 32 source shown at 16. I1's clear centre is
+## 508x509 source px, so the ring overlaps the disc edge by about 5 px per side at half scale.
+const MINIMAP_DISC := 264.0
+const MINIMAP_RING_DISPLAY := 284.0
+const MINIMAP_MARKER := 16.0
+const MINIMAP_BORDER := "ui_minimap_border"
+const MINIMAP_BACKING := "ui_minimap_backing"
+const MINIMAP_VIGNETTE := "ui_minimap_vignette"
+const MINIMAP_PLAYER := "ui_minimap_player"
+const MINIMAP_MARKER_QUEST := "ui_minimap_marker_quest"
+const MINIMAP_MARKER_TURNIN := "ui_minimap_marker_quest_turnin"
+const MINIMAP_MARKER_EXIT := "ui_minimap_marker_exit"
+const MINIMAP_MARKER_CAPTIVE := "ui_minimap_marker_captive"
+
+## Quest tracker J1 (approved): 480x320 source, 32 px nine-slice margins, shown at 1:1.
+const QUEST_TRACKER_BACKING := "ui_quest_tracker_backing"
+const QUEST_TRACKER_SIZE := Vector2(480, 320)
+const QUEST_TRACKER_MARGIN := 32
+
+## R1 selected-character panel (approved 2026-12-14; files keep their Candidate provenance).
+## 600x480 source shown at 300x240 logical; 40 px source margins (20 logical); pointers at
+## natural size.
+const INFO_PANEL := "ui_hud_info_panel"
+const INFO_PANEL_SIZE := Vector2(300, 240)
+const INFO_PANEL_MARGIN := 40
+const INFO_HEADER_LEFT := "ui_hud_info_header_left"
+const INFO_HEADER_RIGHT := "ui_hud_info_header_right"
+const INFO_HEADER_STAR := "ui_hud_info_header_star"
+const INFO_POINTER_LEFT := "ui_hud_info_pointer_left"
+const INFO_POINTER_UP := "ui_hud_info_pointer_up"
+
+## Dialogue family UI-DLG-001..007 (approved). Nine-slice L100 R100 T180 B100 (source px).
+const DIALOGUE_PANEL := "ui_dialogue_panel_base_nineslice"
+const DIALOGUE_SLICE := [100, 180, 100, 100]  # left, top, right, bottom
+const DIALOGUE_DIVIDER_LEFT := "ui_dialogue_divider_left"
+const DIALOGUE_DIVIDER_RIGHT := "ui_dialogue_divider_right"
+const DIALOGUE_DIVIDER_STAR := "ui_dialogue_divider_star"
+const DIALOGUE_TAIL_BOTTOM := "ui_dialogue_tail_bottom"
+const DIALOGUE_TAIL_LEFT := "ui_dialogue_tail_left"
+
+## Crafting A and B families (runtime derivatives of the approved sources in art_source/crafting).
+const CRAFT_BACKDROP := "crafting_a01_backdrop"
+const CRAFT_TITLE_BANNER := "crafting_a02_title_banner"
+const CRAFT_DIVIDER := "crafting_a03_divider"
+const CRAFT_DIVIDER_VERTICAL := "crafting_a04_divider_vertical"
+const CRAFT_WASH := "crafting_a05_wash"
+const CRAFT_FOOTER := "crafting_a06_footer"
+const CRAFT_SCROLL_TRACK := "crafting_a07_scroll_track"
+const CRAFT_SCROLL_HANDLE := "crafting_a08_scroll_handle"
+const CRAFT_TAB_ACTIVE := "crafting_b01_tab_active"
+const CRAFT_TAB_INACTIVE := "crafting_b01_tab_inactive"
+const CRAFT_STONE_BAR := "crafting_b02_stone_bar"
+const CRAFT_SELECTION := "crafting_b03_selection_highlight"
+const CRAFT_DROPDOWN_CLOSED := "crafting_b05a_dropdown_closed"
+const CRAFT_DROPDOWN_OPEN := "crafting_b05b_dropdown_open"
+const CRAFT_SEARCH_FIELD := "crafting_b06a_search_field"
+const CRAFT_MAGNIFIER := "crafting_b06b_magnifier"
+const CRAFT_BUTTON_PRIMARY := "crafting_b07_primary_button"
+const CRAFT_BUTTON_SECONDARY := "crafting_b08_secondary_button"
+const CRAFT_QUANTITY := "crafting_b09_quantity_selector"
+const CRAFT_TOOLTIP := "crafting_b10_tooltip"
+const CRAFT_DISCLOSURE := "crafting_b11_disclosure"
+## B11 shows at about 14 to 16 px wide; rotate -90 degrees for the collapsed state.
+const CRAFT_DISCLOSURE_WIDTH := 16.0
+
 # --- Weight and experience ----------------------------------------------------------------------
 ## Encumbrance tier colours (comfortable, burdened, overloaded, straining, too heavy).
 const LOAD_COLORS := [Color("90c39c"), Color("e9c76a"), Color("f0a46c"), Color("d86b79"), Color("b8434f")]

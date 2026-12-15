@@ -61,6 +61,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", UiTokens.SPACE_XL)
 	scroll.add_child(_content)
 
+	_content.add_child(_imported_art_section())
 	_content.add_child(_combat_section())
 	_content.add_child(_type_section())
 	_content.add_child(_button_section())
@@ -461,6 +462,55 @@ func _combat_section() -> Control:
 		slot.qty = 3
 		row4.add_child(slot)
 	box.add_child(row4)
+	return box
+
+
+## The art families imported in F4 (2026-12-15), each on a dark test panel at display size, so
+## alpha, fringe and scale can be checked in the engine. Families: minimap I1 to I3, quest
+## tracker J1, R1 info panel, dialogue, crafting A and B, smelting, forge VFX, anvil, quench.
+const IMPORTED_FAMILIES := [
+	["Minimap I1 to I3", [["ui_minimap_backing", Vector2(132, 132)], ["ui_minimap_vignette", Vector2(132, 132)],
+		["ui_minimap_border", Vector2(142, 142)], ["ui_minimap_player", Vector2(16, 16)],
+		["ui_minimap_marker_quest", Vector2(16, 16)], ["ui_minimap_marker_quest_turnin", Vector2(16, 16)],
+		["ui_minimap_marker_exit", Vector2(16, 16)], ["ui_minimap_marker_captive", Vector2(16, 16)]]],
+	["Quest tracker J1, R1 info panel, dialogue", [["ui_quest_tracker_backing", Vector2(240, 160)],
+		["ui_hud_info_panel", Vector2(150, 120)], ["ui_hud_info_pointer_left", Vector2(16, 24)],
+		["ui_hud_info_pointer_up", Vector2(24, 16)], ["ui_dialogue_panel_base_nineslice", Vector2(251, 187)],
+		["ui_dialogue_tail_left", Vector2(46, 38)], ["ui_dialogue_divider_star", Vector2(22, 20)]]],
+	["Crafting A01 to A08", [["crafting_a01_backdrop", Vector2(240, 135)], ["crafting_a02_title_banner", Vector2(220, 35)],
+		["crafting_a03_divider", Vector2(220, 19)], ["crafting_a04_divider_vertical", Vector2(10, 110)],
+		["crafting_a05_wash", Vector2(200, 99)], ["crafting_a06_footer", Vector2(220, 28)],
+		["crafting_a07_scroll_track", Vector2(12, 100)], ["crafting_a08_scroll_handle", Vector2(14, 40)]]],
+	["Crafting B01 to B11", [["crafting_b01_tab_active", Vector2(175, 21)], ["crafting_b01_tab_inactive", Vector2(175, 21)],
+		["crafting_b02_stone_bar", Vector2(200, 23)], ["crafting_b03_selection_highlight", Vector2(200, 32)],
+		["crafting_b05a_dropdown_closed", Vector2(160, 35)], ["crafting_b05b_dropdown_open", Vector2(105, 80)],
+		["crafting_b06a_search_field", Vector2(200, 40)], ["crafting_b06b_magnifier", Vector2(32, 32)],
+		["crafting_b07_primary_button", Vector2(160, 34)], ["crafting_b08_secondary_button", Vector2(160, 31)],
+		["crafting_b09_quantity_selector", Vector2(160, 57)], ["crafting_b10_tooltip", Vector2(180, 88)],
+		["crafting_b11_disclosure", Vector2(16, 8)]]],
+	["Smelting, forge VFX, anvil, quench", [["smelt_workshop_backdrop_candidate", Vector2(240, 135)],
+		["smelt_heat_frame", Vector2(25, 100)], ["smelt_draught_face", Vector2(60, 62)],
+		["smelt_coal_01", Vector2(48, 39)], ["bellows_frame", Vector2(200, 100)],
+		["overarching_flame_tall", Vector2(60, 93)], ["forge_anvil_northlight", Vector2(240, 137)],
+		["forge_tongs_open", Vector2(220, 43)], ["quench_liquid_surface", Vector2(220, 20)],
+		["quench_ripple_smooth", Vector2(96, 36)]]],
+]
+
+
+func _imported_art_section() -> Control:
+	var box := _section("Imported art (F4): minimap, tracker, info panel, dialogue, crafting, forge")
+	for fam: Array in IMPORTED_FAMILIES:
+		box.add_child(_dense(fam[0]))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", UiTokens.SPACE_M)
+		for e: Array in fam[1]:
+			var r := _tex_rect(e[0], e[1])
+			r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			if r.texture == null:
+				push_warning("UiPreview: missing imported art " + e[0])
+			row.add_child(r)
+		box.add_child(row)
 	return box
 
 

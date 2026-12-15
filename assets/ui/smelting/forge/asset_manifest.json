@@ -1,0 +1,150 @@
+{
+  "family": "smelting/forge",
+  "imported": "2026-12-15",
+  "imported_by": "Claude (UI overhaul F4)",
+  "assets": [
+    {
+      "file": "air_gust.png",
+      "repo_path": "res://assets/ui/smelting/forge/air_gust.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        1843,
+        259
+      ],
+      "mode": "RGBA",
+      "sha256": "0b88787fa0e96a4f6c173ec579d369cf49c417455a7f9bf2b38f0e5a176051ab",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "bellows_frame.png",
+      "repo_path": "res://assets/ui/smelting/forge/bellows_frame.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "sha256": "fcb39a5013030f52fbe9d8c1e0154899a12c584f0f365eb7016a3872b57194c7",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "bellows_leather_compressed.png",
+      "repo_path": "res://assets/ui/smelting/forge/bellows_leather_compressed.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "sha256": "07a92e825c81cfcff72375972099ed7e77f45f85ff50c5a1bd492e09d50f24ca",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "bellows_leather_expanded.png",
+      "repo_path": "res://assets/ui/smelting/forge/bellows_leather_expanded.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "sha256": "213a034f8dfce134ea27b2462b49e86b58bb5973ae41086c6f7830f2c606d876",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "ember_particle.png",
+      "repo_path": "res://assets/ui/smelting/forge/ember_particle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        218,
+        256
+      ],
+      "mode": "RGBA",
+      "sha256": "e7430e7542cd47924d8eb5a6d439b066e3f58601ad9527827db50a6b34ad0dec",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "flame_particle.png",
+      "repo_path": "res://assets/ui/smelting/forge/flame_particle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        110,
+        256
+      ],
+      "mode": "RGBA",
+      "sha256": "6c7193ba5572f4e6e9d8b4333dc3e5c5e5f92d8775e2470f65708cc1ebeef2ea",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "heat_glow.png",
+      "repo_path": "res://assets/ui/smelting/forge/heat_glow.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        256,
+        168
+      ],
+      "mode": "RGBA",
+      "sha256": "a42a78be1941aaa43265beb006c70e6e9c9b70702a4a8f6ec10d1c8aa24c6f2d",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "overarching_flame_broad.png",
+      "repo_path": "res://assets/ui/smelting/forge/overarching_flame_broad.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        649,
+        896
+      ],
+      "mode": "RGBA",
+      "sha256": "5180f44844d6b63f5df25d4015997e427b1db5104e5bdd560ceb85531d900389",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "overarching_flame_tall.png",
+      "repo_path": "res://assets/ui/smelting/forge/overarching_flame_tall.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        603,
+        930
+      ],
+      "mode": "RGBA",
+      "sha256": "f2b218b8d0901d75abe599e0b04f15d032b82686d716b49efb9b2d18ccee2847",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "overarching_flame_windswept.png",
+      "repo_path": "res://assets/ui/smelting/forge/overarching_flame_windswept.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        661,
+        882
+      ],
+      "mode": "RGBA",
+      "sha256": "f6d7a746af1c5f2bae7cde6cd186cd2735b37dbcf016d86607be53a91f604d97",
+      "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "smoke_particle.png",
+      "repo_path": "res://assets/ui/smelting/forge/smoke_particle.png",
+      "state": "approved_art_pending_engine_validation",
+      "source": "Forge VFX v2 (zip 03); layered over the modular furnace pilot",
+      "dimensions": [
+        256,
+        242
+      ],
+      "mode": "RGBA",
+      "sha256": "138ede34b92ddeee5c754c3c0766113c70d1188cdeaa9144378a227566cebe8f",
+      "note": "byte-identical copy of the handoff file"
+    }
+  ]
+}
