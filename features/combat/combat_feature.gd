@@ -52,6 +52,8 @@ var selected_action: StringName = &""
 var highlighted: Combatant
 var overlay: Node2D
 var hud: Control
+## v05: small HP / Mana bars under every visible combatant's feet during tactical combat.
+var foot_bars: CombatantFootBars
 ## Combat dice seed; each encounter uses seed + counter so a scenario replays identically.
 var dice_seed := TEST_DICE_SEED
 var encounter_count := 0
@@ -98,6 +100,9 @@ func setup(ctx: WorldContext) -> void:
 	overlay.name = "TacticalOverlay"
 	overlay.is_visible_cell = _is_cell_visible
 	context.overlay_root.add_child(overlay)
+	foot_bars = CombatantFootBars.new()
+	foot_bars.feature = self
+	context.overlay_root.add_child(foot_bars)
 	_swing_visual = SwordSwing.new()
 	_swing_visual.feature = self
 	context.overlay_root.add_child(_swing_visual)
@@ -111,7 +116,7 @@ func setup(ctx: WorldContext) -> void:
 func _exit_tree() -> void:
 	if Events.expedition_exit_requested.is_connected(_on_exit_requested):
 		Events.expedition_exit_requested.disconnect(_on_exit_requested)
-	for n in [overlay, _swing_visual, hud]:
+	for n in [overlay, _swing_visual, hud, foot_bars]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 

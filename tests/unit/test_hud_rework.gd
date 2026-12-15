@@ -1,5 +1,5 @@
 extends TestCase
-## The HUD rework: vitals at the bottom left with food and water folding away in combat (never
+## The HUD rework: vitals (top left since v05) with food and water folding away in combat (never
 ## popping), bold centred bar numbers, the circular minimap with the quest tracker under it,
 ## tutorial windows, the pause menu on Escape (freezes everything, shares Escape with the hotbar's
 ## rebind mode) and the display face on tooltips.
@@ -57,12 +57,14 @@ func _vitals() -> SurvivalHud:
 	return (world.features.get_node(^"Survival") as SurvivalFeature).hud_panel
 
 
-func test_food_and_water_fade_out_while_health_and_mana_slide_down() -> void:
+## v05 (Stalker, Dec 15): the vitals sit at the top left and Health and Mana stay fixed while food
+## and water fade out (never pop) over the same ~1.5 s. Was: bottom left, health sliding down.
+func test_food_and_water_fade_out_while_health_and_mana_stay_fixed() -> void:
 	_make_world()
 	await physics_frames(3)
 	var v := _vitals()
 	var screen := v.get_viewport_rect().size
-	check(v.get_global_rect().end.y > screen.y - 60.0 and v.get_global_rect().position.x < 60.0, "vitals at the bottom left")
+	check(v.get_global_rect().position.y < 60.0 and v.get_global_rect().position.x < 60.0, "vitals at the top left")
 	var health: Control = v._bars[&"health"]
 	var y_before := health.get_global_rect().position.y
 	v.set_combat_layout(true)
@@ -76,8 +78,8 @@ func test_food_and_water_fade_out_while_health_and_mana_slide_down() -> void:
 	check(not v._rows[&"water"].visible, "water folded away")
 	await get_tree().process_frame
 	var y_after := health.get_global_rect().position.y
-	check(y_after > y_before + 40.0, "health slid down into the freed space (%.0f -> %.0f)" % [y_before, y_after])
-	check(v.get_global_rect().end.y > screen.y - 60.0, "the window stays anchored at the bottom")
+	check_near(y_after, y_before, 0.5, "health stays where it was")
+	check(v.get_global_rect().end.y < screen.y * 0.5, "the vitals stay at the top")
 	v.set_combat_layout(false)
 	await get_tree().process_frame
 	check(v.row_opacity(&"food") < 0.1, "food comes back gradually, not at once")

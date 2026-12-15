@@ -1,7 +1,11 @@
 extends Control
-## Tactical HUD (UI pilot skin + combat UI pack 1.1, 1920x1080 layout):
-## - top: initiative portraits (hover highlights the combatant and shows its numbers, click centres
-##   the camera; never spends actions or ends turns) and a turn banner;
+## Tactical HUD (UI pilot skin + combat UI pack 1.1 + v05 painted HUD, 1920x1080 layout):
+## - top centre: the initiative row (v05): the original initiative frames with the name under each,
+##   then a small "Your turn" plate. Inside each aperture red rises from the bottom as HP is lost
+##   and falls as it returns (injury fill); status buildup is a separate hatched strip plus its
+##   icon (UiInitiativePortrait). Rascal's frame holds his approved v05 crop; other portraits keep
+##   their placeholders. Hover highlights the combatant and shows its numbers, click centres the
+##   camera; never spends actions or ends turns. The tooltip and the R1 inspect panel stay;
 ## - bottom centre: the shared hotbar (HudHotbar, owned by the HUD): when combat starts its Tools
 ##   tab closes and the Combat tab opens with every action, the action pips, Cancel and End Turn.
 ##   Item buttons, rearranging and rebindable keys live there;
@@ -13,6 +17,8 @@ const LOG_SIZE := UiCombatLog.WINDOW_SIZE
 var feature: Node
 var _portraits: HBoxContainer
 var _banner: Label
+## The small washed plate holding the turn text ("Your turn").
+var _turn_plate: UiHudPlate
 var _end_combat: Button
 var _log: UiCombatLog
 var _inspect: CombatInspectPanel
@@ -44,10 +50,20 @@ func _init() -> void:
 	_portraits.alignment = BoxContainer.ALIGNMENT_CENTER
 	_portraits.add_theme_constant_override("separation", 6)
 	top.add_child(_portraits)
-	_banner = _label("", 26, UiTokens.GOLD)
+	_turn_plate = UiHudPlate.new()
+	_turn_plate.name = "TurnPlate"
+	_turn_plate.margin_scale = 0.75
+	_turn_plate.padding = [18, 3, 18, 5]
+	_turn_plate.custom_minimum_size = UiTokens.HUD_TURN_PLATE_SIZE
+	_turn_plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.add_child(_turn_plate)
+	_banner = _label("", UiTokens.HUD_TURN_PLATE_FONT, UiTokens.GOLD)
+	_banner.name = "Banner"
 	_banner.add_theme_font_override("font", UiTheme.heading_font())
+	_banner.add_theme_constant_override("outline_size", 0)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(_banner)
+	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_turn_plate.add_child(_banner)
 	_top = top
 	# The inspect panel (R1 art) under the initiative row, aimed at the inspected portrait.
 	_inspect = CombatInspectPanel.new()
@@ -143,17 +159,21 @@ static func portrait_id_for(c: Combatant) -> String:
 	return ""
 
 
-## One initiative entry: the layered portrait, with the live name and HP under it.
+## One initiative entry: the layered portrait (injury fill and status strips inside), with the
+## live name under it. Health words and statuses are in the tooltip and the R1 inspect panel.
 func _portrait(c: Combatant) -> Control:
 	var cell := VBoxContainer.new()
-	cell.add_theme_constant_override("separation", 0)
-	cell.custom_minimum_size.x = 96
+	cell.add_theme_constant_override("separation", 2)
+	cell.custom_minimum_size.x = 104
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.set_meta(&"combatant", c)
 	var b := UiInitiativePortrait.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.portrait_id = portrait_id_for(c)
+	if c.is_player:
+		b.portrait_texture = UiInitiativePortrait.rascal_crop()
 	b.party = c.team == Combatant.PARTY
+	b.statuses = c.statuses
 	b.mouse_entered.connect(func() -> void: feature.highlight_combatant(c))
 	b.mouse_exited.connect(func() -> void: feature.highlight_combatant(null))
 	b.pressed.connect(func() -> void:
@@ -161,14 +181,31 @@ func _portrait(c: Combatant) -> Control:
 		pinned = null if pinned == c else c)
 	b.name = "Portrait"
 	cell.add_child(b)
-	var fill := PortraitFill.new()
-	fill.combatant = c
-	b.add_child(fill)
-	var l := _label("", UiTokens.FONT_DENSE - 2, UiTokens.TEXT)
+	_sync_injury(b, c)
+	var l := _label(c.display_name, UiTokens.HUD_INITIATIVE_NAME_FONT, UiTokens.IVORY)
 	l.name = "Info"
+	l.add_theme_font_override("font", UiTheme.heading_font())
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.add_child(l)
 	return cell
+
+
+## Share of HP lost (0 unhurt, 1 down to nothing). While the Shimmer Guard is active it is the share
+## of Shimmer lost instead.
+static func injury_of(c: Combatant) -> float:
+	if c == null:
+		return 0.0
+	var pool := c.pool
+	if pool.get_shimmer_state() == ResourcePool.Shimmer.ACTIVE:
+		return 1.0 - float(pool.get_shimmer()) / float(maxi(1, pool.get_max_shimmer()))
+	return 1.0 - float(pool.get_hp()) / float(maxi(1, pool.get_max_hp()))
+
+
+func _sync_injury(p: UiInitiativePortrait, c: Combatant) -> void:
+	p.injury = injury_of(c)
+	p.injury_shimmer = c.pool.get_shimmer_state() == ResourcePool.Shimmer.ACTIVE
+	if p.statuses != c.statuses:
+		p.statuses = c.statuses
 
 
 func _process(delta: float) -> void:
@@ -187,11 +224,15 @@ func _process(delta: float) -> void:
 		# Group Q: exact values only for the selected character; others get words, not numbers.
 		var exact := is_selected_character(c)
 		var health := "%d/%d" % [c.pool.get_hp(), c.pool.get_max_hp()] if exact else CombatInspectPanel.condition_text(c)
-		p.tooltip_text = "%s%s\n%s" % [c.display_name, state_name, health]
-		(cell.get_node("Info") as Label).text = "%s\n%s" % [c.display_name.replace("Kobold ", "").capitalize(), health]
+		_sync_injury(p, c)
+		var status_text := UiStatusOverlay.describe(c.statuses.entries()) if not c.statuses.is_empty() else ""
+		p.tooltip_text = "%s%s\n%s" % [c.display_name, state_name, health] + ("\n" + status_text if status_text != "" else "")
+		(cell.get_node("Info") as Label).text = c.display_name
 	var mine: bool = feature.is_player_turn()
-	_banner.text = ("Ambush turn: " if enc.ambush_round else "Round %d: " % enc.round_number) + \
-		("your turn" if mine else ("%s's turn" % cur.display_name if cur else ""))
+	# v05: a small plate with just whose turn it is (the round is in the combat log's header).
+	_banner.text = ("Ambush: " if enc.ambush_round else "") + \
+		("Your turn" if mine else ("%s's turn" % cur.display_name if cur else ""))
+	_turn_plate.visible = not _banner.text.is_empty()
 	_end_combat.visible = feature.can_end_combat()
 	var hotbar := _hotbar()
 	if hotbar != null:
@@ -279,39 +320,3 @@ func _hotbar() -> HudHotbar:
 func pip_states() -> PackedStringArray:
 	var h := _hotbar()
 	return h.pip_states() if h != null else PackedStringArray(["empty", "empty", "empty"])
-
-
-## Group Q's rising fill inside an initiative portrait: a translucent wash in the health colour
-## (Shimmer purple while the Guard is active) rising from the bottom of the aperture to the
-## combatant's remaining fraction. No numbers; the label under the portrait carries the words.
-class PortraitFill extends Control:
-	var combatant: Combatant
-	var _shown := -1.0
-
-	func _init() -> void:
-		name = "Fill"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	func fraction() -> float:
-		if combatant == null:
-			return 0.0
-		var pool := combatant.pool
-		if pool.get_shimmer_state() == ResourcePool.Shimmer.ACTIVE:
-			return float(pool.get_shimmer()) / float(maxi(1, pool.get_max_shimmer()))
-		return float(pool.get_hp()) / float(maxi(1, pool.get_max_hp()))
-
-	func _process(_delta: float) -> void:
-		var f := fraction()
-		if not is_equal_approx(f, _shown):
-			_shown = f
-			queue_redraw()
-
-	func _draw() -> void:
-		if combatant == null:
-			return
-		var ap := UiInitiativePortrait.APERTURE
-		var active := combatant.pool.get_shimmer_state() == ResourcePool.Shimmer.ACTIVE
-		var c := UiTokens.SHIMMER if active else UiTokens.HEALTH
-		var h := ap.size.y * clampf(_shown, 0.0, 1.0)
-		draw_rect(Rect2(ap.position.x, ap.end.y - h, ap.size.x, h), Color(c, UiTokens.INITIATIVE_FILL_ALPHA))
