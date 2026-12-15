@@ -22,6 +22,12 @@ var cost := 1:
 	set(v):
 		cost = v
 		queue_redraw()
+## Draws the old small cost pips (the v05 dock's hotbar slots draw their own diamond / sunburst
+## row instead and switch this off).
+var show_cost := true
+## Draws only the symbol (no slot art) at rest: the v05 dock's plain Cancel cross. Hover,
+## pressed and focus still show the slot art so the state stays obvious.
+var bare := false
 var _down := false
 
 
@@ -71,7 +77,9 @@ func _draw() -> void:
 	var st := preview_state if preview_state != &"" else visual_state()
 	var r := Rect2(Vector2.ZERO, size)
 	var slot := UiTheme.tex("ui_action_slot_" + String(st))
-	if slot != null:
+	if bare and st in [&"normal", &"disabled"]:
+		slot = null
+	elif slot != null:
 		draw_texture_rect(slot, r, false)
 	else:
 		draw_rect(r.grow(-4), Color(UiTokens.INDIGO, 0.9))
@@ -80,7 +88,10 @@ func _draw() -> void:
 	var icon := UiTheme.tex(icon_id) if icon_id != "" else null
 	var tint := Color(0.62, 0.62, 0.66, 0.55) if st == &"disabled" else Color.WHITE
 	if icon != null:
-		draw_texture_rect(icon, Rect2((size - ICON) * 0.5, ICON), false, tint)
+		var isz := ICON.min(size * 0.86)
+		draw_texture_rect(icon, Rect2((size - isz) * 0.5, isz), false, tint)
+	if not show_cost:
+		return
 	var pip := UiTheme.tex("ui_cost_pip_small")
 	for i in cost:
 		var at := Vector2(size.x - 6.0 - COST_PIP.x * (i + 1) + 4.0 * i, size.y - 4.0 - COST_PIP.y)

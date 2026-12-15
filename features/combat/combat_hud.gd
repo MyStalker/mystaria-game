@@ -21,6 +21,9 @@ var _top: Control
 ## fight ends); hovering another portrait shows that one instead while the pointer is on it.
 var pinned: Combatant
 var _t := 0.0
+## The log has been placed once this fight (HUD v05 dock: it starts collapsed when it has to rise
+## above the dock, so it never covers the minimap at a large UI scale; the player can open it).
+var _log_placed := false
 
 
 func _init() -> void:
@@ -111,6 +114,7 @@ func log_window() -> UiCombatLog:
 
 func clear_log() -> void:
 	_log.clear()
+	_log_placed = false
 
 
 func rebuild_portraits() -> void:
@@ -256,6 +260,9 @@ func _place_log(hotbar: HudHotbar) -> void:
 	var bottom := -margin
 	if room < LOG_SIZE.x:
 		bottom = -(view.end.y - frame.position.y) - UiTokens.SPACE_S
+		if not _log_placed:
+			_log.set_collapsed(true)
+	_log_placed = true
 	if not is_equal_approx(_log.offset_bottom, bottom):
 		_log.offset_bottom = bottom
 		_log.set_collapsed(_log.is_collapsed())

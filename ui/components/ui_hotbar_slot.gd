@@ -12,6 +12,13 @@ extends UiActionSlot
 ## outline and the hovered one shows "listening".
 ##
 ## Drag and drop is delegated to the owning HudHotbar (`hotbar`), which edits the layout.
+##
+## v05 dock: actions (and item buttons in combat) draw their cost under the icon with Morrie's
+## pips: one diamond per action and a sunburst if it uses the attack (`pips`, states from
+## HotbarCost.icon_states: full at rest, preview / missing while hovered or focused). The count
+## of an item button then moves to the top-right corner so the cost row stays clear. Keyboard
+## focus is kept only when it came from the keyboard (a click drops it again, so Space stays
+## End Turn); Esc drops it. The tooltip draws a missing cost line (`missing_line`) in red.
 
 const KEY_FONT := 14
 const RETRIEVAL_PIP := Vector2(18, 18)
@@ -68,6 +75,20 @@ var in_hand := false:
 		if v != in_hand:
 			in_hand = v
 			queue_redraw()
+## Cost pips under the icon (HotbarCost states); empty draws none. The last one is the attack
+## sunburst when `pip_attack` is set.
+var pips := PackedStringArray():
+	set(v):
+		if v != pips:
+			pips = v
+			queue_redraw()
+var pip_attack := false:
+	set(v):
+		if v != pip_attack:
+			pip_attack = v
+			queue_redraw()
+## The tooltip line that names a missing cost ("1 more action needed."), drawn in red.
+var missing_line := ""
 ## Draws a soft gold highlight while a valid drop hovers it (1) or a refusal (-1).
 var drop_state := 0
 var _dragging := false
@@ -76,6 +97,21 @@ var _dragging := false
 func _init() -> void:
 	super()
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	show_cost = false
+	focus_entered.connect(_on_focus_entered)
+
+
+## A click focuses a button in Godot; the dock wants keyboard focus only, so a focus that came
+## with a mouse button down is dropped at once (Space must stay End Turn after a click).
+func _on_focus_entered() -> void:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		release_focus.call_deferred()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if has_focus() and event.is_action_pressed(&"ui_cancel"):
+		release_focus()
+		accept_event()
 
 
 func is_empty() -> bool:
@@ -95,9 +131,11 @@ func _draw() -> void:
 			draw_rect(r.grow(-4), Color(UiTokens.MIST, 0.35), false, 1.0)
 	elif kind == &"action":
 		super()
+		_draw_pips(st)
 	else:
 		_draw_thing(r, st)
 		draw_focus_over(st)
+		_draw_pips(st)
 	if drop_state != 0:
 		var c := UiTokens.GOLD if drop_state > 0 else UiTokens.WARNING
 		draw_rect(r.grow(-3), Color(c, 0.18))
@@ -106,6 +144,17 @@ func _draw() -> void:
 		draw_rect(r.grow(-4), Color(UiTokens.NIGHT, 0.55))
 	if rebind_mode:
 		_draw_rebind_outline(r, is_hovered())
+	if has_focus() and preview_state == &"":
+		# Keyboard focus: a static gold ring and corner ticks over whatever state shows (the
+		# focused slot art alone is too close to normal at this size). No animation, so it reads
+		# the same with reduced effects.
+		UiTheme.draw_focus_ring(self, r.grow(-1), 8.0)
+		var t := 9.0
+		for c in [r.position + Vector2(2, 2), Vector2(r.end.x - 2, r.position.y + 2), r.end - Vector2(2, 2), Vector2(r.position.x + 2, r.end.y - 2)]:
+			var sx := 1.0 if c.x < r.get_center().x else -1.0
+			var sy := 1.0 if c.y < r.get_center().y else -1.0
+			draw_line(c, c + Vector2(t * sx, 0), UiTokens.GOLD, 2.5)
+			draw_line(c, c + Vector2(0, t * sy), UiTokens.GOLD, 2.5)
 	_draw_key_plate()
 
 
@@ -136,9 +185,10 @@ func _draw_thing(r: Rect2, st: StringName) -> void:
 			draw_rect(r.grow(-7), Color(UiTokens.IVORY, 0.5), false, 1.0)
 		if count >= 0:
 			_draw_count(count)
-		if retrieval:
+		# With a cost row the +1 to take it out of the pack is already one of its diamonds.
+		if pips.is_empty() and retrieval:
 			_draw_retrieval_pip()
-		elif from_shimmer:
+		elif pips.is_empty() and from_shimmer:
 			_draw_shimmer_mark()
 	if kind == &"tool" and in_hand:
 		var ring := r.grow(-3)
@@ -171,11 +221,29 @@ func _draw_count(n: int) -> void:
 	var fs := 15
 	var label := str(n)
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var box := Rect2(Vector2(size.x - w - 13, size.y - 22), Vector2(w + 8, 17))
+	var y := 3.0 if not pips.is_empty() else size.y - 22.0
+	var box := Rect2(Vector2(size.x - w - 13, y), Vector2(w + 8, 17))
 	draw_rect(box, Color(UiTokens.INK, 0.88))
 	draw_rect(box, Color(UiTokens.GOLD, 0.5), false, 1.0)
 	draw_string(font, box.position + Vector2(4, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			UiTokens.IVORY if n > 0 else UiTokens.WARNING)
+
+
+## The v05 cost row: diamonds then the sunburst, centred along the bottom edge over the icon.
+func _draw_pips(st: StringName) -> void:
+	if pips.is_empty():
+		return
+	var step := UiTokens.DOCK_ICON_PIP_STEP
+	var n := pips.size()
+	var y := size.y - 8.0
+	var x0 := size.x * 0.5 - step * (n - 1) * 0.5
+	# Dimmed with a disabled slot, except while it shows a live preview / missing answer.
+	var live := pips.has(HotbarCost.MISSING) or pips.has(HotbarCost.PREVIEW)
+	var tint := Color(0.7, 0.7, 0.74, 0.6) if st == &"disabled" and not live else Color.WHITE
+	for i in n:
+		var is_attack := pip_attack and i == n - 1
+		HudDockSkin.draw_pip(self, "attack" if is_attack else "action", pips[i],
+				Vector2(x0 + step * i, y), UiTokens.DOCK_ICON_PIP, tint)
 
 
 ## The grey "+1 action" diamond in the bottom-left corner.
@@ -316,4 +384,9 @@ func _ghost() -> Control:
 
 
 func _make_custom_tooltip(for_text: String) -> Object:
-	return UiTooltip.build(for_text)
+	var tip := UiTooltip.build(for_text)
+	if tip != null and missing_line != "":
+		for l in tip.find_children("*", "Label", true, false):
+			if (l as Label).text == missing_line:
+				(l as Label).add_theme_color_override("font_color", UiTokens.DOCK_MISSING_TEXT)
+	return tip

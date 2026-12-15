@@ -717,3 +717,44 @@ const SMELT_SHOVEL_SIDE_SQUASH := 0.55
 ## The mark where the mouse holds the shovel (it follows a little behind) and the pour line.
 const SMELT_SHOVEL_HAND := Color("e8b923")
 const SMELT_SHOVEL_POUR := Color(1.0, 0.9, 0.6, 0.5)
+
+# --- HUD dock ---
+## The v05 painted dock (Morrie's handoff, assets/ui/hud_v05/00_README.md, checkpoints 1-2),
+## logical 1080p pixels. Slots are sized to the v05 reference (12 a row, two rows visible).
+const DOCK_SLOT := 56.0
+const DOCK_SLOT_GAP := 6.0
+const DOCK_HAND_MAIN := 64.0
+const DOCK_HAND_OFF := 46.0
+## Padding inside the washed window: left, top, right, bottom. The painted edge ramps in over
+## about 10 px, so content keeps clear of it (the bottom gets more: the End Turn key label).
+const DOCK_PAD := Vector4(22, 12, 22, 18)
+const DOCK_HEADER_HEIGHT := 32.0
+const DOCK_CHIP_HEIGHT := 30.0
+## Cost pips: the 40 px canvas (halo included) drawn at these sizes in the action pool and
+## under an ability's icon.
+const DOCK_POOL_PIP := 46.0
+const DOCK_POOL_PIP_STEP := 34.0
+const DOCK_ICON_PIP := 27.0
+const DOCK_ICON_PIP_STEP := 13.0
+## End Turn: the painted hourglass, its inner box (hourglass, title and key label laid out
+## together, never against the ragged edge) and the box's own bottom inset.
+const DOCK_END_TURN := 68.0
+const DOCK_END_TURN_BOX_WIDTH := 104.0
+const DOCK_END_TURN_INSET := 4.0
+const DOCK_CANCEL := 44.0
+const DOCK_SCROLLBAR_WIDTH := 14.0
+## The message / hint plate above the dock.
+const DOCK_MESSAGE_MIN_WIDTH := 720.0
+const DOCK_MESSAGE_HEIGHT := 34.0
+## Seconds a row scroll eases over (instant with reduced effects).
+const DOCK_SCROLL_SECONDS := 0.12
+const DOCK_RULE := Color(GOLD, 0.32)
+const DOCK_ROWS_TEXT := Color("cbbbdc")
+const DOCK_SCROLL_TRACK := Color(0.08, 0.06, 0.12, 0.7)
+const DOCK_SCROLL_THUMB := Color("8d76b3")
+const DOCK_SCROLL_THUMB_HOVER := Color("b29bd8")
+## Key plate inside a tab chip.
+const DOCK_KEY_PLATE := Color(0.06, 0.05, 0.1, 0.85)
+const DOCK_KEY_PLATE_EDGE := Color(GOLD, 0.45)
+## A missing cost in a tooltip (on the ivory card): the pip reference's red, dark enough to read.
+const DOCK_MISSING_TEXT := Color("b0283f")

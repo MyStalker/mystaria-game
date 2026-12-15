@@ -1,38 +1,63 @@
 class_name HudHotbar
 extends VBoxContainer
 ## The one hotbar (Baldur's Gate 3 style) for the overworld and for tactical combat, at the bottom
-## centre of the screen, built for the 1920x1080 base:
+## centre of the screen, built for the 1920x1080 base and skinned as Morrie's approved v05 painted
+## dock (assets/ui/hud_v05/00_README.md, checkpoints 1 and 2; reference
+## art_source/hud_v05_reference/Mystaria_Painted_HUD_Soft_Edges_v05.png):
 ##
-##   [In hand: main | off]  [tabs ............ pips  Keys]  [Cancel | End Turn]
-##                          [ 12 slots                    ]
-##                          [ 12 slots                    ]
+##          [ message / hint plate                                          ]
+##   [= In hand | Combat F1  Wakecraft F2  ROWS 1-2 / 4   <> <> *  Flow  Keys   lock -row +row]
+##   ---------------------------------------------------------------------------------------
+##   [main][off] |  [ 12 slots ] ^  X  ( hourglass )
+##               |  [ 12 slots ] |     End Turn
+##                               v       Space
 ##
+## - The dock is the washed violet window (HudDockSkin, nine-slice 26 px at 1x, 2x art on dense
+##   screens without doubling the padding); chips, buttons and the message line sit on the small
+##   washed plate. No gold perimeter. The old art (slot states, icons, hourglass, divider) is kept.
 ## - Out of combat the Tools tab is the overworld equipment: every carried tool has a slot, the
 ##   one in hand outlined in gold (pressing it takes it in hand). When combat starts that tab
-##   closes and the Combat tab opens with every action, the action pips, Cancel and End Turn;
-##   when combat ends it switches back. Wakecraft is in both and empty until spells exist. Tabs
-##   are data (HotbarLayout.TABS).
-## - Anything can be rearranged by dragging it to another slot (it swaps). Usable items
-##   (potions, food, rope, supports) dragged in from the pack become item buttons that reuse the
-##   item's art; dragging an item button off the bar removes it. In combat, using an item that is
-##   not in the Shimmer (or on the bandolier) costs one more action: a grey pip marks it.
-## - Keys belong to slots by position (BG3): 1-9 and 0 on the top row by default, End Turn on
-##   Space. The Keys menu has Rebind keys (closes the menu, then point at any button and press a
-##   key to add it; a button can have several; Esc clears the pointed-at button's keys; Esc
-##   with nothing pointed at, or Done, leaves), Reset keys and Reset layout. A key on two
-##   buttons is allowed but warned about: orange key plate, a warning in rebind mode, and a hint
-##   when it is pressed.
+##   closes and the Combat tab opens with every action, the action pool pips, Cancel and End
+##   Turn; when combat ends it switches back. Wakecraft is in both and empty until spells exist.
+##   Tabs are data (HotbarLayout.TABS). F1 (Keybinds &"tab_primary", input action
+##   hotbar_tab_primary) shows Tools out of combat and Combat in combat; F2 (&"tab_wakecraft")
+##   shows Wakecraft. Both are rebindable like any button (point at the chip in rebind mode) and
+##   are separate from the slot shortcuts.
+## - Rows: two rows show; a tab can have more (- row / + row, HotbarLayout). The grid scrolls by
+##   whole rows: the scrollbar and its arrows, the mouse wheel over the grid, PageUp / PageDown
+##   (hotbar_row_up / hotbar_row_down), and keyboard focus moving onto a hidden row. Hand slots,
+##   tabs, pips and End Turn stay put. Scroll, rows and the lock are saved per tab (HotbarState).
+## - Costs: under each ability's icon its cost (HotbarCost): a diamond per action and a sunburst
+##   only if it uses the attack, read from CombatFeature (action_requirement / item_requirement:
+##   Encounter's costs, the +1 to take an item or a rope out of the pack). Hovering or focusing a
+##   slot previews the same requirement in the action pool: what is there lights as preview, and
+##   only a missing requirement goes red with its x. Range, stance or "not your turn" never turn
+##   a pip red. Hovering spends nothing.
+## - Anything can be rearranged by dragging it to another slot (it swaps) unless the lock is on.
+##   Usable items (potions, food, rope, supports) dragged in from the pack become item buttons
+##   that reuse the item's art; dragging an item button off the bar removes it.
+## - Keys belong to slots by position on the page (BG3): 1-9 and 0 on the top row by default,
+##   End Turn on Space, the tabs on F1 / F2. The Keys menu has Rebind keys (closes the menu, then
+##   point at any button or tab and press a key to add it; a button can have several; Esc clears
+##   the pointed-at button's keys; Esc with nothing pointed at, or Done, leaves), Reset keys and
+##   Reset layout. A key on two buttons is allowed but warned about: orange key plate, a warning
+##   in rebind mode, and a hint when it is pressed (only the first one fires).
+## - End Turn: the painted hourglass, the title and the live key label sit in one inner box with
+##   its own bottom inset, so the label never touches the ragged edge; a long rebound label is
+##   cut with an ellipsis (the tooltip has every key).
 ## - Every button has a full tooltip: what it does, its cost, why it is unavailable, its keys.
 ##
 ## Layout and keys live in HotbarState (they survive maps and restarts).
 
 signal rebind_mode_changed(on: bool)
 
-const SLOT := Vector2(60, 60)
-const HAND_MAIN := Vector2(76, 76)
-const HAND_OFF := Vector2(64, 64)
-const PIP := Vector2(30, 30)
-const END_TURN_SIZE := Vector2(88, 88)
+const SLOT := Vector2(UiTokens.DOCK_SLOT, UiTokens.DOCK_SLOT)
+const HAND_MAIN := Vector2(UiTokens.DOCK_HAND_MAIN, UiTokens.DOCK_HAND_MAIN)
+const HAND_OFF := Vector2(UiTokens.DOCK_HAND_OFF, UiTokens.DOCK_HAND_OFF)
+const PIP := Vector2(UiTokens.DOCK_POOL_PIP, UiTokens.DOCK_POOL_PIP)
+const END_TURN_SIZE := Vector2(UiTokens.DOCK_END_TURN, UiTokens.DOCK_END_TURN)
+## Width of the hands column (main + off + the gold arrow), so the tab chips start over the grid.
+const HANDS_WIDTH := UiTokens.DOCK_HAND_MAIN + 6.0 + UiTokens.DOCK_HAND_OFF + 6.0 + 8.0
 
 ## Name, cost note and what it does, per combat action id.
 const ACTION_INFO := {
@@ -56,6 +81,8 @@ const ACTION_ICONS := {
 	&"interact": "icon_action_support",
 	&"capture": "icon_action_capture",
 }
+## Keybinds target per tab chip: F1 is the mode's first tab (Tools or Combat), F2 Wakecraft.
+const TAB_TARGETS := { &"tools": &"tab_primary", &"combat": &"tab_primary", &"wakecraft": &"tab_wakecraft" }
 
 var context: WorldContext
 var layout: HotbarLayout
@@ -67,10 +94,11 @@ var combat: Node
 ## Tab showing per mode.
 var active_tab := {}
 var rebind_mode := false
-## Pips: actions the hovered action would cost, and whether it is an attack.
+## Pool preview: what the hovered / focused slot would cost (actions, and whether it uses the
+## attack). Nothing is spent. Tests may set these directly.
 var hover_cost := 0
 var hover_offensive := false
-## Exposed for tests.
+## Exposed for tests. One slot per place on the current tab's page (row_count * 12).
 var slots: Array[UiHotbarSlot] = []
 var tab_buttons := {}
 var main_hand: UiItemSlot
@@ -80,24 +108,43 @@ var end_turn_button: TextureButton
 var menu_button: Button
 ## Flow Mode's fixed, hideable button (toggle only until the N05 settings exist).
 var flow_button: Button
+var lock_button: Button
+var row_minus_button: Button
+var row_plus_button: Button
+var scrollbar: VScrollBar
 var menu: UiFrame
 var banner: UiFrame
-var frame: UiFrame
+## The dock window (washed violet panel).
+var frame: PanelContainer
 ## Flow Mode settings (N05): opened by the Flow Mode button, by holding the Flow Mode key
 ## (flow_mode input action), or from the Keys menu.
 var flow_panel: FlowModePanel
 
 var _message: Label
+var _message_plate: PanelContainer
 var _tabs: HBoxContainer
-var _pips: Control
-var _combat_col: VBoxContainer
-var _combat_divider: Control
+var _pips: HudDockParts.PoolPips
+var _rows_label: Label
+var _grid_clip: HudDockParts.GridClip
+var _grid: GridContainer
+var _scroll_col: VBoxContainer
+var _arrow_up: HudDockParts.Arrow
+var _arrow_down: HudDockParts.Arrow
+var _combat_col: Control
+var _end_turn_box: VBoxContainer
 var _end_turn_label: Label
+var _end_turn_key: Label
 var _banner_status: Label
 var _banner_conflicts: Label
 var _hover_target: StringName = &""
 var _tabs_for_mode: StringName = &""
 var _last_note := ""
+## Slot under the mouse / with keyboard focus (-1 none): its cost previews in the pool.
+var _hover_slot := -1
+var _focus_slot := -1
+var _scroll_tween: Tween
+var _shown_scroll := -1
+var _shown_tab: StringName = &""
 ## Flow Mode key: held now, for how long, and whether this hold already opened the settings.
 var _flow_key_down := false
 var _flow_key_time := 0.0
@@ -110,53 +157,103 @@ func _init() -> void:
 	keybinds = HotbarState.keybinds()
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 8)
 	active_tab = { HotbarLayout.OVERWORLD: HotbarLayout.default_tab(HotbarLayout.OVERWORLD),
 		HotbarLayout.COMBAT: HotbarLayout.default_tab(HotbarLayout.COMBAT) }
 
-	_message = _label("", 20, UiTokens.QUEST)
+	_message_plate = PanelContainer.new()
+	_message_plate.name = "MessagePlate"
+	_message_plate.add_theme_stylebox_override("panel", HudDockStyle.make(HudDockSkin.PLATE, Color.WHITE, Vector4(24, 4, 24, 5)))
+	_message_plate.custom_minimum_size = Vector2(UiTokens.DOCK_MESSAGE_MIN_WIDTH, UiTokens.DOCK_MESSAGE_HEIGHT)
+	_message_plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_message_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_message_plate.visible = false
+	add_child(_message_plate)
+	_message = _label("", 17, UiTokens.IVORY)
 	_message.name = "Message"
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.visible = false
-	add_child(_message)
+	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_message_plate.add_child(_message)
 
-	frame = UiFrame.new(true)
+	frame = PanelContainer.new()
 	frame.name = "Frame"
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	var pad := UiTokens.DOCK_PAD
+	frame.add_theme_stylebox_override("panel", HudDockStyle.make(HudDockSkin.WINDOW, Color.WHITE, pad))
 	add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	frame.add_child(col)
+
+	col.add_child(_build_header())
+	var rule := HudDockParts.Rule.new()
+	rule.name = "HeaderRule"
+	col.add_child(rule)
+
 	var body := HBoxContainer.new()
+	body.name = "Body"
 	body.add_theme_constant_override("separation", UiTokens.SPACE_M)
-	frame.add_child(body)
-
+	col.add_child(body)
 	body.add_child(_build_hands())
-	body.add_child(_divider())
+	body.add_child(_build_grid())
+	body.add_child(_build_combat_column())
 
-	var centre := VBoxContainer.new()
-	centre.add_theme_constant_override("separation", 6)
-	body.add_child(centre)
+	_build_menu()
+	_build_banner()
+	flow_panel = FlowModePanel.new()
+	flow_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_apply_mode()
+
+
+## Adds the menu and the rebind banner to `root` (the HUD's native 1080p layer).
+func attach_overlays(root: Control) -> void:
+	root.add_child(menu)
+	root.add_child(banner)
+	root.add_child(flow_panel)
+
+
+# --- Building ---------------------------------------------------------------------------------
+
+func _build_header() -> Control:
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
-	centre.add_child(top)
+	top.name = "Header"
+	top.custom_minimum_size.y = UiTokens.DOCK_HEADER_HEIGHT
+	top.add_theme_constant_override("separation", 8)
+	var hands := HBoxContainer.new()
+	hands.custom_minimum_size.x = HANDS_WIDTH
+	hands.add_theme_constant_override("separation", 6)
+	hands.add_child(HudDockParts.Handle.new())
+	var title := _label("In hand", 20, UiTokens.IVORY)
+	title.name = "InHandTitle"
+	title.add_theme_font_override("font", UiTheme.display_font())
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hands.add_child(title)
+	top.add_child(hands)
 	_tabs = HBoxContainer.new()
 	_tabs.name = "Tabs"
-	_tabs.add_theme_constant_override("separation", 4)
+	_tabs.add_theme_constant_override("separation", 8)
 	top.add_child(_tabs)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(gap)
-	_pips = Control.new()
-	_pips.name = "Pips"
-	_pips.custom_minimum_size = Vector2(3 * PIP.x + 20, PIP.y)
-	_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pips.draw.connect(_draw_pips)
+	_rows_label = _label("", 13, UiTokens.DOCK_ROWS_TEXT)
+	_rows_label.name = "RowsLabel"
+	_rows_label.add_theme_font_override("font", UiTheme.ui_font(700))
+	_rows_label.add_theme_constant_override("outline_size", 3)
+	_rows_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_rows_label.custom_minimum_size.x = 96
+	_rows_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rows_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_rows_label.tooltip_text = "Rows\nTwo rows show at once; scroll with the wheel over the slots, the scrollbar or PageUp / PageDown."
+	top.add_child(_rows_label)
+	top.add_child(_gap())
+	_pips = HudDockParts.PoolPips.new()
+	_pips.hotbar = self
+	_pips.tooltip_text = "Actions this turn\nDiamonds: your actions. Sunburst: your one attack.\nPoint at an ability to see what it would spend; red with an x is what it still needs."
 	top.add_child(_pips)
 	flow_button = Button.new()
 	flow_button.name = "FlowModeButton"
-	flow_button.theme_type_variation = &"SecondaryButton"
-	flow_button.custom_minimum_size = UiTokens.FLOW_BUTTON
-	flow_button.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
+	HudDockParts.style_button(flow_button)
+	flow_button.custom_minimum_size = Vector2(92, UiTokens.DOCK_CHIP_HEIGHT)
+	flow_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	flow_button.focus_mode = Control.FOCUS_NONE
 	flow_button.pressed.connect(toggle_flow_panel)
 	top.add_child(flow_button)
@@ -165,58 +262,185 @@ func _init() -> void:
 	menu_button = Button.new()
 	menu_button.name = "KeysButton"
 	menu_button.text = "Keys"
-	menu_button.theme_type_variation = &"SecondaryButton"
-	menu_button.custom_minimum_size = Vector2(96, 38)
-	menu_button.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
+	HudDockParts.style_button(menu_button)
+	menu_button.custom_minimum_size = Vector2(72, UiTokens.DOCK_CHIP_HEIGHT)
+	menu_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	menu_button.focus_mode = Control.FOCUS_NONE
 	menu_button.tooltip_text = "Hotbar menu\nRebind keys, reset keys or reset the layout."
-	var rebind_icon := UiTheme.tex("icon_rebind")
-	if rebind_icon != null:
-		menu_button.icon = rebind_icon
-		menu_button.expand_icon = true
 	menu_button.pressed.connect(toggle_menu)
 	top.add_child(menu_button)
+	top.add_child(_gap())
+	lock_button = Button.new()
+	lock_button.name = "LockButton"
+	HudDockParts.style_button(lock_button)
+	lock_button.toggle_mode = true
+	lock_button.custom_minimum_size = Vector2(34, UiTokens.DOCK_CHIP_HEIGHT)
+	lock_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lock_button.focus_mode = Control.FOCUS_NONE
+	var lock_icon := UiTheme.tex("ui_badge_lock")
+	if lock_icon != null:
+		lock_button.icon = lock_icon
+		lock_button.expand_icon = true
+		lock_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lock_button.add_theme_constant_override("icon_max_width", 16)
+	else:
+		lock_button.text = "L"
+	lock_button.toggled.connect(func(on: bool) -> void:
+		layout.set_locked(on)
+		_note("Hotbar locked: dragging won't rearrange it" if on else "Hotbar unlocked"))
+	top.add_child(lock_button)
+	row_minus_button = Button.new()
+	row_minus_button.name = "RowMinusButton"
+	row_minus_button.text = "- row"
+	HudDockParts.style_button(row_minus_button, 15)
+	row_minus_button.custom_minimum_size = Vector2(58, UiTokens.DOCK_CHIP_HEIGHT)
+	row_minus_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row_minus_button.focus_mode = Control.FOCUS_NONE
+	row_minus_button.tooltip_text = "Remove a row\nTakes the last row off this tab when it is empty."
+	row_minus_button.pressed.connect(remove_row)
+	top.add_child(row_minus_button)
+	row_plus_button = Button.new()
+	row_plus_button.name = "RowPlusButton"
+	row_plus_button.text = "+ row"
+	HudDockParts.style_button(row_plus_button, 15)
+	row_plus_button.custom_minimum_size = Vector2(58, UiTokens.DOCK_CHIP_HEIGHT)
+	row_plus_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row_plus_button.focus_mode = Control.FOCUS_NONE
+	row_plus_button.tooltip_text = "Add a row\nAdds an empty row of 12 slots to this tab (up to %d)." % HotbarLayout.MAX_ROWS
+	row_plus_button.pressed.connect(add_row)
+	top.add_child(row_plus_button)
+	return top
 
-	var grid := GridContainer.new()
-	grid.name = "Slots"
-	grid.columns = HotbarLayout.COLUMNS
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	centre.add_child(grid)
-	for i in HotbarLayout.SIZE:
-		var s := UiHotbarSlot.new()
-		s.name = "Slot%d" % i
-		s.hotbar = self
-		s.index = i
-		s.custom_minimum_size = SLOT
-		s.focus_mode = Control.FOCUS_NONE
-		s.toggle_mode = true
-		s.cost = 0
-		var mark := OffensiveMark.new()
-		s.add_child(mark)
-		s.pressed.connect(_on_slot_pressed.bind(i))
-		s.mouse_entered.connect(_on_slot_hover.bind(i, true))
-		s.mouse_exited.connect(_on_slot_hover.bind(i, false))
-		grid.add_child(s)
-		slots.append(s)
 
-	_combat_divider = _divider()
-	body.add_child(_combat_divider)
-	_combat_col = VBoxContainer.new()
-	_combat_col.name = "CombatButtons"
-	_combat_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	_combat_col.add_theme_constant_override("separation", 2)
-	body.add_child(_combat_col)
+func _gap() -> Control:
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.custom_minimum_size.x = 8
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
+
+
+func _build_hands() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Hands"
+	row.add_theme_constant_override("separation", 6)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.custom_minimum_size.x = HANDS_WIDTH
+	main_hand = UiItemSlot.new()
+	main_hand.name = "MainHand"
+	main_hand.custom_minimum_size = HAND_MAIN
+	main_hand.empty_label = "Main hand"
+	main_hand.focus_mode = Control.FOCUS_NONE
+	main_hand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(main_hand)
+	off_hand = UiItemSlot.new()
+	off_hand.name = "OffHand"
+	off_hand.custom_minimum_size = HAND_OFF
+	off_hand.empty_label = "Off hand"
+	off_hand.focus_mode = Control.FOCUS_NONE
+	off_hand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	off_hand.hint_lines = PackedStringArray(["Nothing can go in the off hand yet."])
+	row.add_child(off_hand)
+	row.add_child(_divider())
+	return row
+
+
+func _build_grid() -> Control:
+	var wrap := HBoxContainer.new()
+	wrap.name = "GridArea"
+	wrap.add_theme_constant_override("separation", 6)
+	var pitch := SLOT.y + UiTokens.DOCK_SLOT_GAP
+	_grid_clip = HudDockParts.GridClip.new()
+	_grid_clip.hotbar = self
+	_grid_clip.custom_minimum_size = Vector2(HotbarLayout.COLUMNS * pitch - UiTokens.DOCK_SLOT_GAP,
+			HotbarLayout.ROWS * pitch - UiTokens.DOCK_SLOT_GAP)
+	_grid_clip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wrap.add_child(_grid_clip)
+	_grid = GridContainer.new()
+	_grid.name = "Slots"
+	_grid.columns = HotbarLayout.COLUMNS
+	_grid.add_theme_constant_override("h_separation", int(UiTokens.DOCK_SLOT_GAP))
+	_grid.add_theme_constant_override("v_separation", int(UiTokens.DOCK_SLOT_GAP))
+	_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	_grid_clip.add_child(_grid)
+
+	_scroll_col = VBoxContainer.new()
+	_scroll_col.name = "Scroll"
+	_scroll_col.add_theme_constant_override("separation", 2)
+	_scroll_col.custom_minimum_size = Vector2(UiTokens.DOCK_SCROLLBAR_WIDTH, _grid_clip.custom_minimum_size.y)
+	_scroll_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wrap.add_child(_scroll_col)
+	_arrow_up = HudDockParts.Arrow.new(true)
+	_arrow_up.name = "RowUp"
+	_arrow_up.tooltip_text = "Scroll up a row\n» PageUp or the mouse wheel over the slots"
+	_arrow_up.clicked.connect(scroll_rows.bind(-1))
+	_scroll_col.add_child(_arrow_up)
+	scrollbar = VScrollBar.new()
+	scrollbar.name = "RowScrollBar"
+	scrollbar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scrollbar.custom_minimum_size.x = UiTokens.DOCK_SCROLLBAR_WIDTH
+	scrollbar.focus_mode = Control.FOCUS_NONE
+	scrollbar.step = 1.0
+	scrollbar.page = HotbarLayout.ROWS
+	scrollbar.min_value = 0
+	var track := StyleBoxFlat.new()
+	track.bg_color = UiTokens.DOCK_SCROLL_TRACK
+	track.set_corner_radius_all(4)
+	track.content_margin_left = 4
+	track.content_margin_right = 4
+	var thumb := StyleBoxFlat.new()
+	thumb.bg_color = UiTokens.DOCK_SCROLL_THUMB
+	thumb.set_corner_radius_all(4)
+	var thumb_hi := thumb.duplicate() as StyleBoxFlat
+	thumb_hi.bg_color = UiTokens.DOCK_SCROLL_THUMB_HOVER
+	scrollbar.add_theme_stylebox_override("scroll", track)
+	scrollbar.add_theme_stylebox_override("scroll_focus", track)
+	scrollbar.add_theme_stylebox_override("grabber", thumb)
+	scrollbar.add_theme_stylebox_override("grabber_highlight", thumb_hi)
+	scrollbar.add_theme_stylebox_override("grabber_pressed", thumb_hi)
+	scrollbar.value_changed.connect(func(v: float) -> void: set_scroll(roundi(v)))
+	_scroll_col.add_child(scrollbar)
+	_arrow_down = HudDockParts.Arrow.new(false)
+	_arrow_down.name = "RowDown"
+	_arrow_down.tooltip_text = "Scroll down a row\n» PageDown or the mouse wheel over the slots"
+	_arrow_down.clicked.connect(scroll_rows.bind(1))
+	_scroll_col.add_child(_arrow_down)
+	return wrap
+
+
+## Cancel (the plain gold cross) and the End Turn box: hourglass, title and live key label in
+## one inner layout with its own bottom inset.
+func _build_combat_column() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "CombatButtons"
+	row.add_theme_constant_override("separation", 4)
+	_combat_col = row
 	cancel_button = UiActionSlot.new()
 	cancel_button.name = "Cancel"
 	cancel_button.icon_id = "icon_action_cancel"
 	cancel_button.cost = 0
-	cancel_button.custom_minimum_size = Vector2(52, 52)
+	cancel_button.show_cost = false
+	cancel_button.bare = true
+	cancel_button.custom_minimum_size = Vector2(UiTokens.DOCK_CANCEL, UiTokens.DOCK_CANCEL)
 	cancel_button.focus_mode = Control.FOCUS_NONE
+	cancel_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cancel_button.pressed.connect(func() -> void:
 		if combat != null:
 			combat.cancel_action())
-	_combat_col.add_child(cancel_button)
+	row.add_child(cancel_button)
+
+	var inset := MarginContainer.new()
+	inset.name = "EndTurnInset"
+	inset.add_theme_constant_override("margin_bottom", int(UiTokens.DOCK_END_TURN_INSET))
+	inset.add_theme_constant_override("margin_top", 0)
+	inset.size_flags_vertical = Control.SIZE_SHRINK_END
+	row.add_child(inset)
+	_end_turn_box = VBoxContainer.new()
+	_end_turn_box.name = "EndTurnBox"
+	_end_turn_box.custom_minimum_size.x = UiTokens.DOCK_END_TURN_BOX_WIDTH
+	_end_turn_box.add_theme_constant_override("separation", 0)
+	_end_turn_box.alignment = BoxContainer.ALIGNMENT_END
+	inset.add_child(_end_turn_box)
 	end_turn_button = TextureButton.new()
 	end_turn_button.name = "EndTurn"
 	end_turn_button.texture_normal = UiTheme.tex("ui_button_end_turn_normal")
@@ -236,54 +460,23 @@ func _init() -> void:
 	end_turn_button.mouse_exited.connect(func() -> void:
 		if _hover_target == &"end_turn":
 			_hover_target = &"")
-	_combat_col.add_child(end_turn_button)
-	_end_turn_label = _label("End Turn", UiTokens.FONT_DENSE - 2, UiTokens.TEXT)
+	_end_turn_box.add_child(end_turn_button)
+	_end_turn_label = _label("End Turn", 19, UiTokens.GOLD)
+	_end_turn_label.name = "EndTurnTitle"
+	_end_turn_label.add_theme_font_override("font", UiTheme.display_font())
 	_end_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combat_col.add_child(_end_turn_label)
-
-	_build_menu()
-	_build_banner()
-	flow_panel = FlowModePanel.new()
-	flow_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_apply_mode()
-
-
-## Adds the menu and the rebind banner to `root` (the HUD's native 1080p layer).
-func attach_overlays(root: Control) -> void:
-	root.add_child(menu)
-	root.add_child(banner)
-	root.add_child(flow_panel)
-
-
-# --- Building ---------------------------------------------------------------------------------
-
-func _build_hands() -> Control:
-	var col := VBoxContainer.new()
-	col.name = "Hands"
-	col.add_theme_constant_override("separation", 4)
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var title := _label("In hand", UiTokens.FONT_DENSE, UiTokens.TEXT_DIM)
-	title.add_theme_font_override("font", UiTheme.display_font())
-	col.add_child(title)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	col.add_child(row)
-	main_hand = UiItemSlot.new()
-	main_hand.name = "MainHand"
-	main_hand.custom_minimum_size = HAND_MAIN
-	main_hand.empty_label = "Main hand"
-	main_hand.focus_mode = Control.FOCUS_NONE
-	main_hand.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(main_hand)
-	off_hand = UiItemSlot.new()
-	off_hand.name = "OffHand"
-	off_hand.custom_minimum_size = HAND_OFF
-	off_hand.empty_label = "Off hand"
-	off_hand.focus_mode = Control.FOCUS_NONE
-	off_hand.size_flags_vertical = Control.SIZE_SHRINK_END
-	off_hand.hint_lines = PackedStringArray(["Nothing can go in the off hand yet."])
-	row.add_child(off_hand)
-	return col
+	_end_turn_label.clip_text = true
+	_end_turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_end_turn_label.custom_minimum_size.x = UiTokens.DOCK_END_TURN_BOX_WIDTH
+	_end_turn_box.add_child(_end_turn_label)
+	_end_turn_key = _label("", 13, UiTokens.TEXT_DIM)
+	_end_turn_key.name = "EndTurnKey"
+	_end_turn_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_turn_key.clip_text = true
+	_end_turn_key.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_end_turn_key.custom_minimum_size.x = UiTokens.DOCK_END_TURN_BOX_WIDTH
+	_end_turn_box.add_child(_end_turn_key)
+	return row
 
 
 func _build_menu() -> void:
@@ -343,7 +536,7 @@ func _build_banner() -> void:
 	var title := _label("Rebind keys", UiTokens.FONT_SECTION, UiTokens.GOLD)
 	title.add_theme_font_override("font", UiTheme.display_font())
 	col.add_child(title)
-	col.add_child(_label("Point at any hotbar button and press a key to add it. A button can have several keys.\nEsc clears the keys of the button you point at. Esc with nothing pointed at, or Done, finishes.",
+	col.add_child(_label("Point at any hotbar button or tab and press a key to add it. A button can have several keys.\nEsc clears the keys of the button you point at. Esc with nothing pointed at, or Done, finishes.",
 			UiTokens.FONT_DENSE, UiTokens.TEXT))
 	_banner_status = _label("", UiTokens.FONT_DENSE, UiTokens.QUEST)
 	_banner_status.name = "Status"
@@ -361,6 +554,7 @@ func _build_banner() -> void:
 	row.add_child(done)
 
 
+## The gold double-headed line between the hands and the slots.
 func _divider() -> Control:
 	var t := UiTheme.tex("ui_hotbar_divider_vertical")
 	if t == null:
@@ -372,8 +566,9 @@ func _divider() -> Control:
 	var r := TextureRect.new()
 	r.name = "Divider"
 	r.texture = t
-	r.stretch_mode = TextureRect.STRETCH_KEEP
-	r.custom_minimum_size = Vector2(8, 96)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(8, 84)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
@@ -388,6 +583,36 @@ func _label(t: String, size: int, c: Color) -> Label:
 	l.add_theme_constant_override("outline_size", 4)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## One slot node per place on the current tab's page (rows change with - row / + row and tabs).
+func _sync_slot_count() -> void:
+	var want := layout.slot_count(current_tab())
+	while slots.size() < want:
+		var i := slots.size()
+		var s := UiHotbarSlot.new()
+		s.name = "Slot%d" % i
+		s.hotbar = self
+		s.index = i
+		s.custom_minimum_size = SLOT
+		s.focus_mode = Control.FOCUS_ALL
+		s.toggle_mode = true
+		s.cost = 0
+		s.pressed.connect(_on_slot_pressed.bind(i))
+		s.mouse_entered.connect(_on_slot_hover.bind(i, true))
+		s.mouse_exited.connect(_on_slot_hover.bind(i, false))
+		s.focus_entered.connect(_on_slot_focus.bind(i, true))
+		s.focus_exited.connect(_on_slot_focus.bind(i, false))
+		_grid.add_child(s)
+		slots.append(s)
+	while slots.size() > want:
+		var s: UiHotbarSlot = slots.pop_back()
+		if _hover_slot == s.index:
+			_hover_slot = -1
+		if _focus_slot == s.index:
+			_focus_slot = -1
+		_grid.remove_child(s)
+		s.queue_free()
 
 
 # --- Modes and tabs ---------------------------------------------------------------------------
@@ -421,12 +646,24 @@ func select_tab(tab: StringName) -> void:
 	if HotbarLayout.tabs_for(mode).any(func(t: Dictionary) -> bool: return t.id == tab):
 		active_tab[mode] = tab
 		_sync_tab_buttons()
+		refresh()
+
+
+## F1: Tools out of combat, Combat in combat (the mode's first tab).
+func select_primary_tab() -> StringName:
+	select_tab(HotbarLayout.default_tab(mode))
+	return current_tab()
+
+
+## F2: Wakecraft (in both modes).
+func select_wakecraft_tab() -> StringName:
+	select_tab(&"wakecraft")
+	return current_tab()
 
 
 func _apply_mode() -> void:
 	var fighting := in_combat_mode()
 	_combat_col.visible = fighting
-	_combat_divider.visible = fighting
 	_pips.visible = fighting
 	if _tabs_for_mode != mode:
 		_tabs_for_mode = mode
@@ -436,22 +673,17 @@ func _apply_mode() -> void:
 		tab_buttons.clear()
 		var group := ButtonGroup.new()
 		for t in HotbarLayout.tabs_for(mode):
-			var b := Button.new()
+			var b := HudDockParts.Chip.new()
 			b.name = "Tab_%s" % t.id
-			b.text = t.label
-			b.theme_type_variation = &"TabButton"
-			b.toggle_mode = true
+			b.label = t.label
 			b.button_group = group
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(150, 40)
-			b.add_theme_font_size_override("font_size", UiTokens.FONT_DENSE)
-			b.tooltip_text = "%s\n%s" % [t.label, _tab_blurb(t.id)]
-			var icon := UiTheme.tex(t.icon)
-			if icon != null:
-				b.icon = icon
-				b.expand_icon = true
 			var id: StringName = t.id
 			b.pressed.connect(func() -> void: select_tab(id))
+			var target: StringName = TAB_TARGETS.get(id, &"")
+			b.mouse_entered.connect(func() -> void: _hover_target = target)
+			b.mouse_exited.connect(func() -> void:
+				if _hover_target == target:
+					_hover_target = &"")
 			_tabs.add_child(b)
 			tab_buttons[t.id] = b
 	_sync_tab_buttons()
@@ -471,12 +703,23 @@ func _tab_blurb(tab: StringName) -> String:
 
 func _sync_tab_buttons() -> void:
 	for id in tab_buttons:
-		tab_buttons[id].set_pressed_no_signal(id == current_tab())
+		var b: HudDockParts.Chip = tab_buttons[id]
+		b.set_pressed_no_signal(id == current_tab())
+		var target: StringName = TAB_TARGETS.get(id, &"")
+		b.key_text = keybinds.short_label(target)
+		b.key_conflict = keybinds.has_conflict(target)
+		b.rebind_mode = rebind_mode
+		var keys := keybinds.full_label(target)
+		var info := HotbarLayout.tab_info(id)
+		b.tooltip_text = "%s\n%s\n%s" % [info.get("label", String(id)), _tab_blurb(id),
+				"» Key: %s" % keys if keys != "" else "» No key (Keys menu > Rebind keys, then point at this tab)"]
+		b.queue_redraw()
 
 
 # --- Each frame -------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	HudDockStyle.hi = HudDockSkin.use_2x(self)
 	_tick_flow_key(delta)
 	refresh()
 
@@ -489,50 +732,178 @@ func refresh() -> void:
 		ids.append(t.def.id)
 	layout.sync_tools(ids)
 	var tab := current_tab()
+	_sync_slot_count()
+	var pool := _pool()
 	for i in slots.size():
-		_show_slot(slots[i], layout.get_entry(tab, i))
+		_show_slot(slots[i], layout.get_entry(tab, i), pool)
+	_sync_tab_buttons()
+	_refresh_rows()
 	_refresh_hands()
 	if in_combat_mode():
 		_refresh_combat()
 	_pips.queue_redraw()
 
 
-func _show_slot(s: UiHotbarSlot, e: Variant) -> void:
+## Rows label, scrollbar, arrows and the grid's offset for the current tab's saved scroll.
+func _refresh_rows() -> void:
+	var tab := current_tab()
+	var rows := layout.row_count(tab)
+	var first := layout.get_scroll(tab)
+	_rows_label.text = "ROWS %d-%d / %d" % [first + 1, mini(first + HotbarLayout.ROWS, rows), rows]
+	scrollbar.max_value = rows
+	scrollbar.page = HotbarLayout.ROWS
+	if roundi(scrollbar.value) != first:
+		scrollbar.set_value_no_signal(first)
+	scrollbar.visible = true
+	_arrow_up.enabled = first > 0
+	_arrow_down.enabled = first < layout.max_scroll(tab)
+	row_plus_button.disabled = rows >= HotbarLayout.MAX_ROWS
+	row_minus_button.disabled = rows <= HotbarLayout.MIN_ROWS
+	if lock_button.button_pressed != layout.locked:
+		lock_button.set_pressed_no_signal(layout.locked)
+	lock_button.tooltip_text = "Layout %s\n%s" % ["locked" if layout.locked else "unlocked",
+			"Dragging won't move or remove anything. Click to unlock." if layout.locked
+			else "Click to lock the layout so a stray drag can't rearrange it."]
+	if first != _shown_scroll or tab != _shown_tab:
+		var instant := tab != _shown_tab or _shown_scroll < 0
+		_shown_scroll = first
+		_shown_tab = tab
+		_move_grid(first, instant)
+
+
+func _row_pitch() -> float:
+	return SLOT.y + UiTokens.DOCK_SLOT_GAP
+
+
+func _move_grid(first: int, instant: bool) -> void:
+	var y := -first * _row_pitch()
+	if _scroll_tween != null:
+		_scroll_tween.kill()
+		_scroll_tween = null
+	if instant or AccessibilitySettings.reduced_effects() or not is_inside_tree():
+		_grid.position.y = y
+		return
+	_scroll_tween = create_tween()
+	_scroll_tween.tween_property(_grid, "position:y", y, UiTokens.DOCK_SCROLL_SECONDS) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## The grid's offset now (tests).
+func grid_offset() -> float:
+	return _grid.position.y
+
+
+## First visible row of the current tab.
+func scroll_row() -> int:
+	return layout.get_scroll(current_tab())
+
+
+## Scrolls the current tab by `rows` (wheel, arrows, PageUp / PageDown). Returns the first row.
+func scroll_rows(rows: int) -> int:
+	return set_scroll(scroll_row() + rows)
+
+
+func set_scroll(row: int) -> int:
+	var r := layout.set_scroll(current_tab(), row)
+	_refresh_rows()
+	return r
+
+
+## Whether slot `index` is in the two rows showing.
+func slot_visible(index: int) -> bool:
+	var row := HotbarLayout.row_of(index)
+	var first := scroll_row()
+	return row >= first and row < first + HotbarLayout.ROWS
+
+
+func add_row() -> bool:
+	var ok := layout.add_row(current_tab())
+	if not ok:
+		_note("A tab has at most %d rows" % HotbarLayout.MAX_ROWS)
+	refresh()
+	return ok
+
+
+func remove_row() -> bool:
+	var tab := current_tab()
+	var ok := layout.remove_row(tab)
+	if not ok:
+		_note("Two rows always stay" if layout.row_count(tab) <= HotbarLayout.MIN_ROWS
+				else "Empty the last row first: drag what's in it to another slot")
+	refresh()
+	return ok
+
+
+## Rascal's action pool now ({} out of combat).
+func _pool() -> Dictionary:
+	if combat == null or combat.encounter == null:
+		return HotbarCost.pool(0, 0, false, false)
+	return combat.action_pool()
+
+
+## What an entry would need to use now, from the gameplay resolver ({} for tools / empty).
+func requirement_for(e: Variant) -> Dictionary:
+	if e == null or combat == null:
+		return {}
+	match e.kind:
+		&"action":
+			return combat.action_requirement(e.id)
+		&"item":
+			if Defs.has_item(e.id):
+				return combat.item_requirement(Defs.item(e.id))
+	return {}
+
+
+## The slot whose cost previews in the pool: the one under the mouse, else the focused one.
+func preview_slot() -> int:
+	return _hover_slot if _hover_slot >= 0 else _focus_slot
+
+
+func _show_slot(s: UiHotbarSlot, e: Variant, pool: Dictionary = {}) -> void:
 	var target := Keybinds.slot_target(s.index)
 	s.key_text = keybinds.short_label(target)
 	s.key_conflict = keybinds.has_conflict(target)
 	s.rebind_mode = rebind_mode
-	var mark := s.get_node_or_null(^"OffensiveMark") as OffensiveMark
-	if mark != null:
-		mark.visible = e != null and e.kind == &"action" and e.id in Encounter.OFFENSIVE
+	s.missing_line = ""
 	if e == null or (e.kind == &"item" and not Defs.has_item(e.id)):
 		s.kind = &""
 		s.item = null
 		s.tool = null
 		s.icon_id = ""
 		s.cost = 0
+		s.pips = PackedStringArray()
+		s.pip_attack = false
 		s.disabled = false
 		s.set_pressed_no_signal(false)
 		s.tooltip_text = _empty_tooltip(s.index)
 		return
 	s.kind = e.kind
+	var live := s.index == preview_slot()
 	match e.kind:
 		&"action":
 			s.item = null
 			s.tool = null
 			s.icon_id = ACTION_ICONS.get(e.id, "")
-			s.cost = combat.action_cost(e.id) if combat != null else int(Encounter.ACTION_COSTS.get(e.id, 1))
+			var req: Dictionary = combat.action_requirement(e.id) if combat != null \
+					else HotbarCost.requirement(int(Encounter.ACTION_COSTS.get(e.id, 1)), Encounter.uses_attack(e.id))
+			s.cost = int(req.actions)
+			s.pips = HotbarCost.icon_states(req, pool, live)
+			s.pip_attack = bool(req.attack)
 			var st: Dictionary = combat.action_state(e.id) if combat != null else { "ok": false, "reason": "Only in combat" }
 			s.disabled = not st.ok and not rebind_mode
 			s.set_pressed_no_signal(combat != null and combat.selected_action == e.id)
 			s.in_hand = false
-			s.tooltip_text = _action_tooltip(s.index, e.id, s.cost, st)
+			s.tooltip_text = _action_tooltip(s.index, e.id, req, pool, st)
+			if HotbarCost.is_missing_line(req, pool):
+				s.missing_line = HotbarCost.cost_line(req, pool)
 		&"tool":
 			var tool := _tool_for_slot(s.index)
 			s.tool = tool
 			s.item = tool.def if tool != null else Defs.item(e.id)
 			s.icon_id = ""
 			s.cost = 0
+			s.pips = PackedStringArray()
+			s.pip_attack = false
 			s.in_hand = tool != null and context.tools.selected() == tool
 			s.disabled = in_combat_mode() and not rebind_mode
 			s.set_pressed_no_signal(false)
@@ -548,9 +919,14 @@ func _show_slot(s: UiHotbarSlot, e: Variant) -> void:
 			var quick := HotbarItems.quick_access(context.inventory, item)
 			s.from_shimmer = quick
 			s.retrieval = not quick and s.count > 0
+			var req := requirement_for(e) if in_combat_mode() else {}
+			s.pips = HotbarCost.icon_states(req, pool, live) if not req.is_empty() else PackedStringArray()
+			s.pip_attack = bool(req.get("attack", false))
 			s.disabled = in_combat_mode() and not rebind_mode and (combat == null or not combat.is_player_turn())
 			s.set_pressed_no_signal(false)
-			s.tooltip_text = _item_tooltip(s.index, item, s.count, quick)
+			s.tooltip_text = _item_tooltip(s.index, item, s.count, quick, req, pool)
+			if not req.is_empty() and HotbarCost.is_missing_line(req, pool):
+				s.missing_line = HotbarCost.cost_line(req, pool)
 
 
 ## The belt tool a Tools slot stands for (the n-th of its kind for duplicates).
@@ -592,10 +968,21 @@ func _refresh_combat() -> void:
 	cancel_button.tooltip_text = "Cancel\nDrop the selected action without spending anything.\n» Esc or right click"
 	end_turn_button.disabled = (not mine or combat.is_busy()) and not rebind_mode
 	var keys := keybinds.full_label(&"end_turn")
-	_end_turn_label.text = "End Turn" + (" (%s)" % keys if keys != "" else "")
+	var short := keybinds.short_label(&"end_turn")
+	_end_turn_key.text = short if short != "" else "No key"
 	_end_turn_label.modulate.a = 0.55 if end_turn_button.disabled else 1.0
+	_end_turn_key.modulate.a = 0.55 if end_turn_button.disabled else 1.0
 	end_turn_button.tooltip_text = "End Turn\nFinish Rascal's turn; unused actions are lost.\n» %s" % (
 			"Key: " + keys if keys != "" else "No key: use Rebind keys in the Keys menu")
+
+
+## The End Turn key label as shown (tests: a long rebound label is cut, never spilled).
+func end_turn_key_label() -> Label:
+	return _end_turn_key
+
+
+func end_turn_box() -> Control:
+	return _end_turn_box
 
 
 # --- Tooltips ---------------------------------------------------------------------------------
@@ -612,23 +999,31 @@ func _empty_tooltip(index: int) -> String:
 	return "Empty slot\nDrag an action here to move it, or a potion, food or rope from the pack to make an item button.\n%s" % _key_line(index)
 
 
-func _action_tooltip(index: int, id: StringName, cost: int, st: Dictionary) -> String:
+## Name, then the cost in the pip reference's words ("Spends 2 actions and your attack for this
+## turn." / "1 more action needed." / "Already attacked this turn."), then what it does, any other
+## reason it can't be used now, keys.
+func _action_tooltip(index: int, id: StringName, req: Dictionary, pool: Dictionary, st: Dictionary) -> String:
 	var info: Array = ACTION_INFO.get(id, [String(id).capitalize(), ""])
 	var lines := PackedStringArray([info[0]])
-	var cost_text := "Costs %d action%s" % [cost, "" if cost == 1 else "s"]
-	if id in Encounter.OFFENSIVE:
-		cost_text += " and your attack for the turn"
+	var cost_text := HotbarCost.cost_line(req, pool)
 	if id == Encounter.CAPTURE and context != null and Defs.has_item(&"rope"):
 		var rope := Defs.item(&"rope")
 		cost_text += " (rope in the Shimmer: no extra action)" if HotbarItems.quick_access(context.inventory, rope) \
 				else " (1 to take the rope from the pack + 1 to tie)"
 	lines.append(cost_text)
 	lines.append(info[1])
-	if not st.ok and st.reason != "":
+	# A cost the pips already show isn't repeated; any other blocker (stance, a dash already
+	# taken, not your turn) is.
+	if not st.ok and st.reason != "" and not (HotbarCost.is_missing_line(req, pool) and _is_cost_reason(st.reason)):
 		lines.append("Unavailable: %s" % st.reason)
 	lines.append(_key_line(index))
 	lines.append("» Drag to rearrange")
 	return "\n".join(lines)
+
+
+## Encounter's reasons that are about the cost itself (the pips already say them).
+static func _is_cost_reason(reason: String) -> bool:
+	return reason.begins_with("Needs ") or reason == "Already attacked this turn"
 
 
 func _tool_tooltip(index: int, tool: ToolInstance) -> String:
@@ -650,8 +1045,13 @@ func _tool_tooltip(index: int, tool: ToolInstance) -> String:
 	return "\n".join(lines)
 
 
-func _item_tooltip(index: int, item: ItemDef, n: int, quick: bool) -> String:
+func _item_tooltip(index: int, item: ItemDef, n: int, quick: bool, req: Dictionary = {}, pool: Dictionary = {}) -> String:
 	var lines := PackedStringArray([item.display_name])
+	if not req.is_empty() and (int(req.actions) > 0 or bool(req.attack)):
+		var line := HotbarCost.cost_line(req, pool)
+		if not quick and n > 0 and not HotbarCost.is_missing_line(req, pool):
+			line += " (1 to take it from the pack + 1 to use)"
+		lines.append(line)
 	lines.append("Carried: %d" % n if n > 0 else "None carried")
 	var effect := HotbarItems.effect_text(item)
 	if effect != "":
@@ -710,7 +1110,7 @@ func selected_slot() -> int:
 	var tab := HotbarLayout.default_tab(HotbarLayout.OVERWORLD)
 	if current_tab() != tab:
 		return -1
-	for i in HotbarLayout.SIZE:
+	for i in layout.slot_count(tab):
 		if _tool_for_slot(i) == context.tools.selected():
 			return i
 	return -1
@@ -727,19 +1127,42 @@ func _on_slot_hover(index: int, inside: bool) -> void:
 	var target := Keybinds.slot_target(index)
 	if inside:
 		_hover_target = target
-		var e: Variant = layout.get_entry(current_tab(), index)
-		if e != null and e.kind == &"action" and combat != null:
-			hover_cost = combat.action_cost(e.id)
-			hover_offensive = e.id in Encounter.OFFENSIVE
-		elif e != null and e.kind == &"item" and combat != null and Defs.has_item(e.id):
-			var item := Defs.item(e.id)
-			var action: StringName = HotbarItems.ITEM_ACTIONS.get(e.id, &"")
-			hover_cost = combat.action_cost(action) if action != &"" else (combat.item_use_cost(item) if HotbarItems.has_effect(item) else 0)
-			hover_offensive = false
-	elif _hover_target == target:
-		_hover_target = &""
-		hover_cost = 0
-		hover_offensive = false
+		_hover_slot = index
+	else:
+		if _hover_target == target:
+			_hover_target = &""
+		if _hover_slot == index:
+			_hover_slot = -1
+	_sync_hover_cost()
+
+
+## Points the pool preview at slot `index` as if the mouse were over it (-1 clears). For tests
+## and captures; nothing is spent.
+func hover_slot(index: int) -> void:
+	if _hover_slot >= 0:
+		_on_slot_hover(_hover_slot, false)
+	if index >= 0:
+		_on_slot_hover(index, true)
+
+
+## Keyboard focus on a slot previews its cost like hovering, and scrolls its row into view.
+func _on_slot_focus(index: int, entered: bool) -> void:
+	if entered:
+		_focus_slot = index
+		if not slot_visible(index):
+			var row := HotbarLayout.row_of(index)
+			set_scroll(row if row < scroll_row() else row - HotbarLayout.ROWS + 1)
+	elif _focus_slot == index:
+		_focus_slot = -1
+	_sync_hover_cost()
+
+
+## hover_cost / hover_offensive follow the previewed slot (nothing is spent).
+func _sync_hover_cost() -> void:
+	var req := requirement_for(layout.get_entry(current_tab(), preview_slot())) if preview_slot() >= 0 else {}
+	hover_cost = int(req.get("actions", 0))
+	hover_offensive = bool(req.get("attack", false))
+	refresh()
 
 
 ## Presses slot `index` (click or key). Returns what happened, for tests.
@@ -800,10 +1223,10 @@ func last_note() -> String:
 	return _last_note
 
 
-## Shown just above the hotbar (combat hints).
+## Shown just above the hotbar on the washed plate (combat hints).
 func set_message(text: String) -> void:
 	_message.text = text
-	_message.visible = text != ""
+	_message_plate.visible = text != ""
 
 
 # --- Keys -------------------------------------------------------------------------------------
@@ -865,10 +1288,12 @@ func _refresh_conflicts() -> void:
 	_banner_conflicts.text = "" if lines.is_empty() else "Bound twice: " + ";  ".join(lines)
 
 
-## Readable name of a key target: "slot 3 (Dash)", "End Turn".
+## Readable name of a key target: "slot 3 (Dash)", "End Turn", "the Tools / Combat tab".
 func target_name(target: StringName) -> String:
 	if target == &"end_turn":
 		return "End Turn"
+	if Keybinds.is_tab_target(target):
+		return "the " + Keybinds.target_label(target)
 	var i := Keybinds.slot_index(target)
 	if i < 0:
 		return String(target)
@@ -901,11 +1326,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_menu()
 		get_viewport().set_input_as_handled()
 		return
-	var key := Keybinds.key_from_event(event)
-	if key < 0:
-		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit:
+		return
+	# Row scrolling (PageUp / PageDown by default; fixed input actions, exact modifiers).
+	if event.is_action_pressed(&"hotbar_row_up", true, true):
+		scroll_rows(-1)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"hotbar_row_down", true, true):
+		scroll_rows(1)
+		get_viewport().set_input_as_handled()
+		return
+	var key := Keybinds.key_from_event(event)
+	if key < 0:
+		# The tab keys are input actions too (Keybinds keeps their key events in step); a
+		# non-key event mapped onto them (a pad button) switches tabs directly.
+		for t: StringName in Keybinds.TAB_ACTIONS:
+			if event.is_action_pressed(Keybinds.TAB_ACTIONS[t], false, true):
+				press_target(t)
+				get_viewport().set_input_as_handled()
+				return
 		return
 	if press_key(key) != "":
 		get_viewport().set_input_as_handled()
@@ -927,11 +1368,21 @@ func press_key(key: int) -> String:
 	if usable.size() > 1:
 		_note("%s is bound to %d buttons; using %s. Fix it with Keys > Rebind keys." % [
 				Keybinds.key_label(key), usable.size(), target_name(usable[0])])
-	var t := usable[0]
-	if t == &"end_turn":
-		if combat != null:
-			combat.end_turn_pressed()
-		return "end turn"
+	return press_target(usable[0])
+
+
+## Runs one key target: a slot, End Turn, or a tab key (F1: Tools out of combat / Combat in
+## combat; F2: Wakecraft). Returns what happened.
+func press_target(t: StringName) -> String:
+	match t:
+		&"end_turn":
+			if combat != null:
+				combat.end_turn_pressed()
+			return "end turn"
+		&"tab_primary":
+			return "tab %s" % select_primary_tab()
+		&"tab_wakecraft":
+			return "tab %s" % select_wakecraft_tab()
 	return activate(Keybinds.slot_index(t))
 
 
@@ -976,7 +1427,7 @@ func stop_rebind() -> void:
 
 func reset_keys() -> void:
 	keybinds.reset()
-	_note("Keys reset: 1-9 and 0 on the top row, Space for End Turn")
+	_note("Keys reset: 1-9 and 0 on the top row, Space for End Turn, F1 / F2 for the tabs")
 	close_menu()
 
 
@@ -1002,7 +1453,7 @@ class SlotDrag:
 
 
 func drag_from(index: int) -> Variant:
-	if layout.get_entry(current_tab(), index) == null:
+	if layout.locked or layout.get_entry(current_tab(), index) == null:
 		return null
 	var d := SlotDrag.new()
 	d.hotbar = self
@@ -1012,7 +1463,7 @@ func drag_from(index: int) -> Variant:
 
 
 func can_drop(index: int, data: Variant) -> bool:
-	if rebind_mode:
+	if rebind_mode or layout.locked:
 		return false
 	if data is SlotDrag:
 		return data.hotbar == self and data.tab == current_tab()
@@ -1035,7 +1486,7 @@ func drop(index: int, data: Variant) -> void:
 ## actions and tools stay (they can only be rearranged).
 func dropped_outside(index: int) -> void:
 	var e: Variant = layout.get_entry(current_tab(), index)
-	if e == null:
+	if e == null or layout.locked:
 		return
 	if e.kind == &"item":
 		layout.remove(current_tab(), index)
@@ -1110,71 +1561,30 @@ func _sync_flow_button() -> void:
 
 # --- Pips -------------------------------------------------------------------------------------
 
-## Pip states [action 1, action 2, offensive], each "full", "preview" or "empty". Preview is the
-## static look of a pip the hovered / selected action would spend (nothing is spent).
+## The action pool's pip states (HotbarCost.pool_states): one per action diamond, then the attack
+## sunburst last ([action 1, action 2, attack] for a two-action turn). Each is "full", "empty",
+## "preview" (the hovered / focused / selected ability would spend it; nothing is spent) or
+## "missing" (it needs it and it isn't there). Uncapped: a cost bigger than what is left shows
+## its missing actions instead of being clamped away.
 func pip_states() -> PackedStringArray:
-	var out := PackedStringArray(["empty", "empty", "empty"])
-	if combat == null or combat.encounter == null:
-		return out
-	var p: Combatant = combat.encounter.player()
-	if p == null:
-		return out
-	var mine: bool = combat.is_player_turn()
+	var pool := _pool()
+	if combat == null or combat.encounter == null or combat.encounter.player() == null:
+		return HotbarCost.pool_states({}, HotbarCost.pool(0, 2, false, false))
+	return HotbarCost.pool_states(preview_requirement(), pool)
+
+
+## What the pool previews now: the hovered or focused slot, else hover_cost / hover_offensive
+## (tests), else the selected action. {} when nothing.
+func preview_requirement() -> Dictionary:
+	if combat == null:
+		return {}
+	if preview_slot() >= 0:
+		var req := requirement_for(layout.get_entry(current_tab(), preview_slot()))
+		if not req.is_empty():
+			return req
+	if hover_cost > 0 or hover_offensive:
+		return HotbarCost.requirement(hover_cost, hover_offensive)
 	var sel: StringName = combat.selected_action
-	var preview: int = hover_cost if hover_cost > 0 else (combat.action_cost(sel) if sel != &"" else 0)
-	var left := p.actions_left if mine else 0
-	var spend := mini(preview, left) if mine else 0
-	for i in 2:
-		if i < left:
-			out[i] = "preview" if i >= left - spend else "full"
-	if mine and not p.offensive_used:
-		out[2] = "preview" if (sel in Encounter.OFFENSIVE or hover_offensive) else "full"
-	return out
-
-
-func _draw_pips() -> void:
-	var st := pip_states()
-	for i in 2:
-		_pip("ui_pip_action_" + st[i], Vector2(i * (PIP.x + 2), 0), st[i])
-	_pip("ui_pip_offensive_" + st[2], Vector2(2 * (PIP.x + 2) + 16, 0), st[2])
-
-
-func _pip(id: String, at: Vector2, st: String) -> void:
-	var t := UiTheme.tex(id)
-	if t != null:
-		_pips.draw_texture_rect(t, Rect2(at, PIP), false)
-	else:
-		_pips.draw_circle(at + PIP * 0.5, 10.0, Color(0.3, 0.3, 0.3) if st == "empty" else UiTokens.GOLD)
-	if st == "preview":
-		# The painted preview and empty pips read alike in grayscale: a small ivory centre dot
-		# gives the preview a different shape as well as a different colour.
-		var c := at + PIP * 0.5
-		_pips.draw_circle(c, UiTokens.HOTBAR_PREVIEW_DOT + 1.5, Color(UiTokens.NIGHT, 0.9))
-		_pips.draw_circle(c, UiTokens.HOTBAR_PREVIEW_DOT, UiTokens.IVORY)
-
-
-## The small red sunburst (the offensive pip's shape) in the bottom-left corner of a slot that
-## holds an attack, so offensive actions read differently from the others by shape, not only by
-## their symbol. Dimmed with the slot when the attack is unavailable. Drawn above the slot.
-class OffensiveMark extends Control:
-	func _init() -> void:
-		name = "OffensiveMark"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		visible = false
-
-	func _ready() -> void:
-		# Redraw with the slot (its disabled state changes the tint).
-		get_parent().draw.connect(queue_redraw)
-
-	func _draw() -> void:
-		var slot := get_parent() as BaseButton
-		var sz := UiTokens.HOTBAR_OFFENSIVE_MARK
-		var r := Rect2(Vector2(3, size.y - sz - 3), Vector2(sz, sz))
-		var tint := Color(0.62, 0.62, 0.66, 0.55) if slot != null and slot.disabled else Color.WHITE
-		var t := UiTheme.tex("ui_pip_offensive_full")
-		if t != null:
-			draw_texture_rect(t, r, false, tint)
-		else:
-			draw_circle(r.get_center(), sz * 0.35, UiTokens.HEALTH * tint)
+	if sel != &"":
+		return combat.action_requirement(sel)
+	return {}
