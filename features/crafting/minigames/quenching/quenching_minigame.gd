@@ -173,6 +173,8 @@ var _fx_rng := RandomNumberGenerator.new()
 ## Cosmetic steam, bubble and droplet particles in world units: {pos, vel, life, max_life, size, kind}.
 var _particles: Array[Dictionary] = []
 var _crack_flash: float = 0.0
+## Presentation clock for the ripple pulse (S09-quenching).
+var _ripple_time: float = 0.0
 
 
 # --- Contract -----------------------------------------------------------------------------------
@@ -1122,6 +1124,7 @@ func done_button_rect() -> Rect2:
 # --- Drawing (placeholder art) ------------------------------------------------------------------
 
 func _tick_fx(dt: float) -> void:
+	_ripple_time += dt
 	_crack_flash = maxf(0.0, _crack_flash - dt * 1.5)
 	for b in buckets:
 		if b.head_share <= 0.0 and b.boil < 0.05:
@@ -1222,8 +1225,9 @@ func _draw_bucket(b: Bucket, font: Font) -> void:
 	if b.mean_height() > 2.0:
 		var col := _liquid_colour(b.id)
 		col = col.lerp(Color(0.85, 0.5, 0.15, 0.92), clampf((b.bath - b.bath_start) / 120.0, 0.0, 0.5)) if b.id == &"oil" else col
-		draw_colored_polygon(pts, col)
-		draw_polyline(pts.slice(1, pts.size() - 1), col.lightened(0.35), 2.0)
+		if not _draw_liquid_art(b, r, pts, col):
+			draw_colored_polygon(pts, col)
+			draw_polyline(pts.slice(1, pts.size() - 1), col.lightened(0.35), 2.0)
 	var label := String(MEDIUM_NAMES[b.id])
 	if b.id == recommended_medium():
 		label += " (Guide)"
@@ -1241,6 +1245,51 @@ func _draw_bucket(b: Bucket, font: Font) -> void:
 			info += "  (tank: %d of %d quenches)" % [oil_left, cfg.oil_flask_quenches]
 	draw_string(font, lp + Vector2(1, 29), info, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 12, Color(0, 0, 0, 0.6))
 	draw_string(font, lp + Vector2(0, 28), info, HORIZONTAL_ALIGNMENT_CENTER, r.size.x * s, 12, Color(0.95, 0.92, 0.85))
+
+
+## The painted quench liquid (approved reference art in assets/ui/quench): the body texture fills
+## the wave polygon, the surface strip follows the waves, and a ripple ring marks where the head
+## is in the liquid (smooth, irregular, then broken as the bath boils). Water uses the blue body;
+## oil tints the neutral body. Presentation only: the polygon is the simulation's own columns.
+func _draw_liquid_art(b: Bucket, r: Rect2, pts: PackedVector2Array, col: Color) -> bool:
+	var water := b.id == &"water"
+	var body := UiTheme.tex(UiTokens.QUENCH_BODY if water else UiTokens.QUENCH_BODY_NEUTRAL)
+	var surface := UiTheme.tex(UiTokens.QUENCH_SURFACE if water else UiTokens.QUENCH_SURFACE_NEUTRAL)
+	if body == null or surface == null:
+		return false
+	var top := world_to_screen(r.position)
+	var span := r.size * _world_scale()
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append(Vector2(clampf((p.x - top.x) / span.x, 0.0, 1.0), clampf((p.y - top.y) / span.y, 0.0, 1.0)))
+	var tint := Color(1, 1, 1, col.a) if water else Color(col.r * 1.45, col.g * 1.45, col.b * 1.45, col.a)
+	draw_colored_polygon(pts, tint, uvs, body)
+	# Surface band, column by column along the waves.
+	var band := 14.0 * _world_scale()
+	var line := pts.slice(1, pts.size() - 1)
+	for i in line.size() - 1:
+		var a := line[i]
+		var c := line[i + 1]
+		var u0 := clampf((a.x - top.x) / span.x, 0.0, 1.0)
+		var u1 := clampf((c.x - top.x) / span.x, 0.0, 1.0)
+		draw_polygon(PackedVector2Array([a + Vector2(0, -band * 0.35), c + Vector2(0, -band * 0.35), c + Vector2(0, band * 0.65), a + Vector2(0, band * 0.65)]),
+			PackedColorArray([tint, tint, tint, tint]), PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), surface)
+	if b.head_share > 0.0:
+		var kind := 0 if b.boil < 0.3 else (1 if b.boil < 0.7 else 2)
+		var ripple := UiTheme.tex(UiTokens.QUENCH_RIPPLES[kind])
+		if ripple != null:
+			# One ring where each part breaks the surface.
+			var still := AccessibilitySettings.reduced_effects()
+			for i in blk_local.size():
+				if blk_medium[i] != b.id or blk_sub[i] <= 0.0 or blk_sub[i] >= 1.0:
+					continue
+				var x := clampf(block_world(i).x, r.position.x + 20.0, r.end.x - 20.0)
+				var at := world_to_screen(Vector2(x, surface_y(b, x)))
+				var w := cfg.cell_size * 1.8 * _world_scale()
+				var grow := 1.0 if still else 0.85 + 0.15 * sin(_ripple_time * 4.0 + i)
+				var size_px := Vector2(w, w * 0.3) * grow
+				draw_texture_rect(ripple, Rect2(at - size_px * 0.5, size_px), false, Color(1, 1, 1, 0.7))
+	return true
 
 
 func _draw_head(font: Font) -> void:
