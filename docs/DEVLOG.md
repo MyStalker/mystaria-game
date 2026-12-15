@@ -2525,3 +2525,28 @@ Stalker's whittling notes (Dec 15 playtest) on the carving minigame:
   outline pixels pick it, just outside it is found, and a view click on each object opens it once.
 - **Captures.** `tests/capture_attic.tscn` at `--resolution 1920x1080`, before/after crops of the
   chest, bed and furnace edges, day and night, near, on, click pulse and reduced effects.
+
+## HUD v05 portraits
+
+Morrie's approved v05 HUD for the portrait, vitals and combatant parts (checkpoint 3 and the top-left
+of checkpoint 1 in `assets/ui/hud_v05/00_README.md`). No more big bars across the scene.
+
+- **Vitals plate (top left).** New `UiHudPlate` draws the washed plate nine-slice
+  (`ui_hud_washed_plate_{1x,2x}`, 16 px margins at 1x; the 2x texture at high UI scale with the
+  same logical padding, no gold perimeter). `SurvivalHud` now holds Rascal's crop in the party
+  portrait frame with a level badge, and slim text-free Health and Mana bars (`UiHudVitalBar`).
+  Hover or keyboard focus shows the value centred on the bar and the name in a small plate that
+  follows the cursor (beside the bar on focus); no tooltip popup. Food and water sit in a smaller
+  plate tucked under it and keep the 1.5 s fade and fold when combat starts; Health and Mana stay
+  fixed. `world/hud.gd` puts the vitals column top left; the bottom-left bars are gone.
+- **Initiative row.** `UiInitiativePortrait` gains an injury fill (red rising from the bottom as HP
+  is lost, falling on heal; purple for lost Shimmer) and separate hatched status strips with an
+  icon in the corner, which never cover the injury fill. Names sit under each frame, the turn
+  banner is a small "Your turn" plate, and Rascal's frame shows his crop. Status catalog, masks,
+  faction cues, tooltips and the inspect panel are kept.
+- **Under-feet bars.** New `CombatantFootBars` draws small HP and Mana bars below the feet of every
+  visible combatant in combat, Rascal included, plus a thin status strip; nothing through fog, and
+  an empty track where there is no Mana. Enemies in the encounter hide their overhead bar.
+- **Tests.** New `tests/unit/test_hud_v05_portraits.gd` (7 tests). Updated for the changed layout:
+  `test_hud.gd` (vitals at the top left) and `test_hud_rework.gd` (food and water fade while
+  Health and Mana stay fixed). Captures: `tests/capture_hud_v05_portraits.tscn`.
