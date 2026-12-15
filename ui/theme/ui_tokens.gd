@@ -717,3 +717,33 @@ const SMELT_SHOVEL_SIDE_SQUASH := 0.55
 ## The mark where the mouse holds the shovel (it follows a little behind) and the pour line.
 const SMELT_SHOVEL_HAND := Color("e8b923")
 const SMELT_SHOVEL_POUR := Color(1.0, 0.9, 0.6, 0.5)
+
+# --- HUD portraits ---
+## v05 painted HUD, checkpoint 3 (portraits, vitals, combatants). The injury fill inside a portrait
+## aperture: red rising from the bottom as HP is lost (a translucent wash over the portrait).
+const HUD_INJURY := Color("c8323c")
+const HUD_INJURY_ALPHA := 0.5
+## Top-left vitals: the value centred on a slim bar on hover, the name in the cursor plate.
+const HUD_VITAL_VALUE_FONT := 18
+const HUD_VITAL_NAME_FONT := 18
+## Level badge on Rascal's vitals portrait (placeholder in the v05 look: no painted badge yet).
+const HUD_LEVEL_BADGE_FONT := 18
+const HUD_LEVEL_BADGE_BG := Color(0.07, 0.06, 0.11, 0.82)
+const HUD_LEVEL_BADGE_SIZE := Vector2(22, 22)
+## Initiative row: the name under each portrait and the "Your turn" plate.
+const HUD_INITIATIVE_NAME_FONT := 18
+const HUD_TURN_PLATE_FONT := 19
+const HUD_TURN_PLATE_SIZE := Vector2(150, 34)
+## Under-feet HP / Mana bars on every visible combatant, in world pixels per tile of footprint
+## (the default camera zoom draws a world pixel as 3 screen pixels at 1080p).
+const FOOT_BAR_WIDTH := 24.0
+const FOOT_BAR_HEIGHT := 2.0
+const FOOT_BAR_GAP := 0.8
+## Status buildup strip under the Mana bar (only while a status builds).
+const FOOT_BAR_STATUS := 1.2
+const FOOT_BAR_DROP := 3.5
+const FOOT_BAR_TRACK := Color(0.05, 0.04, 0.08, 0.85)
+const FOOT_BAR_RIM := Color(0.86, 0.72, 0.42, 0.75)
+const FOOT_BAR_HP := Color("d2525c")
+const FOOT_BAR_MP := Color("5f9fe0")
+const FOOT_BAR_ICON := 7.0

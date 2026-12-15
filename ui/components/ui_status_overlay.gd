@@ -6,13 +6,31 @@ extends Control
 ## (steady with reduced effects). Several statuses share the bar as equal horizontal stripes, in
 ## catalogue order (provisional until the stacking rule is specified). describe() gives the text
 ## equivalent for tooltips.
-## Add as a full-rect child of the health bar and set `statuses`. Shared by the HUD health bar; the
-## world-space enemy bar uses draw_on() with the same look.
+## Add as a full-rect child of the health bar and set `statuses`. Shared by the HUD health bar (the
+## slim v05 vitals set `inset`, `band` and `icons`); the world-space bars use draw_on() with the
+## same look.
 
 ## Inset of the bar interior from the control rect (the painted bar's 2 px rim scaled to 26 px).
 const INSET := Vector2(4, 4)
 const BAR_ALPHA := 0.6
 const ICON_GAP := 2.0
+
+## Inset of the bar interior (INSET for the old 26 px bar; the slim v05 vitals use less).
+var inset := INSET:
+	set(v):
+		inset = v
+		queue_redraw()
+## Draw the status icons at the bar's right end (the v05 vitals show them on the portrait instead).
+var icons := true:
+	set(v):
+		icons = v
+		queue_redraw()
+## Share of the interior's height the stripes take, from the bottom (v05 slim bars: a band along
+## the bottom edge so the health colour above it stays readable).
+var band := 1.0:
+	set(v):
+		band = clampf(v, 0.05, 1.0)
+		queue_redraw()
 
 var statuses: StatusSet:
 	set(v):
@@ -41,8 +59,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if statuses == null:
 		return
-	var inner := Rect2(INSET, size - INSET * 2.0)
-	draw_on(self, inner, statuses.entries(), _t, true)
+	var inner := Rect2(inset, size - inset * 2.0)
+	var h := inner.size.y * band
+	draw_on(self, Rect2(inner.position.x, inner.end.y - h, inner.size.x, h), statuses.entries(), _t, icons)
 
 
 ## Draws the status bars (and optionally icons) over `bar_rect` on any CanvasItem.
