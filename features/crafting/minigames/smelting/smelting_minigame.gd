@@ -4,8 +4,10 @@ extends CraftMinigame
 ## the temperature band, and keep the fire bed under the crucible fed, even and clear of ash.
 ##
 ##   Space (or click the bellows)   pump: each pump adds heat over one stroke
-##   Hold left click on the coal    scoop coal onto the shovel, a handful of pieces at a time
-##   Left click over the fire bed   drop the whole shovelful there (it lands under the blade)
+##   Move the mouse                 the shovel follows, a little behind (it has weight)
+##   Hold left click on the coal    scoop coal onto the shovel, piece by piece, until it is full
+##   Mouse wheel                    tilt the blade a little (limited either way; it never flips)
+##   Left click anywhere else       tip the shovel out: the coal pours off the tip
 ##   Hold right click in the bed    brush: sweeps the way the mouse last moved, shoves light coal,
 ##                                  destroys any ash or powder it touches; heavy lumps stop it
 ##   Shift + left click in the bed  smack the coal with the shovel: lumps break into smaller
@@ -22,8 +24,12 @@ extends CraftMinigame
 ## ideal heat (full credit in the ideal zone, partial credit out to the band edge), minus
 ## penalties for time above the band and time with a lopsided fire.
 ##
+## The shovel is a small physics world too (SmeltingShovel): coal sits on the blade by friction,
+## stays on through calm carrying, and slides off a jerked, slammed-to-a-stop or over-tilted
+## blade. Coal that falls over the bed is fuel there; anywhere else it goes back to the pile.
+##
 ## Tool and station grade only make play harder (weaker pumps, a narrower ideal zone, a visible
-## draught, a smaller and swinging shovel); none of it touches the scores. All timing runs on the
+## draught, a smaller shovel that grips coal less and rocks more); none of it touches the scores. All timing runs on the
 ## dt handed to _tick(), and the firebox on fixed physics steps. Numbers:
 ## res://data/config/crafting/smelting.tres. Contract: features/crafting/MINIGAME_INTERFACE.md.
 
@@ -54,9 +60,18 @@ var burn_seconds: float = 0.0
 var stroke_left: float = 0.0
 ## True when Space was pressed during a stroke; the next stroke starts as this one ends.
 var pump_queued: bool = false
-## Coal pieces on the shovel (fuel of each, in lumps).
-var shovel_load: Array[float] = []
-## True while the left button is held on the coal pile.
+## The coal shovel: blade, tilt, the coal on it and coal falling from it (physics).
+var shovel: SmeltingShovel
+## Coal pieces on the shovel (fuel of each, in lumps). A readout of `shovel`.
+var shovel_load: Array[float]:
+	get:
+		var out: Array[float] = []
+		if shovel:
+			for p in shovel.pieces:
+				if p.on_blade:
+					out.append(p.fuel)
+		return out
+## True while the left button is held to scoop (coal comes on while the blade is in the pile).
 var scooping: bool = false
 ## True while the right button is held: the brush is in the bed.
 var brushing: bool = false
@@ -87,7 +102,7 @@ var pump_heat: float = 40.0
 var heat_arrival: float = 0.35
 ## Largest draught swing in degrees (0 with High furnace and bellows).
 var draught_amplitude: float = 0.0
-## How far the shovel blade swings, 0 to 1 (the shovel's sway).
+## The shovel's sway, 0 (grade S) to 1 (grade C): less grip, more rocking when moved.
 var shovel_swing: float = 0.0
 ## Coal one shovelful carries, in lumps (shovel_capacity_lumps x shovel power).
 var shovel_capacity: float = 1.5
@@ -108,7 +123,14 @@ var pumps: int = 0
 var lumps_added: int = 0
 ## Coal scooped so far, in lumps.
 var coal_scooped: float = 0.0
+## Shovelfuls tipped out with coal on them.
 var drops: int = 0
+## Coal spilled off the shovel: pieces that landed in the bed anyway, and pieces that fell on the
+## floor or the pile (gone back to the pile).
+var spilled_into_bed: int = 0
+var spilled_on_floor: int = 0
+## Coal the shovel has put into the bed so far, tipped or spilled, in lumps.
+var coal_into_bed: float = 0.0
 var sweeps: int = 0
 var smacks: int = 0
 var powder_fuel: float = 0.0
@@ -122,8 +144,9 @@ var draught_push: float = 0.0
 ## Heat on its way from recent pumps: [heat still to arrive, degrees per second].
 var _heat_packets: Array[Vector2] = []
 var _draught_phase := Vector2.ZERO
-var _shovel_phase: float = 0.0
 var _scoop_accum: float = 0.0
+## True once the stamina for the shovelful being scooped has been paid.
+var _shovelful_paid: bool = false
 var _phys_accum: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _was_over: bool = false
@@ -143,7 +166,7 @@ func _start() -> void:
 	ideal = mat.value(&"smelt_ideal", (band_min + band_max) * 0.5) if mat else (band_min + band_max) * 0.5
 	var furnace := context.implement(&"furnace")
 	var bellows := context.implement(&"bellows")
-	var shovel := context.implement(&"shovel")
+	var shovel_tool := context.implement(&"shovel")
 	furnace_max = furnace.value(&"furnace_max_temperature", 1500.0)
 	heat_loss = furnace.value(&"furnace_heat_loss_per_second", 25.0)
 	# Grade only makes play harder. Nothing below touches a score.
@@ -157,8 +180,8 @@ func _start() -> void:
 	var station_precision := (furnace.precision + bellows.precision) * 0.5
 	ideal_half = minf(cfg.ideal_half_width * station_precision * tol, (band_max - band_min) * 0.5)
 	draught_amplitude = cfg.draught_sway_max * (furnace.sway + bellows.sway) * 0.5
-	shovel_swing = shovel.sway
-	shovel_capacity = cfg.shovel_capacity_lumps * shovel.power
+	shovel_swing = shovel_tool.sway
+	shovel_capacity = cfg.shovel_capacity_lumps * shovel_tool.power
 	var billets: float = float(context.step.params.get("charge_billets", 2)) if context.step else 2.0
 	melt_seconds = cfg.melt_seconds_per_billet * billets
 
@@ -166,13 +189,24 @@ func _start() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.rng_seed
 	_draught_phase = Vector2(rng.randf() * TAU, rng.randf() * TAU)
-	_shovel_phase = rng.randf() * TAU
 	_rng.seed = context.rng_seed + 101
 	_lay_start_bed()
+	shovel = SmeltingShovel.new(cfg, context.rng_seed + 13)
+	shovel.bed_top = firebox.surface_y
+	shovel.grip = lerpf(cfg.shovel_grip_best, cfg.shovel_grip_worst, shovel_swing)
+	shovel.wobble = lerpf(cfg.shovel_wobble_best, cfg.shovel_wobble_worst, shovel_swing)
 
 	CraftAudio.register_cues(CUE_DIR)
 	_build_view()
 	_start_roar()
+
+
+## Review lines for coal that came off the shovel before it was tipped (sintering uses them too).
+func _shovel_notes() -> void:
+	if spilled_on_floor > 0:
+		add_note("Coal spilled off the shovel onto the floor: %d pieces" % spilled_on_floor)
+	if spilled_into_bed > 0:
+		add_note("Coal spilled off the shovel into the bed: %d pieces" % spilled_into_bed)
 
 
 func _guide_lines() -> Array[String]:
@@ -180,7 +214,8 @@ func _guide_lines() -> Array[String]:
 		"Space (or click the bellows): pump. Each pump adds heat; heat leaks away all the time.",
 		"Melting band %d to %d degrees, ideal %d (the gold zone, %d either side with this furnace)." % [roundi(band_min), roundi(band_max), roundi(ideal), roundi(ideal_half)],
 		"The melt bar only fills inside the band, fastest in the gold zone.",
-		"Hold left click on the coal pile to fill the shovel (%.1f lumps with this shovel). Left click over the fire bed to drop it all; it lands under the blade, so with a worse shovel wait for the swing." % shovel_capacity,
+		"The shovel follows the mouse a little behind. Hold left click with it on the coal pile to fill it (%.1f lumps with this shovel), carry it over the fire bed and left click to tip it out; the coal pours off the tip (the dashed line)." % shovel_capacity,
+		"Carry it calmly: a jerk, a hard stop or tilting it too far makes coal slide off. What falls over the bed still burns there; the rest goes back to the pile. The mouse wheel tilts the blade a little either way; it never flips by itself. A worse shovel grips the coal less and rocks more.",
 		"Each piece heats the area around it. Keep the coal even across the bed: a fire piled on one side cracks the crucible.",
 		"Burnt coal drops ash to the bottom. Ash makes every pump weaker and fills the box. Hold right click in the bed to brush: move the mouse left or right to sweep that way. The brush destroys ash and powder and shoves light coal.",
 		"Big lumps stop the brush. Shift + left click smacks them into smaller pieces, but some of the coal is lost as powder.",
@@ -203,20 +238,42 @@ func pump() -> bool:
 	return _start_stroke()
 
 
-## Starts filling the shovel from the coal pile (left button held on the pile). Pieces come
-## on in _tick() until the shovel is full or the button is let go (stop_scooping()). False if
-## the shovel is already full or there is no coal to hand.
+## Moves the shovel: where the player holds it (the mouse), in firebox units. The blade follows
+## with a little lag (SmeltingShovel). Held still while the brush is in the bed.
+func move_shovel(pos: Vector2) -> void:
+	if shovel == null or brushing:
+		return
+	shovel.move_to(pos)
+
+
+## Tilts the held blade by `steps` mouse wheel notches (positive tips it down), within its limits.
+func tilt_shovel(steps: float) -> void:
+	if not accepting_input():
+		return
+	shovel.turn(steps)
+
+
+## Starts scooping (left button held on the coal pile). While it is held and the blade is in the
+## pile, pieces come onto the blade in _tick() and settle there, until the shovel holds what it
+## can carry or the button is let go (stop_scooping()). False if the shovel is already full,
+## there is no coal to hand, or (for a new shovelful) no stamina.
 func start_scooping() -> bool:
 	if not accepting_input():
 		return false
 	if shovel_fuel() >= shovel_capacity - cfg.piece_fuel_min * 0.5:
-		_say("The shovel is full. Click over the fire bed to drop it.")
+		_say("The shovel is full. Carry it over the fire bed and click to tip it out.")
 		play_sound(&"smelt_refused")
 		return false
 	if coal_scooped >= float(lumps_added) - 0.0001 and consumable_count(&"coal") < 1:
 		_say("No coal left to add.")
 		play_sound(&"smelt_refused")
 		return false
+	if shovel.is_empty() and not _shovelful_paid:
+		# A new shovelful costs its stamina once (as dropping one did before).
+		if not spend_stamina_for(&"add_fuel"):
+			_say_tired()
+			return false
+		_shovelful_paid = true
 	scooping = true
 	return true
 
@@ -227,69 +284,35 @@ func stop_scooping() -> void:
 
 ## Coal on the shovel, in lumps.
 func shovel_fuel() -> float:
-	var f := 0.0
-	for v in shovel_load:
-		f += v
-	return f
+	return shovel.load_fuel() if shovel else 0.0
 
 
-## Where coal dropped with the mouse at `x` lands (firebox units): under the swinging blade.
-func landing_x(x: float) -> float:
-	return clampf(x + shovel_offset() * cfg.shovel_drop_sway, 0.0, firebox.width)
+## Roughly where coal tipped out now would come down (firebox units, x).
+func pour_x() -> float:
+	return shovel.pour_x()
 
 
-## Drops the whole shovelful into the bed with the mouse at `x` (firebox units). The pieces fall
-## from the grate under the blade and cannot be picked up again. False if the shovel is empty,
-## the bed is full there, or there is no stamina.
-func drop_coal(x: float) -> bool:
+## Tips the shovel out (left click away from the coal pile and the bellows): the blade turns past
+## its limit, the coal slides off the tip and falls, then the blade comes back. False if the
+## shovel is empty or already tipping, or the bed is full where it would pour.
+func tip() -> bool:
 	if not accepting_input():
 		return false
-	if shovel_load.is_empty():
-		_say("The shovel is empty: hold left click on the coal pile first.")
+	if shovel.is_empty():
+		_say("The shovel is empty: hold left click with it on the coal pile first.")
 		play_sound(&"smelt_refused")
 		return false
-	var lx := landing_x(x)
-	if firebox.surface_y(lx) < cfg.drop_min_clearance:
+	if shovel.tipping():
+		return false
+	var px := pour_x()
+	if px >= 0.0 and px <= firebox.width and firebox.surface_y(px) < cfg.drop_min_clearance:
 		_say("The fire bed is full there.")
 		play_sound(&"smelt_refused")
 		return false
-	if not spend_stamina_for(&"add_fuel"):
-		_say_tired()
-		return false
 	scooping = false
-	var dropped := 0.0
-	# The shovelful tips out as a loose clump under the blade: rows of pieces side by side,
-	# none overlapping, so they fall together rather than bursting apart.
-	var rows: Array = [[]]
-	var row_w := 0.0
-	for f in shovel_load:
-		var d := 2.0 * SmeltingFirebox.radius_for(f, cfg.coal_radius_per_lump) + 0.4
-		if row_w + d > cfg.drop_clump_width and not rows[-1].is_empty():
-			rows.append([])
-			row_w = 0.0
-		rows[-1].append(f)
-		row_w += d
-	var y := 0.0
-	for row: Array in rows:
-		var widths: Array[float] = []
-		var total := 0.0
-		var rmax := 0.0
-		for f: float in row:
-			var r := SmeltingFirebox.radius_for(f, cfg.coal_radius_per_lump)
-			widths.append(2.0 * r + 0.4)
-			total += 2.0 * r + 0.4
-			rmax = maxf(rmax, r)
-		var px := lx - total * 0.5
-		for i in row.size():
-			firebox.add_piece(Vector2(px + widths[i] * 0.5, y + rmax + 0.2), row[i],
-					Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(5.0, 20.0)))
-			px += widths[i]
-			dropped += row[i]
-		y += 2.0 * rmax + 0.4
-	shovel_load.clear()
-	temperature = maxf(cfg.ambient_temperature, temperature - cfg.coal_chill * dropped)
+	shovel.start_tip()
 	drops += 1
-	_warned_fuel = false
+	_shovelful_paid = false
 	play_sound(&"smelt_coal")
 	return true
 
@@ -298,6 +321,13 @@ func drop_coal(x: float) -> bool:
 ## held, the way the mouse last moved (towards the middle to begin with).
 func start_brush(pos: Vector2) -> bool:
 	if not accepting_input():
+		return false
+	# Guess (Dec 15 rework): the brush takes the hand that holds the shovel, so a loaded shovel has
+	# to be tipped out first. Otherwise the shovel would have to catch up with the mouse afterwards
+	# and throw its coal about.
+	if not shovel.is_empty():
+		_say("Tip the coal off the shovel before you brush.")
+		play_sound(&"smelt_refused")
 		return false
 	if not spend_stamina_for(&"ash_scoop", cfg.brush_stamina_share):
 		_say_tired()
@@ -384,14 +414,6 @@ func fire_strength() -> float:
 ## Heat the next pump would add right now.
 func next_pump_heat() -> float:
 	return pump_heat * airflow() * fire_strength()
-
-
-## Where the shovel blade is in its swing: -1 (far left) to 1 (far right), 0 under the mouse.
-## Always 0 with the grade S shovel.
-func shovel_offset() -> float:
-	if shovel_swing <= 0.0 or cfg.shovel_swing_period_seconds <= 0.0:
-		return 0.0
-	return sin(TAU * elapsed() / cfg.shovel_swing_period_seconds + _shovel_phase) * shovel_swing
 
 
 ## The draught's push on the temperature at minigame time `t`, in degrees (a slow swing of up to
@@ -488,11 +510,15 @@ func _tick(dt: float) -> void:
 	# Bellows stroke; a press during it pumps again as it ends.
 	if stroke_left > 0.0:
 		stroke_left -= dt
-		if stroke_left <= 0.0:
+		# (A hair of tolerance and the overshoot carried into the next stroke, so strokes keep the
+		# same length on the minigame clock whatever the frame rate or game speed.)
+		if stroke_left <= 0.000001:
+			var over := maxf(-stroke_left, 0.0)
 			stroke_left = 0.0
 			if pump_queued:
 				pump_queued = false
-				_start_stroke()
+				if _start_stroke():
+					stroke_left = maxf(0.000001, stroke_left - over)
 	message_left = maxf(0.0, message_left - dt)
 	smack_left = maxf(0.0, smack_left - dt)
 	_tick_shovel(dt)
@@ -571,7 +597,7 @@ func _start_stroke() -> bool:
 
 
 func _tick_shovel(dt: float) -> void:
-	if not scooping:
+	if not scooping or not shovel.in_pile() or shovel.tipping():
 		return
 	_scoop_accum += dt * cfg.scoop_pieces_per_second
 	while _scoop_accum >= 1.0:
@@ -589,7 +615,32 @@ func _tick_shovel(dt: float) -> void:
 				return
 			lumps_added += 1
 		coal_scooped += piece
-		shovel_load.append(piece)
+		shovel.scoop_piece(piece)
+
+
+## Coal that came off the shovel: into the bed it is fuel there (and chills the furnace a little,
+## as a shovelful always has); anywhere else it goes back to the pile (it can be scooped again
+## without drawing more coal from the pack).
+func _collect_shovel_coal() -> void:
+	for p in shovel.into_bed:
+		var v := Vector2(clampf(p.vel.x, -cfg.coal_max_side_speed, cfg.coal_max_side_speed), clampf(p.vel.y, 0.0, cfg.coal_max_speed))
+		firebox.add_piece(Vector2(p.pos.x, maxf(p.pos.y, p.r)), p.fuel, v)
+		temperature = maxf(cfg.ambient_temperature, temperature - cfg.coal_chill * p.fuel)
+		coal_into_bed += p.fuel
+		if not shovel.tipping():
+			spilled_into_bed += 1
+		_warned_fuel = false
+	shovel.into_bed.clear()
+	if not shovel.to_pile.is_empty():
+		# Coal rolling off a heaped shovel while it is still in the pile just goes back: no spill.
+		var spill := not shovel.tipping() and not shovel.in_pile()
+		for p in shovel.to_pile:
+			coal_scooped = maxf(0.0, coal_scooped - p.fuel)
+			if spill:
+				spilled_on_floor += 1
+		if spill:
+			_say("Coal fell off the shovel: carry it more gently.")
+		shovel.to_pile.clear()
 
 
 func _tick_brush(dt: float) -> void:
@@ -619,6 +670,8 @@ func _tick_firebox(dt: float) -> void:
 	_phys_accum += dt
 	while _phys_accum >= h:
 		_phys_accum -= h
+		shovel.step(h)
+		_collect_shovel_coal()
 		firebox.step(h)
 
 
@@ -648,6 +701,7 @@ func _finish_melt() -> void:
 		add_note("Coal added: %d" % lumps_added)
 	if powder_fuel > 0.05:
 		add_note("Coal lost as powder: %.1f lumps" % powder_fuel)
+	_shovel_notes()
 	play_sound(&"smelt_melt_done")
 	_stop_roar()
 	complete(precision_now())
@@ -689,6 +743,8 @@ func _gui_input(event: InputEvent) -> void:
 		_view.hover = _view.hit(event.position)
 		if brushing:
 			move_brush(_view.to_box(event.position))
+		else:
+			move_shovel(_view.to_box(event.position))
 		_view.queue_redraw()
 		return
 	if not (event is InputEventMouseButton):
@@ -704,6 +760,11 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if not accepting_input():
 		return
+	# The wheel tilts the blade (down tips it towards pouring), within its limits.
+	if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		tilt_shovel((1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0) * maxf(mb.factor, 1.0))
+		accept_event()
+		return
 	var where := _view.hit(mb.position)
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
 		if where == &"firebox":
@@ -712,16 +773,14 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	match where:
-		&"coal":
-			start_scooping()
-		&"firebox":
-			if mb.shift_pressed:
-				smack(_view.to_box(mb.position))
-			else:
-				drop_coal(_view.to_box(mb.position).x)
-		&"bellows":
-			pump()
+	if mb.shift_pressed and where == &"firebox":
+		smack(_view.to_box(mb.position))
+	elif where == &"coal":
+		start_scooping()
+	elif where == &"bellows" and shovel.is_empty():
+		pump()
+	else:
+		tip()
 	accept_event()
 
 

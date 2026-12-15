@@ -17,7 +17,8 @@ extends Resource
 ##   bellows power        heat per pump (40 at grade S / High, 28 at C / Low)
 ##   furnace + bellows precision (their average)  width of the ideal zone, and the draught sway
 ##   shovel power         coal one shovelful carries
-##   shovel precision     how far the shovel blade swings from the mouse when dropping coal
+##   shovel sway          how well coal grips the blade and how much the blade rocks when it is
+##                        moved (SmeltingShovel)
 
 @export_group("Heat")
 ## Furnace temperature when the step begins. The furnace is already lit and warm; the charge is
@@ -75,25 +76,85 @@ extends Resource
 
 @export_group("Shovel")
 ## Coal the best shovel (power 1.00) carries, in lumps. Scaled by the shovel's power: a grade C
-## shovel (0.70) carries 1.05. Holding the mouse on the coal pile fills it.
+## shovel (0.70) carries 1.05. Holding left click with the blade in the coal pile scoops pieces
+## onto it until it holds this much.
 @export var shovel_capacity_lumps: float = 1.5
-## Pieces the shovel scoops up a second while the button is held on the coal pile.
+## Pieces that come onto the shovel a second while the button is held with the blade in the pile.
+## Each lands on the blade (or on the coal already there) and settles.
 @export var scoop_pieces_per_second: float = 8.0
 ## Smallest and largest piece the shovel picks up, in lumps. A piece is not a whole lump of
 ## coal from the pack: the pack is drawn on a whole lump at a time as the shovel needs it.
 @export var piece_fuel_min: float = 0.15
 @export var piece_fuel_max: float = 0.55
-## How far, in firebox units (the box is firebox_width wide), a worse shovel's blade swings
-## either side of the mouse at the worst precision. Coal lands under the blade, not the mouse.
-## The grade S shovel does not swing.
-@export var shovel_drop_sway: float = 22.0
-## Seconds for one full swing of the shovel.
-@export var shovel_swing_period_seconds: float = 1.4
-## A drop is refused if the coal or ash under the blade is closer than this to the grate (the
-## fire bed is full there).
+## A tip-out over the bed is refused if the coal or ash under where it would pour is closer than
+## this to the grate (the fire bed is full there).
 @export var drop_min_clearance: float = 12.0
-## Widest the clump of a shovelful is as it tips out, in firebox units.
-@export var drop_clump_width: float = 26.0
+## Where the coal pile is, in firebox units (the bed runs from x 0 to firebox_width, y 0 is the
+## grate, y down). The view draws the pile here, left of the furnace; its bottom is the floor.
+@export var coal_pile_rect: Rect2 = Rect2(-88, 30, 64, 40)
+
+@export_group("Shovel physics")
+## Length of the blade's floor, heel wall to tip, in firebox units (a piece of half a lump is about
+## 15 across).
+@export var shovel_blade_length: float = 40.0
+## Height of the wall at the handle end of the blade: coal heaped higher can roll off backwards.
+@export var shovel_heel_height: float = 12.0
+## The little lip at the tip: how far back from the tip it starts rising and how high it rises.
+## Coal has to climb it to slide off the front.
+@export var shovel_lip_length: float = 8.0
+@export var shovel_lip_height: float = 4.0
+## How quickly the blade follows the mouse (a critically damped spring, per second). Lower: more
+## lag and a heavier feel.
+@export var shovel_follow_rate: float = 9.0
+## Top speed (units a second) and top acceleration (units a second squared) of the blade. A mouse
+## flicked faster than this is followed with a lag; the top acceleration is how hard a jerk can be.
+@export var shovel_max_speed: float = 420.0
+@export var shovel_max_accel: float = 1800.0
+## Gravity for coal on and falling from the shovel (stronger than inside the bed so that the
+## shovel's own motion is judged against it; about 200 units to a metre).
+@export var shovel_gravity: float = 900.0
+## Velocity a piece loses a second in the air.
+@export var shovel_air_damping: float = 0.2
+## Fastest a piece moves.
+@export var shovel_piece_max_speed: float = 400.0
+## Grip of coal on the blade, with the best shovel (sway 0) and the worst (sway 1): coal stays put
+## while the blade's sideways push is less than this times how hard the coal presses on it. 0.8
+## holds a level load against about 0.8 g of sideways acceleration, and against tilting to 38
+## degrees when still.
+@export var shovel_grip_best: float = 0.9
+@export var shovel_grip_worst: float = 0.7
+## Coal on coal grips this share of what coal on the blade does.
+@export_range(0.0, 2.0) var shovel_coal_on_coal_grip: float = 1.2
+## Once sliding, a piece is slowed by this share of the grip (kinetic friction).
+@export_range(0.0, 1.0) var shovel_slide_friction: float = 0.6
+## How much the blade's acceleration pitches it, best and worst shovel: a steady push of 1 g tilts
+## it by this many radians (a hard stop tips the tip down, a hard start lifts it). Always within
+## the tilt limits.
+@export var shovel_wobble_best: float = 0.22
+@export var shovel_wobble_worst: float = 0.38
+## How quickly the tilt returns to what the player holds (per second), and how damped it is
+## (1 = no overshoot; lower and it rocks a little).
+@export var shovel_tilt_rate: float = 9.0
+@export_range(0.1, 2.0) var shovel_tilt_damping: float = 0.6
+## The blade never tips further than this either way by itself, whatever the motion or the wheel
+## (degrees; tip down is towards pouring). Only a click tips it further, to empty it.
+@export var shovel_tilt_down_limit_degrees: float = 24.0
+@export var shovel_tilt_up_limit_degrees: float = 20.0
+## Degrees one mouse wheel notch turns the held tilt (wheel down tips the blade down).
+@export var shovel_tilt_step_degrees: float = 4.0
+## A click tips the blade out to this angle (past vertical, so it empties), holds it there for
+## shovel_dump_hold_seconds, then turns it back; it turns at shovel_tip_speed_degrees a second.
+@export var shovel_dump_angle_degrees: float = 115.0
+@export var shovel_tip_speed_degrees: float = 150.0
+@export var shovel_dump_hold_seconds: float = 0.35
+## Angle at which most of the coal pours off during a tip-out (where the bots aim and the view
+## draws the pour line from).
+@export var shovel_pour_angle_degrees: float = 35.0
+## Over the bed the blade is held at least this far above the coal and ash (it goes into the fire
+## bed's chamber, under the shelf the crucible stands on).
+@export var shovel_bed_clearance: float = 8.0
+## Coal flung this far above the heel wall is off the shovel (it falls).
+@export var shovel_spill_height: float = 28.0
 
 @export_group("Heat balance")
 ## Firebox units around a piece that its heat reaches (drawn as the glow under the crucible).
@@ -221,9 +282,18 @@ extends Resource
 @export var bot_reading_interval: float = 0.5
 ## How far from where they meant the typical player drops coal, in firebox units.
 @export var bot_drop_error: float = 10.0
-## How long the typical player waits for the swinging shovel before dropping anyway, as a share
-## of its swing they accept (0 = waits for dead centre, 1 = drops whenever).
-@export_range(0.0, 1.0) var bot_shovel_aim_error: float = 0.6
+## How fast the scripted players carry the shovel (units a second) and how hard they start and
+## stop it (units a second squared): calm, the way a person carries a full shovel.
+@export var bot_carry_speed: float = 220.0
+@export var bot_carry_accel: float = 420.0
+## The typical player moves the shovel this much faster and harder than the perfect one.
+@export var bot_typical_carry_haste: float = 1.25
+## Height the scripted players carry the shovel at (firebox units; y 0 is the shelf under the
+## crucible, the top of the fire bed's chamber): just above the coal pile, into the bed.
+@export var bot_carry_y: float = 18.0
+## The typical player goes for coal once the bed is down to full_fire_lumps plus this (they notice
+## it bot_chore_delay later).
+@export var bot_typical_coal_at: float = 0.6
 ## Ash (units) the typical player lets build up before brushing.
 @export var bot_brush_at_ash: float = 1.2
 ## How fast the scripted players move the brush along, in firebox units a second.
