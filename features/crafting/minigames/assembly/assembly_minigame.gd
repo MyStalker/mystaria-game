@@ -341,10 +341,10 @@ const SWEET := Color(0.35, 0.78, 0.4)
 func _draw() -> void:
 	if fit == null:
 		return
-	var font := get_theme_default_font()
+	var font := MinigameArt.font()
 	var w := size.x
 	var h := size.y
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.085, 0.1))
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color(0.09, 0.085, 0.1))
 	var cx := w * 0.42
 	var bench_y := h * 0.78
 	# Workbench top.

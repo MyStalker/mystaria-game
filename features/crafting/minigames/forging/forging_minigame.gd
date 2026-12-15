@@ -1079,15 +1079,7 @@ func _draw_three_slice(tex: Texture2D, r: Rect2, cap_src: float) -> void:
 
 ## Workshop backdrop under a dark wash, so the anvil and the panels read first.
 func _draw_backdrop(s: Vector2) -> void:
-	var back := UiTheme.tex(UiTokens.SMELT_BACKDROP)
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.075, 0.065, 0.07))
-	if back == null:
-		return
-	var ts := back.get_size()
-	var k := maxf(s.x / ts.x, s.y / ts.y)
-	var src_size := s / k
-	draw_texture_rect_region(back, Rect2(Vector2.ZERO, s), Rect2((ts - src_size) * 0.5, src_size))
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.04, 0.03, 0.035, 0.62))
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, s), Color(0.04, 0.03, 0.035), 0.62)
 
 
 ## The painted metal is grey; cold iron keeps it, hot iron takes the heat colour but keeps

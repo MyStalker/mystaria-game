@@ -468,8 +468,8 @@ func _place_buttons() -> void:
 func _draw() -> void:
 	if bed == null:
 		return
-	var font := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.08, 0.1))
+	var font := MinigameArt.font()
+	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color(0.09, 0.08, 0.1))
 	draw_string(font, Vector2(18, 26), message, HORIZONTAL_ALIGNMENT_LEFT, size.x - PANEL_WIDTH - 30, 17, Color(0.95, 0.92, 0.85))
 	draw_string(font, Vector2(18, 48), "%s alloy: hold on a bin to pour, hold in the crucible to stir, Space to tip it out." % mix.display_name,
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - PANEL_WIDTH - 30, 13, Color(0.7, 0.72, 0.78))
@@ -516,7 +516,7 @@ func _draw_crucible() -> void:
 	while x < cr.end.x:
 		draw_line(Vector2(x, fy), Vector2(minf(x + 10.0, cr.end.x), fy), Color(1, 0.85, 0.45, 0.8), 2.0)
 		x += 18.0
-	draw_string(get_theme_default_font(), Vector2(cr.end.x + 10, fy + 5), "fill line", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.85, 0.45, 0.8))
+	draw_string(MinigameArt.font(), Vector2(cr.end.x + 10, fy + 5), "fill line", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.85, 0.45, 0.8))
 
 
 func _draw_falling() -> void:
