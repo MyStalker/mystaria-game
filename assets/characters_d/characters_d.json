@@ -1,0 +1,40 @@
+{
+ "characters": {
+  "kobold_runt": {
+   "facings": {
+    "down": "kobold_runt/char_kobold_runt_down.png",
+    "left": "kobold_runt/char_kobold_runt_left.png",
+    "right": "kobold_runt/char_kobold_runt_right.png",
+    "up": "kobold_runt/char_kobold_runt_up.png"
+   },
+   "feet_px": [
+    192,
+    352
+   ],
+   "size_px": [
+    384,
+    384
+   ],
+   "world_per_px": 0.08638
+  },
+  "rascal": {
+   "facings": {
+    "down": "rascal/char_rascal_down.png",
+    "left": "rascal/char_rascal_left.png",
+    "right": "rascal/char_rascal_right.png",
+    "up": "rascal/char_rascal_up.png"
+   },
+   "feet_px": [
+    192,
+    352
+   ],
+   "size_px": [
+    384,
+    384
+   ],
+   "world_per_px": 0.08652
+  }
+ },
+ "note": "D demo four-way placeholders (Morrie, 2026-12-15): not final art.",
+ "pixels_per_world_px_preview": 2
+}

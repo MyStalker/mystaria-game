@@ -23,7 +23,17 @@ const PIXELS_PER_UNIT := 2.0
 const TILE_CANVAS := Vector2(32, 48)
 const FOOT := Vector2(16, 44)
 
+## D-scale demo (DScaleDemo): draw the characters that have D facings (res://assets/characters_d/,
+## Morrie's 384x384 Rascal and runt) from those, at the projected size of the current set.
+static var use_detail := false
+## D-scale demo: draw size multiplier for every character and its shadow (1 normally).
+static var actor_scale := 1.0
+const D_ROOT := "res://assets/characters_d/"
+const D_MANIFEST := D_ROOT + "characters_d.json"
+
 static var _cache := {}
+static var _detail: Dictionary = {}
+static var _detail_loaded := false
 
 
 static func asset_id(character: StringName, dir: int) -> StringName:
@@ -58,20 +68,58 @@ static func world_size(tex: Texture2D) -> Vector2:
 	return tex.get_size() / PIXELS_PER_UNIT
 
 
+## D facings by character: { character: { facings {name: path}, feet_px, world_per_px } }.
+static func detail_manifest() -> Dictionary:
+	if not _detail_loaded:
+		_detail_loaded = true
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(D_MANIFEST)) \
+				if FileAccess.file_exists(D_MANIFEST) else null
+		if typeof(data) == TYPE_DICTIONARY:
+			_detail = data.get("characters", {})
+	return _detail
+
+
+## How to draw `character` facing `dir`: { texture, size (world px), foot (world px from the
+## image's top left to the feet), tiles (footprint) } at the current actor_scale, or {} when the
+## character has no image.
+static func sprite_frame(character: StringName, dir: int) -> Dictionary:
+	var s := actor_scale
+	if use_detail:
+		var d: Dictionary = detail_manifest().get(String(character), {})
+		var rel: String = d.get("facings", {}).get(FacingDir.name_of(dir), "")
+		if rel != "":
+			var path := D_ROOT + rel
+			if not _cache.has(path):
+				_cache[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+			var dtex: Texture2D = _cache[path]
+			if dtex != null:
+				var k := float(d.world_per_px) * s
+				var feet: Array = d.feet_px
+				return { "texture": dtex, "size": dtex.get_size() * k, "foot": Vector2(feet[0], feet[1]) * k, "tiles": s }
+	var tex := texture_for(character, dir)
+	if tex == null:
+		return {}
+	var size := world_size(tex)
+	var tiles := size.x / TILE_CANVAS.x
+	return { "texture": tex, "size": size * s, "foot": FOOT * tiles * s, "tiles": tiles * s }
+
+
 ## Draws `character` facing `dir` on `canvas` with its feet at `feet` (canvas-local).
 ## `lift` raises the body off the ground (walk bob, hops) while the shadow stays put. `lying` lays
 ## it on its side (dead or knocked flat). Resets the canvas draw transform.
 static func draw_character(canvas: CanvasItem, character: StringName, dir: int, feet: Vector2,
 		tint: Color = Color.WHITE, lying: bool = false, lift: float = 0.0) -> void:
-	var tex := texture_for(character, dir)
-	var tiles := 1.0 if tex == null else world_size(tex).x / TILE_CANVAS.x
-	draw_shadow(canvas, feet, tiles)
-	if tex == null:
+	var frame := sprite_frame(character, dir)
+	if frame.is_empty():
+		draw_shadow(canvas, feet, actor_scale)
 		_draw_missing(canvas, dir, feet + Vector2(0, -lift), tint)
 		return
-	var size := world_size(tex)
-	var foot := FOOT * tiles
-	feet.y -= lift
+	var tex: Texture2D = frame.texture
+	var tiles: float = frame.tiles
+	draw_shadow(canvas, feet, tiles)
+	var size: Vector2 = frame.size
+	var foot: Vector2 = frame.foot
+	feet.y -= lift * actor_scale
 	if lying:
 		# Pivot round the feet so the body lies along the ground.
 		canvas.draw_set_transform(feet + Vector2(-size.y * 0.35, -2.0 * tiles), -PI / 2.0, Vector2.ONE)
@@ -85,13 +133,12 @@ static func draw_character(canvas: CanvasItem, character: StringName, dir: int, 
 ## What ActorShadowLayer needs to cast this character's shadow (see that class): the sprite, its
 ## draw rect with the feet at the origin, the world feet and the body height. {} if no sprite.
 static func shadow_caster_info(character: StringName, dir: int, feet_world: Vector2) -> Dictionary:
-	var tex := texture_for(character, dir)
-	if tex == null:
+	var frame := sprite_frame(character, dir)
+	if frame.is_empty():
 		return {}
-	var size := world_size(tex)
-	var tiles := size.x / TILE_CANVAS.x
-	var foot := FOOT * tiles
-	return { "texture": tex, "rect": Rect2(-foot, size), "feet": feet_world, "height": foot.y * 0.85 }
+	var foot: Vector2 = frame.foot
+	var height: float = FOOT.y * float(frame.tiles) * 0.85
+	return { "texture": frame.texture, "rect": Rect2(-foot, frame.size), "feet": feet_world, "height": height }
 
 
 ## Soft oval shadow under the feet, `tiles` wide footprint.

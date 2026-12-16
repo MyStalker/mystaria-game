@@ -6,6 +6,25 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-16: Coal veins fitted to the wall, D-scale art test
+
+Branch `claude/d-scale-coal`, from `claude/ui-cave-combined`. Stalker: "proceed with the coal and
+D scale art."
+
+- **Coal veins** (Morrie's coal vein rendering decision): one seeded vein per wall row, fitted to
+  the painted face with feathered, tapered ends; shared across cells and across stone-to-dirt;
+  mining clears one section and re-rolls nothing; coal in dirt gets a dirt face. Godot only, no
+  new art. Collision, drops, generation, lighting and fog unchanged.
+- **D-scale test** behind `--d-art`, `--d-spacing`, `--d-scale` (see `docs/CAVE_ART.md`). Off by
+  default; TILE_SIZE stays 32.
+- Verified: `test_cave_ore_face.gd` (7), `test_d_scale.gd` (4), full headless suite; captures
+  under Xvfb (OpenGL) at 1920x1080 gameplay zoom.
+- Known issues: actors are never hidden behind a wall in this wall style; fixed lights and props
+  grow with the world under D spacing; only Rascal and the runt have D art; the T06 band's warm
+  host flecks are faded out, so a coal-only band from Morrie would read cleaner.
+
+---
+
 ## 2026-12-15: Walkable painted cave (demo v0)
 
 Branch `claude/cave-walkaround`, from `claude/project-thread-o65wi5`. Stalker approved Morrie's

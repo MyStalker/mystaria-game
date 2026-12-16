@@ -46,7 +46,8 @@ var skl_attr := 5.0
 ## Attribute points allocated so far, by attribute id (innate and milestone points excluded).
 var allocated := {&"str": 0, &"end": 0, &"dex": 0, &"int": 0, &"skl": 0}
 ## Purchased training ranks by HeroTraining option id.
-var training := {HeroTraining.MANA_CAPACITY: 0, HeroTraining.AGILITY: 0}
+var training := {HeroTraining.MANA_CAPACITY: 0, HeroTraining.AGILITY: 0, HeroTraining.ACCURACY: 0,
+	HeroTraining.HP: 0, HeroTraining.ARMOR: 0, HeroTraining.DAMAGE: 0}
 var weapon: CombatEquipmentDef
 var armor: CombatEquipmentDef
 var progression := Progression.new()
@@ -105,8 +106,17 @@ static func icy(weapon: CombatEquipmentDef) -> CombatEquipmentDef:
 	return w
 
 
+## Maximum HP: natural HP plus purchased HP (HeroTraining.trained_hp: current-level benefit, capped).
 func max_hp() -> int:
+	return natural_hp() + trained_hp()
+
+
+func natural_hp() -> int:
 	return CombatRules.natural_hp(end_attr)
+
+
+func trained_hp() -> int:
+	return HeroTraining.trained_hp(ranks(HeroTraining.HP), level, natural_hp(), int(allocated.get(&"skl", 0)))
 
 
 ## Maximum MP: floor(END) + 10 compensation + 5 per Mana Capacity rank (CombatRules.max_mp).
@@ -118,20 +128,42 @@ func weapon_rating() -> int:
 	return weapon.rating() if weapon else 0
 
 
+## Armor rating: worn equipment AR plus trained AR at full value. (Morrie's Dec 16 brief and Codex
+## C8 also halve worn equipment AR; the game does not do that yet. Flagged, not folded in.)
 func armor_rating() -> int:
+	return equipment_armor() + trained_armor()
+
+
+func equipment_armor() -> int:
 	return armor.rating() if armor else 0
+
+
+func trained_armor() -> int:
+	return HeroTraining.trained_armor(ranks(HeroTraining.ARMOR), level)
 
 
 func weapon_ap() -> int:
 	return weapon.ap if weapon else 0
 
 
+## Raw physical damage of a landed hit: STR contribution + weapon rating + trained Damage, rounded
+## down once.
 func raw_hit() -> int:
+	return maxi(0, floori(CombatRules.strength_contribution(str_attr) + weapon_rating() + trained_damage()))
+
+
+## Raw hit without trained Damage: the basis of status buildup (Damage training does not raise it).
+func untrained_raw_hit() -> int:
 	return CombatRules.raw_damage_str(str_attr, weapon_rating())
 
 
+func trained_damage() -> int:
+	return HeroTraining.trained_damage(ranks(HeroTraining.DAMAGE), level)
+
+
+## Attack bonus: the attribute bonus plus purchased Accuracy (+1 per rank, added once).
 func attack_bonus() -> int:
-	return CombatRules.attack_attribute_bonus(str_attr, dex_attr)
+	return CombatRules.attack_attribute_bonus(str_attr, dex_attr) + maxi(0, ranks(HeroTraining.ACCURACY))
 
 
 func agility() -> int:
@@ -272,6 +304,14 @@ func plan_error(plan: Dictionary) -> String:
 		cost += c
 	if cost > after.unspent_tp():
 		return "Not enough training points"
+	# A partly effective HP rank is allowed; one that adds no health (cap reached) is not.
+	var hp_add := int(train.get(HeroTraining.HP, 0))
+	if hp_add > 0:
+		var full := after.preview({"training": train})
+		var less := train.duplicate()
+		less[HeroTraining.HP] = hp_add - 1
+		if full.trained_hp() <= after.preview({"training": less}).trained_hp():
+			return "Another Health rank would add no health (purchased health is at its cap)"
 	return ""
 
 

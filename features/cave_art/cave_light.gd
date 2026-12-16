@@ -55,7 +55,7 @@ func setup(entry: Dictionary, p_map: TerrainMap, library: CaveArtLibrary, _unuse
 	fixture.texture = library.texture(kind)
 	fixture.centered = false
 	var ws := library.world_size(kind)
-	fixture.scale = Vector2.ONE / library.ppu
+	fixture.scale = Vector2.ONE / library.ppu_of(kind)
 	fixture.offset = -library.pivot(kind) * Vector2(fixture.texture.get_size())
 	if kind == &"wall_torch":
 		# Hung on the face: art sits up the wall, sorting point stays at the wall foot.
@@ -74,8 +74,9 @@ func setup(entry: Dictionary, p_map: TerrainMap, library: CaveArtLibrary, _unuse
 	flame.centered = false
 	var fs := library.flame_world_size(flame_name)
 	var flame_scale := 1.0 if kind == &"wall_torch" else 0.55
-	flame.scale = Vector2.ONE / library.ppu * flame_scale
-	flame.offset = -Vector2(0.5, 0.96) * fs * library.ppu
+	var fppu := library.flame_ppu(flame_name)
+	flame.scale = Vector2.ONE / fppu * flame_scale
+	flame.offset = -Vector2(0.5, 0.96) * fs * fppu
 	flame.position = Vector2(entry.flame_pos) - position
 	flame.frame = int(_phase * 10.0) % frames.get_frame_count(&"burn")
 	flame.play(&"burn")

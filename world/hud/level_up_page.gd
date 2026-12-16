@@ -12,6 +12,7 @@ extends HBoxContainer
 ##   ...                                  [breakdown of the selected number, after the plan]
 ##   Training points   2 left
 ##   Mana Capacity  rank 0  [-] +1 [+]    Nothing is applied until you confirm.  [Reset] [Confirm]
+##   (then Agility, Accuracy, Health, Armor and Damage: HeroTraining.OPTIONS)
 ##
 ## Rules come from HeroSheet (budgets, plan_error, preview, apply_plan), HeroTraining (rank prices
 ## and effects) and HeroStats (derived numbers and their breakdowns). Spending is refused during
@@ -56,9 +57,15 @@ func _init() -> void:
 	card.theme_type_variation = &"IvoryPanel"
 	card.custom_minimum_size = Vector2(UiTokens.LEVEL_CARD_WIDTH, 0)
 	add_child(card)
+	# Six training options make the card taller than the window at 1080p: it scrolls.
+	var scroll := ScrollContainer.new()
+	scroll.name = "CardScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
 	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", UiTokens.SPACE_XS)
-	card.add_child(left)
+	scroll.add_child(left)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", UiTokens.SPACE_M)
 	left.add_child(head)
@@ -275,6 +282,7 @@ func refresh() -> void:
 		r.pending.text = "+%d" % n if n > 0 else "-"
 		var next := HeroTraining.rank_cost(id, owned + n + 1)
 		r.detail.text = "next rank costs %d TP" % next if next > 0 else "highest rank reached"
+		(r.effect as Label).text = HeroTraining.effect_text(id, h.level)
 		steppers["train_%s_minus" % id].disabled = not can_step("train", id, -1)
 		steppers["train_%s_plus" % id].disabled = not can_step("train", id, 1)
 	_before = HeroStats.derived(h, inv_cfg)

@@ -1,0 +1,1546 @@
+{
+ "flames": {
+  "flame_lantern": {
+   "frames": [
+    "flame_lantern_0.png",
+    "flame_lantern_1.png",
+    "flame_lantern_2.png",
+    "flame_lantern_3.png"
+   ],
+   "image_px": [
+    34,
+    54
+   ],
+   "pivot": [
+    0.5,
+    0.96
+   ],
+   "source": "effects01/F00_exec-73fe1b88-9770-42be-9781-deb25e96f88a.png",
+   "source_crops_xyxy": [
+    [
+     322,
+     172,
+     467,
+     440
+    ],
+    [
+     314,
+     647,
+     484,
+     923
+    ],
+    [
+     1054,
+     251,
+     1197,
+     440
+    ],
+    [
+     1061,
+     713,
+     1212,
+     923
+    ]
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "c41d7d21f0433cf66e592452c42545c0bf89b0f827e7cbb4ffbad6089b672680",
+   "world_px": [
+    5.67,
+    9
+   ]
+  },
+  "flame_torch": {
+   "frames": [
+    "flame_torch_0.png",
+    "flame_torch_1.png",
+    "flame_torch_2.png"
+   ],
+   "image_px": [
+    50,
+    78
+   ],
+   "pivot": [
+    0.5,
+    0.96
+   ],
+   "source": "effects01/F01_CaveFX_Torch_Brazier_Keys.png",
+   "source_crops_xyxy": [
+    [
+     207,
+     105,
+     343,
+     454
+    ],
+    [
+     605,
+     150,
+     830,
+     440
+    ],
+    [
+     1168,
+     149,
+     1385,
+     441
+    ]
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "8644f86a728cefd2f11bde6550523a97cf9ba46c2bca8f46a26c1f879f6b6cdb",
+   "world_px": [
+    8.33,
+    13
+   ]
+  }
+ },
+ "note": "D-scale demo textures (Morrie, 2026-12-15). World sizes and pivots match the base cave set; bind scale per texture from image_px / world_px.",
+ "provenance": "Re-exported from hash-checked production originals; never upscaled",
+ "sprites": {
+  "bedroll": {
+   "file": "bedroll.png",
+   "group": "prop",
+   "image_px": [
+    180,
+    130
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    82,
+    775,
+    422,
+    1022
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    30,
+    21.67
+   ]
+  },
+  "bucket": {
+   "file": "bucket.png",
+   "group": "prop",
+   "image_px": [
+    90,
+    108
+   ],
+   "pivot": [
+    0.5,
+    0.95
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    613,
+    417,
+    817,
+    661
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    15,
+    18
+   ]
+  },
+  "collapsed_shaft": {
+   "file": "collapsed_shaft.png",
+   "group": "prop",
+   "image_px": [
+    360,
+    310
+   ],
+   "pivot": [
+    0.5,
+    0.88
+   ],
+   "source": "props01/P05_cave_props_05.png",
+   "source_crop_xyxy": [
+    85,
+    62,
+    677,
+    573
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "a8d2564c09966220bdae5615033c1877217a2b055899c2a2abe4108ebfc242a4",
+   "world_px": [
+    60,
+    51.67
+   ]
+  },
+  "crate_and_sack": {
+   "file": "crate_and_sack.png",
+   "group": "prop",
+   "image_px": [
+    180,
+    160
+   ],
+   "pivot": [
+    0.5,
+    0.92
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    557,
+    746,
+    882,
+    1036
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    30,
+    26.67
+   ]
+  },
+  "decal_chips": {
+   "file": "decal_chips.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    124
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    15,
+    460,
+    345,
+    661
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    20.67
+   ]
+  },
+  "decal_crack": {
+   "file": "decal_crack.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    118
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    1096,
+    468,
+    1434,
+    665
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    19.67
+   ]
+  },
+  "decal_damp_stain": {
+   "file": "decal_damp_stain.png",
+   "group": "decal",
+   "image_px": [
+    240,
+    158
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    747,
+    139,
+    1062,
+    347
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    40,
+    26.33
+   ]
+  },
+  "decal_discolour": {
+   "file": "decal_discolour.png",
+   "group": "decal",
+   "image_px": [
+    216,
+    126
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    378,
+    805,
+    704,
+    995
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    36,
+    21
+   ]
+  },
+  "decal_fractured_clay": {
+   "file": "decal_fractured_clay.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    110
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    1098,
+    812,
+    1431,
+    993
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    18.33
+   ]
+  },
+  "decal_pebbles": {
+   "file": "decal_pebbles.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    116
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    377,
+    468,
+    707,
+    657
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    19.33
+   ]
+  },
+  "decal_root": {
+   "file": "decal_root.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    120
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    19,
+    807,
+    343,
+    998
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    20
+   ]
+  },
+  "decal_silt": {
+   "file": "decal_silt.png",
+   "group": "decal",
+   "image_px": [
+    240,
+    134
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    1098,
+    153,
+    1429,
+    338
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    40,
+    22.33
+   ]
+  },
+  "decal_split": {
+   "file": "decal_split.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    120
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    741,
+    469,
+    1061,
+    658
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    20
+   ]
+  },
+  "decal_striation": {
+   "file": "decal_striation.png",
+   "group": "decal",
+   "image_px": [
+    204,
+    114
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T05_Cave_Floor_details_Source_v01.png",
+   "source_crop_xyxy": [
+    739,
+    812,
+    1067,
+    996
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "b6a3cf6ffbe114e87f30a2abbb0941c9275a9bbfb1f2b7ee3d1a4b0766a3275d",
+   "world_px": [
+    34,
+    19
+   ]
+  },
+  "exit_frame": {
+   "file": "exit_frame.png",
+   "group": "prop",
+   "image_px": [
+    228,
+    288
+   ],
+   "pivot": [
+    0.5,
+    0.985
+   ],
+   "source": "props01/P00_exec-28ac9c8b-d780-4557-b583-7ddd9d4d93c6.png",
+   "source_crop_xyxy": [
+    125,
+    176,
+    962,
+    1234
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "2c4f45a042960dcddb41a1f662e95f4837b851df7203faea75c750cdc676bdde",
+   "world_px": [
+    38,
+    48
+   ]
+  },
+  "fire_pit": {
+   "file": "fire_pit.png",
+   "group": "prop",
+   "image_px": [
+    180,
+    142
+   ],
+   "pivot": [
+    0.5,
+    0.75
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    1010,
+    773,
+    1331,
+    1025
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    30,
+    23.67
+   ]
+  },
+  "floor_earth": {
+   "file": "floor_earth.png",
+   "group": "ground",
+   "image_px": [
+    1254,
+    1254
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain01/T01_Mystaria_Cave_Earth_Floor_v01.png",
+   "source_crop_xyxy": [
+    0,
+    0,
+    1254,
+    1254
+   ],
+   "source_density_gain": 1.63,
+   "source_sha256": "5b3cd2ce10be0c7b2628f48c39c8b34bd514838140f2ea850ad98ae8d93a9fe9",
+   "world_px": [
+    256,
+    256
+   ]
+  },
+  "floor_stone": {
+   "file": "floor_stone.png",
+   "group": "ground",
+   "image_px": [
+    1254,
+    1254
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain01/T02_Mystaria_Cave_Stone_Floor_v01.png",
+   "source_crop_xyxy": [
+    0,
+    0,
+    1254,
+    1254
+   ],
+   "source_density_gain": 1.63,
+   "source_sha256": "dd2adaa4bd3ea995e14480d9bf317ed201a9714572bdaf7e7bc8ac2179b03403",
+   "world_px": [
+    256,
+    256
+   ]
+  },
+  "mine_cart": {
+   "file": "mine_cart.png",
+   "group": "prop",
+   "image_px": [
+    192,
+    180
+   ],
+   "pivot": [
+    0.5,
+    0.92
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    109,
+    394,
+    414,
+    679
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    32,
+    30
+   ]
+  },
+  "mine_frame": {
+   "file": "mine_frame.png",
+   "group": "prop",
+   "image_px": [
+    324,
+    318
+   ],
+   "pivot": [
+    0.5,
+    0.93
+   ],
+   "source": "props01/P02_cave_props_02.png",
+   "source_crop_xyxy": [
+    89,
+    98,
+    544,
+    545
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "026a8b355f2f5c8db99df0f8e10f29b9b01c0a016b76f240d97a334f149b7a7b",
+   "world_px": [
+    54,
+    53
+   ]
+  },
+  "mine_frame_broken": {
+   "file": "mine_frame_broken.png",
+   "group": "prop",
+   "image_px": [
+    336,
+    234
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "props01/P02_cave_props_02.png",
+   "source_crop_xyxy": [
+    687,
+    181,
+    1187,
+    530
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "026a8b355f2f5c8db99df0f8e10f29b9b01c0a016b76f240d97a334f149b7a7b",
+   "world_px": [
+    56,
+    39
+   ]
+  },
+  "mine_rails": {
+   "file": "mine_rails.png",
+   "group": "decal",
+   "image_px": [
+    312,
+    164
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "props01/P05_cave_props_05.png",
+   "source_crop_xyxy": [
+    802,
+    699,
+    1368,
+    996
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "a8d2564c09966220bdae5615033c1877217a2b055899c2a2abe4108ebfc242a4",
+   "world_px": [
+    52,
+    27.33
+   ]
+  },
+  "oil_lantern": {
+   "file": "oil_lantern.png",
+   "group": "light",
+   "image_px": [
+    84,
+    142
+   ],
+   "pivot": [
+    0.5,
+    0.97
+   ],
+   "source": "props01/P01_cave_props_01.png",
+   "source_crop_xyxy": [
+    956,
+    595,
+    1214,
+    1029
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "5dd3cc0c75403bf937740f19b0be042cf1493562974b7b5afccf1b4d44765dc5",
+   "world_px": [
+    14,
+    23.67
+   ]
+  },
+  "ore_coal": {
+   "file": "ore_coal.png",
+   "group": "ore",
+   "image_px": [
+    192,
+    150
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T06_Cave_Ore_and_excavation_Source_v01.png",
+   "source_crop_xyxy": [
+    19,
+    91,
+    360,
+    359
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "da1f3409760d326ea491b668ef8d2c436f718dad83a6411da1bf2475ea2ade0e",
+   "world_px": [
+    32,
+    25
+   ]
+  },
+  "ore_copper": {
+   "file": "ore_copper.png",
+   "group": "ore",
+   "image_px": [
+    192,
+    154
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T06_Cave_Ore_and_excavation_Source_v01.png",
+   "source_crop_xyxy": [
+    376,
+    93,
+    716,
+    364
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "da1f3409760d326ea491b668ef8d2c436f718dad83a6411da1bf2475ea2ade0e",
+   "world_px": [
+    32,
+    25.67
+   ]
+  },
+  "ore_speckled": {
+   "file": "ore_speckled.png",
+   "group": "ore",
+   "image_px": [
+    192,
+    116
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T06_Cave_Ore_and_excavation_Source_v01.png",
+   "source_crop_xyxy": [
+    1092,
+    454,
+    1431,
+    659
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "da1f3409760d326ea491b668ef8d2c436f718dad83a6411da1bf2475ea2ade0e",
+   "world_px": [
+    32,
+    19.33
+   ]
+  },
+  "pick_and_shovel": {
+   "file": "pick_and_shovel.png",
+   "group": "prop",
+   "image_px": [
+    144,
+    142
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    1010,
+    39,
+    1319,
+    343
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    24,
+    23.67
+   ]
+  },
+  "planks": {
+   "file": "planks.png",
+   "group": "prop",
+   "image_px": [
+    168,
+    152
+   ],
+   "pivot": [
+    0.5,
+    0.8
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    96,
+    49,
+    406,
+    328
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    28,
+    25.33
+   ]
+  },
+  "pool_mud": {
+   "file": "pool_mud.png",
+   "group": "wet",
+   "image_px": [
+    320,
+    229
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T07_Cave_Connected_wet_surfaces_Source_v01.png",
+   "source_crop_xyxy": [
+    25,
+    776,
+    345,
+    1006
+   ],
+   "source_density_gain": 1.78,
+   "source_sha256": "2c8abde42b87c927e1131e5cdef9bb5028069c5bf6f3e464e999df0282e7e3f5",
+   "world_px": [
+    60,
+    43
+   ]
+  },
+  "pool_mud_patch": {
+   "file": "pool_mud_patch.png",
+   "group": "wet",
+   "image_px": [
+    300,
+    218
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T07_Cave_Connected_wet_surfaces_Source_v01.png",
+   "source_crop_xyxy": [
+    1114,
+    778,
+    1422,
+    1001
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "2c8abde42b87c927e1131e5cdef9bb5028069c5bf6f3e464e999df0282e7e3f5",
+   "world_px": [
+    50,
+    36.33
+   ]
+  },
+  "pool_water": {
+   "file": "pool_water.png",
+   "group": "wet",
+   "image_px": [
+    316,
+    241
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "source": "terrain02/T07_Cave_Connected_wet_surfaces_Source_v01.png",
+   "source_crop_xyxy": [
+    32,
+    82,
+    348,
+    324
+   ],
+   "source_density_gain": 1.35,
+   "source_sha256": "2c8abde42b87c927e1131e5cdef9bb5028069c5bf6f3e464e999df0282e7e3f5",
+   "world_px": [
+    78,
+    59.67
+   ]
+  },
+  "remains_bloomkin": {
+   "file": "remains_bloomkin.png",
+   "group": "remains",
+   "image_px": [
+    132,
+    140
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "p06/cave_remains_bloomkin.png",
+   "source_crop_xyxy": [
+    78,
+    157,
+    302,
+    393
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "98d24641c02174981e724f6e4d00ddaf176296c4da68ec8f4fa90df9f0ce438c",
+   "world_px": [
+    22,
+    23.33
+   ]
+  },
+  "remains_centaur": {
+   "file": "remains_centaur.png",
+   "group": "remains",
+   "image_px": [
+    444,
+    454
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "p06/cave_remains_centaur.png",
+   "source_crop_xyxy": [
+    116,
+    110,
+    1091,
+    1105
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "121c6562202304f3853d862a71221964bdf60f1004a4a5f94d9c61f6b4f95511",
+   "world_px": [
+    74,
+    75.67
+   ]
+  },
+  "remains_nightfox": {
+   "file": "remains_nightfox.png",
+   "group": "remains",
+   "image_px": [
+    240,
+    148
+   ],
+   "pivot": [
+    0.5,
+    0.88
+   ],
+   "source": "p06/cave_remains_nightfox.png",
+   "source_crop_xyxy": [
+    58,
+    111,
+    550,
+    416
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "d7f7925ab444adb04cd159199d8ee119f49c39c71c661f4dfb4c0e4990bb8b31",
+   "world_px": [
+    40,
+    24.67
+   ]
+  },
+  "remains_thornguard": {
+   "file": "remains_thornguard.png",
+   "group": "remains",
+   "image_px": [
+    240,
+    194
+   ],
+   "pivot": [
+    0.5,
+    0.88
+   ],
+   "source": "p06/cave_remains_thornguard.png",
+   "source_crop_xyxy": [
+    32,
+    96,
+    471,
+    452
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "49ea8409ca47ee030b8cc9265df08dbec91732d76945b870fd4828529297d6d9",
+   "world_px": [
+    40,
+    32.33
+   ]
+  },
+  "rope_coil": {
+   "file": "rope_coil.png",
+   "group": "prop",
+   "image_px": [
+    108,
+    100
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P07_cave_props_07.png",
+   "source_crop_xyxy": [
+    586,
+    79,
+    845,
+    321
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "18d2f263c9c30ef27a52aa9d89daa2ebacc567ddfaca642842b573078b2bfe95",
+   "world_px": [
+    18,
+    16.67
+   ]
+  },
+  "rubble_heap": {
+   "file": "rubble_heap.png",
+   "group": "prop",
+   "image_px": [
+    264,
+    150
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P02_cave_props_02.png",
+   "source_crop_xyxy": [
+    99,
+    818,
+    530,
+    1064
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "026a8b355f2f5c8db99df0f8e10f29b9b01c0a016b76f240d97a334f149b7a7b",
+   "world_px": [
+    44,
+    25
+   ]
+  },
+  "rubble_planks": {
+   "file": "rubble_planks.png",
+   "group": "prop",
+   "image_px": [
+    312,
+    154
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P05_cave_props_05.png",
+   "source_crop_xyxy": [
+    74,
+    696,
+    679,
+    994
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "a8d2564c09966220bdae5615033c1877217a2b055899c2a2abe4108ebfc242a4",
+   "world_px": [
+    52,
+    25.67
+   ]
+  },
+  "rubble_small_a": {
+   "file": "rubble_small_a.png",
+   "group": "prop",
+   "image_px": [
+    108,
+    82
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P02_cave_props_02.png",
+   "source_crop_xyxy": [
+    711,
+    882,
+    877,
+    1007
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "026a8b355f2f5c8db99df0f8e10f29b9b01c0a016b76f240d97a334f149b7a7b",
+   "world_px": [
+    18,
+    13.67
+   ]
+  },
+  "rubble_small_b": {
+   "file": "rubble_small_b.png",
+   "group": "prop",
+   "image_px": [
+    132,
+    86
+   ],
+   "pivot": [
+    0.5,
+    0.85
+   ],
+   "source": "props01/P02_cave_props_02.png",
+   "source_crop_xyxy": [
+    934,
+    870,
+    1153,
+    1012
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "026a8b355f2f5c8db99df0f8e10f29b9b01c0a016b76f240d97a334f149b7a7b",
+   "world_px": [
+    22,
+    14.33
+   ]
+  },
+  "skull_mossback": {
+   "file": "skull_mossback.png",
+   "group": "remains",
+   "image_px": [
+    228,
+    204
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "p06/cave_skull_mossback.png",
+   "source_crop_xyxy": [
+    31,
+    39,
+    489,
+    450
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "a758a1acb0fbb0eb53a1cc7e465a5bd87c2205bb68730c0d4c518148c9f0d0d9",
+   "world_px": [
+    38,
+    34
+   ]
+  },
+  "skull_nightfox": {
+   "file": "skull_nightfox.png",
+   "group": "remains",
+   "image_px": [
+    120,
+    112
+   ],
+   "pivot": [
+    0.5,
+    0.9
+   ],
+   "source": "p06/cave_skull_nightfox.png",
+   "source_crop_xyxy": [
+    54,
+    107,
+    349,
+    380
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "37348a27e070c81a5c54a05bf86d71af3e11a25259d612e8a91d6840772d764d",
+   "world_px": [
+    20,
+    18.67
+   ]
+  },
+  "veg_bracket_fungus": {
+   "file": "veg_bracket_fungus.png",
+   "group": "veg",
+   "image_px": [
+    156,
+    78
+   ],
+   "pivot": [
+    0.5,
+    0.8
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    1111,
+    462,
+    1404,
+    610
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    26,
+    13
+   ]
+  },
+  "veg_fern": {
+   "file": "veg_fern.png",
+   "group": "veg",
+   "image_px": [
+    132,
+    142
+   ],
+   "pivot": [
+    0.5,
+    0.95
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    416,
+    751,
+    651,
+    1004
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    22,
+    23.67
+   ]
+  },
+  "veg_flowers": {
+   "file": "veg_flowers.png",
+   "group": "veg",
+   "image_px": [
+    132,
+    134
+   ],
+   "pivot": [
+    0.5,
+    0.95
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    75,
+    418,
+    306,
+    653
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    22,
+    22.33
+   ]
+  },
+  "veg_grass_pair": {
+   "file": "veg_grass_pair.png",
+   "group": "veg",
+   "image_px": [
+    144,
+    78
+   ],
+   "pivot": [
+    0.5,
+    0.92
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    403,
+    140,
+    666,
+    282
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    24,
+    13
+   ]
+  },
+  "veg_grass_small": {
+   "file": "veg_grass_small.png",
+   "group": "veg",
+   "image_px": [
+    96,
+    64
+   ],
+   "pivot": [
+    0.5,
+    0.92
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    99,
+    165,
+    259,
+    272
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    16,
+    10.67
+   ]
+  },
+  "veg_grass_tuft": {
+   "file": "veg_grass_tuft.png",
+   "group": "veg",
+   "image_px": [
+    156,
+    98
+   ],
+   "pivot": [
+    0.5,
+    0.92
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    750,
+    101,
+    1039,
+    284
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    26,
+    16.33
+   ]
+  },
+  "veg_moss": {
+   "file": "veg_moss.png",
+   "group": "veg",
+   "image_px": [
+    168,
+    80
+   ],
+   "pivot": [
+    0.5,
+    0.7
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    389,
+    478,
+    699,
+    624
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    28,
+    13.33
+   ]
+  },
+  "veg_mushrooms": {
+   "file": "veg_mushrooms.png",
+   "group": "veg",
+   "image_px": [
+    144,
+    130
+   ],
+   "pivot": [
+    0.5,
+    0.95
+   ],
+   "source": "terrain02/T08_Cave_Underground_vegetation_Source_v01.png",
+   "source_crop_xyxy": [
+    69,
+    787,
+    321,
+    1015
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "1b40690e56ac2c45cc4a94024748b0863bd4781657a4ed6f7956956bc4dfd95f",
+   "world_px": [
+    24,
+    21.67
+   ]
+  },
+  "wall_earth_end": {
+   "file": "wall_earth_end.png",
+   "group": "wall",
+   "image_px": [
+    84,
+    242
+   ],
+   "pivot": [
+    0.5,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    553,
+    405,
+    650,
+    685
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    14,
+    40.33
+   ]
+  },
+  "wall_earth_run": {
+   "file": "wall_earth_run.png",
+   "group": "wall",
+   "image_px": [
+    402,
+    194
+   ],
+   "pivot": [
+    0.5,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    34,
+    460,
+    469,
+    671
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    67,
+    32.33
+   ]
+  },
+  "wall_earth_strip": {
+   "derived_from": "wall_earth_run.png",
+   "file": "wall_earth_strip.png",
+   "group": "wall",
+   "image_px": [
+    259,
+    194
+   ],
+   "note": "rebuilt from the high-detail run module (inner 86%, ends cross-faded); the supplied strip had a damaged top-left patch",
+   "pivot": [
+    0,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    34,
+    460,
+    469,
+    671
+   ],
+   "source_density_gain": 2.01,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    43,
+    32.33
+   ]
+  },
+  "wall_join_stone_earth": {
+   "file": "d_wall_wide_clean_face_v01.png",
+   "group": "wall",
+   "image_px": [
+    2058,
+    390
+   ],
+   "note": "D wide clean face v01 (Wide Wall and Surfaces), fit-test art in place of the T00 join",
+   "pivot": [
+    0.5,
+    1.0
+   ],
+   "replaces": "wall_join_stone_earth.png",
+   "world_px": [
+    171,
+    32.41
+   ]
+  },
+  "wall_stone_end": {
+   "file": "wall_stone_end.png",
+   "group": "wall",
+   "image_px": [
+    84,
+    250
+   ],
+   "pivot": [
+    0.5,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    554,
+    51,
+    648,
+    330
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    14,
+    41.67
+   ]
+  },
+  "wall_stone_run": {
+   "file": "wall_stone_run.png",
+   "group": "wall",
+   "image_px": [
+    402,
+    194
+   ],
+   "pivot": [
+    0.5,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    35,
+    103,
+    467,
+    312
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    67,
+    32.33
+   ]
+  },
+  "wall_stone_strip": {
+   "derived_from": "wall_stone_run.png",
+   "file": "wall_stone_strip.png",
+   "group": "wall",
+   "image_px": [
+    259,
+    194
+   ],
+   "note": "rebuilt from the high-detail run module (inner 86%, ends cross-faded); the supplied strip had a damaged top-left patch",
+   "pivot": [
+    0,
+    1
+   ],
+   "source": "terrain01/T04_Cave_Wall_modules_Source_v01.png",
+   "source_crop_xyxy": [
+    35,
+    103,
+    467,
+    312
+   ],
+   "source_density_gain": 2.01,
+   "source_sha256": "84d74b87747043536b81c2c14a5bbd916fb253be0ead96e045d0988a1de5bb78",
+   "world_px": [
+    43,
+    32.33
+   ]
+  },
+  "wall_torch": {
+   "file": "wall_torch.png",
+   "group": "light",
+   "image_px": [
+    66,
+    134
+   ],
+   "pivot": [
+    0.5,
+    0.62
+   ],
+   "source": "props01/P01_cave_props_01.png",
+   "source_crop_xyxy": [
+    242,
+    586,
+    467,
+    1046
+   ],
+   "source_density_gain": 2,
+   "source_sha256": "5dd3cc0c75403bf937740f19b0be042cf1493562974b7b5afccf1b4d44765dc5",
+   "world_px": [
+    11,
+    22.33
+   ]
+  }
+ }
+}

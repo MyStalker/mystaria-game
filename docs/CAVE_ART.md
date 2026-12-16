@@ -51,10 +51,17 @@ Other side rooms get a small kobold camp (bedroll, fire pit, crate, rope) or dry
   strip of each terrain, with end pieces and ore overlays for iron and tungsten (and for coal
   with `--classic-ore`). A stone/earth switch too short for the T00 join is blended over half a
   cell each side instead of a hard seam.
-- `cave_ore_face_view.gd`: the coal seam (Morrie's T06 crop, `assets/environment/cave/ore/`)
-  laid over the face of exposed `coal_ore_rock` only, never the rock top, floor or a hidden vein.
-  Stamps sit on a world-anchored grid, so a run reads as one seam, nothing moves on reload, and
-  mining one cell takes away only that face's pieces. Coal still mines and drops as before.
+- `cave_ore_face_view.gd` + `cave_ore_vein.gdshader`: coal veins on the face of exposed
+  `coal_ore_rock` only, never the rock top, floor or a hidden vein (Morrie's coal vein rendering
+  decision, 2026-12-16). Each wall row has one seeded path (from the map seed and the row), so a
+  run of coal cells reads as one continuous vein, also across a stone-to-dirt change. The vein is
+  painted from Morrie's T06 band, kept inside the painted face with feathered edges, and tapers
+  to a point against a wall end (1 px margin) or short of an exposed outer corner (8 px).
+  Mining one cell clears only that section; its neighbours get new tapered ends and nothing
+  re-rolls. Coal in a dirt wall gets a dirt face: `cave_ground_view.gd` settles each ore run's
+  host rock once at setup, so mining never flips it. Collision, drops, generation, lighting and
+  fog are unchanged. Checks: `tests/unit/test_cave_ore_face.gd`; captures:
+  `tests/capture_coal_veins.tscn -- --out=/tmp/coal [--fixtures=...]`.
 - Lighting (torches, the lantern, rock and actor shadows, sight needing light) is its own
   feature: see `docs/LIGHTING.md`.
 - `cave_decal_view.gd`, `cave_light.gd`, `cave_dressing_plan.gd`, `cave_art_library.gd`.
@@ -72,6 +79,28 @@ records the source sheet, its hash and the crop box for every sprite.
 ```
 python3 tools/cave_art/extract_cave_art.py <folder with the six unzipped packs> .
 ```
+
+## D-scale test (off by default)
+
+Morrie's D-scale art test (2026-12-15/16) can be switched on from the command line; nothing
+changes without a flag, and Grid.TILE_SIZE stays 32.
+
+- `--d-art`: the high-detail cave art (`assets/environment/cave_d/`, about 6 image px per world
+  px, same names, world sizes and pivots) plus the 384 px Rascal and kobold runt facings
+  (`assets/characters_d/`). Draw code scales each texture by `CaveArtLibrary.ppu_of()` /
+  `flame_ppu()`, never a global density.
+- `--d-spacing`: presentation only. The camera zooms by 4/3 (cells look 42.7 px apart at the
+  same screen size), and every character drawn through `CharacterSprites`, its shadow and
+  Rascal's carried lantern are drawn at 3/4, so actors keep their size on screen. Map,
+  collision, reach, sight and fog stay in 32 px cells. Fixed lights and props grow with the world.
+- `--d-scale`: both.
+- `features/cave_art/d_scale_demo.gd` applies the switches; `tests/unit/test_d_scale.gd` checks
+  them; `tests/capture_d_scale.tscn` takes the comparison shots
+  (`-- --out=/tmp/d32 --d-art` and `-- --out=/tmp/d43 --d-scale --fixtures=/tmp/d32/fixtures.json`).
+- Import: `python3 -I tools/cave_art/import_d_detail.py <hidetail> <wide> <runt> .` copies the art
+  and writes `cave_d_manifest.json` and `characters_d.json`. The supplied wall strips had a
+  corrupted patch, so the tool rebuilds them from the hidetail run modules, and it uses the wide
+  clean face for the stone/earth join.
 
 ## Checks
 

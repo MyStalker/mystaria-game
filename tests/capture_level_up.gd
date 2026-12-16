@@ -3,7 +3,9 @@ extends Node
 ## being previewed, and after Confirm. Needs a display (xvfb-run).
 ##   godot --path . --resolution 1920x1080 res://tests/capture_level_up.tscn -- --out=/tmp/lvl
 ## Saves <out>_notice.png, _before.png, _plan.png (+1 END, +1 Skill, a Mana Capacity rank and an
-## Agility rank planned; mana selected), _after.png and _hero.png (the Hero page afterwards). Add
+## Agility rank planned; mana selected), _after.png, _hero.png (the Hero page afterwards), and at
+## level 5 _training_plan.png (Accuracy, two Health ranks and a Damage rank planned) and
+## _training_after.png (after Confirm). Add
 ## --resolution 1280x720 for the small layout.
 
 var out := "user://lvl"
@@ -53,6 +55,22 @@ func _ready() -> void:
 	window.hero_page.select(&"mana")
 	await _frames(6)
 	await _shot("hero")
+
+	# Level 5: Accuracy, two Health ranks and a Damage rank planned (6 TP), damage selected.
+	hero.progression.award_contract(&"capture_level_up_5", CombatRules.xp_for_level(5) - hero.progression.xp)
+	await _frames(10)
+	window.open_level_up()
+	await _frames(6)
+	page.step("train", HeroTraining.ACCURACY, 1)
+	page.step("train", HeroTraining.HP, 2)
+	page.step("train", HeroTraining.DAMAGE, 1)
+	page.select(&"damage")
+	await _frames(6)
+	await _shot("training_plan")
+	page.confirm_button.pressed.emit()
+	page.select(&"health")
+	await _frames(6)
+	await _shot("training_after")
 	get_tree().quit()
 
 

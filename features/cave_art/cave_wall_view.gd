@@ -60,8 +60,14 @@ func is_face(cell: Vector2i) -> bool:
 			and ground.class_at(cell + Vector2i(0, 1)) == CaveGroundView.CLASS_OPEN
 
 
+## Host face for `cell`. Ore takes the face of the rock round it (settled once per ore run, see
+## CaveGroundView.ore_host_is_earth), so a coal vein in a dirt wall sits in a dirt face instead of
+## a lone slate block.
 func style_of(cell: Vector2i) -> StringName:
-	return &"earth" if ground.class_at(cell) == CaveGroundView.CLASS_EARTH else &"stone"
+	var cls := ground.class_at(cell)
+	if cls == CaveGroundView.CLASS_ORE:
+		return &"earth" if ground.ore_host_is_earth(cell) else &"stone"
+	return &"earth" if cls == CaveGroundView.CLASS_EARTH else &"stone"
 
 
 func _draw() -> void:
@@ -125,7 +131,7 @@ func _draw_face(cell: Vector2i, style: StringName, t: float) -> void:
 	var sprite := StringName("wall_%s_strip" % style)
 	var tex := lib.texture(sprite)
 	var ws := lib.world_size(sprite)
-	var ppu := lib.ppu
+	var ppu := lib.ppu_of(sprite)
 	var bottom := (cell.y + 1) * t
 	var x0 := cell.x * t
 	var done := 0.0
