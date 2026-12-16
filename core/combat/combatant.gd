@@ -20,6 +20,8 @@ var pool: ResourcePool
 var cell := Vector2i.ZERO
 var footprint := 1
 var raw_hit := 0
+## Raw hit that status buildup scales from (-1: raw_hit). Rascal's trained Damage is left out of it.
+var buildup_hit := -1
 var ap := 0
 var armor := 0
 var attack_bonus := 0
@@ -95,6 +97,7 @@ static func from_hero(sheet: HeroSheet, p_pool: ResourcePool, base_move: int = 6
 	c.aware = true
 	c.pool = p_pool
 	c.raw_hit = sheet.raw_hit()
+	c.buildup_hit = sheet.untrained_raw_hit()
 	c.ap = sheet.weapon_ap()
 	c.armor = sheet.armor_rating()
 	c.attack_bonus = sheet.attack_bonus()
