@@ -255,6 +255,12 @@ func show_finished(run: CraftRun, last: CraftStepReview) -> void:
 		if last != null and last.stored_on_rack > 0:
 			where = "Your pack was full: it is waiting in storage."
 		col.add_child(CraftSkin.label(where, "CraftGood", true))
+		if run.batch_total > 1:
+			var made := 1 + run.batch_made
+			var batch := "Made %d of %d: the first by hand, the rest from its records." % [made, run.batch_total]
+			if made < run.batch_total:
+				batch = "Made %d of %d: the first by hand. The rest stopped: %s" % [made, run.batch_total, run.batch_error]
+			col.add_child(CraftSkin.label(batch, "CraftGood" if made == run.batch_total else "CraftWarn", true))
 		head.add_child(CraftSkin.grade_badge(run.result_grade, 64))
 	else:
 		var failed_at := last.step_name if last != null else "a step"

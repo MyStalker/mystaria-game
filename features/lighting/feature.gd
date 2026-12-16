@@ -350,7 +350,13 @@ func enemies_need_light() -> bool:
 func toggle_lantern() -> bool:
 	if context.tools == null or context.tools.carried_lantern(context.inventory) == null:
 		return false
+	# In combat: on Rascal's turn, once per turn (Stalker, December 16), like its hotbar button.
+	var combat := get_tree().get_first_node_in_group(&"combat") if is_inside_tree() else null
+	if combat != null and combat.has_method(&"lantern_toggle_blocked") and combat.lantern_toggle_blocked() != "":
+		return context.tools.lit_lantern(context.inventory) != null
 	var lit := context.tools.toggle_lantern(context.inventory)
+	if combat != null and combat.has_method(&"note_lantern_toggled"):
+		combat.note_lantern_toggled()
 	update_now()
 	return lit
 

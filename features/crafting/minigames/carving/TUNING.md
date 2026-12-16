@@ -114,7 +114,7 @@ half speed the same. Typical about 59 (C kit, 222 s) against 74 (S kit, 200 s), 
   (`tool_icons`, empty: shapes drawn in code until Morrie's), its number hotkey on a badge, how many working copies
   are at hand and the wear of the one in hand. The button or the number key (top row or keypad) of a tool whose
   copy in hand is broken takes a spare at once. The slots use the project's action-slot art for now.
-- **Up to 99.** The six carving tool items (Boughsteel and Adamantite saw, chisel, file) stack to 99 (`max_stack`,
-  was 1), so up to 99 of each can be brought to the bench in one pack or rack slot; the tool bar counts them. The
-  Shimmer still holds one tool a slot (inventory design). A guess at Stalker's "being able to bring up to 99".
+- **Up to 99 (undone December 16).** The December 15 guess (carving tools stack to 99) was reverted: tools are one
+  a slot again (`max_stack` 1). Stalker meant crafting up to 99 at once; see the crafting quantity notes in
+  docs/DEVLOG.md (R5). The tool bar still counts spare copies across slots.
 - Scoring, bots, par and wear are unchanged (the scripted players never used mouse turning).

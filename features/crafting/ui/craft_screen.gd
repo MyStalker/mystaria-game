@@ -468,15 +468,19 @@ func _set_transmutations(known: bool) -> void:
 
 # --- A run --------------------------------------------------------------------------------------
 
+## Up to 99 at once (Stalker, December 16): with a record for every step they all come from
+## records; otherwise the first is played by hand and the rest come from the records it leaves.
 func _on_craft(recipe_id: StringName, quantity: int) -> void:
-	if quantity > 1:
+	if quantity > 1 and session.start_run(recipe_id).can_repeat_all():
 		_repeat_whole(recipe_id, quantity)
 	else:
-		_start_run(recipe_id)
+		_start_run(recipe_id, quantity - 1)
 
 
-func _start_run(recipe_id: StringName) -> void:
+func _start_run(recipe_id: StringName, batch_more: int = 0) -> void:
 	run = session.start_run(recipe_id)
+	run.batch_more = maxi(batch_more, 0)
+	run.batch_total = 1 + run.batch_more
 	if plays_in_room:
 		run_ready.emit(run)
 		return
@@ -488,16 +492,24 @@ func _start_run(recipe_id: StringName) -> void:
 ## Repeats the whole item `count` times from records (instant, no XP). Stops at the first run
 ## that cannot be repeated all the way.
 func _repeat_whole(recipe_id: StringName, count: int = 1) -> void:
-	var made := 0
-	var reviews: Array[CraftStepReview] = []
-	for i in maxi(count, 1):
-		run = session.start_run(recipe_id)
+	var res := session.make_from_records(recipe_id, maxi(count, 1))
+	if res.run != null:
+		run = res.run
 		_step_bar.bind(run, session.rules.grades)
-		reviews = run.repeat_all()
-		if run.outcome != &"completed":
-			break
-		made += 1
-	_show_summary(reviews, made, count)
+	_show_summary(res.reviews, res.made, count)
+
+
+## The hand-made first copy of a batch is done: the rest come from its records.
+func _finish_batch() -> void:
+	var first := run
+	var res := first.finish_batch()
+	if res.is_empty():
+		_go_home()
+		return
+	if res.run != null and not res.reviews.is_empty():
+		run = res.run
+		_step_bar.bind(run, session.rules.grades)
+	_show_summary(res.reviews, 1 + res.made, first.batch_total, 1)
 
 
 ## Shows whatever the run needs next: the choice for the next step, or home when it is over.
@@ -741,18 +753,24 @@ func _show_review(review: CraftStepReview) -> void:
 	card.show_review(review, session.rules, run.is_finished())
 	card.continue_pressed.connect(_enter_step)
 	card.stop_pressed.connect(_on_stop)
-	card.close_pressed.connect(_go_home)
+	if run.is_finished() and run.batch_more > 0 and run.outcome == &"completed":
+		card.close_pressed.connect(_finish_batch)
+	else:
+		card.close_pressed.connect(_go_home)
 	_center_on_stage(card)
 
 
 ## After repeating from records: one line per step of the last item and what came out. `made` of
-## `asked` items were finished.
-func _show_summary(reviews: Array[CraftStepReview], made: int = 1, asked: int = 1) -> void:
+## `asked` items were finished, the first `by_hand` of them played by hand.
+func _show_summary(reviews: Array[CraftStepReview], made: int = 1, asked: int = 1, by_hand: int = 0) -> void:
 	_clear_stage()
 	_set_mode(Mode.SUMMARY)
 	var card := _card()
 	var box: VBoxContainer = card[1]
-	if reviews.is_empty():
+	if reviews.is_empty() and by_hand > 0:
+		box.add_child(CraftSkin.label("Made %d of %d by hand" % [made, asked], "HeadingLabel"))
+		box.add_child(CraftSkin.label("The other %d could not be repeated: %s" % [asked - made, run.batch_error if run.batch_error != "" else run.last_error], "CraftWarn", true))
+	elif reviews.is_empty():
 		box.add_child(CraftSkin.label("Nothing could be repeated.", "HeadingLabel"))
 		box.add_child(CraftSkin.label(run.last_error, "CraftWarn", true))
 	else:
@@ -765,11 +783,14 @@ func _show_summary(reviews: Array[CraftStepReview], made: int = 1, asked: int = 
 		if run.outcome == &"completed":
 			CraftAudio.play(StringName("craft_grade_" + CraftGrade.letter(run.result_grade).to_lower()))
 			var made_text := "Made: %s." % CraftItems.label(run.result_item, run.result_grade)
-			if asked > 1:
+			if asked > 1 and by_hand > 0:
+				made_text = "Made %d of %d: the first by hand, the rest from its records (%s each)." % [made, asked, CraftItems.label(run.result_item, run.result_grade)]
+			elif asked > 1:
 				made_text = "Made %d of %d: %s each." % [made, asked, CraftItems.label(run.result_item, run.result_grade)]
 			box.add_child(CraftSkin.label(made_text, "CraftGood", true))
 		elif asked > 1 and made > 0:
-			box.add_child(CraftSkin.label("Made %d of %d before a step could not be repeated: %s" % [made, asked, run.last_error], "CraftWarn", true))
+			var how := " (the first by hand)" if by_hand > 0 else ""
+			box.add_child(CraftSkin.label("Made %d of %d%s before a step could not be repeated: %s" % [made, asked, how, run.last_error], "CraftWarn", true))
 		box.add_child(CraftSkin.label("Repeats charge the recorded costs and pay no XP.", "CraftDim"))
 	var foot := CraftSkin.hbox(UiTokens.SPACE_M)
 	foot.alignment = BoxContainer.ALIGNMENT_END

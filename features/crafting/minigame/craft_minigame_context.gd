@@ -157,7 +157,7 @@ func tool_copies(role: StringName) -> Array[Dictionary]:
 	if workshop == null:
 		return out
 	var imp := implement(role)
-	for c in workshop.wear.copies_for_design(role, [workshop.rack, carried]):
+	for c in workshop.wear.copies_for_design(role, workshop.tool_places(carried)):
 		c["equipped"] = c.item_id == imp.item_id and c.grade == imp.grade and c.index == imp.copy_index
 		out.append(c)
 	return out

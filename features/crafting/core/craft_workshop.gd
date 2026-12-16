@@ -92,6 +92,17 @@ func kit_grade(rules: CraftRules) -> int:
 	return g
 
 
+## Every place crafting takes a tool from (Stalker, December 16: "crafting works with items both
+## from your inventory and storage"): the rack (home storage), Rascal's pack and its Shimmer.
+func tool_places(carried: Inventory = null) -> Array[Inventory]:
+	var out: Array[Inventory] = [rack]
+	if carried != null:
+		out.append(carried)
+		if carried.shimmer != null:
+			out.append(carried.shimmer)
+	return out
+
+
 ## Rascal's best working tool of a design, looking on the rack and in `carried` (his
 ## inventory). Broken copies are skipped. With `workpiece` given, a tool that works that
 ## material faster wins over a higher grade (an Adamantite file beats a grade S Boughsteel file
@@ -99,8 +110,9 @@ func kit_grade(rules: CraftRules) -> int:
 func best_tool(design: StringName, carried: Inventory = null, workpiece: CraftMaterialDef = null) -> Dictionary:
 	var best := {}
 	var best_speed := -1.0
-	wear.sync([rack, carried])
-	for inv: Inventory in [rack, carried]:
+	var places := tool_places(carried)
+	wear.sync(places)
+	for inv: Inventory in places:
 		if inv == null:
 			continue
 		for s in CraftItems.all_stacks(inv):

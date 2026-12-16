@@ -5,7 +5,7 @@ extends SmeltingConfig
 ## them.
 ##
 ## Sintering reuses the smelting furnace whole (the spec asks for the existing heating mechanics,
-## not a new furnace): bellows, coal on the fire bed, ash, the draught, the lopsided-fire meter
+## not a new furnace): bellows, coal on the fire bed, ash, the lopsided-fire meter
 ## and the burn meter all work exactly as in smelting and are tuned by the inherited settings
 ## below (SmeltingConfig). What is different is here: the compacts are held in a band below
 ## melting until they have soaked long enough, and too long above it slumps them.
@@ -16,6 +16,9 @@ extends SmeltingConfig
 ##   - stamina per pump, shovelful, sweep and hammer swing: stamina.tres (the same as smelting)
 
 @export_group("Sintering")
+## The draught's slow push on the temperature (inherited from smelting). Off: "I want sintering
+## to have no drift for now" (Stalker, December 16). Turn on to bring smelting's draught back.
+@export var draught: bool = false
 ## Lowest temperature at which the compacts sinter, with the A forge. Below it, nothing happens.
 ## The forge's tolerance widens or narrows the band around the ideal, as in smelting.
 @export var sinter_band_min: float = 1300.0

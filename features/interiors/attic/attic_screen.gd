@@ -236,6 +236,8 @@ func _show_work() -> void:
 
 
 func _show_finished() -> void:
+	# "Up to 99 at once": the first was made by hand here; the rest come from its records now.
+	run.finish_batch()
 	stage = Stage.FINISHED
 	work_target = &""
 	view.eligible = NOTHING.duplicate()

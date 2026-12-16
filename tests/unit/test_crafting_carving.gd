@@ -824,7 +824,7 @@ func test_both_faces_are_put_down_and_picked_up() -> void:
 	again.queue_free()
 
 
-# --- R4: the tool bar and up to 99 tools (Stalker's notes after the full demo) -----------------------------
+# --- R4: the tool bar and spare tools (Stalker's notes after the full demo) -----------------------------
 
 func test_the_tool_bar_has_a_labelled_button_with_icon_and_hotkey_per_tool() -> void:
 	var game := _open(_ctx())
@@ -880,36 +880,28 @@ func test_choosing_a_broken_tool_takes_a_spare() -> void:
 	game.queue_free()
 
 
-## "As well as being able to bring up to 99" (R4, read as: carving tools stack to 99, so up to 99
-## of each can be brought to the bench in one slot; a guess, see the R4 notes in TUNING.md).
-func test_up_to_99_carving_tools_can_be_brought_and_are_counted() -> void:
+## Carving tools are one to a slot again (Stalker, December 16: "up to 99" meant crafting up to 99
+## at once, not 99 tools at the bench). Spare copies across slots are still counted on the bar.
+func test_carving_tools_are_one_a_slot_and_spares_across_slots_are_counted() -> void:
 	var pack := Inventory.new(6)
 	for id in [&"boughsteel_carving_saw", &"adamantite_carving_saw", &"boughsteel_carving_chisel",
 			&"adamantite_carving_chisel", &"boughsteel_file", &"adamantite_file"]:
 		var item := CraftItems.variant(id, CraftGrade.C)
-		check_eq(pack.stack_limit(item), 99, "%s stacks to 99" % id)
-	var left := CraftItems.add(pack, &"boughsteel_carving_saw", 120, CraftGrade.C)
-	check_eq(left, 0, "120 saws fit")
-	check_eq(pack.slots[0].qty, 99, "99 in the first slot")
-	check_eq(pack.slots[1].qty, 21, "the rest in the next")
-	# A session that brings 99 of each carving tool: every copy tracked and counted on the bar.
+		check_eq(pack.stack_limit(item), 1, "%s is one to a slot" % id)
 	var s := CraftSession.standalone({"kit_grade": CraftGrade.C, "station_tier": &"low"})
 	for id in [&"boughsteel_carving_saw", &"boughsteel_carving_chisel", &"boughsteel_file"]:
 		for st in CraftItems.stacks(s.workshop.rack, id):
 			CraftItems.remove(s.workshop.rack, id, st.qty, st.grade)
-		CraftItems.add(s.workshop.rack, id, 99, CraftGrade.C)
-		check_eq(CraftItems.count(s.workshop.rack, id), 99, "99 %s on the rack" % id)
+		CraftItems.add(s.workshop.rack, id, 4, CraftGrade.C)
+		check_eq(CraftItems.count(s.workshop.rack, id), 4, "4 %s on the rack, one a slot" % id)
 	var ctx := CraftBench.context(&"trufula_haft", &"carve", {"session": s, "seed": 7})
 	var game := _open(ctx)
 	for r in CarvingMinigame.ROLES:
-		check_eq(ctx.tool_copies(r).size(), 99, "99 copies of %s tracked" % r)
-		check_eq(game.tool_bar.button_for(r).copies_text(), "99 at hand", "and counted on its button")
-	# Wearing one out still leaves 98.
+		check_eq(ctx.tool_copies(r).size(), 4, "4 copies of %s tracked" % r)
+		check_eq(game.tool_bar.button_for(r).copies_text(), "4 at hand", "and counted on its button")
+	# Wearing one out still leaves 3, and a spare is taken at once.
 	ctx.charge_wear(SAW, ctx.tool_condition(SAW).max / ctx.tool_wear_factor(SAW) + 1.0)
 	game.choose_tool(SAW)
 	check(game.tool_ready(SAW), "a spare is taken")
-	check_eq(game.working_copies(SAW), 98, "98 left")
-	# The Shimmer still holds tools one to a slot (inventory design), only the pack and rack stack.
-	var big := Inventory.starting_pack()
-	check_eq(big.shimmer.stack_limit(CraftItems.variant(&"boughsteel_carving_saw", CraftGrade.C)), 1, "the Shimmer keeps one tool a slot")
+	check_eq(game.working_copies(SAW), 3, "3 left")
 	game.queue_free()

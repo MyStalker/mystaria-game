@@ -89,6 +89,28 @@ func start_run(recipe_id: StringName) -> CraftRun:
 	return CraftRun.new(self, recipe)
 
 
+## Makes `count` copies of a recipe from records, one whole run after another (instant, no XP).
+## Stops at the first run that cannot be repeated all the way; a run stopped partway keeps what
+## it made (stop at a safe point). Returns {"made", "reviews" (the last run's), "run" (the last
+## run), "error" (why it stopped early, or "")}.
+func make_from_records(recipe_id: StringName, count: int) -> Dictionary:
+	var out := {"made": 0, "reviews": [] as Array[CraftStepReview], "run": null, "error": ""}
+	for i in maxi(count, 0):
+		var r := start_run(recipe_id)
+		if r == null:
+			break
+		out.run = r
+		var reviews: Array[CraftStepReview] = r.repeat_all()
+		out.reviews = reviews
+		if r.outcome != &"completed":
+			out.error = r.last_error if r.last_error != "" else "A step has no usable record."
+			if not r.is_finished():
+				r.stop()
+			break
+		out.made += 1
+	return out
+
+
 ## Starts a run that picks up unfinished work where it was put down.
 func resume_run(w: CraftWorkpiece) -> CraftRun:
 	var recipe := catalog.recipe(w.recipe_id)

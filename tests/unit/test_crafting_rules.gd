@@ -720,3 +720,69 @@ func test_silver_keeps_two_decimals() -> void:
 	check_near(p.silver, 2.5, 0.0001, "silver is kept to two decimal places")
 	p.silver = 12.345
 	check_near(p.silver, 12.35, 0.0001, "and rounded to the nearest hundredth")
+
+
+## "Crafting works with items both from your inventory and storage. In terms of taking tools and
+## ingredients" (Stalker, December 16): the pack, its Shimmer and home storage (the rack) alike.
+func test_crafting_takes_ingredients_from_pack_shimmer_and_storage() -> void:
+	var pack := Inventory.starting_pack()
+	var s := _session({"inventory": pack})
+	for st in CraftItems.stacks(s.workshop.rack, &"iron_ore"):
+		CraftItems.remove(s.workshop.rack, &"iron_ore", st.qty, st.grade)
+	CraftItems.add(pack, &"iron_ore", 2)
+	CraftItems.add(pack.shimmer, &"iron_ore", 2)
+	CraftItems.add(s.workshop.rack, &"iron_ore", 2)
+	check_eq(s.store.count(&"iron_ore"), 6, "counted across the pack, the Shimmer and storage")
+	var plan := s.store.take(&"iron_ore", 5)
+	check(plan.ok, "five can be taken from the three together")
+	check_eq(s.store.count(&"iron_ore"), 1, "one left")
+	check(not s.store.take(&"iron_ore", 2).ok, "all or nothing")
+	check_eq(s.store.count(&"iron_ore"), 1, "nothing taken by the refused take")
+	# Results still go to the pack first, then storage, never into the Shimmer.
+	var used := pack.shimmer.used_slots()
+	s.store.add(&"coal", 3)
+	check_eq(pack.shimmer.used_slots(), used, "results do not land in the Shimmer")
+
+
+func test_crafting_takes_tools_from_storage_pack_or_shimmer() -> void:
+	var pack := Inventory.starting_pack()
+	var s := _session({"inventory": pack})
+	var design := &"file"
+	for id in [&"boughsteel_file", &"adamantite_file"]:
+		for st in CraftItems.stacks(s.workshop.rack, id):
+			CraftItems.remove(s.workshop.rack, id, st.qty, st.grade)
+	check(s.workshop.best_tool(design, pack).is_empty(), "no file anywhere")
+	CraftItems.add(pack.shimmer, &"boughsteel_file", 1, CraftGrade.B)
+	var best := s.workshop.best_tool(design, pack)
+	check_eq(best.get("item_id", &""), &"boughsteel_file", "a file kept in the Shimmer is found")
+	CraftItems.remove(pack.shimmer, &"boughsteel_file", 1, CraftGrade.B)
+	CraftItems.add(pack, &"boughsteel_file", 1, CraftGrade.C)
+	check_eq(s.workshop.best_tool(design, pack).get("grade", CraftGrade.NONE), CraftGrade.C, "one in the pack is found")
+	CraftItems.add(s.workshop.rack, &"boughsteel_file", 1, CraftGrade.A)
+	check_eq(s.workshop.best_tool(design, pack).get("grade", CraftGrade.NONE), CraftGrade.A, "and the better one in storage wins")
+	check_eq(s.workshop.tool_places(pack).size(), 3, "storage, pack and Shimmer")
+
+
+## A step's ingredients split between the pack and storage, with its tool only in storage.
+func test_a_step_runs_with_ingredients_split_between_pack_and_storage() -> void:
+	var s := _session()
+	for id in [&"iron_ore", &"coal"]:
+		for st in CraftItems.stacks(s.workshop.rack, id):
+			CraftItems.remove(s.workshop.rack, id, st.qty, st.grade)
+		for st in CraftItems.stacks(s.inventory, id):
+			CraftItems.remove(s.inventory, id, st.qty, st.grade)
+	CraftItems.add(s.inventory, &"iron_ore", 2)
+	CraftItems.add(s.workshop.rack, &"iron_ore", 4)
+	CraftItems.add(s.workshop.rack, &"coal", 3)
+	var run := s.start_run(&"boughsteel_billets")
+	var option := run.manual_option()
+	check(option.ok, "the first step can start with ore in both places: %s" % option.get("reason", ""))
+	var before := s.store.count(&"iron_ore")
+	run.begin_manual()
+	check(s.store.count(&"iron_ore") < before, "it took ore")
+	check(CraftItems.count(s.inventory, &"iron_ore") == 0 or CraftItems.count(s.workshop.rack, &"iron_ore") < 4, "drawing on both places as needed")
+
+
+func test_sintering_has_no_draught_for_now() -> void:
+	var cfg := load("res://data/config/crafting/sintering.tres") as SinteringConfig
+	check(cfg != null and not cfg.draught, "the sintering draught is off by default")

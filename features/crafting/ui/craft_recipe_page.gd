@@ -122,9 +122,16 @@ func material_needs() -> Array[Dictionary]:
 	return out
 
 
-## Highest quantity the selector allows: several at once repeat every step from its records.
+## Highest quantity the selector allows: always up to 99 at once (Stalker, December 16). With a
+## record for every step they are all repeated from records; otherwise the first is played by
+## hand and the rest are repeated from the records it leaves.
 func max_quantity() -> int:
-	return UiTokens.CRAFT_QUANTITY_MAX if preview != null and preview.can_repeat_all() else 1
+	return UiTokens.CRAFT_QUANTITY_MAX if preview != null else 1
+
+
+## True when several at once can all come from records (no hand-made first copy).
+func batch_from_records() -> bool:
+	return preview != null and preview.can_repeat_all()
 
 
 func set_quantity(q: int) -> void:
@@ -302,8 +309,15 @@ func _refresh_craft() -> void:
 		return
 	if quantity > 1:
 		_craft.text = "Craft %d" % quantity
-		_craft.disabled = false
-		_craft.tooltip_text = "Craft %d\nRepeats every step %d times from its records: instant, recorded costs, no XP. Stops early if materials run out." % [quantity, quantity]
+		if batch_from_records():
+			_craft.disabled = false
+			_craft.tooltip_text = "Craft %d\nRepeats every step %d times from its records: instant, recorded costs, no XP. Stops early if materials run out." % [quantity, quantity]
+		else:
+			var missing := preview.current_step_missing()
+			_craft.disabled = not missing.is_empty()
+			_craft.tooltip_text = "Craft %d\nYou play the first one by hand; the other %d are then repeated from the records it leaves: instant, recorded costs, no XP. Stops early if materials run out." % [quantity, quantity - 1]
+			if _craft.disabled:
+				_craft.tooltip_text += "\nMissing for the first step: " + ", ".join(missing) + "."
 		return
 	_craft.text = "Craft"
 	var first_missing := preview.current_step_missing()
@@ -312,8 +326,7 @@ func _refresh_craft() -> void:
 		_craft.tooltip_text = "Craft\nMissing for the first step: " + ", ".join(first_missing) + "."
 	else:
 		_craft.tooltip_text = "Craft\nShows every step across the top and starts with the first one."
-	if max_quantity() == 1:
-		_craft.tooltip_text += "\nMaking several at once needs a record for every step: craft one by hand first."
+	_craft.tooltip_text += "\nUp to %d at once: raise the count beside the button." % max_quantity()
 
 
 func _refresh_practice() -> void:
@@ -357,9 +370,8 @@ class QuantitySelector extends PanelContainer:
 		_label.text = str(value)
 		_minus.disabled = value <= 1
 		_plus.disabled = value >= limit
-		var why := "" if limit > 1 else "\nSeveral at once repeat every step from its records: craft one by hand first."
-		_plus.tooltip_text = "More" + why
-		tooltip_text = "Quantity\nHow many to make." + why
+		_plus.tooltip_text = "More"
+		tooltip_text = "Quantity\nHow many to make, up to %d at once." % limit
 
 	func _make_custom_tooltip(for_text: String) -> Object:
 		return CraftSkin.tooltip(for_text)

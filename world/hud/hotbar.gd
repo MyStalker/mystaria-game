@@ -948,8 +948,9 @@ func _show_light_slot(s: UiHotbarSlot, item: LightItemDef) -> void:
 	s.pips = PackedStringArray()
 	s.pip_attack = false
 	if ToolBelt.is_lantern(item):
-		# GUESS (R4 lantern): toggling the shutter is free in combat, on Rascal's turn.
-		s.disabled = in_combat_mode() and not rebind_mode and (combat == null or not combat.is_player_turn())
+		# Free in combat (spends no actions), on Rascal's turn, once per turn (Stalker, December 16).
+		s.disabled = in_combat_mode() and not rebind_mode and (combat == null or not combat.is_player_turn()
+				or (combat.has_method(&"lantern_toggle_blocked") and combat.lantern_toggle_blocked() != ""))
 	else:
 		s.disabled = in_combat_mode() and not rebind_mode
 	s.set_pressed_no_signal(false)
@@ -1086,7 +1087,7 @@ func _light_tooltip(index: int, item: LightItemDef, n: int, lit: bool) -> String
 	var lines := PackedStringArray([item.display_name])
 	if ToolBelt.is_lantern(item):
 		lines.append("Lit: the shutter is open." if lit else ("Shutter closed." if n > 0 else "None carried"))
-		lines.append("Free: spends no actions." if in_combat_mode() else "Hangs at the belt: no hand needed.")
+		lines.append("Free: spends no actions, once per turn." if in_combat_mode() else "Hangs at the belt: no hand needed.")
 		lines.append("Click or press its key (or L) to open or close the shutter.")
 	else:
 		lines.append("Burning in the off hand." if lit else ("Carried: %d" % n if n > 0 else "None carried"))
@@ -1277,13 +1278,20 @@ func use_item(item: ItemDef) -> String:
 func use_light(item: LightItemDef) -> String:
 	var tools := context.tools
 	if ToolBelt.is_lantern(item):
-		if in_combat_mode() and combat != null and not combat.is_player_turn():
+		if in_combat_mode() and combat != null and combat.has_method(&"lantern_toggle_blocked"):
+			var why: String = combat.lantern_toggle_blocked()
+			if why != "":
+				_note(why)
+				return "not your turn" if not combat.is_player_turn() else "once per turn"
+		elif in_combat_mode() and combat != null and not combat.is_player_turn():
 			_note("Wait for your turn")
 			return "not your turn"
 		if context.inventory == null or context.inventory.count(item) <= 0:
 			_note("No %s carried" % item.display_name.to_lower())
 			return "none"
 		var lit: bool = tools.toggle_lantern(context.inventory, item)
+		if in_combat_mode() and combat != null and combat.has_method(&"note_lantern_toggled"):
+			combat.note_lantern_toggled()
 		_update_lights()
 		_note("%s lit" % item.display_name if lit else "%s shuttered" % item.display_name)
 		return "lit" if lit else "shuttered"

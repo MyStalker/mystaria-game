@@ -53,8 +53,8 @@ extends CraftMinigame
 ##     Placeholder look on the project's action-slot art until Morrie paints bespoke buttons and
 ##     icons (CarvingConfig.tool_icons is the icon hook). Choosing a tool whose copy in hand is
 ##     broken takes a spare at once.
-##   * Carving tools stack to 99 (data/items), so up to 99 of each can be brought to the bench;
-##     the tool bar counts them (a guess at "being able to bring up to 99").
+##   * Spare copies of each tool (one a slot) are counted on the tool bar. (The December 15 guess
+##     that tools stack to 99 was undone on December 16: "up to 99" meant crafting up to 99 at once.)
 ##
 ## Grade rules (MINIGAME_INTERFACE.md): a cruder saw cuts a wider kerf, cruder tools take less per
 ## stroke or blow, a worse hammer has a smaller sweet spot. None of it lowers the best score.
@@ -387,7 +387,7 @@ func select_tool(r: StringName) -> void:
 
 
 ## The tool bar and the number keys: makes `r` the tool in hand and, if the copy in hand is
-## broken, takes a working spare at once (so 99 copies brought along need no hunting in the tray).
+## broken, takes a working spare at once (so spares brought along need no hunting in the tray).
 func choose_tool(r: StringName) -> void:
 	if not ROLES.has(r) or not accepting_input() or reviewing:
 		return

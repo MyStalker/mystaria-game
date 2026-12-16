@@ -47,6 +47,8 @@ var structure: Node
 var environment: Node
 var enemies: Array[EnemyActor] = []
 var encounter: Encounter
+## Rascal opened or closed his lantern this turn (once per turn in combat). See lantern_toggle_blocked.
+var lantern_toggled_this_turn := false
 var in_combat := false
 var selected_action: StringName = &""
 var highlighted: Combatant
@@ -698,6 +700,7 @@ func _on_log(t: String) -> void:
 func _enter_combat(enc: Encounter, opening: Encounter.Opening, initial: Array) -> void:
 	encounter = enc
 	in_combat = true
+	lantern_toggled_this_turn = false
 	if environment != null:
 		environment.turn_based = true
 	for arrow in arrows.duplicate():
@@ -869,12 +872,32 @@ func is_player_turn() -> bool:
 	return in_combat and encounter != null and encounter.active and encounter.current() == encounter.player()
 
 
+## In combat the lantern's shutter can be opened or closed once per turn, on Rascal's turn
+## (Stalker, December 16). Why it can't be now ("" when it can). Out of combat: always.
+func lantern_toggle_blocked() -> String:
+	if not in_combat:
+		return ""
+	if not is_player_turn():
+		return "Wait for your turn"
+	if lantern_toggled_this_turn:
+		return "The lantern can be opened or closed once per turn"
+	return ""
+
+
+## Call after the lantern was toggled (counts against this turn in combat).
+func note_lantern_toggled() -> void:
+	if in_combat:
+		lantern_toggled_this_turn = true
+
+
 func is_busy() -> bool:
 	return _busy > 0.0
 
 
 func _on_turn_started(c: Combatant) -> void:
 	_fire_buildup_taken.erase(c)
+	if c.is_player:
+		lantern_toggled_this_turn = false
 	hud.rebuild_portraits()
 	if c.is_player:
 		context.camera.target = context.rascal

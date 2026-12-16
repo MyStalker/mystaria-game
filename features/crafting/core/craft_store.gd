@@ -4,19 +4,25 @@ extends RefCounted
 ## then the workshop's own storage (its rack). Results that do not fit in his pack are left on
 ## the rack, so a full pack never destroys a finished piece.
 
-## Carried inventory first, workshop storage after.
+## Carried inventory first, workshop storage after. Results go here (add).
 var inventories: Array[Inventory] = []
+## Where materials are counted and taken from: each inventory followed by its Shimmer, so
+## crafting draws from the pack, the Shimmer and home storage alike (Stalker, December 16).
+var sources: Array[Inventory] = []
 
 
 func _init(p_inventories: Array[Inventory] = []) -> void:
 	for inv in p_inventories:
 		if inv != null:
 			inventories.append(inv)
+			sources.append(inv)
+			if inv.shimmer != null:
+				sources.append(inv.shimmer)
 
 
 func count(item_id: StringName, grade: int = CraftGrade.NONE) -> int:
 	var total := 0
-	for inv in inventories:
+	for inv in sources:
 		total += CraftItems.count(inv, item_id, grade)
 	return total
 
@@ -24,7 +30,7 @@ func count(item_id: StringName, grade: int = CraftGrade.NONE) -> int:
 ## How many are held at `min_grade` or better (ungraded items always count).
 func count_at_least(item_id: StringName, min_grade: int) -> int:
 	var total := 0
-	for inv in inventories:
+	for inv in sources:
 		total += CraftItems.count_at_least(inv, item_id, min_grade)
 	return total
 
@@ -32,7 +38,7 @@ func count_at_least(item_id: StringName, min_grade: int) -> int:
 ## Everything held of one item, merged by grade, best first: [{grade, quality, qty}].
 func stacks(item_id: StringName) -> Array[Dictionary]:
 	var by_grade := {}
-	for inv in inventories:
+	for inv in sources:
 		for s in CraftItems.stacks(inv, item_id):
 			if by_grade.has(s.grade):
 				by_grade[s.grade].qty += s.qty
@@ -73,7 +79,7 @@ func take(item_id: StringName, qty: int, best_first: bool = true, min_grade: int
 		return plan
 	for t in plan.taken:
 		var left: int = t.qty
-		for inv in inventories:
+		for inv in sources:
 			var n := mini(left, CraftItems.count(inv, item_id, t.grade))
 			if n > 0:
 				CraftItems.remove(inv, item_id, n, t.grade)

@@ -57,6 +57,15 @@ var use_best_inputs: bool = false:
 			use_best_inputs = v
 			_refresh_held()
 
+## "Up to 99 at once" (Stalker, December 16): how many more copies to make from records once this
+## run (played by hand) completes. finish_batch() makes them and zeroes this.
+var batch_more: int = 0
+## Copies asked for in all (this one plus batch_more), kept after finish_batch() for the summary.
+var batch_total: int = 1
+## Copies finish_batch() made after this one, and why it stopped short ("" when it did not).
+var batch_made: int = 0
+var batch_error: String = ""
+
 var _open: Dictionary = {}
 ## Unfinished work this run picks up (null for a fresh run). Its step is resumed without
 ## consuming inputs again; the steps before it count as already done.
@@ -560,6 +569,21 @@ func run_automatic() -> CraftStepReview:
 # --- Stopping ---------------------------------------------------------------------------------
 
 ## Stops at a safe point. What has been made so far stays in the inventory.
+## Makes the rest of an "up to 99" batch from the records this run just left. Only after the run
+## completed; does nothing (and returns {}) otherwise or when no batch was asked for. Returns
+## CraftSession.make_from_records's answer.
+func finish_batch() -> Dictionary:
+	if batch_more <= 0 or outcome != &"completed":
+		return {}
+	var more := batch_more
+	batch_total = 1 + more
+	batch_more = 0
+	var res := session.make_from_records(recipe.id, more)
+	batch_made = res.made
+	batch_error = res.error
+	return res
+
+
 func stop() -> void:
 	if can_stop():
 		_finish(&"stopped")

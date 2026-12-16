@@ -170,3 +170,13 @@ func test_the_hammer_hint_is_on_screen_and_nothing_drifts() -> void:
 		drift = maxf(drift, absf(sh.pos.x - x0))
 	check(drift <= 0.01, "a shovel held still stays put (moved %.3f)" % drift)
 	stage.queue_free()
+
+
+## "I want sintering to have no drift for now" (Stalker, December 16): the draught never pushes
+## the heat, even with the worst furnace and bellows (where smelting's draught is strongest).
+func test_sintering_has_no_drift_for_now() -> void:
+	var game := _open({"station_tier": &"low", "kit_grade": CraftGrade.C})
+	check_eq(game.draught_amplitude, 0.0, "no draught swing")
+	for t in [0.0, 1.5, 3.0, 7.0, 11.0]:
+		check_eq(game.draught_offset(t), 0.0, "no push at %.1f s" % t)
+	game.queue_free()

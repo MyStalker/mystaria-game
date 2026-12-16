@@ -219,6 +219,16 @@ func test_lights_in_combat() -> void:
 	var r := bar.activate(12)
 	check_eq(r, "lit" if not was_lit else "shuttered", "the lantern toggles in combat")
 	check_eq(me.actions_left, 2, "free: no action spent (GUESS)")
+	# Once per turn (Stalker, December 16): a second press this turn changes nothing.
+	var now_lit := belt.lit_lantern(inv) != null
+	check_eq(bar.activate(12), "once per turn", "a second toggle this turn is refused")
+	check_eq(belt.lit_lantern(inv) != null, now_lit, "the shutter stays as it was")
+	bar.refresh()
+	check(bar.slots[12].disabled, "the button greys out for the rest of the turn")
+	check_eq(_lighting().toggle_lantern(), now_lit, "L is refused too")
+	# A new turn of Rascal's allows one more.
+	feature._on_turn_started(me)
+	check_eq(bar.activate(12), "shuttered" if now_lit else "lit", "next turn it toggles again")
 	check_eq(bar.activate(13), "locked", "a torch can't be taken in hand in combat")
 	check(belt.off_hand == null, "off hand unchanged")
 	await _teardown()

@@ -2,7 +2,7 @@ class_name CarvingToolBar
 extends HBoxContainer
 ## R4 (Stalker, December 15): the carving tools as a bar of buttons under the bench. Each button
 ## carries the tool's name, an icon and its number hotkey (1, 2, 3, the same keys that pick it),
-## how many working copies are at hand (up to 99 a stack, and more across stacks) and the wear of
+## how many working copies are at hand (one a slot, counted across slots) and the wear of
 ## the copy in hand. Clicking a button, like its number key, makes it the tool in hand; if that
 ## copy is broken a working spare is taken at once (CarvingMinigame.choose_tool).
 ##

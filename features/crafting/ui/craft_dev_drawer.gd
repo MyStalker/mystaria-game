@@ -175,7 +175,7 @@ func give_expansion_materials() -> void:
 func give_adamantite_carving_tools() -> void:
 	for id in [&"adamantite_carving_saw", &"adamantite_carving_chisel", &"adamantite_file"]:
 		CraftItems.add(session.workshop.rack, id, 1, CraftGrade.C)
-	session.workshop.wear.sync([session.workshop.rack, session.inventory])
+	session.workshop.wear.sync(session.workshop.tool_places(session.inventory))
 	_done("Hung an Adamantite carving saw, chisel and file on the rack.")
 
 

@@ -97,16 +97,24 @@ func test_process_nodes_follow_the_chain_length() -> void:
 	_cleanup(screen)
 
 
-func test_quantity_needs_a_whole_item_record() -> void:
-	var screen := _screen()
+## "Up to 99" means crafting up to 99 at once (Stalker, December 16). With no records yet the
+## first is played by hand and the rest come from the records it leaves.
+func test_up_to_99_at_once_first_by_hand_then_from_its_records() -> void:
+	var screen := _screen([[&"iron_ore", 30], [&"coal", 15], [&"wooden_handle", 2]])
 	await get_tree().process_frame
 	screen._select_recipe(&"boughsteel_billets")
 	var page := screen._recipe_page
-	check_eq(page.max_quantity(), 1, "a first craft is made one at a time")
-	page.set_quantity(5)
-	check_eq(page.quantity, 1, "and the selector will not go higher")
-	screen.dev_drawer.give_materials()
-	screen._start_run(&"boughsteel_billets")
+	check_eq(page.max_quantity(), UiTokens.CRAFT_QUANTITY_MAX, "up to 99 even before any record")
+	check(not page.batch_from_records(), "no records yet: the first is played by hand")
+	page.set_quantity(150)
+	check_eq(page.quantity, UiTokens.CRAFT_QUANTITY_MAX, "never more than 99")
+	page.set_quantity(3)
+	check_eq(page._craft.text, "Craft 3", "the button says how many")
+	check(not page._craft.disabled, "and can be pressed")
+	check(page._craft.tooltip_text.contains("first one by hand"), "the tooltip says the first is by hand")
+	screen._on_craft(&"boughsteel_billets", 3)
+	var first := screen.run
+	check_eq(first.batch_more, 2, "two more are waiting for the records")
 	for i in 3:
 		if i > 0:
 			screen._enter_step()
@@ -116,12 +124,41 @@ func test_quantity_needs_a_whole_item_record() -> void:
 		game.precision_value = 1.0
 		game.submit()
 		await get_tree().process_frame
+	check(first.is_finished() and first.outcome == &"completed", "the first was made by hand")
+	var item := first.result_item
+	var after_one := screen.session.store.count(item)
+	screen._finish_batch()
+	check_eq(first.batch_made, 2, "the other two came from its records")
+	check_eq(screen.session.store.count(item), after_one * 3, "three in all")
+	var text := " ".join(_labels(screen))
+	check(text.contains("Made 3 of 3"), "the summary says 3 of 3: " + text)
+	# Now every step has a record: several at once all come from records.
 	screen._go_home()
 	screen._select_recipe(&"boughsteel_billets")
-	page = screen._recipe_page
-	check_eq(page.max_quantity(), UiTokens.CRAFT_QUANTITY_MAX, "with every step recorded, several can be made")
-	page.set_quantity(3)
-	check_eq(page.quantity, 3, "the selector takes it")
+	check(screen._recipe_page.batch_from_records(), "with every step recorded, all come from records")
+	_cleanup(screen)
+
+
+## Running out partway through the batch stops it and says how many were made.
+func test_a_batch_stops_short_when_materials_run_out() -> void:
+	var screen := _screen([[&"iron_ore", 12], [&"coal", 6], [&"wooden_handle", 2]])
+	await get_tree().process_frame
+	screen._on_craft(&"boughsteel_billets", 99)
+	var first := screen.run
+	for i in 3:
+		if i > 0:
+			screen._enter_step()
+		screen._on_play()
+		var game := screen._minigame as CraftStandInMinigame
+		game.speed_value = 1.0
+		game.precision_value = 1.0
+		game.submit()
+		await get_tree().process_frame
+	screen._finish_batch()
+	check(first.batch_made < 98, "it could not make all 99")
+	check(first.batch_error != "", "and says why")
+	var text := " ".join(_labels(screen))
+	check(text.contains("of 99"), "the summary counts against 99: " + text)
 	_cleanup(screen)
 
 

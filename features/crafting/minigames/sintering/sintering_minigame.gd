@@ -5,8 +5,9 @@ extends SmeltingMinigame
 ##
 ## This is the smelting minigame with a different goal, by design: the spec asks to reuse the
 ## existing heating mechanics rather than build a second furnace. Everything about the fire is
-## smelting's (bellows on Space, coal on the shovel, ash, the brush, the draught, the lopsided-fire
-## meter), and SmeltingBots play it unchanged. What changes:
+## smelting's (bellows on Space, coal on the shovel, ash, the brush, the lopsided-fire meter), and
+## SmeltingBots play it unchanged. The draught is off (SinteringConfig.draught: "no drift for now",
+## Stalker, December 16). What changes:
 ##
 ##   band     the sintering band and ideal from sintering.tres (lower than smelting, below the
 ##            melting point), not the material's smelt band
@@ -36,6 +37,10 @@ func _start() -> void:
 		push_warning("Sintering: context.config is not a SinteringConfig; using defaults")
 		scfg = SinteringConfig.new()
 	CraftAudio.register_cues(SINTER_CUE_DIR)
+	# No drift for now (Stalker, December 16): the draught never pushes the heat, and its needle
+	# hides (the view draws it only while draught_amplitude > 0).
+	if not scfg.draught:
+		draught_amplitude = 0.0
 	# The sintering band, with the forge tier's room for error as in smelting.
 	ideal = scfg.sinter_ideal
 	var tol := context.tolerance()
