@@ -15,6 +15,8 @@ var _zoom_index := 0
 ## zooms in by the ratio of the two and the world keeps its on-screen size and framing (same tiles
 ## across the screen as before). 1.5 at 1080p.
 var view_scale := 1.0
+## Extra zoom on top of the level, 1 normally (the D-scale demo's cell spacing sets 4/3).
+var zoom_factor := 1.0
 
 
 func _ready() -> void:
@@ -38,9 +40,9 @@ func _physics_process(delta: float) -> void:
 	zoom = zoom.lerp(Vector2(z, z), clampf(delta * zoom_speed, 0.0, 1.0))
 
 
-## The camera zoom the current level asks for (the level times view_scale).
+## The camera zoom the current level asks for (the level times view_scale and zoom_factor).
 func current_zoom_level() -> float:
-	return zoom_levels[_zoom_index] * view_scale
+	return zoom_levels[_zoom_index] * view_scale * zoom_factor
 
 
 func step_zoom(steps: int) -> void:

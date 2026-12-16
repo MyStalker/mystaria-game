@@ -91,6 +91,7 @@ func setup(p_context: WorldContext) -> void:
 
 	map.cell_changed.connect(_on_cell_changed)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
+	DScaleDemo.attach(context, self)
 
 
 func _make_prop(entry: Dictionary) -> Sprite2D:
@@ -99,7 +100,7 @@ func _make_prop(entry: Dictionary) -> Sprite2D:
 	s.texture = library.texture(entry.sprite)
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	s.scale = Vector2.ONE / library.ppu
+	s.scale = Vector2.ONE / library.ppu_of(entry.sprite)
 	s.offset = -library.pivot(entry.sprite) * Vector2(s.texture.get_size())
 	s.flip_h = entry.flip
 	if entry.flip:

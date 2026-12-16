@@ -167,6 +167,7 @@ func _describe_row(map: TerrainMap, cell: Vector2i) -> void:
 
 
 func _shoot(shot: String, pos: Vector2, at: Vector2) -> void:
+	get_viewport().warp_mouse(Vector2(1910, 1070))
 	world.camera.target = null
 	world.rascal.global_position = pos
 	world.camera.global_position = at

@@ -131,7 +131,7 @@ func _draw_face(cell: Vector2i, style: StringName, t: float) -> void:
 	var sprite := StringName("wall_%s_strip" % style)
 	var tex := lib.texture(sprite)
 	var ws := lib.world_size(sprite)
-	var ppu := lib.ppu
+	var ppu := lib.ppu_of(sprite)
 	var bottom := (cell.y + 1) * t
 	var x0 := cell.x * t
 	var done := 0.0
