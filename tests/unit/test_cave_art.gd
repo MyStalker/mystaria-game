@@ -93,6 +93,36 @@ func test_lights_and_exit_art_are_in_the_scene() -> void:
 	await physics_frames(2)
 
 
+func test_dirt_trim_follows_the_exposed_cap_edge_with_elbows_at_turns() -> void:
+	SurvivalFeature.reset_persistent_stats()
+	var main := MAIN.instantiate()
+	add_child(main)
+	await physics_frames(3)
+	main.start_expedition(12345)
+	await physics_frames(3)
+	var art := get_tree().get_first_node_in_group(&"cave_art")
+	var trim: CaveWallTrimView = art.trim
+	check(trim != null and trim.visible, "the dirt trim is drawn in the painted cave")
+	var found := trim.find_corners()
+	var outer: Array = found.outer.keys()
+	var inner: Array = found.inner.keys()
+	check(outer.size() > 0 and inner.size() > 0, "both kinds of turn are found (%d outer, %d inner)" % [outer.size(), inner.size()])
+	var quads := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]
+	for p in outer:
+		var caps := quads.filter(func(q: Vector2i) -> bool: return trim.is_cap(p + q))
+		check(caps.size() == 1 or caps.size() == 2, "outer turn %s: a bank sticking out (%d cap cells)" % [p, caps.size()])
+		if caps.size() == 2:
+			check(caps[0].x != caps[1].x and caps[0].y != caps[1].y, "outer turn %s with two caps only where they touch corner to corner" % p)
+	for p in inner:
+		var caps := quads.filter(func(q: Vector2i) -> bool: return trim.is_cap(p + q))
+		check_eq(caps.size(), 3, "inner turn %s: a notch cut into the bank" % p)
+	for p in outer + inner:
+		for q in quads:
+			check(not trim.walls.is_face(p + q) or not trim.is_cap(p + q), "a far-wall face is never part of the cap")
+	main.queue_free()
+	await physics_frames(2)
+
+
 # --- Helpers -----------------------------------------------------------------------------------
 
 func _summary(plan: CaveDressingPlan) -> Dictionary:

@@ -10,6 +10,7 @@ extends Node
 ##   rubble, roots and anything else keep their own tile art;
 ## - CaveDecalView: floor details, the alcove pool, mud, rails;
 ## - CaveWallView: far-wall faces, stone-to-earth joins, wall ends, ore seams;
+## - CaveWallTrimView: Morrie's dirt-wall lip along exposed earth rock tops, elbows at the turns;
 ## - props and lights under World/Props (y-sorted with Rascal), from CaveDressingPlan;
 ## - a gentle CanvasModulate so the amber lights read; the HUD is not affected.
 ##
@@ -28,6 +29,7 @@ var plan: CaveDressingPlan
 var ground: CaveGroundView
 var walls: CaveWallView
 var ore_faces: CaveOreFaceView
+var trim: CaveWallTrimView
 var decal_view: CaveDecalView
 var art_root: Node2D
 var prop_nodes: Array[Sprite2D] = []
@@ -68,6 +70,9 @@ func setup(p_context: WorldContext) -> void:
 	ore_faces.setup(map, walls)
 	ore_faces.visible = not walls.classic_coal
 	walls.add_child(ore_faces)
+	trim = CaveWallTrimView.new()
+	trim.setup(map, ground, walls)
+	tv.add_child(trim)
 
 	art_root = Node2D.new()
 	art_root.name = "CaveArtOccluders"
