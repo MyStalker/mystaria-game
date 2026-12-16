@@ -24,6 +24,11 @@ extends Resource
 @export var hotspots: Array[InteriorHotspotDef] = []
 @export var lights: Array[InteriorLightDef] = []
 @export var glow: InteriorGlowConfig
+## Variant id -> InteriorLayerSet: a layered interior (the room, shadows, each prop, foreground,
+## light glass, bottom to top). When a variant has one, the view paints the layers instead of
+## `art` (which stays the variant's empty-room background) and hides the cursor glow of an
+## object behind every layer painted after it. See InteriorLayer.
+@export var layer_sets: Dictionary = {}
 
 
 func variants() -> Array[StringName]:
@@ -36,6 +41,11 @@ func variants() -> Array[StringName]:
 func default_variant() -> StringName:
 	var v := variants()
 	return v[0] if not v.is_empty() else &"day"
+
+
+## The layers of `variant`, or null for a single painted background.
+func layers_for(variant: StringName) -> InteriorLayerSet:
+	return layer_sets.get(variant) as InteriorLayerSet
 
 
 func hotspot(hotspot_id: StringName) -> InteriorHotspotDef:

@@ -10,7 +10,7 @@ const IDS: Array[StringName] = [&"smelting", &"casting", &"forging", &"quenching
 
 ## Deepest points of each traced object (source px), from the distance maps.
 const INSIDE := {
-	&"smelting": Vector2(518, 245), &"casting": Vector2(1245, 450), &"forging": Vector2(1417, 733),
+	&"smelting": Vector2(518, 245), &"casting": Vector2(1376, 419), &"forging": Vector2(1417, 733),
 	&"quenching": Vector2(1432, 515), &"bed": Vector2(793, 407), &"storage": Vector2(303, 659),
 	&"exit": Vector2(827, 785),
 }
@@ -137,10 +137,10 @@ func test_nearest_outline_within_reach() -> void:
 
 func test_hysteresis_keeps_the_lit_neighbour() -> void:
 	var map := _map()
-	var seam := Vector2(1346, 461)  # 2 px from the table, 10 px from the barrel
+	var seam := Vector2(1466, 442)  # 2 px from the table, 12 px from the barrel
 	check_eq(map.pick(seam, 87.0, &"quenching", 12.0), &"quenching", "the lit barrel stays lit near the seam")
 	check_eq(map.pick(seam, 87.0, &"quenching", 4.0), &"casting", "until the table is clearly closer")
-	var seam2 := Vector2(697, 437)  # bed / furnace
+	var seam2 := Vector2(697, 462)  # bed / furnace
 	check_eq(map.pick(seam2, 87.0), &"smelting", "furnace nearest at the bed seam")
 	check_eq(map.pick(seam2, 87.0, &"bed", 12.0), &"bed", "but a lit bed holds")
 
@@ -155,7 +155,7 @@ func test_narrow_and_occluded_features() -> void:
 	var map := _map()
 	check_eq(map.pick(Vector2(952, 751), 87.0), &"exit", "the trapdoor's thin edge is clickable")
 	# The barrel's visible right side beside the anvil, and the anvil in front of it.
-	check_eq(map.pick(Vector2(1560, 600), 87.0), &"quenching", "the barrel's visible side")
+	check_eq(map.pick(Vector2(1520, 670), 87.0), &"quenching", "the barrel's visible side")
 	check_eq(map.pick(Vector2(1400, 690), 87.0), &"forging", "the anvil in front of the barrel")
 
 
@@ -306,11 +306,36 @@ func test_variant_switch_swaps_art_and_masks_together() -> void:
 	var view := _view()
 	view.set_variant(&"night")
 	check_eq(view.variant, &"night", "night selected")
-	check(view._art.resource_path.ends_with("attic_night.png"), "night art")
+	check(view._art.resource_path.ends_with("night/background.png"), "night art")
 	check(view._sdf_tex[&"forging"].resource_path.contains("/night/"), "night distance maps")
 	check(view.hit == view._maps[&"night"], "night masks")
 	view.set_variant(&"day")
-	check(view._art.resource_path.ends_with("attic_day.png"), "and back to day")
+	check(view._art.resource_path.ends_with("day/background.png"), "and back to day")
+	view.get_parent().queue_free()
+
+
+func test_the_attic_is_drawn_from_eight_layers_in_both_lights() -> void:
+	for v in [&"day", &"night"]:
+		var set := ATTIC.layers_for(v)
+		check(set != null, "%s has a layer set" % v)
+		var order: Array[StringName] = []
+		for l in set.layers:
+			order.append(l.id)
+			check(ResourceLoader.exists(l.path), "%s %s layer is in the project" % [v, l.id])
+		check_eq(order.slice(0, 2), [&"background", &"contact_shadows"] as Array[StringName], "%s: room, then contact shadows" % v)
+		check(order.find(&"foreground_clutter") > order.find(&"storage"), "%s: foreground clutter over every object" % v)
+		check(order.find(&"foreground_rocks") > order.find(&"foreground_clutter"), "%s: rocks last" % v)
+		check(set.index_of_hotspot(&"quenching") > set.index_of_hotspot(&"casting"), "%s: the barrel stands in front of the bench" % v)
+		check(set.index_of_hotspot(&"forging") > set.index_of_hotspot(&"quenching"), "%s: the anvil in front of the barrel" % v)
+		check_eq(set.index_of_hotspot(&"lantern"), -1, "%s: the lantern is art and light, not a hotspot" % v)
+	var night := ATTIC.layers_for(&"night")
+	var emission := night.layers.filter(func(l: InteriorLayer) -> bool: return l.additive)
+	check_eq(emission.size(), 1, "night adds the lantern's glow as one additive layer")
+	var view := _view()
+	check(view.is_layered(), "the attic view draws layers, not one flat painting")
+	_move(view, INSIDE[&"casting"])
+	_run(view, 0.3)
+	check(view.occluding_from() == ATTIC.layers_for(&"day").index_of_hotspot(&"casting") + 1, "the bench's glow is covered by the barrel and everything after it")
 	view.get_parent().queue_free()
 
 

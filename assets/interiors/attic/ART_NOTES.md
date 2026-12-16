@@ -26,3 +26,16 @@ Approved art: final closed four-pane day window, unlit lantern, plain rug, molds
 
 ## Engine note (R3 glow, Dec 15)
 - The game now uses sub-pixel distance maps `attic_sdf_<obj>_subpx.png` rebuilt from these masks by `tools/art/build_interior_sdf.py`; the `attic_sdf_<obj>.png` maps above are kept but unused. See `SDF_README.md` here for how to rebuild them when the masks change.
+
+## Eight-layer attic (December 16, 2026)
+
+The attic is now drawn from Morrie's layered pack in `layers/day/` and `layers/night/`:
+background, contact shadows, the eight objects (lantern, exit, bed, smelting, casting,
+quenching, forging, storage) placed at their `registration.json` world rects on the same
+1670 x 942 canvas, then foreground clutter and foreground rocks. Night adds
+`lantern_emission.png` as an additive layer, and the lantern's light is a game light, not a
+hotspot. Masks are Morrie's `hit-<id>.png` traces; distance maps were rebuilt from them with
+`tools/art/build_interior_sdf.py`. The hover glow is drawn from the visible silhouette and every
+layer after the lit object is drawn again over it, so a halo stays behind the barrel, anvil and
+clutter in front. The old flat `day/attic_day.png` and `night/attic_night.png` stay as a
+fallback for interiors without layers and are no longer drawn for the attic.

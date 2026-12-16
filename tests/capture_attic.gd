@@ -4,6 +4,7 @@ extends Control
 ##   godot --path . res://tests/capture_attic.tscn -- --out=/tmp/attic.png
 ##       [--variant=day|night] [--at=x,y (source px)] [--focus=id] [--reduced] [--flare]
 ##       [--overlay] (every mask's outline lit at once, to check alignment)
+##       [--all] (every object answers the cursor, as in the forge: to shoot the bench and barrel)
 
 func _ready() -> void:
 	var out := "user://attic.png"
@@ -13,6 +14,7 @@ func _ready() -> void:
 	var reduced := false
 	var flare := false
 	var overlay := false
+	var all := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
@@ -29,6 +31,8 @@ func _ready() -> void:
 			flare = true
 		elif arg == "--overlay":
 			overlay = true
+		elif arg == "--all":
+			all = true
 	AccessibilitySettings.persist = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var attic := AtticScreen.new()
@@ -37,6 +41,9 @@ func _ready() -> void:
 	attic.set_variant(variant)
 	var view := attic.view
 	view.reduced_override = 1 if reduced else 0
+	if all:
+		view.eligible = [] as Array[StringName]
+		view.input_locked = false
 	await get_tree().process_frame
 	if overlay:
 		_draw_overlay(view)

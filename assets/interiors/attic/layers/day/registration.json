@@ -1,0 +1,209 @@
+{
+  "canvas": [
+    1670,
+    942
+  ],
+  "layers": {
+    "smelting": {
+      "native": "native/smelting.png",
+      "native_px": [
+        918,
+        774
+      ],
+      "registered": "registered/smelting.png",
+      "world_canvas_rect": [
+        184,
+        180,
+        521,
+        475
+      ],
+      "normalized_rect": [
+        0.11017964071856287,
+        0.1910828025477707,
+        0.3119760479041916,
+        0.5042462845010616
+      ],
+      "alpha_mask": "mask/alpha-smelting.png",
+      "visible_hit": "mask/hit-smelting.png",
+      "interaction": "smelting"
+    },
+    "bed": {
+      "native": "native/bed.png",
+      "native_px": [
+        965,
+        612
+      ],
+      "registered": "registered/bed.png",
+      "world_canvas_rect": [
+        707,
+        318,
+        449,
+        290
+      ],
+      "normalized_rect": [
+        0.4233532934131736,
+        0.3375796178343949,
+        0.2688622754491018,
+        0.3078556263269639
+      ],
+      "alpha_mask": "mask/alpha-bed.png",
+      "visible_hit": "mask/hit-bed.png",
+      "interaction": "bed"
+    },
+    "storage": {
+      "native": "native/storage.png",
+      "native_px": [
+        1207,
+        871
+      ],
+      "registered": "registered/storage.png",
+      "world_canvas_rect": [
+        23,
+        593,
+        410,
+        310
+      ],
+      "normalized_rect": [
+        0.013772455089820359,
+        0.6295116772823779,
+        0.24550898203592814,
+        0.32908704883227174
+      ],
+      "alpha_mask": "mask/alpha-storage.png",
+      "visible_hit": "mask/hit-storage.png",
+      "interaction": "storage"
+    },
+    "lantern": {
+      "native": "native/lantern.png",
+      "native_px": [
+        289,
+        779
+      ],
+      "registered": "registered/lantern.png",
+      "world_canvas_rect": [
+        770,
+        41,
+        59,
+        167
+      ],
+      "normalized_rect": [
+        0.46107784431137727,
+        0.0435244161358811,
+        0.035329341317365266,
+        0.17728237791932058
+      ],
+      "alpha_mask": "mask/alpha-lantern.png",
+      "visible_hit": "mask/hit-lantern.png",
+      "interaction": null
+    },
+    "exit": {
+      "native": "native/exit.png",
+      "native_px": [
+        1694,
+        685
+      ],
+      "registered": "registered/exit.png",
+      "world_canvas_rect": [
+        603,
+        637,
+        662,
+        234
+      ],
+      "normalized_rect": [
+        0.36107784431137724,
+        0.6762208067940552,
+        0.3964071856287425,
+        0.2484076433121019
+      ],
+      "alpha_mask": "mask/alpha-exit.png",
+      "visible_hit": "mask/hit-exit.png",
+      "interaction": "exit"
+    },
+    "casting": {
+      "native": "native/casting.png",
+      "native_px": [
+        769,
+        627
+      ],
+      "registered": "registered/casting.png",
+      "world_canvas_rect": [
+        1149,
+        367,
+        316,
+        253
+      ],
+      "normalized_rect": [
+        0.6880239520958084,
+        0.3895966029723992,
+        0.18922155688622755,
+        0.26857749469214437
+      ],
+      "alpha_mask": "mask/alpha-casting.png",
+      "visible_hit": "mask/hit-casting.png",
+      "interaction": "casting"
+    },
+    "quenching": {
+      "native": "native/quenching.png",
+      "native_px": [
+        506,
+        553
+      ],
+      "registered": "registered/quenching.png",
+      "world_canvas_rect": [
+        1322,
+        452,
+        232,
+        263
+      ],
+      "normalized_rect": [
+        0.7916167664670659,
+        0.47983014861995754,
+        0.13892215568862276,
+        0.2791932059447983
+      ],
+      "alpha_mask": "mask/alpha-quenching.png",
+      "visible_hit": "mask/hit-quenching.png",
+      "interaction": "quenching"
+    },
+    "forging": {
+      "native": "native/forging.png",
+      "native_px": [
+        592,
+        618
+      ],
+      "registered": "registered/forging.png",
+      "world_canvas_rect": [
+        1266,
+        581,
+        323,
+        336
+      ],
+      "normalized_rect": [
+        0.7580838323353294,
+        0.6167728237791932,
+        0.19341317365269461,
+        0.35668789808917195
+      ],
+      "alpha_mask": "mask/alpha-forging.png",
+      "visible_hit": "mask/hit-forging.png",
+      "interaction": "forging"
+    }
+  },
+  "order": [
+    "lantern",
+    "exit",
+    "bed",
+    "smelting",
+    "casting",
+    "quenching",
+    "forging",
+    "storage"
+  ],
+  "base": "background.png",
+  "shadows": "contact-shadows.png",
+  "foreground": [
+    "foreground-clutter.png",
+    "foreground-rocks.png"
+  ],
+  "note": "Composite uses exact registered runtime layers. For three pilot stations compare registered artist overrides before replacing with native exports, notably altered quench placement and forging tone. The rug and fold are visual exit layer, but only hatch and immediate fold are selectable. Lantern is a light layer, not a new interaction ID."
+}

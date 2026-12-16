@@ -6,8 +6,11 @@ extends Control
 ## click -> flare -> transition into the object's destination. Reusable for any building: give
 ## it an InteriorDef (data/interiors/*.tres) and route `activated(id)` to destinations.
 ##
-## Layers, bottom to top: art, environmental lights (InteriorLightLayer), cursor glow
-## (interior_glow.gdshader), caption, transition fade. The HUD sits above this view's layer.
+## Layers, bottom to top: art (one painting, or an InteriorLayerSet's layers), cursor glow
+## (interior_glow.gdshader), occluders (the layers painted after the lit object, redrawn over its
+## glow so the halo never paints over a prop in front of it), environmental lights
+## (InteriorLightLayer) and additive light glass, caption, transition fade. The HUD sits above
+## this view's layer.
 ##
 ## The light has three looks (Stalker, 2026-12-15): near an object it leans toward the cursor
 ## (brightest on the near edge); with the cursor on the object (or keyboard focus) it runs evenly
@@ -82,6 +85,13 @@ var _slot_b := _empty_slot(&"")
 ## Seconds into the click pulse (-1: none).
 var _pulse_t := -1.0
 var _lights: InteriorLightLayer
+## Layered interiors: the variant's layers and their textures (same order), the occluder pass
+## over the glow, the additive pass (light glass) and which layer the occluders start after.
+var _layer_set: InteriorLayerSet
+var _layer_tex: Array[Texture2D] = []
+var _occluder: Control
+var _emission: Control
+var _occlude_from := -2
 var _glow: ColorRect
 var _glow_mat: ShaderMaterial
 var _caption: Label
@@ -95,14 +105,29 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
 	clip_contents = true
-	_lights = InteriorLightLayer.new()
-	add_child(_lights)
 	_glow = ColorRect.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = GLOW_SHADER
 	_glow.material = _glow_mat
 	add_child(_glow)
+	_occluder = Control.new()
+	_occluder.name = "Occluders"
+	_occluder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_occluder.draw.connect(_draw_occluders)
+	add_child(_occluder)
+	# Lights are added (blend add) over the glow and the occluders, so a prop redrawn over the
+	# glow keeps the lantern's light on it.
+	_lights = InteriorLightLayer.new()
+	add_child(_lights)
+	_emission = Control.new()
+	_emission.name = "Emission"
+	_emission.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_emission.material = add_mat
+	_emission.draw.connect(_draw_emission)
+	add_child(_emission)
 	_caption_box = VBoxContainer.new()
 	_caption_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_caption_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -174,6 +199,15 @@ func set_variant(p_variant: StringName) -> void:
 		p_variant = def.default_variant()
 	variant = p_variant
 	_art = load(def.art[variant]) as Texture2D
+	_layer_set = def.layers_for(variant)
+	# Native prop art is larger than its footprint: draw it smoothly scaled (the project's
+	# default filter is nearest, for pixel art), with mipmaps on the layer imports.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if _layer_set != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	_layer_tex.clear()
+	if _layer_set != null:
+		for l in _layer_set.layers:
+			_layer_tex.append(load(l.path) as Texture2D if ResourceLoader.exists(l.path) else null)
+	_occlude_from = -2
 	if not _maps.has(variant):
 		_maps[variant] = InteriorHitMap.load_variant(def, variant)
 	hit = _maps[variant]
@@ -380,6 +414,7 @@ func _process(delta: float) -> void:
 			# On the object: the light runs evenly all round it; near it: it leans toward the cursor.
 			_slot_a.even = move_toward(_slot_a.even, 1.0 if inside > 0.0 else 0.0, even_rate)
 	_caption_box.modulate.a = _slot_a.amount if state != State.TRANSITION else _slot_a.amount * (1.0 - _fade.modulate.a)
+	_update_occluders()
 	_push_uniforms(reduced)
 
 
@@ -479,9 +514,10 @@ func _layout() -> void:
 	if def == null:
 		return
 	var r := art_rect()
-	for c: Control in [_lights, _glow]:
+	for c: Control in [_lights, _glow, _occluder, _emission]:
 		c.position = r.position
 		c.size = r.size
+		c.queue_redraw()
 	_caption_box.position = Vector2(0, caption_top if caption_top >= 0.0 else size.y * 0.035)
 	_caption_box.size = Vector2(size.x, 0)
 	queue_redraw()
@@ -491,8 +527,57 @@ func _draw() -> void:
 	if def == null:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), def.letterbox_colour)
-	if _art != null:
+	if _layer_set != null:
+		var r := art_rect()
+		_draw_layers(self, r.position, art_scale(), 0, false)
+	elif _art != null:
 		draw_texture_rect(_art, art_rect(), false)
+
+
+## True when this variant is painted in layers (InteriorLayerSet).
+func is_layered() -> bool:
+	return _layer_set != null
+
+
+## Index of the first layer the occluders redraw over the glow (-1: none). Tests and captures.
+func occluding_from() -> int:
+	return _occlude_from
+
+
+## Paints the layers from `first` on: the additive ones when `additive`, else the painted ones.
+func _draw_layers(ci: CanvasItem, origin: Vector2, k: float, first: int, additive: bool) -> void:
+	var src := Vector2(def.source_size)
+	for i in range(maxi(first, 0), _layer_set.layers.size()):
+		var l := _layer_set.layers[i]
+		if l.additive != additive or i >= _layer_tex.size() or _layer_tex[i] == null:
+			continue
+		var r := l.draw_rect_for(src)
+		ci.draw_texture_rect(_layer_tex[i], Rect2(origin + r.position * k, r.size * k), false)
+
+
+func _draw_occluders() -> void:
+	if _layer_set == null or _occlude_from < 0:
+		return
+	_draw_layers(_occluder, Vector2.ZERO, art_scale(), _occlude_from, false)
+
+
+func _draw_emission() -> void:
+	if _layer_set == null:
+		return
+	_draw_layers(_emission, Vector2.ZERO, art_scale(), 0, true)
+
+
+## Which layer the occluders start from: the one after the lit (or fading) object's own layer.
+func _update_occluders() -> void:
+	var want := -1
+	if _layer_set != null:
+		var id: StringName = _slot_a.id if _slot_a.id != &"" else (_slot_b.id if _slot_b.amount > 0.0 else &"")
+		var idx := _layer_set.index_of_hotspot(id)
+		if idx >= 0:
+			want = idx + 1
+	if want != _occlude_from:
+		_occlude_from = want
+		_occluder.queue_redraw()
 
 
 # --- Input ---------------------------------------------------------------------------------------

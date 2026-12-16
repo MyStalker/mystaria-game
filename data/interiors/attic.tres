@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="InteriorDef" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="InteriorDef" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://features/interiors/interior_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://features/interiors/interior_hotspot_def.gd" id="2_hot"]
 [ext_resource type="Script" path="res://features/interiors/interior_light_def.gd" id="3_light"]
 [ext_resource type="Script" path="res://features/interiors/interior_glow_config.gd" id="4_glow"]
+[ext_resource type="Script" path="res://features/interiors/interior_layer.gd" id="5_layer"]
+[ext_resource type="Script" path="res://features/interiors/interior_layer_set.gd" id="6_set"]
 
 [sub_resource type="Resource" id="hot_storage"]
 script = ExtResource("2_hot")
@@ -71,13 +73,177 @@ sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_forging_subpx.png", 
 [sub_resource type="Resource" id="light_lantern"]
 script = ExtResource("3_light")
 id = &"lantern"
-position = Vector2(800, 168)
-radius = 300.0
-colour = Color(1, 0.74, 0.42, 1)
-intensity = {&"day": 0.0, &"night": 0.0}
+position = Vector2(800, 190)
+radius = 340.0
+colour = Color(1, 0.72, 0.4, 1)
+intensity = {&"day": 0.0, &"night": 0.42}
 default_intensity = 0.0
 flicker = 0.12
 flicker_speed = 1.6
+
+[sub_resource type="Resource" id="layer_day_background"]
+script = ExtResource("5_layer")
+id = &"background"
+path = "res://assets/interiors/attic/layers/day/background.png"
+
+[sub_resource type="Resource" id="layer_day_contact_shadows"]
+script = ExtResource("5_layer")
+id = &"contact_shadows"
+path = "res://assets/interiors/attic/layers/day/contact_shadows.png"
+
+[sub_resource type="Resource" id="layer_day_lantern"]
+script = ExtResource("5_layer")
+id = &"lantern"
+path = "res://assets/interiors/attic/layers/day/lantern.png"
+rect = Rect2(770, 41, 59, 167)
+
+[sub_resource type="Resource" id="layer_day_exit"]
+script = ExtResource("5_layer")
+id = &"exit"
+path = "res://assets/interiors/attic/layers/day/exit.png"
+rect = Rect2(603, 637, 662, 234)
+hotspot = &"exit"
+
+[sub_resource type="Resource" id="layer_day_bed"]
+script = ExtResource("5_layer")
+id = &"bed"
+path = "res://assets/interiors/attic/layers/day/bed.png"
+rect = Rect2(707, 318, 449, 290)
+hotspot = &"bed"
+
+[sub_resource type="Resource" id="layer_day_smelting"]
+script = ExtResource("5_layer")
+id = &"smelting"
+path = "res://assets/interiors/attic/layers/day/smelting.png"
+rect = Rect2(184, 180, 521, 475)
+hotspot = &"smelting"
+
+[sub_resource type="Resource" id="layer_day_casting"]
+script = ExtResource("5_layer")
+id = &"casting"
+path = "res://assets/interiors/attic/layers/day/casting.png"
+rect = Rect2(1149, 367, 316, 253)
+hotspot = &"casting"
+
+[sub_resource type="Resource" id="layer_day_quenching"]
+script = ExtResource("5_layer")
+id = &"quenching"
+path = "res://assets/interiors/attic/layers/day/quenching.png"
+rect = Rect2(1322, 452, 232, 263)
+hotspot = &"quenching"
+
+[sub_resource type="Resource" id="layer_day_forging"]
+script = ExtResource("5_layer")
+id = &"forging"
+path = "res://assets/interiors/attic/layers/day/forging.png"
+rect = Rect2(1266, 581, 323, 336)
+hotspot = &"forging"
+
+[sub_resource type="Resource" id="layer_day_storage"]
+script = ExtResource("5_layer")
+id = &"storage"
+path = "res://assets/interiors/attic/layers/day/storage.png"
+rect = Rect2(23, 593, 410, 310)
+hotspot = &"storage"
+
+[sub_resource type="Resource" id="layer_day_foreground_clutter"]
+script = ExtResource("5_layer")
+id = &"foreground_clutter"
+path = "res://assets/interiors/attic/layers/day/foreground_clutter.png"
+
+[sub_resource type="Resource" id="layer_day_foreground_rocks"]
+script = ExtResource("5_layer")
+id = &"foreground_rocks"
+path = "res://assets/interiors/attic/layers/day/foreground_rocks.png"
+
+[sub_resource type="Resource" id="layers_day"]
+script = ExtResource("6_set")
+layers = Array[ExtResource("5_layer")]([SubResource("layer_day_background"), SubResource("layer_day_contact_shadows"), SubResource("layer_day_lantern"), SubResource("layer_day_exit"), SubResource("layer_day_bed"), SubResource("layer_day_smelting"), SubResource("layer_day_casting"), SubResource("layer_day_quenching"), SubResource("layer_day_forging"), SubResource("layer_day_storage"), SubResource("layer_day_foreground_clutter"), SubResource("layer_day_foreground_rocks")])
+
+[sub_resource type="Resource" id="layer_night_background"]
+script = ExtResource("5_layer")
+id = &"background"
+path = "res://assets/interiors/attic/layers/night/background.png"
+
+[sub_resource type="Resource" id="layer_night_contact_shadows"]
+script = ExtResource("5_layer")
+id = &"contact_shadows"
+path = "res://assets/interiors/attic/layers/night/contact_shadows.png"
+
+[sub_resource type="Resource" id="layer_night_lantern"]
+script = ExtResource("5_layer")
+id = &"lantern"
+path = "res://assets/interiors/attic/layers/night/lantern.png"
+rect = Rect2(770, 41, 59, 167)
+
+[sub_resource type="Resource" id="layer_night_exit"]
+script = ExtResource("5_layer")
+id = &"exit"
+path = "res://assets/interiors/attic/layers/night/exit.png"
+rect = Rect2(603, 637, 662, 234)
+hotspot = &"exit"
+
+[sub_resource type="Resource" id="layer_night_bed"]
+script = ExtResource("5_layer")
+id = &"bed"
+path = "res://assets/interiors/attic/layers/night/bed.png"
+rect = Rect2(707, 318, 449, 290)
+hotspot = &"bed"
+
+[sub_resource type="Resource" id="layer_night_smelting"]
+script = ExtResource("5_layer")
+id = &"smelting"
+path = "res://assets/interiors/attic/layers/night/smelting.png"
+rect = Rect2(184, 180, 521, 475)
+hotspot = &"smelting"
+
+[sub_resource type="Resource" id="layer_night_casting"]
+script = ExtResource("5_layer")
+id = &"casting"
+path = "res://assets/interiors/attic/layers/night/casting.png"
+rect = Rect2(1149, 367, 316, 253)
+hotspot = &"casting"
+
+[sub_resource type="Resource" id="layer_night_quenching"]
+script = ExtResource("5_layer")
+id = &"quenching"
+path = "res://assets/interiors/attic/layers/night/quenching.png"
+rect = Rect2(1322, 452, 232, 263)
+hotspot = &"quenching"
+
+[sub_resource type="Resource" id="layer_night_forging"]
+script = ExtResource("5_layer")
+id = &"forging"
+path = "res://assets/interiors/attic/layers/night/forging.png"
+rect = Rect2(1266, 581, 323, 336)
+hotspot = &"forging"
+
+[sub_resource type="Resource" id="layer_night_storage"]
+script = ExtResource("5_layer")
+id = &"storage"
+path = "res://assets/interiors/attic/layers/night/storage.png"
+rect = Rect2(23, 593, 410, 310)
+hotspot = &"storage"
+
+[sub_resource type="Resource" id="layer_night_foreground_clutter"]
+script = ExtResource("5_layer")
+id = &"foreground_clutter"
+path = "res://assets/interiors/attic/layers/night/foreground_clutter.png"
+
+[sub_resource type="Resource" id="layer_night_foreground_rocks"]
+script = ExtResource("5_layer")
+id = &"foreground_rocks"
+path = "res://assets/interiors/attic/layers/night/foreground_rocks.png"
+
+[sub_resource type="Resource" id="layer_night_lantern_emission"]
+script = ExtResource("5_layer")
+id = &"lantern_emission"
+path = "res://assets/interiors/attic/layers/night/lantern_emission.png"
+additive = true
+
+[sub_resource type="Resource" id="layers_night"]
+script = ExtResource("6_set")
+layers = Array[ExtResource("5_layer")]([SubResource("layer_night_background"), SubResource("layer_night_contact_shadows"), SubResource("layer_night_lantern"), SubResource("layer_night_exit"), SubResource("layer_night_bed"), SubResource("layer_night_smelting"), SubResource("layer_night_casting"), SubResource("layer_night_quenching"), SubResource("layer_night_forging"), SubResource("layer_night_storage"), SubResource("layer_night_foreground_clutter"), SubResource("layer_night_foreground_rocks"), SubResource("layer_night_lantern_emission")])
 
 [sub_resource type="Resource" id="glow"]
 script = ExtResource("4_glow")
@@ -87,10 +253,11 @@ script = ExtResource("1_def")
 id = &"attic"
 display_name = "Rascal's attic"
 source_size = Vector2i(1670, 942)
-art = {&"day": "res://assets/interiors/attic/day/attic_day.png", &"night": "res://assets/interiors/attic/night/attic_night.png"}
+art = {&"day": "res://assets/interiors/attic/layers/day/background.png", &"night": "res://assets/interiors/attic/layers/night/background.png"}
 sdf_range_px = 64.0
 cover_tolerance = 0.08
 letterbox_colour = Color(0.05, 0.04, 0.047, 1)
 hotspots = Array[ExtResource("2_hot")]([SubResource("hot_storage"), SubResource("hot_smelting"), SubResource("hot_exit"), SubResource("hot_bed"), SubResource("hot_casting"), SubResource("hot_quenching"), SubResource("hot_forging")])
 lights = Array[ExtResource("3_light")]([SubResource("light_lantern")])
 glow = SubResource("glow")
+layer_sets = {&"day": SubResource("layers_day"), &"night": SubResource("layers_night")}
