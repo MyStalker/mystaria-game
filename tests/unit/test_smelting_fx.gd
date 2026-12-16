@@ -214,6 +214,55 @@ func test_reduced_effects_and_bounded_particles() -> void:
 	_close(game)
 
 
+func test_fire_plume_pilot_is_off_by_default_and_presentation_only() -> void:
+	var game := _open()
+	var fx: SmeltingFx = game._view.fx
+	check(not fx.plume, "the plume pilot is off unless turned on")
+	_run_fx(game, 1.0, _hot(game))
+	check_eq(fx.count(SmeltingFx.PLUME), 0, "the usual flames draw without it")
+	_close(game)
+	game = _open()
+	fx = game._view.fx
+	fx.plume = true
+	var box := game.firebox
+	box.pieces.clear()
+	var piece = box.add_piece(Vector2(28, box.height - 8.0), 1.0)
+	var before := [game.temperature, game.fuel, game.ash, game.melt, game.balance]
+	_run_fx(game, 1.0, _hot(game))
+	check(fx.count(SmeltingFx.PLUME) > 0, "a burning coal sends up a plume")
+	check_eq(fx.flames_on(piece), 0, "the plume stands in for the separate flames")
+	for p in fx.particles:
+		if p.kind == SmeltingFx.PLUME:
+			check(p.coal == piece, "every puff belongs to its coal")
+			check(p.pos.y < piece.pos.y + piece.r, "puffs rise from the coal, not below it")
+	# A sideways drag lays puffs along the path, so the trail stays connected behind the coal.
+	for i in 20:
+		piece.pos.x += 2.0
+		game.temperature = _hot(game)
+		fx.step(1.0 / 60.0)
+	var xs: Array = []
+	for p in fx.particles:
+		if p.kind == SmeltingFx.PLUME:
+			xs.append(p.pos.x)
+	xs.sort()
+	var gap := 0.0
+	for i in range(1, xs.size()):
+		gap = maxf(gap, xs[i] - xs[i - 1])
+	check(gap < piece.r * 2.0, "no gap wider than a coal in the dragged trail (%.1f)" % gap)
+	check(fx.particles.size() <= fx.tuning.plume_max_per_coal + fx.tuning.ember_cap + fx.tuning.smoke_cap + 60, "the plume stays bounded")
+	game.temperature = before[0]
+	check_eq([game.temperature, game.fuel, game.ash, game.melt, game.balance], before, "the plume leaves heat, fuel, ash, melt and balance alone")
+	# Reduced effects keep the old steady flame.
+	AccessibilitySettings.persist = false
+	AccessibilitySettings.set_reduced_effects(true)
+	fx.particles.clear()
+	game._view.advance_fx(1.0 / 60.0)
+	_run_fx(game, 1.0, _hot(game))
+	check_eq(fx.count(SmeltingFx.PLUME), 0, "no plume with reduced effects")
+	check(fx.flames_on(piece) >= 1, "one steady flame instead")
+	_close(game)
+
+
 ## First and last+1 columns of `img` holding a clearly visible pixel (alpha > 0.1; faint
 ## antialiasing specks do not count), as a Rect2 spanning those columns.
 func _solid_columns(img: Image) -> Rect2:

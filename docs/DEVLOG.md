@@ -2696,3 +2696,38 @@ the same shovels and controls as for smelt. Also, make sure both shovels face th
   visibly fills grain by grain, that its grade sets its size as in smelting, and that both shovels
   face left. `test_crafting_smelting.gd`'s jerk test flicks toward the tip, now left.
 - **Captures.** `tests/capture_alloying.tscn` gains `--pose=scoop|carry|pour` and `--grade=S|C`.
+
+## Fire prototype, attic layers, dirt corners and crafting fixes: 2026-12-16 (branch claude/ui-cave-combined)
+
+Stalker (Dec 16): build the fire prototype, the full attic and dirt corners, and the fix batch
+("crafting works with items both from your inventory and storage", "up to 99" means crafting 99 at
+once); "I want sintering to have no drift for now"; lantern starts on the hotbar, selecting it
+toggles it, once per turn in combat. Crafted-item silhouettes / hot metal and the D-scale test held.
+
+- **Crafting 99 at once (0287366).** Replaces the 29833e9 guess: tools stack to 1 again, and the
+  recipe page picks a batch of up to 99. One run is played; the rest of the batch are made at that
+  grade with materials and durability spent per item (`CraftRun.finish_batch`,
+  `CraftSession.make_from_records`), with a summary line.
+- **Tools and materials from pack, Shimmer and storage (0287366).** `CraftWorkshop.tool_places`
+  and `CraftStore.sources` read the rack, the carried pack and its Shimmer pouch. Made items still
+  go to the pack (or the rack when it is full).
+- **Sintering without drift (0287366).** `SinteringConfig.draught` (false) zeroes the draught's
+  wander. Read "drift" as the draught's wander because shovel drift was already removed Dec 15.
+- **Lantern once per turn in combat (0287366).** Still starts lit on the hotbar and toggles from
+  it; in combat a second toggle in the same turn is refused (`CombatFeature.lantern_toggle_blocked`).
+- **Eight-layer attic (8a41f6f).** Morrie's day and night layers (1670x942 registration, night
+  lantern emission) draw in order; hotspot masks and SDFs come from her hit masks; the hover glow
+  is clipped behind layers that stand in front (`InteriorView` occluders). Old flat paintings stay
+  as fallback. `tests/capture_attic.gd --all` captures station hovers.
+- **Dirt wall lip and elbows (f1c287f).** `CaveWallTrimView` draws the straight lip along exposed
+  earth tops and Morrie's outer and inner elbows at turns, mirrored to keep the pale edge on the
+  cap side; presentation only (no collision, fog or light change). `--no-trim`, `--trim-px=N`.
+  The lip PNG comes from the D-scale wide wall pack (may be imported again by the coal thread).
+- **Fire plume pilot (off by default).** `SmeltingFx.plume` (tuning `plume_enabled` or
+  `-- --fire-plume`): each coal lays plume puffs along its path so a fast drag stays one connected
+  tongue, with a near-white core drawn on the coal itself; bellows bend and briefly flare it.
+  Presentation only; reduced effects keep the steady flame. Captured as a labelled debug replay
+  (`tests/capture_fire_plume.tscn -- --mode=plume|flames`) since a drag with a mid-drag pump
+  cannot be done reliably by bot through normal controls.
+- **Tests.** Crafting batch, storage, sintering, carving, hotbar lights, interiors (layers),
+  cave art (trim corners) and smelting fx (plume) tests added or updated.

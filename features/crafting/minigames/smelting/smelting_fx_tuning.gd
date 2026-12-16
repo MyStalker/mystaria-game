@@ -48,5 +48,28 @@ extends Resource
 ## How fast the airflow impulse dies away (per second, exponential).
 @export var wind_recovery: float = 2.6
 
+@export_group("Fire plume (pilot)")
+## Morrie's moving-coal fire pilot (December 16): one connected plume per burning coal in place of
+## the separate per-coal flames. Off unless set here or the game starts with `-- --fire-plume`.
+@export var plume_enabled: bool = false
+## Plume puffs per second from a fully burning coal (the bellows flare adds to this).
+@export var plume_rate: float = 60.0
+@export var plume_max_per_coal: int = 80
+@export var plume_life_min: float = 0.42
+@export var plume_life_max: float = 0.68
+## Puff height at birth, in coal radii.
+@export var plume_size: float = 2.0
+## Upward speed at birth and buoyancy (firebox units per second, per second squared).
+@export var plume_rise: float = 15.0
+@export var plume_buoyancy: float = 42.0
+## How far a puff leans away from the coal's motion when born (per unit of coal speed): the
+## tongue trails behind a dragged coal instead of standing up as a comb of separate flames.
+@export var plume_trail_lean: float = 0.018
+## How hard a bellows gust bends the plume (times wind_push) and how much it flares (size, rate).
+@export var plume_gust_bend: float = 1.6
+@export var plume_gust_flare: float = 0.6
+## Brightness of the coal-anchored core (above 1 pushes the flame art toward white).
+@export var plume_core_boost: float = 1.9
+
 @export_group("Reduced effects")
 @export var reduced_flame_max_per_coal: int = 1

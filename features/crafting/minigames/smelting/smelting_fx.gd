@@ -22,6 +22,10 @@ const FLAME := 0
 const EMBER := 1
 const SMOKE := 2
 const DUST := 3
+## A puff of Morrie's moving-coal plume (pilot): born at the coal, then free in firebox space, so a
+## coal dragged sideways leaves a bent, connected tongue of fire behind it.
+const PLUME := 4
+const PLUME_FLAG := "--fire-plume"
 
 
 class Particle:
@@ -51,6 +55,10 @@ class Coal:
 	var last_pos := Vector2.ZERO
 	var r: float = 4.0
 	var gone: bool = false
+	## How fast the coal is moving (firebox units per second), for the core's lean.
+	var vel := Vector2.ZERO
+	## Where the last plume puff was born, so puffs are laid along the coal's path in a fast drag.
+	var emit_from := Vector2.INF
 
 
 class Shared:
@@ -67,6 +75,9 @@ var game: SmeltingMinigame
 var tuning: SmeltingFxTuning
 ## Set from AccessibilitySettings each step (tests set it directly).
 var reduced: bool = false
+## Morrie's plume pilot instead of separate flames (tuning.plume_enabled or `-- --fire-plume`).
+## Reduced effects keep the steady single flame either way.
+var plume: bool = false
 var particles: Array[Particle] = []
 ## Coal piece (the simulation's object) -> Coal.
 var coals := {}
@@ -89,6 +100,7 @@ func _init(p_game: SmeltingMinigame, p_tuning: SmeltingFxTuning = null) -> void:
 	tuning = p_tuning if p_tuning != null else SmeltingFxTuning.new()
 	_rng.seed = (game.context.rng_seed if game.context else 0) + 9001
 	_pumps_seen = game.pumps
+	plume = tuning.plume_enabled or OS.get_cmdline_user_args().has(PLUME_FLAG)
 	if game.firebox:
 		_brushed_seen = game.firebox.grains_brushed
 	for i in maxi(tuning.shared_count, 0):
@@ -174,6 +186,8 @@ func _track_coals(dt: float, heat: float) -> void:
 			c = Coal.new()
 			coals[piece] = c
 		c.ignite = minf(c.ignite + dt / maxf(tuning.ignite_seconds, 0.01), 1.0)
+		var v := (piece.pos - c.last_pos) / dt if c.last_pos != Vector2.ZERO else Vector2.ZERO
+		c.vel = c.vel.lerp(v, minf(dt * 12.0, 1.0))
 		c.last_pos = piece.pos
 		c.r = piece.r
 		var i := clampi(int(piece.pos.x / box.width * strips.size()), 0, strips.size() - 1)
@@ -198,6 +212,9 @@ func _emit_coal(piece: Object, c: Coal, dt: float) -> void:
 		return
 	var cap := tuning.reduced_flame_max_per_coal if reduced else tuning.flame_max_per_coal
 	var k := clampf((c.heat - tuning.smoulder_heat) / maxf(1.0 - tuning.smoulder_heat, 0.01), 0.0, 1.0)
+	if plume and not reduced:
+		_emit_plume(piece, c, dt, k)
+		return
 	c.emit += dt * lerpf(tuning.flame_rate_min, tuning.flame_rate_max, k) * (1.0 + wind)
 	while c.emit >= 1.0:
 		c.emit -= 1.0
@@ -221,6 +238,46 @@ func _emit_coal(piece: Object, c: Coal, dt: float) -> void:
 	# Hot coals now and then throw a spark.
 	if not reduced and _rng.randf() < dt * tuning.ember_rate_per_coal * k and count(EMBER) < tuning.ember_cap:
 		_spawn(EMBER, piece.pos + Vector2(_rng.randf_range(-0.5, 0.5) * piece.r, -piece.r), Vector2(_rng.randf_range(-3, 3), -_rng.randf_range(10, 20)), _rng.randf_range(0.8, 1.6), _rng.randf_range(0.9, 1.5))
+
+
+## Lays plume puffs along the coal's path since the last step (so a fast drag stays connected).
+func _emit_plume(piece: Object, c: Coal, dt: float, k: float) -> void:
+	var top: Vector2 = piece.pos + Vector2(0, -piece.r * 0.45)
+	if c.emit_from == Vector2.INF:
+		c.emit_from = top
+	var flare := 1.0 + tuning.plume_gust_flare * wind
+	c.emit += dt * tuning.plume_rate * (0.45 + 0.55 * k) * flare
+	# Extra puffs when the coal has moved further than half a radius since the last one.
+	var travel := c.emit_from.distance_to(top)
+	c.emit = maxf(c.emit, minf(travel / maxf(piece.r * 0.5, 0.5), 12.0))
+	var n := int(c.emit)
+	c.emit -= n
+	var have := 0
+	for p in particles:
+		if p.kind == PLUME and p.coal == piece:
+			have += 1
+	for i in n:
+		if have >= tuning.plume_max_per_coal:
+			break
+		have += 1
+		var f := (i + 1.0) / n
+		var p := Particle.new()
+		p.kind = PLUME
+		p.coal = piece
+		p.pos = c.emit_from.lerp(top, f) + Vector2(_rng.randf_range(-0.4, 0.4) * piece.r, 0.0)
+		p.vel = Vector2(_rng.randf_range(-1.5, 1.5), -tuning.plume_rise * (0.75 + 0.5 * k))
+		p.life = _rng.randf_range(tuning.plume_life_min, tuning.plume_life_max)
+		# Older puffs were born a moment earlier: age them so the trail is ordered along the path.
+		p.age = (1.0 - f) * dt
+		p.size = piece.r * tuning.plume_size * (0.7 + 0.3 * k) * _rng.randf_range(0.85, 1.15) * flare
+		p.phase = _rng.randf() * TAU
+		p.rot = _rng.randf_range(-0.1, 0.1)
+		p.spin = clampf(-c.vel.x * tuning.plume_trail_lean, -0.8, 0.8)
+		particles.append(p)
+	c.emit_from = top
+	# Sparks off the tongue, free in firebox space like the rest.
+	if _rng.randf() < dt * tuning.ember_rate_per_coal * 2.0 * k * flare and count(EMBER) < tuning.ember_cap:
+		_spawn(EMBER, top + Vector2(_rng.randf_range(-0.5, 0.5) * piece.r, -piece.r * 1.5), Vector2(_rng.randf_range(-3, 3) + wind * 12.0, -_rng.randf_range(12, 22)), _rng.randf_range(0.8, 1.6), _rng.randf_range(0.9, 1.5))
 
 
 func _scatter_embers() -> void:
@@ -279,6 +336,13 @@ func _step_particles(dt: float) -> void:
 					p.pos += p.vel * dt
 				var c: Coal = coals.get(p.coal)
 				if c == null:
+					particles.remove_at(i)
+			PLUME:
+				p.vel.y -= tuning.plume_buoyancy * dt
+				p.vel.x += push * tuning.plume_gust_bend * dt * 4.0
+				p.vel.x *= exp(-1.8 * dt)
+				p.pos += p.vel * dt
+				if coals.get(p.coal) == null:
 					particles.remove_at(i)
 			EMBER:
 				p.vel.x += (push * 0.6 + sin(time * 3.0 + p.phase) * 3.0) * dt
@@ -376,6 +440,9 @@ func draw_flames(ci: CanvasItem, to_screen: Callable, scale: float) -> void:
 	var tex := UiTheme.tex(UiTokens.SMELT_FX_FLAME)
 	if tex == null:
 		return
+	if plume and not reduced:
+		_draw_plume(ci, tex, to_screen, scale)
+		return
 	for p in particles:
 		if p.kind != FLAME:
 			continue
@@ -396,6 +463,52 @@ func draw_flames(ci: CanvasItem, to_screen: Callable, scale: float) -> void:
 		var base: Vector2 = to_screen.call(c.last_pos + p.pos)
 		var h := p.size * scale * grow * stretch * (1.0 + 0.4 * wind)
 		_draw_flame_tex(ci, tex, base, h, wobble + 0.5 * wind, p.rot, Color(1, 1, 1, a), 1.0 / stretch)
+
+
+## The plume pilot: every puff, oldest first, cooling from a near-white core through yellow and
+## orange to a deep red edge as it rises; then a bright core drawn on each coal's current place, so
+## the hottest part never leaves the coal however fast it is dragged.
+func _draw_plume(ci: CanvasItem, tex: Texture2D, to_screen: Callable, scale: float) -> void:
+	for p in particles:
+		if p.kind != PLUME:
+			continue
+		var c: Coal = coals.get(p.coal)
+		if c == null:
+			continue
+		var t := clampf(p.age / p.life, 0.0, 1.0)
+		var col := _plume_colour(t)
+		col.a *= c.presence * minf(c.heat * 2.0, 1.0)
+		var grow := lerpf(1.0, 0.35, t * t) * (1.0 + 0.25 * sin(PI * minf(t * 2.0, 1.0)))
+		var h := p.size * scale * grow
+		var lean := clampf(p.vel.x / maxf(-p.vel.y, 6.0), -1.2, 1.2) * 0.7 + p.spin * (1.0 - 0.4 * t)
+		var wobble := 0.12 * sin(p.phase + time * 9.0 + t * 5.0)
+		_draw_flame_tex(ci, tex, to_screen.call(p.pos + Vector2(0, p.size * 0.35)), h, clampf(lean + wobble, -1.0, 1.0), p.rot, col, 1.8)
+	var boost := tuning.plume_core_boost
+	for piece in coals.keys():
+		var c: Coal = coals[piece]
+		var k := clampf((c.heat - tuning.smoulder_heat) / maxf(1.0 - tuning.smoulder_heat, 0.01), 0.0, 1.0)
+		if k <= 0.0:
+			continue
+		var a := c.presence * minf(k * 2.0, 1.0)
+		var flick := 1.0 + 0.08 * sin(time * 13.0 + piece.look * 40.0)
+		var flare := 1.0 + tuning.plume_gust_flare * wind
+		# Trails against the drag, leans with the gust.
+		var lean := clampf(-c.vel.x * 0.025 + 0.6 * wind, -1.0, 1.0)
+		var base: Vector2 = to_screen.call(c.last_pos + Vector2(0, -c.r * 0.1))
+		var h := c.r * 2.3 * scale * (0.7 + 0.3 * k) * flick * flare
+		_draw_flame_tex(ci, tex, base, h * 1.25, lean, 0.0, Color(1.15, 0.85, 0.6, 0.75 * a), 1.5)
+		_draw_flame_tex(ci, tex, base, h, lean * 0.8, 0.0, Color(boost, boost * 0.95, boost * 0.85, a), 1.2)
+
+
+## Plume colour by age (0 born, 1 gone): modulate above 1 lifts the flame art toward white.
+static func _plume_colour(t: float) -> Color:
+	if t < 0.18:
+		return Color(1.75, 1.65, 1.45, 0.95)
+	if t < 0.5:
+		var u := (t - 0.18) / 0.32
+		return Color(lerpf(1.75, 1.15, u), lerpf(1.65, 0.95, u), lerpf(1.45, 0.75, u), 0.9)
+	var w := (t - 0.5) / 0.5
+	return Color(lerpf(1.15, 0.95, w), lerpf(0.95, 0.4, w), lerpf(0.75, 0.25, w), 0.9 * (1.0 - w * w))
 
 
 ## Draws a flame texture standing on `base` (bottom centre), `h` tall, sheared by `skew` (lean),
