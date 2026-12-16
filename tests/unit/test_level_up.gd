@@ -267,3 +267,119 @@ func test_level_up_notice_opens_the_page() -> void:
 	notice.check()
 	check(not notice.visible, "and stays away for the same level")
 	await _cleanup()
+
+
+# --- Accuracy, Health, Armor and Damage training (Morrie's approved prototype, 2026-12-16) ----
+
+func test_new_training_price_ladders() -> void:
+	var acc := HeroTraining.ACCURACY
+	var want := {1: 2, 4: 2, 5: 8, 6: 8, 7: 14, 9: 22, 11: 32, 13: 44, 15: 58, 17: 74, 19: 92, 21: 112}
+	for r: int in want:
+		check_eq(HeroTraining.rank_cost(acc, r), want[r], "Accuracy rank %d (Agility's ladder)" % r)
+		check_eq(HeroTraining.rank_cost(acc, r), HeroTraining.rank_cost(HeroTraining.AGILITY, r), "Accuracy = Agility at rank %d" % r)
+	var hp := {1: 1, 4: 1, 5: 2, 8: 2, 9: 7, 12: 7, 13: 11, 17: 16, 21: 22}
+	for r: int in hp:
+		check_eq(HeroTraining.rank_cost(HeroTraining.HP, r), hp[r], "Health rank %d" % r)
+	var c := {1: 2, 4: 2, 5: 4, 8: 4, 9: 7, 13: 11, 17: 16, 21: 22, 25: 29}
+	for r: int in c:
+		check_eq(HeroTraining.rank_cost(HeroTraining.ARMOR, r), c[r], "Armor rank %d is C(r)" % r)
+		check_eq(HeroTraining.rank_cost(HeroTraining.DAMAGE, r), c[r], "Damage rank %d is C(r)" % r)
+	for id: StringName in [HeroTraining.ACCURACY, HeroTraining.HP, HeroTraining.ARMOR, HeroTraining.DAMAGE]:
+		check_eq(HeroTraining.max_ranks(id), -1, "%s has no rank cap" % id)
+		check(id in HeroTraining.OPTIONS, "%s is offered" % id)
+	check_eq(HeroTraining.cost_between(HeroTraining.HP, 0, 8), 12, "eight Health ranks cost 4 + 8")
+
+
+func test_new_training_benefits_follow_level() -> void:
+	check_near(HeroTraining.hp_per_rank(1), 8.5, 0.0001, "Health +8.5 per rank at L1")
+	check_near(HeroTraining.hp_per_rank(13), 17.0, 0.0001, "halfway to L25: +17")
+	check_near(HeroTraining.hp_per_rank(25), 25.5, 0.0001, "+25.5 at L25")
+	check_near(HeroTraining.hp_per_rank(60), 25.5, 0.0001, "flat after L25")
+	for lv: Array in [[1, 3.0], [3, 4.0], [5, 5.0], [10, 8.0], [25, 12.0], [50, 14.0], [100, 17.0], [150, 17.0]]:
+		check_near(HeroTraining.armor_per_rank(lv[0]), lv[1], 0.0001, "Armor per rank at L%d" % lv[0])
+	for lv: Array in [[1, 4], [5, 8], [9, 12], [30, 12]]:
+		check_eq(int(HeroTraining.damage_per_rank(lv[0])), lv[1], "Damage per rank at L%d" % lv[0])
+	for lv: Array in [[1, 0.0], [25, 0.0], [50, 1.0], [75, 1.0], [100, 1.5]]:
+		check_near(HeroTraining.hp_skill_allowance(lv[0]), lv[1], 0.0001, "k(L%d)" % lv[0])
+	# Totals are rounded down once, not per rank.
+	check_eq(HeroTraining.trained_hp(3, 1, 151, 0), 25, "3 x 8.5 = 25.5 -> 25")
+	check_eq(HeroTraining.trained_armor(2, 3), 8, "2 x 4 at L3")
+	check_eq(HeroTraining.trained_armor(3, 2), 10, "3 x 3.4 = 10.2 -> 10")
+	check_eq(HeroTraining.trained_hp(30, 1, 151, 0), 226, "purchased health capped at floor(1.5 x 151)")
+	check_eq(HeroTraining.hp_ceiling(151, 50, 4), 230, "k = 1 at L50 adds allocated Skill to the cap")
+
+
+func test_new_training_reaches_the_sheet_and_combat() -> void:
+	var h := HeroSheet.benchmark(1)
+	var base_hit := h.raw_hit()
+	var base_attack := h.attack_bonus()
+	var base_armor := h.armor_rating()
+	h.training[HeroTraining.ACCURACY] = 1
+	h.training[HeroTraining.HP] = 2
+	h.training[HeroTraining.ARMOR] = 1
+	h.training[HeroTraining.DAMAGE] = 1
+	check_eq(h.attack_bonus(), base_attack + 1, "Accuracy +1 attack")
+	check_eq(h.max_hp(), 151 + 17, "two Health ranks: +17 at L1")
+	check_eq(h.armor_rating(), base_armor + 3, "one Armor rank: +3 at L1")
+	check_eq(h.raw_hit(), base_hit + 4, "one Damage rank: +4 at L1")
+	check_eq(h.untrained_raw_hit(), base_hit, "buildup basis leaves trained Damage out")
+	var c := Combatant.from_hero(h, ResourcePool.new(h.max_hp(), h.max_mp(), true), 5)
+	check_eq([c.raw_hit, c.attack_bonus, c.armor, c.buildup_hit], [base_hit + 4, base_attack + 1, base_armor + 3, base_hit],
+		"the combatant gets trained damage, attack and armor, but not trained buildup")
+	# Owned ranks follow the current level without being bought again.
+	_xp_to(h, 5)
+	check_eq(h.raw_hit() - h.untrained_raw_hit(), 8, "Damage rank gives +8 at L5")
+	check_eq(h.trained_armor(), 5, "Armor rank gives +5 at L5")
+	check_eq(h.trained_hp(), floori(2 * HeroTraining.hp_per_rank(5)), "Health ranks use the L5 benefit")
+	# The Hero page breakdowns add up to the rules' totals.
+	var by := {}
+	for r in HeroStats.derived(h, load(Inventory.CONFIG_PATH)):
+		by[r.id] = r
+	check_eq(int(by[&"health"].value), h.max_hp(), "health row")
+	check(str(by[&"health"].parts).contains("Health training"), "health shows the training part")
+	check(str(by[&"damage"].parts).contains("Damage training"), "damage shows the training part")
+	check(str(by[&"attack"].parts).contains("Accuracy training"), "attack shows the training part")
+	check(str(by[&"armor"].parts).contains("Armor training"), "armor shows the training part")
+
+
+func test_health_rank_may_be_partly_but_not_wholly_capped() -> void:
+	var h := HeroSheet.benchmark(1)
+	_xp_to(h, 25)
+	check_eq(h.natural_hp(), 171, "END 14 at L25: 171 natural health, cap 256")
+	check_eq(h.apply_plan({"training": {HeroTraining.HP: 10}}), "", "ten Health ranks for 26 TP")
+	check_eq(h.trained_hp(), 255, "10 x 25.5")
+	check_eq(h.plan_error({"training": {HeroTraining.HP: 1}}), "", "an eleventh rank still adds 1 (partly effective)")
+	check_eq(h.preview({"training": {HeroTraining.HP: 1}}).max_hp(), 171 + 256, "preview shows the capped total")
+	check_eq(h.apply_plan({"training": {HeroTraining.HP: 1}}), "", "bought")
+	check_eq(h.max_hp(), 171 + 256, "confirm matches the preview")
+	check(h.plan_error({"training": {HeroTraining.HP: 1}}).contains("no health"), "a twelfth rank adds nothing and is refused")
+
+
+func test_level_up_page_offers_the_new_training() -> void:
+	_make_world()
+	await physics_frames(2)
+	var hero := HeroSheet.get_persistent()
+	var window := world.hud.inventory_window
+	window.open_level_up()
+	await physics_frames(2)
+	var page := window.level_up_page
+	for id: StringName in [HeroTraining.ACCURACY, HeroTraining.HP, HeroTraining.ARMOR, HeroTraining.DAMAGE]:
+		check(page.steppers.has("train_%s_plus" % id), "%s has a stepper" % id)
+	# 2 TP at L1: one Damage rank, or two Health ranks.
+	check(page.step("train", HeroTraining.DAMAGE, 1), "Damage rank planned")
+	check(not page.can_step("train", HeroTraining.ACCURACY, 1), "no TP left for Accuracy")
+	var after := page.after_sheet()
+	check_eq((page.table_rows[&"damage"] as Button).get_meta("after").text, str(after.raw_hit()), "preview damage")
+	check_eq(after.raw_hit(), hero.raw_hit() + 4, "+4 in the preview")
+	check_eq(page.changed_ids(), [&"damage"] as Array[StringName], "only damage changes")
+	page.select(&"damage")
+	check(page.detail_text().contains("Damage training"), "breakdown shows the training: " + page.detail_text())
+	page.reset()
+	check(page.step("train", HeroTraining.HP, 2), "two Health ranks planned (1 TP each)")
+	var want := page.after_sheet().max_hp()
+	check_eq(want, 151 + 17, "preview health 168")
+	check_eq(page.confirm(), "", "confirmed")
+	check_eq(hero.max_hp(), want, "confirm matches the preview")
+	check_eq(SurvivalFeature.persistent_stats.max_health(), float(want), "survival max health follows")
+	check_eq(hero.unspent_tp(), 0, "2 TP spent")
+	await _cleanup()

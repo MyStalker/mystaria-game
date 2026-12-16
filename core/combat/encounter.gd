@@ -885,12 +885,13 @@ func status_hp(c: Combatant) -> int:
 	return maxi(1, h)
 
 
-## Buildup one landed hit delivers: raw hit x the attack's ratio (ice sword and test runts 1.0:
+## Buildup one landed hit delivers: raw hit (without Rascal's trained Damage) x the attack's ratio (ice sword and test runts 1.0:
 ## equal to the damage), x2 on a confirmed critical (Codex 35: a critical doubles damage AND
 ## buildup), halved for an incapacitated attacker (TACTICAL_COMBAT_DESIGN: half damage and status
 ## buildup). Armor does not reduce buildup (Codex 35 prototype baseline).
 func status_buildup_for(attacker: Combatant, critical: bool) -> int:
-	var b := float(attacker.raw_hit) * attacker.hit_status_ratio
+	var basis := attacker.buildup_hit if attacker.buildup_hit >= 0 else attacker.raw_hit
+	var b := float(basis) * attacker.hit_status_ratio
 	if critical:
 		b *= 2.0
 	if attacker.state == Combatant.State.INCAPACITATED:

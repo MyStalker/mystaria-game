@@ -132,12 +132,24 @@ static func _row(id: StringName, value: float, text: String, parts: Array, resul
 
 static func _health(h: HeroSheet) -> Dictionary:
 	var base := CombatRules.natural_hp(0.0)
+	var natural := h.natural_hp()
 	var total := h.max_hp()
-	var per := CombatRules.natural_hp(h.end_attr + 1.0) - total
-	return _row(&"health", total, str(total), [
+	var per := CombatRules.natural_hp(h.end_attr + 1.0) - natural
+	var parts := [
 		["Base", str(base), ""],
-		["Endurance %s" % fmt(h.end_attr), signed(total - base), ""],
-	], "", ["%s health for each Endurance point" % signed(per)])
+		["Endurance %s" % fmt(h.end_attr), signed(natural - base), ""],
+	]
+	var ranks := h.ranks(HeroTraining.HP)
+	var each := HeroTraining.hp_per_rank(h.level)
+	var result := ""
+	if ranks > 0:
+		parts.append(["Health training", signed(h.trained_hp()), _ranks_detail(ranks, each, h.level)])
+		var cap := HeroTraining.hp_ceiling(natural, h.level, int(h.allocated.get(&"skl", 0)))
+		if each * ranks > cap:
+			result = "Training is capped at %d (1.5 x natural health)" % cap
+	return _row(&"health", total, str(total), parts, result,
+		["%s health for each Endurance point" % signed(per),
+			"%s health for each Health rank at level %d" % [signed(each), h.level]])
 
 
 static func _mana_row(h: HeroSheet) -> Dictionary:
@@ -169,6 +181,11 @@ static func _damage(h: HeroSheet) -> Dictionary:
 		["Weapon rating", signed(wr), _rating_detail(h.weapon)],
 	]
 	var sum := base + from_str + wr
+	var ranks := h.ranks(HeroTraining.DAMAGE)
+	if ranks > 0:
+		parts.append(["Damage training", signed(h.trained_damage()),
+			_ranks_detail(ranks, HeroTraining.damage_per_rank(h.level), h.level)])
+		sum += h.trained_damage()
 	var result := "" if is_equal_approx(sum, total) else "%s, rounded down" % fmt(sum)
 	var per := CombatRules.strength_contribution(h.str_attr + 1.0) - CombatRules.strength_contribution(h.str_attr)
 	var note := ""
@@ -181,13 +198,18 @@ static func _damage(h: HeroSheet) -> Dictionary:
 
 static func _attack(h: HeroSheet) -> Dictionary:
 	var total := h.attack_bonus()
+	var from_attrs := CombatRules.attack_attribute_bonus(h.str_attr, h.dex_attr)
+	var ranks := h.ranks(HeroTraining.ACCURACY)
 	var parts := [
 		["Strength", fmt(h.str_attr), ""],
 		["Half of Dexterity %s" % fmt(h.dex_attr), signed(h.dex_attr / 2.0), ""],
 	]
+	var result := "%s gives %s" % [fmt(h.str_attr + h.dex_attr / 2.0), signed(from_attrs)]
+	if ranks > 0:
+		parts.append(["Accuracy training", signed(ranks), "%d rank%s x 1" % [ranks, "" if ranks == 1 else "s"]])
+		result += ", training adds %s" % signed(ranks)
 	var lines := _next_lines(h, total, func(x: HeroSheet) -> int: return x.attack_bonus(), [&"str", &"dex"])
-	return _row(&"attack", total, signed(total), parts,
-		"%s gives %s" % [fmt(h.str_attr + h.dex_attr / 2.0), signed(total)], lines,
+	return _row(&"attack", total, signed(total), parts, result, lines,
 		"Added to every attack roll.")
 
 
@@ -220,8 +242,18 @@ static func _defense(h: HeroSheet) -> Dictionary:
 static func _armor(h: HeroSheet) -> Dictionary:
 	var total := h.armor_rating()
 	var name := h.armor.display_name if h.armor != null else "No armor"
-	return _row(&"armor", total, str(total), [[name, str(total), _rating_detail(h.armor)]], "",
+	var parts := [[name, str(h.equipment_armor()), _rating_detail(h.armor)]]
+	var ranks := h.ranks(HeroTraining.ARMOR)
+	if ranks > 0:
+		parts.append(["Armor training", signed(h.trained_armor()),
+			_ranks_detail(ranks, HeroTraining.armor_per_rank(h.level), h.level)])
+	return _row(&"armor", total, str(total), parts, "",
 		[] as Array[String], "Taken off each hit's damage, less the attacker's armor piercing.")
+
+
+## "2 ranks x 8.5 at level 1" (the total is rounded down once).
+static func _ranks_detail(ranks: int, each: float, level: int) -> String:
+	return "%d rank%s x %s at level %d" % [ranks, "" if ranks == 1 else "s", HeroTraining._fmt(each), level]
 
 
 static func _carry(h: HeroSheet, cfg: InventoryConfig) -> Dictionary:
