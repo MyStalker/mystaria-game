@@ -28,6 +28,7 @@ var _material: ShaderMaterial
 var _origin := Vector2i(-1, -1)  # cell of texel (0, 0)
 var _class_by_index := PackedInt32Array()
 var _cls := PackedByteArray()  # class per texel, mirrors the R channel
+var _ore_host := {}  # cell -> true when that ore sits in a dirt wall (settled at setup)
 
 
 static func painted_terrain_ids() -> Array[StringName]:
@@ -55,6 +56,7 @@ func setup(p_map: TerrainMap, library: CaveArtLibrary) -> void:
 		for x in size.x:
 			_write_class(Vector2i(x, y) + _origin)
 	_write_all_earth(size)
+	_settle_ore_hosts()
 	_texture = ImageTexture.create_from_image(_image)
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://features/cave_art/cave_ground.gdshader")
@@ -72,6 +74,41 @@ func setup(p_map: TerrainMap, library: CaveArtLibrary) -> void:
 
 func class_at(cell: Vector2i) -> int:
 	return _class_by_index[map.get_terrain_index(cell)]
+
+
+## Earthiness at `cell` (0 all slate .. 1 all compacted earth), the same value the floor blend uses.
+func earth_at(cell: Vector2i) -> float:
+	var t := _texel(cell)
+	if not _inside(t):
+		return 0.5
+	return _image.get_pixelv(t).g
+
+
+## True when ore at `cell` sits in a dirt wall rather than slate. Settled once when the cave is
+## built, one answer for each horizontal run of ore (so a vein never switches host halfway along
+## its own run), and never changed by mining, so digging out one cell re-rolls nothing nearby.
+func ore_host_is_earth(cell: Vector2i) -> bool:
+	if _ore_host.has(cell):
+		return _ore_host[cell]
+	return earth_at(cell) > 0.5
+
+
+func _settle_ore_hosts() -> void:
+	_ore_host.clear()
+	for y in map.size.y:
+		var x := 0
+		while x < map.size.x:
+			if class_at(Vector2i(x, y)) != CLASS_ORE:
+				x += 1
+				continue
+			var x0 := x
+			var sum := 0.0
+			while x < map.size.x and class_at(Vector2i(x, y)) == CLASS_ORE:
+				sum += earth_at(Vector2i(x, y))
+				x += 1
+			var earth := sum / (x - x0) > 0.5
+			for k in range(x0, x):
+				_ore_host[Vector2i(k, y)] = earth
 
 
 func _draw() -> void:
