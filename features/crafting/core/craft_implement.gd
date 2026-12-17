@@ -75,4 +75,4 @@ func value(key: StringName, default: float = 0.0) -> float:
 
 ## "Boughsteel hammer (C)" or "Furnace (Low)".
 func describe() -> String:
-	return "%s (%s)" % [display_name, grade_label]
+	return display_name if grade_label == "" else "%s (%s)" % [display_name, grade_label]

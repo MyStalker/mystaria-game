@@ -197,12 +197,12 @@ func test_grade_only_changes_difficulty() -> void:
 	check_near(worst.draught_amplitude, 12.0, 0.001, "a 12 degree draught at Low")
 	check(worst.heat_arrival > best.heat_arrival, "worse bellows deliver their heat later")
 	# Stalker (Dec 15): no shovel moves left and right by itself; a better one is bigger instead.
-	check_near(best.shovel_size, 1.0, 0.001, "the S shovel is full size")
-	check(worst.shovel_size < 0.85, "a C shovel is clearly smaller (%.2f)" % worst.shovel_size)
+	# One tool quality for now (Dec 17): every shovel is the standard (C) shovel.
+	check_near(best.shovel_size, worst.shovel_size, 0.0001, "every shovel is the same size (%.2f)" % best.shovel_size)
 	check_near(best.shovel.grip, worst.shovel.grip, 0.0001, "every shovel grips the coal the same")
 	check_near(best.shovel.wobble, worst.shovel.wobble, 0.0001, "and rocks the same")
-	check_near(best.shovel_capacity, 1.5, 0.001, "the S shovel carries 1.5 lumps")
-	check_near(worst.shovel_capacity, 1.05, 0.001, "a C shovel carries less (1.05)")
+	check_near(best.shovel_capacity, 1.05, 0.001, "and carries 1.05 lumps")
+	check_near(worst.shovel_capacity, 1.05, 0.001, "whatever its grade")
 	check_eq(worst.melt_seconds, best.melt_seconds, "the work to do never changes with grade")
 	check_eq(worst.context.par_seconds, best.context.par_seconds, "nor does par")
 	best.queue_free()
@@ -539,7 +539,7 @@ func test_config_changes_behaviour_without_code() -> void:
 	var game := _open(_kit(CraftGrade.S, &"high", {"config": cfg}))
 	check_near(game.pump_heat, 80.0, 0.01, "heat per pump comes from the config")
 	check_near(game.melt_seconds, 30.0, 0.01, "melt time comes from the config")
-	check_near(game.shovel_capacity, 2.0, 0.01, "shovel load comes from the config")
+	check_near(game.shovel_capacity, 2.0 * 0.7, 0.01, "shovel load comes from the config (times the standard tool's power)")
 	game.queue_free()
 	var slow := _play(_kit(CraftGrade.S, &"high", {"config": cfg}), SmeltingBots.perfect)
 	var normal := _play(_kit(CraftGrade.S, &"high"), SmeltingBots.perfect)
@@ -933,7 +933,7 @@ func test_no_shovel_drifts_left_or_right() -> void:
 			game.queue_free()
 
 
-func test_a_better_shovel_is_bigger_and_carries_more() -> void:
+func test_every_shovel_is_the_standard_shovel() -> void:
 	var stage := Control.new()
 	stage.size = Vector2(1920, 980)
 	add_child(stage)
@@ -966,11 +966,10 @@ func test_a_better_shovel_is_bigger_and_carries_more() -> void:
 	for i in range(1, ALL_KITS.size()):
 		var a := CraftGrade.letter(ALL_KITS[i - 1][0])
 		var b := CraftGrade.letter(ALL_KITS[i][0])
-		check(sizes[i] < sizes[i - 1], "an %s shovel is bigger than a %s one (%.2f vs %.2f)" % [a, b, sizes[i - 1], sizes[i]])
-		check(lengths[i] < lengths[i - 1] and heels[i] < heels[i - 1], "with a longer blade and a higher heel (%s vs %s)" % [a, b])
-		check(drawn[i] < drawn[i - 1], "and it is drawn bigger (%s %.0f px vs %s %.0f px)" % [a, drawn[i - 1], b, drawn[i]])
-		check(carried[i] < carried[i - 1], "and it carries more coal at once (%s %.2f vs %s %.2f)" % [a, carried[i - 1], b, carried[i]])
-	check(drawn[0] - drawn[3] > 20.0, "the S and C shovels are clearly different sizes on screen (%.0f vs %.0f px)" % [drawn[0], drawn[3]])
+		# One tool quality for now (Dec 17): every grade is the same shovel.
+		check_near(sizes[i], sizes[i - 1], 0.0001, "an %s shovel is the size of a %s one (%.2f vs %.2f)" % [a, b, sizes[i - 1], sizes[i]])
+		check_near(drawn[i], drawn[i - 1], 0.5, "and drawn the same (%s %.0f px vs %s %.0f px)" % [a, drawn[i - 1], b, drawn[i]])
+		check_near(carried[i], carried[i - 1], 0.1, "and carries about the same coal (%s %.2f vs %s %.2f)" % [a, carried[i - 1], b, carried[i]])
 	check(counts[3] >= 2, "a C shovel is still a useful shovel (%d pieces, %.2f lumps)" % [counts[3], carried[3]])
 	stage.queue_free()
 

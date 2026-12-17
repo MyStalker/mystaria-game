@@ -326,14 +326,15 @@ func test_best_tool_is_used_and_kit_toggle_swaps_grades() -> void:
 	check_eq(s.workshop.kit_grade(s.rules), CraftGrade.S, "the test toggle swaps the kit to grade S")
 	check_eq(CraftItems.count(s.workshop.rack, &"boughsteel_hammer"), 1, "it replaces the kit tools, it does not pile them up")
 	var ctx := s.build_context(s.catalog.recipe(&"boughsteel_pickaxe"), s.catalog.recipe(&"boughsteel_pickaxe").step(&"forge"))
-	check_near(ctx.power(&"hammer"), 1.0, 0.001, "the minigame is handed the S hammer")
+	check_eq(ctx.implement(&"hammer").grade, CraftGrade.S, "the minigame is handed the S hammer")
+	check_near(ctx.power(&"hammer"), 0.7, 0.001, "which works at the one standard quality (Dec 17)")
 	check_near(ctx.power(&"anvil"), 0.7, 0.001, "the anvil is still the Low station's")
 	s.workshop.set_tier(&"forge", &"high")
 	ctx = s.build_context(s.catalog.recipe(&"boughsteel_pickaxe"), s.catalog.recipe(&"boughsteel_pickaxe").step(&"forge"))
 	check_near(ctx.power(&"anvil"), 1.0, 0.001, "switching the forge to High improves its built-in anvil")
 	s.workshop.station(&"forge").fit_part(&"anvil", &"boughsteel_hammer", CraftGrade.B)
 	ctx = s.build_context(s.catalog.recipe(&"boughsteel_pickaxe"), s.catalog.recipe(&"boughsteel_pickaxe").step(&"forge"))
-	check_near(ctx.power(&"anvil"), 0.8, 0.001, "a fitted part uses its own grade, not the tier's")
+	check_near(ctx.power(&"anvil"), 0.7, 0.001, "a fitted part works at the standard tool quality, not the tier's")
 
 
 func test_tool_grade_never_changes_the_grade_of_a_step() -> void:
@@ -421,10 +422,12 @@ func test_repeat_needs_equal_or_better_equipment() -> void:
 	s.workshop.set_kit(s.rules, CraftGrade.C)
 	var again := s.start_run(&"boughsteel_billets")
 	var option: Dictionary = again.repeat_options()[0]
-	check(not option.ok, "a record set with an S shovel cannot be repeated with a C shovel")
-	check_eq(option.reason, "The boughsteel shovel is worse than the one this record was set with (S).", "with the reason")
+	# One tool quality for now (Dec 17): a C shovel repeats an S shovel's record.
+	check(option.ok, "a record set with an S shovel can be repeated with a C shovel (%s)" % option.get("reason", ""))
 	s.workshop.set_kit(s.rules, CraftGrade.S)
 	s.workshop.set_tier(&"furnace", &"low")
+	option = again.repeat_options()[0]
+	check(not option.ok and option.reason.contains("worse than the one this record was set with"), "a worse furnace still blocks it, with the reason (%s)" % option.reason)
 	option = again.repeat_options()[0]
 	check(not option.ok, "nor at a worse furnace")
 	s.workshop.set_tier(&"furnace", &"high")

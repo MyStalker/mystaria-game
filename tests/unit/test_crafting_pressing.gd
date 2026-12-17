@@ -103,12 +103,13 @@ func test_perfect_player_is_never_capped_by_grade() -> void:
 			check_eq(out.verdict.grade, CraftGrade.S, "perfect play is an S (%s)" % label)
 
 
-func test_typical_player_scores_lower_with_the_worst_kit() -> void:
+func test_typical_player_with_either_kit() -> void:
 	var best := _typical_mean(_kit(CraftGrade.S, &"high"))
 	var worst := _typical_mean(_kit(CraftGrade.C, &"low"))
 	check(best >= 82.0, "typical play with the S kit is an A (mean %.1f)" % best)
 	check(worst >= 55.0, "typical play with the C kit still passes comfortably (mean %.1f)" % worst)
-	check(best - worst >= 4.0, "the kit makes a difference (S %.1f vs C %.1f)" % [best, worst])
+	# One tool quality for now (Dec 17): only the station tier can still differ.
+	check(best >= worst, "Low stations are no easier (S %.1f vs C %.1f)" % [best, worst])
 
 
 func test_pressing_lumps_is_an_f() -> void:

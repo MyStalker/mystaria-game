@@ -90,11 +90,11 @@ func test_half_speed_scores_the_same() -> void:
 	check_near(half.result.seconds, full.result.seconds, 5.0, "in the same minigame time")
 
 
-func test_typical_player_scores_lower_with_the_c_kit() -> void:
+func test_typical_player_scores_about_the_same_with_any_kit() -> void:
 	var c := _typical_average(CraftGrade.C, &"low")
 	var s := _typical_average(CraftGrade.S, &"high")
-	check(c < s, "typical C kit %.1f is lower than S kit %.1f" % [c, s])
-	check(s - c >= 10.0, "clearly lower: about a B against an A, from the cruder tools' visible sway (%.1f vs %.1f)" % [c, s])
+	# One tool quality and no sway for now (Dec 17): the kit grade no longer changes the score much.
+	check(absf(s - c) < 5.0, "typical C kit %.1f is about the S kit %.1f" % [c, s])
 	check(s < 95.0, "a typical player is clearly short of perfect (%.1f)" % s)
 	check(c >= 35.0, "but still passes (%.1f)" % c)
 

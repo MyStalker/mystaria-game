@@ -9,10 +9,13 @@ static func tool(rules: CraftRules, design: StringName, item_id: StringName, gra
 	imp.kind = CraftImplement.Kind.TOOL
 	imp.item_id = item_id
 	imp.display_name = CraftItems.base_name(item_id)
+	# `grade` stays the item's own grade (wear is kept per grade), but every tool works at one
+	# standard quality and shows no grade (one tool per job, no quality tiers, Dec 17).
 	imp.grade = grade
-	imp.grade_label = CraftGrade.letter(grade)
-	imp.power = rules.grades.power(grade)
-	imp.precision = rules.grades.precision(grade)
+	imp.grade_label = ""
+	var standard := rules.tools.standard_tool_grade
+	imp.power = rules.grades.power(standard)
+	imp.precision = rules.grades.precision(standard)
 	var d := CraftItems.def(item_id)
 	if d is CraftItemDef:
 		imp.material = rules.materials.find(d.material)

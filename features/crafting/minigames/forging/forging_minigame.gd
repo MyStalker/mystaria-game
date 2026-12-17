@@ -166,7 +166,8 @@ func _tick(dt: float) -> void:
 		if strain > cfg.strain_limit:
 			var above := dt if before >= cfg.strain_limit else (strain - cfg.strain_limit) / rise
 			strain_damage += cfg.strain_damage_per_second * minf(dt, above)
-		if fire_seconds > cfg.burn_seconds_in_forge:
+		# burn_seconds_in_forge 0 = no hard limit (the default): strain is the soft cost of a long visit.
+		if cfg.burn_seconds_in_forge > 0.0 and fire_seconds > cfg.burn_seconds_in_forge:
 			play_sound(&"forge_burn")
 			fail(&"burned", "The piece was left in the fire too long and burned.")
 			return
@@ -191,11 +192,11 @@ func _guide_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"Forging: match the glowing outline. The match % is always shown; press Done when happy.",
 		"Hover the anvil to aim. Hold the left mouse button to charge the swing; let go in the green sweet spot for a full blow. Too early moves less metal; past the spot the hammer rattles off the aim.",
-		"Worse tools sway in a slow, steady figure 8 (grade S tools hold still). The marker shows where the blow lands: steer against the sway.",
 		"Hammer: metal moves away from the hammer. Hit the top of a thick lump to push its extra metal down, its left side to push it right; hit its centre to spread it four ways. Flat cells (1.0) do not move.",
 		"Chisel: cuts metal out of a cell. Push the spare metal off the end of the piece, then cut it away.",
-		"Working heat %d to %d. Below %d metal moves half as far. Hold Space (or hold the mouse on the forge) to reheat: the tongs take %s s each way. More than %d s in the fire burns the piece." % [
-			roundi(_band_min), roundi(_band_max), roundi(_half_below), str(snappedf(tongs_seconds(), 0.1)), roundi(cfg.burn_seconds_in_forge)],
+		"Working heat %d to %d. Below %d metal moves half as far. Hold Space (or hold the mouse on the forge) to reheat: the tongs take %s s each way.%s" % [
+			roundi(_band_min), roundi(_band_max), roundi(_half_below), str(snappedf(tongs_seconds(), 0.1)),
+			(" More than %d s in the fire burns the piece." % roundi(cfg.burn_seconds_in_forge)) if cfg.burn_seconds_in_forge > 0.0 else " There is no time limit in the fire, but long visits build strain."],
 		"Strain rises while the piece is in the fire and falls twice as fast as heat outside it. Above %d%% it quickly costs precision: reheat in short visits." % roundi(cfg.strain_limit * 100.0),
 		"Tools: keys 1 to 6 or click the rack; right-click swaps hammer and chisel. Light tools are precise but weak and burn on hot work; heavy tools move three cells at once.",
 		"Cutting below %d%% of the metal the shape needs is an F. Done below %d%% match is an F." % [
@@ -1260,10 +1261,12 @@ func _draw_forge(font: Font) -> void:
 	_draw_forge_flames(mouth, flicker)
 	var bar := Rect2(r.position + Vector2(14.0 * u, r.size.y - 30.0 * u), Vector2(r.size.x - 28.0 * u, 10.0 * u))
 	if in_forge:
-		var share := clampf(fire_seconds / cfg.burn_seconds_in_forge, 0.0, 1.0)
+		var burns := cfg.burn_seconds_in_forge > 0.0
+		var share := clampf(fire_seconds / cfg.burn_seconds_in_forge, 0.0, 1.0) if burns else clampf(strain, 0.0, 1.0)
 		draw_rect(bar, Color(0.15, 0.1, 0.1))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Color(1.0, 0.3 + 0.5 * (1.0 - share), 0.1))
-		draw_string(font, bar.position + Vector2(0, -4), "In the fire: burns at %d s" % roundi(cfg.burn_seconds_in_forge), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.8, 0.6))
+		var label := ("In the fire: burns at %d s" % roundi(cfg.burn_seconds_in_forge)) if burns else ("In the fire: strain %d%%" % roundi(strain * 100.0))
+		draw_string(font, bar.position + Vector2(0, -4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.8, 0.6))
 	elif tongs > 0.0:
 		draw_rect(bar, Color(0.15, 0.12, 0.1))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * tongs, bar.size.y)), Color(0.75, 0.7, 0.6))
@@ -1419,7 +1422,7 @@ func _draw_rack(font: Font) -> void:
 		if slot.burnt:
 			sub = "burned"
 		elif usable:
-			sub = "grade %s" % (slot.implement as CraftImplement).grade_label
+			sub = "ready"
 		else:
 			sub = "not owned"
 		draw_string(font, sr.position + Vector2(6 * u, sr.size.y - 10 * u), sub, HORIZONTAL_ALIGNMENT_LEFT, sr.size.x - 10 * u, _fs(11), tint)
@@ -1430,7 +1433,7 @@ func _draw_rack(font: Font) -> void:
 	var imp: CraftImplement = cur.implement
 	var lines := PackedStringArray()
 	if imp != null:
-		lines.append("%s (%s)" % [imp.display_name, imp.grade_label])
+		lines.append(imp.describe())
 		lines.append("Moves %.2f per blow, charges in %.2f s" % [cfg.metal_moved_per_blow * imp.power * ((cur.material as CraftMaterialDef).force_per_action if cur.material != null else 1.0), charge_seconds()])
 		lines.append("Sweet spot %d%% to %d%% (anvil)" % [roundi(hammer.sweet_low() * 100.0), roundi(hammer.sweet_high() * 100.0)])
 		var sway := sway_cells()

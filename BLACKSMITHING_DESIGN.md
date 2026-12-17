@@ -526,7 +526,7 @@ Reworked on 2026-12-11 after Stalker's playtest: the side-on view was the wrong 
 | `cool_seconds` | 15 | Time from full heat to the bottom of the working band. |
 | `reheat_seconds` | 1 | Time a reheat takes at a High forge. |
 | `min_mass_share` | 85% | Cutting below this share of the needed metal is an F. |
-| `burn_seconds_in_forge` | 5 | Leaving the piece in the fire longer than this burns it. |
+| `burn_seconds_in_forge` | 0 | Leaving the piece in the fire longer than this burns it. 0 = off (Dec 17: no hard time limits). |
 | `tongs_seconds` | 1 | Hold Space: the tongs take this long to carry the piece in, and the same back out on release. |
 | `strain_limit` | 75% | Strain rises in the fire; above this it costs precision quickly. It falls twice as fast as heat. |
 

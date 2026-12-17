@@ -374,7 +374,10 @@ func repeat_check(record: CraftRecord) -> Dictionary:
 			for role: StringName in record.equipment:
 				var was: Dictionary = record.equipment[role]
 				var now: CraftImplement = imps.get(role)
-				if now == null or now.missing or now.grade < was.grade:
+				# Tools (and fitted parts) all work at one quality for now (Dec 17), so only having
+				# one counts; stations still have to be as good.
+				var is_tool := now != null and (now.kind == CraftImplement.Kind.TOOL or now.item_id != &"")
+				if now == null or now.missing or (not is_tool and now.grade < was.grade):
 					return _no("The %s is worse than the one this record was set with (%s)." % [String(was.name).to_lower(), was.label])
 	if carry_active and record.input_grade != CraftGrade.NONE and carry_grade < record.input_grade:
 		return _no("The %s before it was grade %s; this record needs grade %s." % [

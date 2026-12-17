@@ -144,7 +144,8 @@ extends Resource
 @export_range(0.05, 1.0) var grip_share_worst_tongs: float = 0.7
 ## How far, in world units, the worst tongs make the head bob up and down on their own. The best
 ## tongs hold it dead still. Visible on screen; cancel it by moving the mouse against it.
-@export var tongs_bob_max: float = 18.0
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var tongs_bob_max: float = 0.0
 ## Seconds for one slow bob, and for the quicker wobble laid over it.
 @export var bob_cycle_seconds: float = 2.8
 @export var bob_wobble_cycle_seconds: float = 1.15

@@ -94,7 +94,8 @@ extends Resource
 ## nothing more: the wood can only be cut so fast.
 ## Visible sway of the tool in hand while it is placed, in cells, with the crudest tool (scaled by
 ## the tool's sway: 0 with the best). Counter it by timing the grab or steering against it.
-@export var tool_sway_cells_worst: float = 1.2
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var tool_sway_cells_worst: float = 0.0
 ## Seconds for one figure eight of the sway.
 @export var tool_sway_cycle_seconds: float = 2.4
 @export var stroke_speed_max: float = 90.0

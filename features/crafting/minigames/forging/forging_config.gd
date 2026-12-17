@@ -80,9 +80,10 @@ extends Resource
 @export_group("Sway")
 ## How far (in cells) the landing point sways either side of the aim along its figure 8, by the
 ## tool's grade. The 8 is half as tall as it is wide. Grade S tools do not sway at all.
-@export var sway_cells_c: float = 1.2
-@export var sway_cells_b: float = 0.6
-@export var sway_cells_a: float = 0.3
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var sway_cells_c: float = 0.0
+@export var sway_cells_b: float = 0.0
+@export var sway_cells_a: float = 0.0
 ## Speed the landing point travels along its figure 8, in cells per second. The same for every
 ## tool: a worse tool only traces a bigger 8, so it takes longer to go round.
 @export var sway_speed_cells_per_second: float = 0.5
@@ -105,8 +106,9 @@ extends Resource
 ## Seconds the tongs take to carry the piece into the fire while Space is held (and back out
 ## when it is let go).
 @export var tongs_seconds: float = 1.0
-## Leaving the piece in the fire longer than this burns it (an F).
-@export var burn_seconds_in_forge: float = 5.0
+## Leaving the piece in the fire longer than this burns it (an F). 0 = never (the default since
+## Dec 17: no hard time limits; strain is the soft cost of a long visit).
+@export var burn_seconds_in_forge: float = 0.0
 ## How much a blow moves below the working band: at the material's "half" temperature it moves
 ## this share, falling to nothing as far below again.
 @export_range(0.0, 1.0) var cold_share_at_half: float = 0.5
@@ -154,7 +156,7 @@ extends Resource
 ## Seconds of contact one blow counts for a tool that is not safe on hot work (Trufula).
 @export var hot_contact_seconds_per_blow: float = 0.25
 ## Sway (in cells) a scorched light tool has gained by the time it ignites.
-@export var scorch_sway_cells: float = 0.6
+@export var scorch_sway_cells: float = 0.0
 
 @export_group("Tool rack")
 ## On the bench and in practice, offer all three weights of hammer and chisel at the kit's grade,

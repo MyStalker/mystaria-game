@@ -93,7 +93,8 @@ extends Resource
 ## How far the hammer head drifts side to side from the mouse at the worst hammer (sway 1), tray
 ## units. Drawn: the head and its strike circle are where the blow will land, so the player
 ## leads the target. 0 with the best hammer.
-@export var hammer_sway_max: float = 5.0
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var hammer_sway_max: float = 0.0
 ## Seconds for one drift back and forth.
 @export var hammer_sway_period_seconds: float = 1.1
 
@@ -120,7 +121,8 @@ extends Resource
 @export var brush_deposit_columns: float = 1.5
 ## Largest bob of the bristles up and down (tray units) at the worst brush (sway 1). Drawn, so the
 ## player can follow it. 0 with the best brush.
-@export var brush_bob_max: float = 4.5
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var brush_bob_max: float = 0.0
 ## Seconds for one bob.
 @export var brush_bob_period_seconds: float = 0.9
 

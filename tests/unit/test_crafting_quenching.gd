@@ -366,7 +366,8 @@ func test_grabbing_the_middle_balances_and_grabbing_an_end_sags() -> void:
 		sags[kit] = absf(rad_to_deg(g.theta))
 		check(sags[kit] > 20.0, "kit %s: grabbed by one end, the other half dips down (%.0f deg)" % [CraftGrade.letter(kit), sags[kit]])
 		g.queue_free()
-	check(sags[CraftGrade.C] > sags[CraftGrade.S] + 3.0, "worse tongs grip more loosely: it sags further (%.0f against %.0f deg)" % [sags[CraftGrade.C], sags[CraftGrade.S]])
+	# One tool quality for now (Dec 17): every pair of tongs grips the same.
+	check_near(sags[CraftGrade.C], sags[CraftGrade.S], 0.5, "every pair of tongs grips alike (%.0f against %.0f deg)" % [sags[CraftGrade.C], sags[CraftGrade.S]])
 
 
 func test_the_head_has_weight_and_momentum() -> void:
@@ -422,12 +423,16 @@ func test_a_and_d_turn_the_held_head_and_slide_the_buckets_otherwise() -> void:
 
 
 func test_tongs_bob_is_visible_and_can_be_cancelled() -> void:
+	# The bob is off by default (no sway outside smelting, Dec 17); every pair of tongs holds still.
 	var best := _open(CraftGrade.S)
-	check_near(best.sway_amplitude, 0.0, 0.001, "grade S tongs hold the head still")
-	check_near(best.grip_strength, 1.0, 0.001, "and grip it fully")
+	check_near(best.sway_amplitude, 0.0, 0.001, "tongs hold the head still by default")
+	check_near(best.grip_strength, best.cfg.grip_share_worst_tongs, 0.001, "and grip at the one standard quality")
 	best.queue_free()
-	var game := _open(CraftGrade.C, &"low")
-	check_near(game.sway_amplitude, game.cfg.tongs_bob_max, 0.001, "grade C tongs bob up to tongs_bob_max")
+	# Switched back on, the bob still works and can be cancelled.
+	var on := (DEF.config as QuenchingConfig).duplicate() as QuenchingConfig
+	on.tongs_bob_max = 18.0
+	var game := _open(CraftGrade.C, &"low", {"config": on})
+	check_near(game.sway_amplitude, game.cfg.tongs_bob_max, 0.001, "switched on, tongs bob up to tongs_bob_max")
 	check_near(game.grip_strength, game.cfg.grip_share_worst_tongs, 0.001, "and grip more loosely")
 	check(game.grab(game.balance_point()), "grabbed")
 	var hold := game.pivot

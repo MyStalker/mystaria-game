@@ -86,7 +86,8 @@ extends Resource
 @export var stream_width_at_full_flow: float = 16.0
 ## Stream sway with the worst crucible, in bench pixels (none with the best). It is drawn: the
 ## stream visibly drifts and a ring around the spout shows its reach.
-@export var stream_sway_max: float = 14.0
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var stream_sway_max: float = 0.0
 ## Seconds for one sideways swing of the stream. It also bobs up and down half as far, twice as
 ## often, so it traces a figure of eight.
 @export var stream_sway_period: float = 1.7

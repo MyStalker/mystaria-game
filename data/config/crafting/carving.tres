@@ -58,3 +58,4 @@ typical_file_give_up = 0.85
 typical_chip_gap_cells = 0.6
 typical_chip_spacing = 0.9
 typical_release_error_seconds = 0.06
+tool_sway_cells_worst = 0.0

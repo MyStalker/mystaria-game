@@ -41,7 +41,8 @@ extends Resource
 ## worst hammer (sway 1); 0 with the best. Drawn: the hammer is where the blow will land, so the
 ## player leads the handle's top (as the crush-and-press hammer drifts over the die). Since the
 ## Dec 15 hammer has no sweet spot, this is what makes a crude hammer harder to land square.
-@export var hammer_sway_max_widths: float = 0.1
+## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
+@export var hammer_sway_max_widths: float = 0.0
 ## Seconds for one drift back and forth.
 @export var hammer_sway_period_seconds: float = 1.1
 ## Seconds the hammer takes to swing down onto the handle after you let go. The blow lands at

@@ -40,7 +40,7 @@ func rebuild() -> void:
 		return
 	var rules := session.rules
 	_box.add_child(_heading("Developer controls"))
-	_box.add_child(_note("Switches for playtesting. Station and tool quality change how hard the minigames are, never the best grade you can reach."))
+	_box.add_child(_note("Switches for playtesting. Station quality changes how hard the minigames are, never the best grade you can reach."))
 
 	_box.add_child(_heading("Forge (sets every station)"))
 	var forge_row := CraftSkin.hbox(UiTokens.SPACE_XS)
@@ -51,12 +51,7 @@ func rebuild() -> void:
 		b.tooltip_text = "%s: %d%% room for error" % [tier.display_name, roundi(tier.tolerance * 100.0)]
 		forge_row.add_child(b)
 
-	_box.add_child(_heading("Tool kit (hammer, chisel, tongs, shovel, brush, carving tools)"))
-	var kit_row := CraftSkin.hbox(UiTokens.SPACE_XS)
-	_box.add_child(kit_row)
-	var kit := session.workshop.kit_grade(rules)
-	for grade in CraftGrade.ITEM_GRADES:
-		kit_row.add_child(_toggle("Grade " + CraftGrade.letter(grade), kit == grade, set_kit.bind(grade)))
+	# No tool-kit grade row: every crafting tool works at one quality for now (Dec 17).
 
 	_box.add_child(_heading("Minigame speed"))
 	var speed_row := CraftSkin.hbox(UiTokens.SPACE_XS)

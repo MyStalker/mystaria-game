@@ -25,6 +25,10 @@ extends Resource
 ]
 ## Grade of the starting kit: 1 = C, 2 = B, 3 = A, 4 = S.
 @export_range(1, 4) var starting_kit_grade: int = 1
+## Every crafting tool works at this one quality, whatever grade the item carries (Stalker,
+## Dec 17: "We're going to remove tools of different quality for now"). 1 = C, the quality of the
+## kit that was playtested. Stations and forge tiers keep their tiers.
+@export_range(1, 4) var standard_tool_grade: int = 1
 ## Copies of a kit tool hanging in the workshop at the start (item id -> copies). Tools not
 ## listed get one. The four carving tools of each kind are a demo allowance so a broken tool
 ## can be swapped for a spare; they are not a rule that replacements are free.

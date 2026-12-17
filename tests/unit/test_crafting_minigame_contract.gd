@@ -37,7 +37,9 @@ func test_context_hands_over_step_material_and_implements() -> void:
 
 func test_better_kit_and_station_change_implements_only() -> void:
 	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"kit_grade": CraftGrade.S, "station_tier": &"high"})
-	check_near(ctx.power(&"shovel"), 1.0, 0.001, "grade S tool power")
+	# One tool quality for now (Dec 17): a grade S tool works at the standard (C) power.
+	check_near(ctx.power(&"shovel"), 0.7, 0.001, "tools work at the standard quality")
+	check_eq(ctx.implement(&"shovel").describe(), ctx.implement(&"shovel").display_name, "and show no grade")
 	check_near(ctx.sway(&"bellows"), 0.0, 0.001, "the best precision gives no sway")
 	check_eq(ctx.implement(&"furnace").value(&"furnace_max_temperature"), 1900.0, "High furnace tier value")
 	check_eq(ctx.implement(&"furnace").value(&"furnace_heat_loss_per_second"), 15.0, "High furnace heat loss")

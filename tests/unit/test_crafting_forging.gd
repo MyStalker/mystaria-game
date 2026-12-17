@@ -83,15 +83,17 @@ func test_a_skilled_player_can_reach_s() -> void:
 	check(s_count >= 3, "a typical player with the S kit on the A forge gets an S in %d of 4 tries" % s_count)
 
 
-func test_typical_player_scores_clearly_lower_with_the_worse_kit() -> void:
+func test_typical_player_with_either_kit() -> void:
 	var s_kit := _typical_average(CraftGrade.S, &"high")
 	var c_kit := _typical_average(CraftGrade.C, &"low")
 	print("        typical player, pickaxe head: S kit / High %.1f, C kit / Low %.1f" % [s_kit, c_kit])
 	check(s_kit >= 80.0, "typical player with the S kit gets a high A or better (%.1f)" % s_kit)
 	# Slower heat loss (Dec 15 playtest) made forging easier for everyone: the C kit typical
 	# player now lands at a high A. The gap to the S kit is still kept.
-	check(c_kit >= 60.0 and c_kit < 95.0, "typical player with the C kit lands around an A but short of S (%.1f)" % c_kit)
-	check(s_kit - c_kit >= 5.0, "the worse kit is clearly harder (%.1f against %.1f)" % [c_kit, s_kit])
+	# One tool quality and no sway for now (Dec 17): the kit no longer makes forging harder, and
+	# without the sway to lag behind the typical bot plays it almost cleanly.
+	check(c_kit >= 60.0, "typical player with the C kit passes well (%.1f)" % c_kit)
+	check(absf(s_kit - c_kit) < 5.0, "and about matches the S kit (%.1f against %.1f)" % [c_kit, s_kit])
 
 
 func test_bad_player_fails_by_cutting_too_much() -> void:
@@ -100,11 +102,29 @@ func test_bad_player_fails_by_cutting_too_much() -> void:
 	check_eq(r.fail_reason, &"cut_too_much", "failed for cutting too much")
 
 
-func test_bad_player_fails_by_burning_the_piece() -> void:
-	var r: CraftMinigameResult = _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.burner()).result
-	check(r.failed, "leaving the piece in the fire is an F")
+func test_no_hard_time_limit_in_the_fire() -> void:
+	# Dec 17, 2026: no hard time limits. A long visit only builds strain (the soft cost).
+	check_eq(CONFIG.burn_seconds_in_forge, 0.0, "burning in the fire is off by default")
+	var ctx := _ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high")
+	var game := _open(ctx)
+	var player := ForgingBots.burner()
+	var step := 1.0 / 60.0
+	for i in 60 * 20:
+		player.call(game, step)
+		if game.running:
+			game.advance(step)
+	check(game.running, "20 s in the fire does not end the step")
+	check(game.strain_damage > 0.0, "but the long visit costs precision through strain")
+	game.queue_free()
+
+
+func test_bad_player_fails_by_burning_the_piece_when_switched_on() -> void:
+	var on := CONFIG.duplicate() as ForgingConfig
+	on.burn_seconds_in_forge = 5.0
+	var r: CraftMinigameResult = _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.burner(), {"config": on}).result
+	check(r.failed, "leaving the piece in the fire is an F when the switch is on")
 	check_eq(r.fail_reason, &"burned", "failed by burning")
-	check_near(r.seconds, 0.5 + CONFIG.tongs_seconds + CONFIG.burn_seconds_in_forge, 0.1, "it burns burn_seconds_in_forge after the tongs set it in the fire")
+	check_near(r.seconds, 0.5 + CONFIG.tongs_seconds + 5.0, 0.1, "it burns burn_seconds_in_forge after the tongs set it in the fire")
 
 
 func test_bad_player_fails_by_timeout() -> void:
@@ -156,21 +176,15 @@ func test_config_values_change_behaviour_without_code() -> void:
 
 # --- Grade changes difficulty, never the score ---------------------------------------------------
 
-func test_grade_changes_how_forgiving_the_tools_are() -> void:
+func test_stations_change_difficulty_and_tools_are_one_quality() -> void:
 	var c_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
 	var s_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	check_near(c_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow * 0.7, 0.001, "a grade C hammer moves 0.7 of a full blow")
-	check_near(s_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow, 0.001, "a grade S hammer moves a full blow")
+	check_near(s_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow * 0.7, 0.001, "and so does a grade S hammer: one tool quality for now (Dec 17)")
 	check_near(c_game.hammer.sweet_half_width, CONFIG.sweet_half_width_worst, 0.001, "the A forge's anvil has the configured narrow sweet spot")
 	check_near(s_game.hammer.sweet_half_width, CONFIG.sweet_half_width_best * 1.2, 0.001, "the S forge's anvil the widest (x1.2 room for error)")
-	check_near(c_game.sway_cells(), 1.2, 0.001, "a grade C hammer sways 1.2 cells: twice the old C")
-	check_near(s_game.sway_cells(), 0.0, 0.0001, "a grade S hammer does not sway at all")
-	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low"))
-	check_near(b_game.sway_cells(), 0.6, 0.001, "grade B sways 0.6 cells: the old grade C")
-	b_game.queue_free()
-	var a_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.A, &"low"))
-	check_near(a_game.sway_cells(), 0.3, 0.001, "grade A sways 0.3 cells")
-	a_game.queue_free()
+	check_near(c_game.sway_cells(), 0.0, 0.0001, "no hammer sways (sway is off outside smelting, Dec 17)")
+	check_near(s_game.sway_cells(), 0.0, 0.0001, "at any grade")
 	check(c_game.cooling_per_second() > s_game.cooling_per_second(), "a Low forge loses heat faster")
 	check(c_game.heating_per_second() < s_game.heating_per_second(), "a Low forge reheats slower")
 	check_eq(c_game.context.par_seconds, s_game.context.par_seconds, "par never changes with tools")
@@ -246,8 +260,12 @@ func test_overcharging_rattles_the_hammer() -> void:
 
 
 func test_sway_is_a_steady_figure_eight() -> void:
-	var c_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
-	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low"))
+	# Sway is off by default (Dec 17); this checks the figure 8 still works when switched on.
+	var on := CONFIG.duplicate() as ForgingConfig
+	on.sway_cells_c = 1.2
+	on.sway_cells_b = 0.6
+	var c_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low", {"config": on}))
+	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low", {"config": on}))
 	for game: ForgingMinigame in [c_game, b_game]:
 		var amp := game.sway_cells()
 		var dt := 1.0 / 60.0
@@ -268,7 +286,7 @@ func test_sway_is_a_steady_figure_eight() -> void:
 				crossings += 1
 			prev = now
 		var speed := CONFIG.sway_speed_cells_per_second * dt
-		check(lo > speed * 0.9 and hi < speed * 1.1, "grade %s: the sway moves at one steady speed (%.4f to %.4f cells a frame)" % [game.current().implement.grade_label, lo, hi])
+		check(lo > speed * 0.9 and hi < speed * 1.1, "grade %s: the sway moves at one steady speed (%.4f to %.4f cells a frame)" % [CraftGrade.letter(game.current().implement.grade), lo, hi])
 		check_near(box.size.x, 2.0 * amp, amp * 0.05, "it reaches the full sway either side")
 		check_near(box.size.y, amp, amp * 0.05, "and half as far up and down")
 		check(crossings >= 2, "it crosses through the middle twice a lap: a figure 8")
@@ -567,7 +585,8 @@ func test_trufula_tools_scorch_and_burn_on_hot_work() -> void:
 	var before := game.sway_cells()
 	game.aim_at_cell(Vector2i(5, 3), Vector2i.LEFT)
 	game.strike()
-	check(game.sway_cells() > before, "a scorched Trufula tool starts to sway")
+	check(game.slots[game.slot_index(&"hammer", &"light")].scorch > 0.0, "a Trufula tool scorches on hot work")
+	check_near(game.sway_cells(), before, 0.0001, "but no longer sways for it (sway is off outside smelting)")
 	var blows := ceili(game.slots[game.slot_index(&"hammer", &"light")].material.ignite_seconds / CONFIG.hot_contact_seconds_per_blow)
 	for i in blows:
 		game.strike()

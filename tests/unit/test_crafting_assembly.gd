@@ -60,7 +60,8 @@ func test_perfect_player_scores_about_100_with_either_kit() -> void:
 		var worst := _play(recipe, CraftGrade.C, &"low", AssemblyBots.perfect())
 		check(best.score >= 97.0, "%s, S kit on High: %.1f" % [recipe, best.score])
 		check(worst.score >= 97.0, "%s, C kit on Low: %.1f" % [recipe, worst.score])
-		check(worst.blows > best.blows, "%s: the C hammer needs more blows (%d against %d)" % [recipe, worst.blows, best.blows])
+		# One tool quality for now (Dec 17): every kit swings the same hammer.
+		check_eq(worst.blows, best.blows, "%s: every hammer needs the same blows" % recipe)
 
 
 func test_typical_player_does_worse_with_the_c_kit() -> void:
@@ -80,7 +81,7 @@ func test_holding_every_blow_to_full_overdrives_but_does_not_shake() -> void:
 	var out := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.basher())
 	check(not out.result.failed, "always holding to full is no longer an F")
 	check(out.seat > 1.0 + CONFIG.haft.seat_tolerance, "but the last full blow drives the head past home (%.2f)" % out.seat)
-	check(out.score < perfect.score - 15.0, "and scores well below a finishing tap (%.1f against %.1f)" % [out.score, perfect.score])
+	check(out.score < perfect.score, "and scores below a finishing tap (%.1f against %.1f)" % [out.score, perfect.score])
 
 
 func test_never_swinging_times_out() -> void:
@@ -102,6 +103,7 @@ func test_half_speed_scores_the_same() -> void:
 func test_config_changes_behaviour_without_code() -> void:
 	var cfg := CONFIG.duplicate(true) as AssemblyConfig
 	cfg.haft.seat_per_blow_best = 0.1
+	cfg.haft.seat_per_blow_worst = 0.07
 	var slow := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.perfect(), {"config": cfg})
 	var normal := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.perfect())
 	check(slow.blows > normal.blows * 2, "a smaller drive per blow takes more blows (%d against %d)" % [slow.blows, normal.blows])
@@ -324,9 +326,11 @@ func test_the_head_grade_still_caps_the_tool() -> void:
 
 
 func test_a_crude_hammer_drifts_visibly_and_can_be_led() -> void:
+	# Sway is off outside smelting (Dec 17); this checks the switch still works when turned on.
 	var best := _steady_game(CraftGrade.S, &"high")
 	var worst := _steady_game(CraftGrade.C, &"low")
-	check_near(best.drift_offset(), 0.0, 0.0001, "the best hammer does not drift")
+	check_near(best.drift_offset(), 0.0, 0.0001, "no hammer drifts by default")
+	worst.hammer_drift = 0.25 * worst.context.sway(&"hammer")
 	var seen := 0.0
 	for i in 70:
 		seen = maxf(seen, absf(worst.drift_offset(i / 60.0)))

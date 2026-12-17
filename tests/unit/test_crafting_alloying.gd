@@ -476,7 +476,7 @@ func test_the_shovel_visibly_fills_grain_by_grain() -> void:
 	game.queue_free()
 
 
-func test_the_shovel_grade_sets_its_size_as_in_smelting() -> void:
+func test_the_shovel_matches_smelting_and_kit_grade_no_longer_matters() -> void:
 	var best := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
 	var worst := _open(&"boughsteel", _kit(CraftGrade.C, &"low"))
 	var smelt_def := preload("res://features/crafting/minigames/smelting/minigame.tres")
@@ -488,13 +488,14 @@ func test_the_shovel_grade_sets_its_size_as_in_smelting() -> void:
 		check_near(g.shovel_size, smelt.shovel_size, 0.0001, "the same shovel as in smelting (size %.2f)" % g.shovel_size)
 		check_near(g.shovel.blade_length, smelt.shovel.blade_length, 0.0001, "the same blade length")
 		smelt.queue_free()
-	check(worst.shovel_size < best.shovel_size, "a C shovel is smaller (%.2f vs %.2f)" % [worst.shovel_size, best.shovel_size])
-	check(worst.shovel_capacity < best.shovel_capacity, "and carries less (%.0f vs %.0f cells)" % [worst.shovel_capacity, best.shovel_capacity])
+	# One tool quality for now (Dec 17): the kit grade no longer changes the shovel.
+	check_near(worst.shovel_size, best.shovel_size, 0.0001, "every shovel is the same size (%.2f vs %.2f)" % [worst.shovel_size, best.shovel_size])
+	check_near(worst.shovel_capacity, best.shovel_capacity, 0.0001, "and carries the same (%.0f vs %.0f cells)" % [worst.shovel_capacity, best.shovel_capacity])
 	for g: AlloyingMinigame in [best, worst]:
 		_carry_to(g, AlloyingBots._supply_point(g, 0))
 		g.start_scooping(0)
 		_advance(g, 30.0)
-	check(worst.shovel_cells() < best.shovel_cells(), "so a full C shovelful is less powder (%.0f vs %.0f)" % [worst.shovel_cells(), best.shovel_cells()])
+	check_near(worst.shovel_cells(), best.shovel_cells(), 0.5, "so a full shovelful is the same powder (%.0f vs %.0f)" % [worst.shovel_cells(), best.shovel_cells()])
 	best.queue_free()
 	worst.queue_free()
 

@@ -65,7 +65,8 @@ func test_perfect_player_is_never_capped_by_grade() -> void:
 	var best := _play(CraftGrade.S, &"high", CastingBots.Perfect.new())
 	check(not worst.result.failed and not best.result.failed, "the perfect player never fails")
 	check(worst.verdict.score >= 90.0, "perfect play scores an S with the grade C kit on Low stations (got %.1f)" % worst.verdict.score)
-	check(best.verdict.score >= 97.0, "perfect play scores about 100 with the grade S kit on High stations (got %.1f)" % best.verdict.score)
+	# One tool quality for now (Dec 17): the S kit plays the standard tools too.
+	check(best.verdict.score >= 90.0, "perfect play scores an S on High stations (got %.1f)" % best.verdict.score)
 	check_eq(worst.verdict.grade, CraftGrade.S, "grade C tools do not cap the grade")
 	check(worst.result.seconds <= 75.0, "with the worst kit, clean brisk play still makes par (took %.1f s)" % worst.result.seconds)
 	check_near(worst.landed, 1.0, 0.01, "every drop lands in a mould")
@@ -74,14 +75,13 @@ func test_perfect_player_is_never_capped_by_grade() -> void:
 	await _silence()
 
 
-func test_typical_player_scores_clearly_lower_with_the_worst_kit() -> void:
+func test_typical_player_with_the_worst_kit() -> void:
 	var low := _typical_mean(CraftGrade.C, &"low")
 	var high := _typical_mean(CraftGrade.S, &"high")
 	print("        typical player over %d runs: grade C kit on Low %.1f, grade S kit on High %.1f" % [TYPICAL_RUNS, low, high])
-	check(low <= high - 10.0, "the C kit is clearly harder for a typical player (%.1f against %.1f)" % [low, high])
-	# Exact metal and thick metal that must be poured cell by cell: with the starting kit's
-	# swaying crucible a typical pour often wastes enough to run dry.
-	check(low < 60.0, "typical play with the C kit often runs the crucible dry (%.1f)" % low)
+	# One tool quality and no sway for now (Dec 17): only the station tier still differs.
+	check(low <= high, "Low stations are no easier for a typical player (%.1f against %.1f)" % [low, high])
+	check(low >= 60.0, "without the swaying crucible a typical pour no longer runs dry (%.1f)" % low)
 	check(high >= 75.0 and high < 95.0, "typical play with the S kit on the S forge averages an A (%.1f)" % high)
 
 
@@ -291,24 +291,24 @@ func test_speed_slider_does_not_change_the_score() -> void:
 	await _silence()
 
 
-func test_grade_changes_difficulty_and_every_sway_is_visible() -> void:
+func test_grade_changes_difficulty_and_nothing_sways() -> void:
 	var cfg := DEF.config as CastingConfig
 	var low := CraftBench.open(DEF.scene, _context(CraftGrade.C, &"low"), self) as CastingMinigame
 	var high := CraftBench.open(DEF.scene, _context(CraftGrade.S, &"high"), self) as CastingMinigame
-	check_near(low.sway_reach, cfg.stream_sway_max, 0.001, "the worst crucible sways the stream by stream_sway_max")
-	check_near(high.sway_reach, 0.0, 0.001, "the best crucible does not sway")
+	check_near(cfg.stream_sway_max, 0.0, 0.0001, "no stream sway by default (Dec 17)")
+	check_near(low.sway_reach, 0.0, 0.001, "the crucible does not sway the stream")
+	check_near(high.sway_reach, 0.0, 0.001, "on any forge")
 	check_near(low.tolerance, cfg.fill_tolerance_worst, 0.0001, "the worst moulds have the narrowest perfect band")
 	check_near(high.tolerance, cfg.fill_tolerance_best * 1.2, 0.0001, "the best moulds on the S forge have the widest perfect band (x1.2 room for error)")
 	check_near(low.aim_follow, cfg.aim_follow_worst, 0.001, "the worst tongs lag the most")
-	check_near(high.flow_ramp, cfg.flow_ramp_best, 0.001, "the best tongs change the flow quickest")
-	check_near(low.flow_ramp, cfg.flow_ramp_worst, 0.001, "the worst tongs change the flow slowest")
+	check_near(high.flow_ramp, low.flow_ramp, 0.001, "every pair of tongs changes the flow the same (one tool quality)")
 	# The sway is part of where the stream is drawn and lands: no hidden error.
 	var seen := 0.0
 	for i in 60:
 		low.advance(1.0 / 30.0)
 		check((low.stream_pos() - low.crucible_pos - low.sway_at(low.elapsed())).length() < 0.0001, "the stream lands where it is drawn")
 		seen = maxf(seen, low.sway_at(low.elapsed()).length())
-	check(seen > cfg.stream_sway_max * 0.5, "the sway really moves the stream (%.1f px)" % seen)
+	check_near(seen, 0.0, 0.001, "and nothing sways the stream (%.1f px)" % seen)
 	low.queue_free()
 	high.queue_free()
 	await _silence()
