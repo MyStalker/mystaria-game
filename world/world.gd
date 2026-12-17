@@ -43,6 +43,7 @@ func start(map: TerrainMap, kind: StringName = &"sandbox", inventory: Inventory 
 	var spawn: Vector2i = map.metadata.get("spawn_cell", map.size / 2)
 	rascal.global_position = Grid.cell_to_world(spawn)
 	camera.target = rascal
+	camera.map_rect = map.world_rect()
 	camera.snap_to_target()
 	$Overlays/AimIndicator.rascal = rascal
 	$Overlays/GridOverlay.camera = camera

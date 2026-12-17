@@ -79,13 +79,17 @@ func refresh() -> void:
 
 ## How far sight is evaluated this frame, in tiles: the configured maximum, or (when
 ## `limit_sight_to_screen` is on) just past the screen corner at the current zoom, whichever is
-## smaller. Only a cost limit: Rascal never sees less than the whole screen.
+## smaller. Only a cost limit: Rascal never sees less than the whole screen. Zooming in closer
+## than the default never shrinks it below the default zoom's screen (what counts as seen, e.g.
+## for an ambush, must not depend on a close-up), and a view moved away with Ctrl adds its offset.
 func sight_extent() -> float:
 	var ext := config.max_sight_tiles
-	if config.limit_sight_to_screen and context.camera != null and context.camera.is_inside_tree():
-		var zoom := minf(context.camera.zoom.x, context.camera.current_zoom_level())
-		var half := context.camera.get_viewport_rect().size / (2.0 * zoom * Grid.TILE_SIZE)
-		ext = minf(ext, half.length() + config.screen_margin_tiles)
+	var cam := context.camera
+	if config.limit_sight_to_screen and cam != null and cam.is_inside_tree():
+		var zoom := minf(minf(cam.zoom.x, cam.current_zoom_level()), cam.default_zoom_level())
+		var half := cam.get_viewport_rect().size / (2.0 * zoom * Grid.TILE_SIZE)
+		var look := cam.look_offset.length() / Grid.TILE_SIZE
+		ext = minf(ext, half.length() + look + config.screen_margin_tiles)
 	return ext
 
 
