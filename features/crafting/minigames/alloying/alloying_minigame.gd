@@ -44,6 +44,8 @@ extends CraftMinigame
 const PANEL_WIDTH := 330.0
 const SUPPLY_WIDTH := 150.0
 const BLANK := "—"
+## The painted Dump back tag's size on screen, against its 239 x 165 painting.
+const DUMP_TAG_SCALE := 0.46
 const ROMAN: PackedStringArray = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 var cfg: AlloyingConfig
@@ -113,6 +115,9 @@ var message: String = ""
 ## The recipe book: open or shut, and which spread (two alloys a spread) is showing.
 var book_open: bool = false
 var book_spread: int = 0
+
+## Which paw pose the paddle is drawn in (the drawing's own state; see _draw_paddle).
+var _paw_stirring: bool = false
 
 ## Last mouse position (screen).
 var _mouse := Vector2.ZERO
@@ -1086,8 +1091,14 @@ func book_rect() -> Rect2:
 	return Rect2(Vector2(area.position.x + 30.0, area.end.y - 76.0), Vector2(104.0, 76.0))
 
 
-## The open book, over the bench.
+## The open book, over the bench (the painted spread keeps its own proportions).
 func book_open_rect() -> Rect2:
+	var book := AlloyingArt.tex(AlloyingArt.BOOK_OPEN)
+	if book != null:
+		var aspect := book.get_size().x / book.get_size().y
+		var bw := minf(size.x - 80.0, (size.y - 100.0) * aspect)
+		var bh := bw / aspect
+		return Rect2((size - Vector2(bw, bh)) * 0.5 - Vector2(0, 14), Vector2(bw, bh))
 	var w := minf(size.x - 80.0, 1100.0)
 	var h := minf(size.y - 70.0, 600.0)
 	return Rect2((size - Vector2(w, h)) * 0.5 - Vector2(0, 14), Vector2(w, h))
@@ -1095,8 +1106,26 @@ func book_open_rect() -> Rect2:
 
 func _book_arrow_rect(dir: int) -> Rect2:
 	var r := book_open_rect()
+	if AlloyingArt.tex(AlloyingArt.BOOK_OPEN) != null:
+		# Beside the painted book, level with the bottom of its pages.
+		var page := book_page_rect(0 if dir < 0 else 1)
+		var x := r.position.x - 52.0 if dir < 0 else r.end.x + 12.0
+		return Rect2(Vector2(x, page.end.y - 32.0), Vector2(40.0, 32.0))
 	var x := r.position.x + 18.0 if dir < 0 else r.end.x - 58.0
 	return Rect2(Vector2(x, r.end.y - 50.0), Vector2(40.0, 32.0))
+
+
+## Where page `side` (0 left, 1 right) of the open book is written: the painted page's writing
+## area, or the old drawn page less its margins.
+func book_page_rect(side: int) -> Rect2:
+	var r := book_open_rect()
+	var book := AlloyingArt.tex(AlloyingArt.BOOK_OPEN)
+	if book != null:
+		var k := r.size.x / book.get_size().x
+		var a: Rect2 = AlloyingArt.BOOK_PAGES[side]
+		return Rect2(r.position + a.position * k, a.size * k)
+	var half := r.size.x * 0.5
+	return Rect2(r.position + Vector2(side * half, 0), Vector2(half, r.size.y)).grow_individual(-28, -24, -28, -24)
 
 
 func bed_to_screen(p: Vector2) -> Vector2:
@@ -1120,6 +1149,9 @@ func _build_buttons() -> void:
 		var b := _button("Dump back", func() -> void: dump_cup(cup))
 		b.tooltip_text = "Pour cup %d back into its supply." % (c + 1)
 		b.add_theme_font_size_override("font_size", 13)
+		if _style_dump_tag(b):
+			_dump_buttons.append(b)
+			continue
 		# Placeholder look: a small wooden tag beside the cup, so it reads as a button on the bench.
 		for state in ["normal", "hover", "pressed", "disabled"]:
 			var box := StyleBoxFlat.new()
@@ -1132,6 +1164,32 @@ func _build_buttons() -> void:
 		_dump_buttons.append(b)
 	_place_buttons()
 	resized.connect(_place_buttons)
+
+
+## The painted parchment tag (blank) as the Dump back button's look, its words live on top.
+## False without the art.
+func _style_dump_tag(b: Button) -> bool:
+	var tag := AlloyingArt.tex(AlloyingArt.TAG)
+	if tag == null:
+		return false
+	var card := AlloyingArt.TAG_CARD
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box := StyleBoxTexture.new()
+		box.texture = tag
+		box.modulate_color = {"normal": Color.WHITE, "hover": Color(1.12, 1.08, 0.95), "pressed": Color(0.85, 0.8, 0.72),
+			"disabled": Color(1, 1, 1, 0.5)}[state]
+		# The words sit on the card, clear of the string (the margins scale with the button).
+		box.content_margin_left = card.position.x * DUMP_TAG_SCALE
+		box.content_margin_top = card.position.y * DUMP_TAG_SCALE
+		box.content_margin_right = (tag.get_width() - card.end.x) * DUMP_TAG_SCALE
+		box.content_margin_bottom = (tag.get_height() - card.end.y) * DUMP_TAG_SCALE
+		b.add_theme_stylebox_override(state, box)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color(0.27, 0.18, 0.1))
+	b.add_theme_color_override("font_disabled_color", Color(0.27, 0.18, 0.1, 0.55))
+	b.add_theme_font_size_override("font_size", 12)
+	return true
 
 
 func _button(text: String, action: Callable) -> Button:
@@ -1153,8 +1211,14 @@ func _place_buttons() -> void:
 	_empty_button.size = Vector2(PANEL_WIDTH - 24, 36)
 	for c in _dump_buttons.size():
 		var r := cup_rect(c)
-		_dump_buttons[c].position = Vector2(r.end.x + r.size.y * 0.18 + 22.0, r.position.y + r.size.y * 0.5 - 14.0)
-		_dump_buttons[c].size = Vector2(84, 28)
+		var tag := AlloyingArt.tex(AlloyingArt.TAG)
+		if tag != null:
+			var ts := tag.get_size() * DUMP_TAG_SCALE
+			_dump_buttons[c].position = Vector2(r.end.x + r.size.y * 0.18 + 8.0, r.position.y + r.size.y * 0.5 - ts.y * 0.5)
+			_dump_buttons[c].size = ts
+		else:
+			_dump_buttons[c].position = Vector2(r.end.x + r.size.y * 0.18 + 22.0, r.position.y + r.size.y * 0.5 - 14.0)
+			_dump_buttons[c].size = Vector2(84, 28)
 	_refresh_buttons()
 
 
@@ -1171,7 +1235,7 @@ func _refresh_buttons() -> void:
 		b.visible = not book_open
 
 
-# --- Drawing (placeholder art) ------------------------------------------------------------------
+# --- Drawing (Morrie's painted art via AlloyingArt; the old shapes without it) ---------------
 
 func _draw() -> void:
 	if bed == null:
@@ -1203,6 +1267,11 @@ func _draw_supply(k: int, font: Font) -> void:
 	var r := supply_rect(k)
 	var col := mix.colour(k)
 	var lit := scooping and shovel.supply_under() == k
+	var top := _draw_supply_art(k, r, lit)
+	if top < INF:
+		draw_string(font, Vector2(r.position.x - 10, minf(r.position.y, top) - 8), mix.label(k), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 20, 15, Color(0.95, 0.92, 0.85))
+		draw_string(font, Vector2(r.position.x - 20, r.end.y + 24), "Hold left click: scoop", HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40, 12, Color(0.85, 0.8, 0.7, 0.85))
+		return
 	# A wooden supply tub heaped with the ingredient's grains (placeholder), the size the shovel
 	# picks them up.
 	var gr := cfg.grain_radius * bench_scale()
@@ -1224,11 +1293,68 @@ func _draw_supply(k: int, font: Font) -> void:
 	draw_string(font, Vector2(r.position.x - 20, r.end.y + 18), "Hold left click: scoop", HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 40, 12, Color(0.85, 0.8, 0.7, 0.85))
 
 
+## The painted supply tub (shared by every ingredient) heaped with the ingredient's painted heap,
+## planted on the supply's place (where the shovel scoops). Brighter while the shovel scoops in
+## it. Returns the top of the heap on screen, or INF without the art (the old shapes are drawn).
+func _draw_supply_art(k: int, r: Rect2, lit: bool) -> float:
+	var tub := AlloyingArt.tex(AlloyingArt.TUB)
+	var heap := AlloyingArt.heap(mix.ingredients[k]) if k < mix.ingredients.size() else null
+	if tub == null or heap == null:
+		return INF
+	var w := r.size.x * 1.12
+	var kk := w / tub.get_size().x
+	var tr := Rect2(Vector2(r.get_center().x - w * 0.5, r.end.y + 6.0 - tub.get_size().y * kk), tub.get_size() * kk)
+	var mod := Color(1.2, 1.12, 0.92) if lit else Color.WHITE
+	draw_texture_rect(tub, tr, false, mod)
+	var inner := (AlloyingArt.TUB_INNER_X.y - AlloyingArt.TUB_INNER_X.x) * kk
+	var hw := inner * 0.88
+	var hh := hw * heap.get_size().y / heap.get_size().x
+	var base := tr.position.y + AlloyingArt.TUB_RIM_Y * kk
+	draw_texture_rect(heap, Rect2(tr.position.x + AlloyingArt.TUB_INNER_X.x * kk + (inner - hw) * 0.5, base - hh, hw, hh), false, mod)
+	return base - hh
+
+
+## Painted grains of ingredient `kind` filling the trapezoid from `y_top` to `y_bot` (left and
+## right x at each), in rows of grains `gs` px across: the look of a measured powder. Positions
+## come from a fixed pattern, so a fill never shimmers.
+func _scatter_grains(kind: int, y_top: float, y_bot: float, top_x: Vector2, bot_x: Vector2, gs: float) -> void:
+	var tex := AlloyingArt.grain(mix.ingredients[kind], gs) if kind >= 0 and kind < mix.ingredients.size() else null
+	if tex == null or y_bot - y_top < gs * 0.3:
+		return
+	var step := gs * 0.78
+	var row := 0
+	var y := y_bot - gs * 0.5
+	while y > y_top + gs * 0.2:
+		var t := inverse_lerp(y_bot, y_top, y) if y_bot != y_top else 0.0
+		var xl := lerpf(bot_x.x, top_x.x, t) + gs * 0.35
+		var xr := lerpf(bot_x.y, top_x.y, t) - gs * 0.35
+		var x := xl + (step * 0.5 if row % 2 else 0.0)
+		var i := 0
+		while x <= xr:
+			var h := float((i * 37 + row * 91 + kind * 13) % 17) / 16.0
+			draw_texture_rect(tex, Rect2(Vector2(x, y) - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false,
+					Color(0.85 + 0.15 * h, 0.85 + 0.15 * h, 0.85 + 0.15 * h), (i + row) % 2 == 1)
+			x += step
+			i += 1
+		y -= step * 0.85
+		row += 1
+
+
 ## A measuring cup (placeholder): a tapered tin cup with tick marks, filled to its contents.
 ## `tilt` in radians turns it about its centre (tipping into the bin).
 func _draw_cup(c: int, r: Rect2, tilt: float, font: Font) -> void:
 	var centre := r.get_center()
 	draw_set_transform_matrix(Transform2D(tilt, centre))
+	var lit_cup := tipping == c
+	if not lit_cup and shovel != null and not shovel.is_empty() and not shovel.tipping():
+		var target := shovel.pour_target()
+		lit_cup = target.where == &"cup" and target.index == c
+	if _draw_cup_art(c, r, lit_cup):
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		if tilt == 0.0:
+			var label := mix.label(cup_kind[c]) if cup_cells[c] > 0 and cup_kind[c] >= 0 else "empty"
+			draw_string(font, Vector2(r.position.x - 40, r.position.y - 10), "Cup %d · %s" % [c + 1, label], HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80, 15, Color(0.92, 0.9, 0.84))
+		return
 	var hw := r.size.x * 0.5
 	var hh := r.size.y * 0.5
 	var body := PackedVector2Array([Vector2(-hw, -hh), Vector2(hw, -hh), Vector2(hw * 0.82, hh), Vector2(-hw * 0.82, hh)])
@@ -1259,9 +1385,53 @@ func _draw_cup(c: int, r: Rect2, tilt: float, font: Font) -> void:
 		draw_string(font, Vector2(r.position.x - 40, r.position.y - 10), "Cup %d · %s" % [c + 1, name], HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80, 15, Color(0.92, 0.9, 0.84))
 
 
+## The painted glass cup (spout left, handle right) in the cup's local frame (its centre at the
+## origin, already turned by the tilt): the glass, the contents up to the live fill as painted
+## grains of what it holds, the glass again faintly over them, and a gold edge while it is the
+## pour target. False without the art.
+func _draw_cup_art(c: int, r: Rect2, lit: bool) -> bool:
+	var cup := AlloyingArt.tex(AlloyingArt.CUP)
+	if cup == null:
+		return false
+	var k := r.size.y / AlloyingArt.CUP_BODY.size.y
+	var o := -AlloyingArt.CUP_BODY.get_center() * k
+	var full := Rect2(o, cup.get_size() * k)
+	draw_texture_rect(cup, full, false)
+	var fill := clampf(float(cup_cells[c]) / cfg.cup_capacity_cells(), 0.0, 1.0)
+	var top_x := AlloyingArt.CUP_IN_TOP_X
+	var bot_x := AlloyingArt.CUP_IN_BOTTOM_X
+	var y0 := AlloyingArt.CUP_IN_TOP
+	var y1 := AlloyingArt.CUP_IN_BOTTOM
+	if cup_cells[c] > 0 and cup_kind[c] >= 0:
+		var yt := lerpf(y1, y0, fill)
+		var t := inverse_lerp(y0, y1, yt)
+		var sx := Vector2(lerpf(top_x.x, bot_x.x, t), lerpf(top_x.y, bot_x.y, t))
+		var col := mix.colour(cup_kind[c])
+		draw_colored_polygon(PackedVector2Array([o + Vector2(sx.x, yt) * k, o + Vector2(sx.y, yt) * k,
+			o + Vector2(bot_x.y, y1) * k, o + Vector2(bot_x.x, y1) * k]), Color(col.darkened(0.2), 0.92))
+		_scatter_grains(cup_kind[c], o.y + yt * k, o.y + y1 * k, Vector2(o.x, o.x) + sx * k, Vector2(o.x, o.x) + bot_x * k, cell_size() * 1.15)
+	draw_texture_rect(cup, full, false, Color(1, 1, 1, 0.32))
+	if lit:
+		var edge := PackedVector2Array([o + Vector2(top_x.x, y0) * k, o + Vector2(top_x.y, y0) * k,
+			o + Vector2(bot_x.y, y1) * k, o + Vector2(bot_x.x, y1) * k, o + Vector2(top_x.x, y0) * k])
+		draw_polyline(edge, Color(1, 0.85, 0.45, 0.9), 2.5)
+	return true
+
+
 ## The scale under a cup with its live weight readout.
 func _draw_scale(c: int, font: Font) -> void:
 	var s := scale_rect(c)
+	var painted := AlloyingArt.tex(AlloyingArt.SCALE)
+	if painted != null:
+		# The painted scale (its platform as wide as the old one, the cup standing on its top), the
+		# live weight on its blank display.
+		var k := s.size.x / (AlloyingArt.SCALE_PLATFORM_X.y - AlloyingArt.SCALE_PLATFORM_X.x)
+		var o := Vector2(s.position.x - AlloyingArt.SCALE_PLATFORM_X.x * k, s.position.y - 2.0 - AlloyingArt.SCALE_SEAT_Y * k)
+		draw_texture_rect(painted, Rect2(o, painted.get_size() * k), false)
+		var display := Rect2(o + AlloyingArt.SCALE_DISPLAY.position * k, AlloyingArt.SCALE_DISPLAY.size * k)
+		var fs := clampi(int(display.size.y * 0.62), 11, 22)
+		draw_string(font, Vector2(display.position.x, display.get_center().y + fs * 0.36), grams_text(cup_cells[c]), HORIZONTAL_ALIGNMENT_CENTER, display.size.x, fs, Color(0.55, 1.0, 0.55))
+		return
 	draw_rect(Rect2(s.position, Vector2(s.size.x, 8)), Color(0.55, 0.5, 0.42))
 	draw_rect(Rect2(s.position + Vector2(10, 8), Vector2(s.size.x - 20, s.size.y - 8)), Color(0.25, 0.22, 0.2))
 	var screen := Rect2(s.position + Vector2(18, 13), Vector2(s.size.x - 36, s.size.y - 18))
@@ -1306,6 +1476,12 @@ func _draw_shovel(font: Font) -> void:
 		var c := bench_to_screen(p.pos)
 		var col := mix.colour(maxi(p.kind, 0))
 		var r := p.r * k
+		var grain := AlloyingArt.grain(mix.ingredients[p.kind], r * 2.0) if p.kind >= 0 and p.kind < mix.ingredients.size() else null
+		if grain != null:
+			# The painted grain at the solver's size; `look` (its own variation) shades it.
+			var shade := 0.82 + 0.18 * p.look
+			draw_texture_rect(grain, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(shade, shade, shade), p.look > 0.5)
+			continue
 		draw_circle(c, r, col.darkened(0.25))
 		draw_circle(c - Vector2(r, r) * 0.15, r * 0.78, col.lightened(0.05 + 0.1 * p.look))
 		draw_circle(c - Vector2(r, r) * 0.35, r * 0.25, col.lightened(0.35))
@@ -1344,8 +1520,23 @@ func _draw_controls_hint(font: Font) -> void:
 func _draw_crucible(font: Font) -> void:
 	var cr := crucible_rect()
 	var cs := cell_size()
-	draw_rect(cr.grow(6.0), Color(0.3, 0.28, 0.3))
-	draw_rect(cr, Color(0.13, 0.12, 0.13))
+	var bin := AlloyingArt.tex(AlloyingArt.BIN)
+	var right := cr.end.x
+	if bin != null:
+		# The painted bin as the backplate: its inside fitted to the bed.
+		var sc := cr.size / AlloyingArt.BIN_INNER.size
+		var br := Rect2(cr.position - AlloyingArt.BIN_INNER.position * sc, bin.get_size() * sc)
+		draw_texture_rect(bin, br, false)
+		right = br.end.x
+	else:
+		draw_rect(cr.grow(6.0), Color(0.3, 0.28, 0.3))
+		draw_rect(cr, Color(0.13, 0.12, 0.13))
+	# Each cell: its blended colour (the mix as the simulation has it) and, with the art, one painted
+	# grain over it whose material is drawn by the cell's own shares (a fixed pick per cell).
+	var grains: Array[Texture2D] = []
+	if bin != null:
+		for k in mix.kinds():
+			grains.append(AlloyingArt.grain(mix.ingredients[k], cs * 1.3))
 	for c in bed.cols:
 		for r in bed.heights[c]:
 			var s := bed.cell(c, r)
@@ -1355,15 +1546,33 @@ func _draw_crucible(font: Font) -> void:
 			colour.a = 1.0
 			var speckle := 0.9 + 0.1 * float(((c * 73 + r * 151) % 17)) / 16.0
 			colour = Color(colour.r * speckle, colour.g * speckle, colour.b * speckle)
-			draw_rect(Rect2(cr.position.x + c * cs, cr.end.y - (r + 1) * cs, cs + 0.5, cs + 0.5), colour)
+			var cell := Rect2(cr.position.x + c * cs, cr.end.y - (r + 1) * cs, cs + 0.5, cs + 0.5)
+			if grains.is_empty():
+				draw_rect(cell, colour)
+				continue
+			draw_rect(cell, colour.darkened(0.05))
+			var pick := fposmod(sin(c * 12.9898 + r * 78.233) * 43758.5453, 1.0)
+			var kind := mix.kinds() - 1
+			var acc := 0.0
+			for k in mix.kinds():
+				acc += s[k]
+				if pick < acc:
+					kind = k
+					break
+			if grains[kind] != null:
+				# A small fixed offset and turn per cell so the grains do not line up in a weave.
+				var jig := fposmod(sin(c * 39.346 + r * 11.135) * 24634.6345, 1.0)
+				var off := Vector2(jig - 0.5, fposmod(jig * 7.0, 1.0) - 0.5) * cs * 0.35
+				draw_texture_rect(grains[kind], Rect2(cell.get_center() + off - Vector2(cs, cs) * 0.65, Vector2(cs, cs) * 1.3), false,
+						Color(speckle, speckle, speckle), jig > 0.5)
 	var fy := cr.end.y - cfg.fill_rows * cs
 	var x := cr.position.x
 	while x < cr.end.x:
 		draw_line(Vector2(x, fy), Vector2(minf(x + 10.0, cr.end.x), fy), Color(1, 0.85, 0.45, 0.8), 2.0)
 		x += 18.0
-	draw_string(font, Vector2(cr.end.x + 10, fy + 5), "fill line", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.85, 0.45, 0.8))
-	draw_string(font, Vector2(cr.end.x + 10, cr.end.y - 26), "Mixing bin", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.9, 0.84))
-	draw_string(font, Vector2(cr.end.x + 10, cr.end.y - 8), grams_text(bed.filled()), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 1.0, 0.55))
+	draw_string(font, Vector2(right + 10, fy + 5), "fill line", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.85, 0.45, 0.8))
+	draw_string(font, Vector2(right + 10, cr.end.y - 26), "Mixing bin", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.9, 0.84))
+	draw_string(font, Vector2(right + 10, cr.end.y - 8), grams_text(bed.filled()), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 1.0, 0.55))
 
 
 func _draw_falling() -> void:
@@ -1373,6 +1582,10 @@ func _draw_falling() -> void:
 		var top := bed_to_screen(Vector2(g.x, g.y0)).y
 		var land := bed_to_screen(Vector2(g.x, bed.heights[col])).y
 		var y := lerpf(top, land, clampf(g.t / maxf(cfg.fall_seconds, 0.001), 0.0, 1.0))
+		var grain := AlloyingArt.grain(mix.ingredients[g.kind], cs * 0.6) if g.kind >= 0 and g.kind < mix.ingredients.size() else null
+		if grain != null:
+			draw_texture_rect(grain, Rect2(bed_to_screen(Vector2(g.x, 0)).x - cs * 0.3, y, cs * 0.6, cs * 0.6), false)
+			continue
 		draw_rect(Rect2(bed_to_screen(Vector2(g.x, 0)).x - cs * 0.3, y, cs * 0.6, cs * 0.6), mix.colour(g.kind).lightened(0.15))
 
 
@@ -1381,6 +1594,21 @@ func _draw_paddle() -> void:
 		return
 	var p := bed_to_screen(paddle)
 	var rad := cfg.paddle_radius * cell_size()
+	# Rascal's paw and spoon: the stirring pose while the paddle moves, the resting one while it is
+	# held still (with a little hysteresis so it does not flicker); the bowl sits where the paddle
+	# is, as big as its reach. A faint ring keeps the reach readable.
+	var speed := paddle_vel.length() / maxf(paddle_max_speed(), 0.001)
+	if speed > 0.18:
+		_paw_stirring = true
+	elif speed < 0.07:
+		_paw_stirring = false
+	var paw := AlloyingArt.tex(AlloyingArt.PAW_ACTIVE if _paw_stirring else AlloyingArt.PAW_REST)
+	if paw != null:
+		draw_arc(p, rad, 0.0, TAU, 40, Color(0.95, 0.85, 0.6, 0.3), 1.5)
+		var k := rad * 1.3 / AlloyingArt.PAW_BOWL_WIDTH
+		var bowl := AlloyingArt.PAW_BOWL_ACTIVE if _paw_stirring else AlloyingArt.PAW_BOWL_REST
+		draw_texture_rect(paw, Rect2(p - bowl * k, paw.get_size() * k), false)
+		return
 	var colour := Color(0.72, 0.58, 0.38) if stirring else Color(0.72, 0.58, 0.38, 0.45)
 	draw_line(p, p + Vector2(18, -crucible_rect().size.y * 0.7), colour.darkened(0.2), 6.0)
 	draw_arc(p, rad, 0.0, TAU, 32, colour, 3.0 if stirring else 2.0)
@@ -1389,6 +1617,16 @@ func _draw_paddle() -> void:
 ## The closed recipe book on the bench (placeholder: a small leather book with a clasp).
 func _draw_book_closed(font: Font) -> void:
 	var r := book_rect()
+	var closed := AlloyingArt.tex(AlloyingArt.BOOK_CLOSED)
+	if closed != null:
+		# The painted book, fitted inside its place on the bench (where a click opens it).
+		var k := minf(r.size.x / closed.get_size().x, r.size.y / closed.get_size().y)
+		var br := Rect2(r.get_center() - closed.get_size() * k * 0.5, closed.get_size() * k)
+		draw_texture_rect(closed, br, false)
+		var cover := Rect2(br.position + AlloyingArt.BOOK_COVER.position * k, AlloyingArt.BOOK_COVER.size * k)
+		draw_string(font, Vector2(cover.position.x, cover.get_center().y + 4), "Alloys", HORIZONTAL_ALIGNMENT_CENTER, cover.size.x, 11, Color(0.95, 0.82, 0.5))
+		draw_string(font, Vector2(r.position.x - 10, r.end.y + 16), "Recipe book (click)", HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 20, 11, Color(0.7, 0.72, 0.78))
+		return
 	draw_rect(Rect2(r.position + Vector2(6, 6), r.size), Color(0, 0, 0, 0.35))
 	draw_rect(Rect2(r.position + Vector2(r.size.x - 10, 4), Vector2(8, r.size.y - 8)), Color(0.92, 0.88, 0.76))
 	draw_rect(Rect2(r.position, Vector2(r.size.x - 6, r.size.y)), Color(0.42, 0.2, 0.14))
@@ -1403,6 +1641,24 @@ func _draw_book_closed(font: Font) -> void:
 func _draw_book_open(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var r := book_open_rect()
+	var painted := AlloyingArt.tex(AlloyingArt.BOOK_OPEN)
+	if painted != null:
+		# The painted blank spread; every word on it is live text.
+		draw_texture_rect(painted, r, false)
+		var ink_p := Color(0.22, 0.16, 0.1)
+		var faint_p := Color(0.45, 0.37, 0.28)
+		var all := book_entries()
+		for side in 2:
+			var i := book_spread * 2 + side
+			if i < all.size():
+				_draw_book_page(all[i], book_page_rect(side), font, ink_p, faint_p)
+		draw_string(font, Vector2(r.position.x, r.end.y + 30), "Click or press Escape to close the book.", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, Color(0.92, 0.9, 0.84))
+		if book_spreads() > 1:
+			for dir in [-1, 1]:
+				var a := _book_arrow_rect(dir)
+				draw_rect(a, Color(0.6, 0.5, 0.38, 0.8))
+				draw_string(font, a.position + Vector2(0, 22), "<" if dir < 0 else ">", HORIZONTAL_ALIGNMENT_CENTER, a.size.x, 18, ink_p)
+		return
 	draw_rect(r.grow(10.0), Color(0.36, 0.17, 0.11))
 	var half := r.size.x * 0.5
 	var ink := Color(0.22, 0.16, 0.1)
@@ -1425,27 +1681,41 @@ func _draw_book_open(font: Font) -> void:
 
 
 func _draw_book_page(e: Dictionary, area: Rect2, font: Font, ink: Color, faint: Color) -> void:
-	var y := area.position.y + 24.0
-	draw_string(font, Vector2(area.position.x, y), e.name, HORIZONTAL_ALIGNMENT_LEFT, area.size.x, 30, ink)
-	y += 30.0
-	draw_string(font, Vector2(area.position.x, y), "By weight, %: " + " : ".join(e.ingredients), HORIZONTAL_ALIGNMENT_LEFT, area.size.x, 17, faint)
-	y += 38.0
+	# Narrower pages (the painted book) set the words smaller, never below a readable size.
+	var f := clampf(area.size.x / 500.0, 0.72, 1.0)
+	var illus := AlloyingArt.charge_illustration(e.alloy)
+	var title_w := area.size.x
+	if illus != null:
+		# The alloy charge's painted illustration in the page's top corner, beside the name.
+		var side := area.size.x * 0.26
+		draw_texture_rect(illus, Rect2(Vector2(area.end.x - side, area.position.y - side * 0.12), Vector2(side, side)), false)
+		title_w = area.size.x - side - 6.0
+	var y := area.position.y + 24.0 * maxf(f, 0.85)
+	draw_string(font, Vector2(area.position.x, y), e.name, HORIZONTAL_ALIGNMENT_LEFT, title_w, roundi(30 * f), ink)
+	y += 30.0 * f
+	draw_string(font, Vector2(area.position.x, y), "By weight, %: " + " : ".join(e.ingredients), HORIZONTAL_ALIGNMENT_LEFT, title_w if illus != null else area.size.x, roundi(17 * f), faint)
+	y += 38.0 * f
+	if illus != null:
+		y = maxf(y, area.position.y + area.size.x * 0.26 * 0.9)
 	var label_w := minf(120.0, area.size.x * 0.27)
 	var grades: Array = e.grades
 	var col_w := (area.size.x - label_w) / maxf(grades.size(), 1.0)
+	var short := col_w < 70.0
+	if short:
+		draw_string(font, Vector2(area.position.x, y), "Grade", HORIZONTAL_ALIGNMENT_LEFT, label_w, roundi(17 * f), ink)
 	for j in grades.size():
-		draw_string(font, Vector2(area.position.x + label_w + j * col_w, y), "Grade " + CraftGrade.letter(grades[j]), HORIZONTAL_ALIGNMENT_CENTER, col_w, 17, ink)
+		draw_string(font, Vector2(area.position.x + label_w + j * col_w, y), ("" if short else "Grade ") + CraftGrade.letter(grades[j]), HORIZONTAL_ALIGNMENT_CENTER, col_w, roundi(17 * f), ink)
 	y += 8.0
 	draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), faint, 1.0)
 	var row_h := clampf((area.end.y - y - 36.0) / maxf(e.rows.size(), 1.0), 22.0, 58.0)
 	for row: Dictionary in e.rows:
 		y += row_h
-		draw_string(font, Vector2(area.position.x, y - 10), row.label, HORIZONTAL_ALIGNMENT_LEFT, label_w, 18, ink)
+		draw_string(font, Vector2(area.position.x, y - 10), row.label, HORIZONTAL_ALIGNMENT_LEFT, label_w, roundi(18 * f), ink)
 		var cells: Array = row.cells
 		for j in cells.size():
-			draw_string(font, Vector2(area.position.x + label_w + j * col_w, y - 10), cells[j], HORIZONTAL_ALIGNMENT_CENTER, col_w, 18, faint if row.blank else ink)
+			draw_string(font, Vector2(area.position.x + label_w + j * col_w, y - 10), cells[j], HORIZONTAL_ALIGNMENT_CENTER, col_w, roundi(18 * f), faint if row.blank else ink)
 		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), Color(faint, 0.4), 1.0)
-	draw_string(font, Vector2(area.position.x, area.end.y - 4), "%s  not decided yet" % BLANK, HORIZONTAL_ALIGNMENT_LEFT, area.size.x, 15, faint)
+	draw_string(font, Vector2(area.position.x, area.end.y - 4), "%s  not decided yet" % BLANK, HORIZONTAL_ALIGNMENT_LEFT, area.size.x, roundi(15 * f), faint)
 
 
 func _draw_panel(font: Font) -> void:

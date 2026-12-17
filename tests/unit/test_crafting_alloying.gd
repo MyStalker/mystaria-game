@@ -689,3 +689,18 @@ func test_alloying_shovel_is_a_little_steadier_than_the_furnace_one() -> void:
 	check(game.shovel.grip > sc.shovel_grip, "it grips its grains better than at the furnace")
 	check(game.shovel.wobble < sc.shovel_wobble, "and pitches less under a jerk")
 	game.queue_free()
+
+
+## Morrie's grain sizes (Dec 17) are texture variations only: the size the simulation draws a
+## grain at picks the nearest painted size, and the art switched off leaves the old shapes.
+func test_painted_grains_follow_the_drawn_size_and_fall_back_without_art() -> void:
+	var g := AlloyingArt.grain(&"coal", 6.0)
+	check(g != null and (g.get_width() == 5 or g.get_width() == 7), "a 6 px grain uses the 5 or 7 px painting")
+	check_eq(AlloyingArt.grain(&"iron_ore", 30.0).get_width(), 14, "larger grains use the 14 px painting")
+	check_eq(AlloyingArt.grain(&"sintered_tungsten", 9.0).get_width(), 10, "a 9 px grain the 10 px one")
+	AlloyingArt.enabled = false
+	check(AlloyingArt.tex(AlloyingArt.CUP) == null, "without the art there is no texture")
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	check(game.book_open_rect().size.x > 0.0, "the old book layout still works")
+	game.queue_free()
+	AlloyingArt.enabled = true

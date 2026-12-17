@@ -1,12 +1,13 @@
 extends Control
 ## Plays the alloying minigame with the perfect scripted player up to a moment and saves a
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
-##   godot --path . res://tests/capture_alloying.tscn -- --out=/tmp/alloy.png [--alloy=boughsteel|adamantite --pose=scoop|carry|pour|stir|mixed|bench|book --grade=S|C --size=WxH]
-## Poses: scoop (the shovel down in the coal, filling), carry (a loaded shovel held over cup 2),
+##   godot --path . res://tests/capture_alloying.tscn -- --out=/tmp/alloy.png [--alloy=boughsteel|adamantite --pose=idle|scoop|carry|pour|stir|mixed|bench|book --grade=S|C --size=WxH --no-art]
+## Poses: idle (the bench as the step opens, nothing measured), scoop (the shovel down in the coal, filling), carry (a loaded shovel held over cup 2),
 ## pour (that shovelful tipping into cup 2), bench (the three containers: iron ore and coal
 ## measured in the two cups, cup 1 part-way tipped into the mixing bin), book (the recipe book
 ## open over the bench), stir (mid-stir, the default), mixed (fully mixed). --grade is the kit's
 ## grade (default C on Low stations; S uses High stations).
+## --no-art draws the old shapes (comparison).
 ## --size sets the window (default: the project's); the stage is the logical viewport below a
 ## 100 px step bar, as in the crafting screen.
 
@@ -29,6 +30,8 @@ func _ready() -> void:
 		elif arg.begins_with("--size="):
 			var parts := arg.trim_prefix("--size=").split("x")
 			get_window().size = Vector2i(int(parts[0]), int(parts[1]))
+		elif arg == "--no-art":
+			AlloyingArt.enabled = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stage := Control.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -39,7 +42,10 @@ func _ready() -> void:
 	var recipe := &"adamantite_billets" if alloy == "adamantite" else &"boughsteel_billets"
 	var ctx := CraftBench.context(recipe, &"alloy", {"kit_grade": grade, "station_tier": &"high" if grade == CraftGrade.S else &"low", "seed": 7})
 	var game := CraftBench.open(CraftMinigames.find(&"alloy").scene, ctx, stage) as AlloyingMinigame
-	if pose == "bench" or pose == "book":
+	if pose == "idle":
+		for i in 30:
+			game.advance(DT)
+	elif pose == "bench" or pose == "book":
 		_stage_bench(game)
 		if pose == "book":
 			game.open_book()
