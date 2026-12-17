@@ -318,6 +318,33 @@ func test_shift_locks_the_angle_but_the_head_still_moves() -> void:
 	game.queue_free()
 
 
+func test_the_parts_show_only_with_shift_and_empty_tongs() -> void:
+	var game := _open()
+	check(not game.inspecting, "the parts are hidden by default")
+	game.set_inspecting(true)
+	check(game.inspecting, "Shift with empty tongs shows the parts")
+	game.set_inspecting(false)
+	check(game.grab(game.block_world(12)), "the head can be grabbed")
+	game.set_inspecting(true)
+	check(not game.inspecting, "while the head is held, Shift never shows the parts")
+	# Shift held down through a grab and a let-go: hidden while held, shown again after.
+	game.release()
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	shift.pressed = true
+	game._unhandled_input(shift)
+	check(game.inspecting, "pressing Shift with empty tongs shows the parts")
+	check(game.grab(game.block_world(12)), "the head can be grabbed again")
+	check(not game.inspecting, "grabbing the head hides them")
+	game.release()
+	check(game.inspecting, "letting go with Shift still down shows them again")
+	shift = shift.duplicate()
+	shift.pressed = false
+	game._unhandled_input(shift)
+	check(not game.inspecting, "letting go of Shift hides them")
+	game.queue_free()
+
+
 func test_s_needs_98_percent_accuracy_and_half_green_half_yellow_is_an_a() -> void:
 	var c: QuenchingConfig = DEF.config
 	var yellow := (c.acceptable_min + c.target_min) * 0.5

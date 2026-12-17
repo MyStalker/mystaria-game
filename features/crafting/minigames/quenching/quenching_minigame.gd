@@ -135,6 +135,11 @@ var _turn_dir: int = 0
 ## True while Shift is held: the head keeps its angle (no turning, no swinging). It still moves
 ## with the mouse.
 var steady: bool = false
+## True while Shift is held with the tongs empty: the head's parts (its squares) and how hard
+## each one is show over the painted head. Hidden the rest of the time, and always while the head
+## is held. Visual only.
+var inspecting: bool = false
+var _shift_down: bool = false
 ## 0 to 1: how firmly the tongs grip (1 with the best tongs).
 var grip_strength: float = 1.0
 ## Biggest up-and-down bob the tongs give, in world units (0 with the best tongs).
@@ -245,7 +250,8 @@ func _guide_lines() -> Array[String]:
 		"Lift each part out when it reaches the centre line, %d (green band %d to %d). Below %d is too soft, above %d brittle." % [roundi(c.target_centre), roundi(c.target_min), roundi(c.target_max), roundi(c.acceptable_min), roundi(c.acceptable_max)],
 		"For a pickaxe: dip the tips a little and lift out, then flip it over and dip the middle.",
 		"The oil boils harder the more hot metal is in it. Boiling slows hardening and builds stress. Water hardens fast but stresses the metal.",
-		"Hold Shift to lock the head's angle: it will not turn or swing, but still moves with the mouse.",
+		"While you hold it, Shift locks the head's angle: it will not turn or swing, but still moves with the mouse.",
+		"With the tongs empty, hold Shift to see the head's parts and how hard each one is.",
 		"A part in the green is slow to change, and a part being quenched hardens its neighbours a little, so a careful dip evens out.",
 		"Press Enter or click Done when every part is in the green. An S needs at least 98% accuracy (the precision shown on the right); half green with the rest in the yellow is still an A. Mostly green is never an F.",
 	]
@@ -364,6 +370,7 @@ func grab(at: Vector2) -> bool:
 	omega = 0.0 if hold == Hold.RESTING else omega
 	hold = Hold.HELD
 	rest_on = &""
+	_refresh_inspecting()
 	play_sound(&"quench_select")
 	message = "Carry it with the mouse. Hold A or D to turn it. Dip the parts that need hardening."
 	queue_redraw()
@@ -376,6 +383,7 @@ func release() -> void:
 		return
 	hold = Hold.FALLING
 	steady = false
+	_refresh_inspecting()
 	body_vel = pivot_vel
 	turn_input = 0
 	play_sound(&"quench_lift")
@@ -413,6 +421,22 @@ func set_steady(on: bool) -> void:
 		theta_target = theta
 		omega = 0.0
 	queue_redraw()
+
+
+## Shift with the tongs empty: show the head's parts and their hardness while `on`. Visual only.
+## Ignored while the head is held (Shift locks the angle then).
+func set_inspecting(on: bool) -> void:
+	on = on and hold != Hold.HELD
+	if on == inspecting:
+		return
+	inspecting = on
+	queue_redraw()
+	if _head_overlay != null:
+		_head_overlay.queue_redraw()
+
+
+func _refresh_inspecting() -> void:
+	set_inspecting(_shift_down)
 
 
 ## Turns the held head by one snap step, like a quick tap of A or D.
@@ -1113,7 +1137,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_scroll(dir if hold != Hold.HELD else 0)
 			get_viewport().set_input_as_handled()
 		KEY_SHIFT:
+			_shift_down = event.pressed
 			set_steady(event.pressed and hold == Hold.HELD)
+			_refresh_inspecting()
 			get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER:
 			if event.pressed:
@@ -1338,7 +1364,7 @@ func _draw_liquid_art(b: Bucket, r: Rect2, pts: PackedVector2Array, col: Color) 
 func _draw_head(ci: CanvasItem, font: Font) -> void:
 	var s := _world_scale()
 	var half := cfg.cell_size * 0.5
-	var hover := block_at(mouse_world) if hold != Hold.HELD else -1
+	var hover := block_at(mouse_world) if inspecting else -1
 	var painted := _head_art != null
 	for i in blk_local.size():
 		var c := block_world(i)
@@ -1347,6 +1373,10 @@ func _draw_head(ci: CanvasItem, font: Font) -> void:
 			corners.append(world_to_screen(c + d.rotated(theta)))
 		if not painted:
 			ci.draw_colored_polygon(corners, _heat_colour(blk_temp[i]))
+		if not inspecting:
+			# The parts and their hardness show only with Shift and empty tongs; the painted head
+			# carries the look the rest of the time (no squares).
+			continue
 		# Hardness fill: a bar up the side of the block, coloured by where it stands. Over the
 		# painted head it is a lighter mark, so the metal shows through.
 		var hf := clampf(blk_hard[i] / 100.0, 0.0, 1.0)
@@ -1648,6 +1678,10 @@ func _draw_controls(font: Font) -> void:
 	if held:
 		x = _key_cap(font, Vector2(x, y), "Shift", steady)
 		draw_string(font, Vector2(x + 8, y + 19), "lock angle", HORIZONTAL_ALIGNMENT_LEFT, 100, 14, Color(0.95, 0.9, 0.7) if steady else Color(0.85, 0.85, 0.85))
+		x += 100.0
+	else:
+		x = _key_cap(font, Vector2(x, y), "Shift", inspecting)
+		draw_string(font, Vector2(x + 8, y + 19), "see parts", HORIZONTAL_ALIGNMENT_LEFT, 100, 14, Color(0.95, 0.9, 0.7) if inspecting else Color(0.85, 0.85, 0.85))
 		x += 100.0
 	x = _key_cap(font, Vector2(x, y), "Click", false)
 	draw_string(font, Vector2(x + 8, y + 19), "let go" if held else "grab with the tongs", HORIZONTAL_ALIGNMENT_LEFT, 160, 14, Color(0.85, 0.85, 0.85))
