@@ -104,7 +104,15 @@ func get_move_intent() -> Vector2:
 		return (move_intent_override as Vector2).limit_length(1.0)
 	if not input_enabled:
 		return Vector2.ZERO
+	if _camera_is_looking():
+		# Holding Ctrl to look around: the move keys pan the view and he stands still.
+		return Vector2.ZERO
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down").limit_length(1.0)
+
+
+func _camera_is_looking() -> bool:
+	var cam := get_tree().get_first_node_in_group(&"follow_camera") if is_inside_tree() else null
+	return cam != null and cam.is_looking()
 
 
 func get_sprint_intent() -> bool:
@@ -152,6 +160,11 @@ func _set_move_state(s: MoveState) -> void:
 	if s != move_state:
 		move_state = s
 		move_state_changed.emit(s)
+
+
+## Height of his drawn body in world pixels (the camera's closest zoom fills the screen with it).
+func body_height() -> float:
+	return CharacterSprites.body_height(&"rascal")
 
 
 ## Cast-shadow source for the lighting feature (ActorShadowLayer).

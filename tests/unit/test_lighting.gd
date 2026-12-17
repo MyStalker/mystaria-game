@@ -232,3 +232,84 @@ func test_shadows_fall_away_from_each_light_for_rascal_and_the_runt() -> void:
 	runt.combatant.state = Combatant.State.DEAD
 	check(runt.shadow_caster_info().is_empty(), "the fallen cast none")
 	await _teardown()
+
+
+## Every drawn piece of a shadow, nudged a hair toward its own centre, sits in a cell it may cover.
+func _pieces_off_walls(polys: Array, terrain: TerrainMap, dir: Vector2) -> bool:
+	for poly: PackedVector2Array in polys:
+		var mid := Vector2.ZERO
+		for p in poly:
+			mid += p
+		mid /= poly.size()
+		for p in poly:
+			var cell := Grid.world_to_cell(p.lerp(mid, 0.02))
+			if not ActorShadowLayer.shadow_may_cover(terrain, cell, dir):
+				return false
+	return true
+
+
+func test_walls_stop_shadows_sideways_and_far_faces_take_them_only_from_the_south() -> void:
+	_make_world()
+	await physics_frames(2)
+	_only_the_lantern()
+	_lighting().toggle_lantern()
+	var combat := get_tree().get_first_node_in_group(&"combat") as CombatFeature
+	# The stub wall is (11, 2)-(11, 3), one cell thick, floor on both sides. The runt stands just
+	# west of it with a lamp further west: his shadow is thrown east, straight at the wall.
+	var runt := combat.spawn_enemy(combat.enemy_def(&"runt"), Vector2i(10, 3))
+	var lamp := PointLightSource.new(5.0, 30.0)
+	lamp.position = _center(Vector2i(8, 3))
+	world.add_child(lamp)
+	await physics_frames(3)
+	var shadows: ActorShadowLayer = _lighting().shadows
+	var terrain: TerrainMap = world.context.terrain
+	check(shadows.clip_to_walls, "walls clip shadows by default")
+	var info := runt.shadow_caster_info()
+	var cast := shadows.shadows_for(info)
+	check_eq(cast.size(), 1, "one light, one shadow")
+	if cast.size() == 1:
+		var s: Dictionary = cast[0]
+		check(s.dir.x > 0.9, "thrown east, at the wall (%s)" % s.dir)
+		var wall_x := 11.0 * Grid.TILE_SIZE
+		var reach: float = (info.feet as Vector2).x + s.length
+		check(reach > (wall_x + Grid.TILE_SIZE), "unclipped it would cross the wall onto the far floor")
+		var g := shadows.shadow_geometry(info, s)
+		check(g.cut < wall_x - (info.feet as Vector2).x + 0.5, "cut where it meets the wall (%.1f)" % g.cut)
+		check(not (g.polygons as Array).is_empty(), "the part on the floor is still drawn")
+		check(_pieces_off_walls(g.polygons, terrain, s.dir), "no piece lies on the wall cells")
+		var max_x := -INF
+		for poly: PackedVector2Array in g.polygons:
+			for p in poly:
+				max_x = maxf(max_x, p.x)
+		check(max_x <= wall_x + 0.01, "nothing reaches into or past the wall (%.1f vs %.1f)" % [max_x, wall_x])
+		# The same shadow with clipping off runs over the wall (the old look).
+		shadows.clip_to_walls = false
+		var raw := shadows.shadow_geometry(info, s)
+		var raw_max := -INF
+		for p in (raw.polygons[0] as PackedVector2Array):
+			raw_max = maxf(raw_max, p.x)
+		check(raw_max > wall_x + Grid.TILE_SIZE, "unclipped, it ran past the wall")
+		shadows.clip_to_walls = true
+	# Thrown north (lamp south of him) against the far wall: it climbs the face in row 0, no further.
+	runt.combatant.state = Combatant.State.DEAD  # casts nothing from here on
+	await physics_frames(1)
+	var runt2 := combat.spawn_enemy(combat.enemy_def(&"runt"), Vector2i(5, 1))
+	lamp.position = _center(Vector2i(5, 4))
+	await physics_frames(3)
+	var info2 := runt2.shadow_caster_info()
+	var north := shadows.shadows_for(info2)
+	check_eq(north.size(), 1, "one light, one shadow (north)")
+	if north.size() == 1:
+		var s2: Dictionary = north[0]
+		check(s2.dir.y < -0.9, "thrown north, away from the camera (%s)" % s2.dir)
+		var g2 := shadows.shadow_geometry(info2, s2)
+		var min_y := INF
+		for poly: PackedVector2Array in g2.polygons:
+			for p in poly:
+				min_y = minf(min_y, p.y)
+		check(min_y < float(Grid.TILE_SIZE) - 1.0, "it runs up the far-wall face in row 0 (%.1f)" % min_y)
+		check(min_y >= -0.01, "and stops at the top of the face (%.1f)" % min_y)
+		check(_pieces_off_walls(g2.polygons, terrain, s2.dir), "no piece on rock behind the face")
+		# The same face never takes a shadow thrown sideways.
+		check(not ActorShadowLayer.shadow_may_cover(terrain, Vector2i(5, 0), Vector2(1, 0)), "faces refuse sideways shadows")
+	await _teardown()

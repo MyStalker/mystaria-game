@@ -28,6 +28,7 @@ const FOOT := Vector2(16, 44)
 static var use_detail := false
 ## D-scale demo: draw size multiplier for every character and its shadow (1 normally).
 static var actor_scale := 1.0
+static var _used_cache := {}
 const D_ROOT := "res://assets/characters_d/"
 const D_MANIFEST := D_ROOT + "characters_d.json"
 
@@ -128,6 +129,36 @@ static func draw_character(canvas: CanvasItem, character: StringName, dir: int, 
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		canvas.draw_texture_rect(tex, Rect2(feet - foot, size), false, tint)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Height (world px, at the current actor_scale) of the drawn body of `character`: the opaque part
+## of its sprite, tallest of its facings (so it does not change as it turns). 0 with no image.
+static func body_height(character: StringName) -> float:
+	var best := 0.0
+	for d in FacingDir.ALL:
+		var frame := sprite_frame(character, d)
+		if frame.is_empty():
+			continue
+		var tex: Texture2D = frame.texture
+		var used: Rect2i = _used_rect(tex)
+		best = maxf(best, float(used.size.y) * (frame.size as Vector2).y / tex.get_size().y)
+	return best
+
+
+## The opaque part of a texture, in texels (cached per texture; the whole image if unreadable).
+static func _used_rect(tex: Texture2D) -> Rect2i:
+	var key := tex.resource_path if not tex.resource_path.is_empty() else str(tex.get_instance_id())
+	if _used_cache.has(key):
+		return _used_cache[key]
+	var r := Rect2i(Vector2i.ZERO, Vector2i(tex.get_size()))
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		if not img.is_compressed():
+			r = img.get_used_rect()
+	_used_cache[key] = r
+	return r
 
 
 ## What ActorShadowLayer needs to cast this character's shadow (see that class): the sprite, its

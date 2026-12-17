@@ -57,6 +57,7 @@ const GAME_KEYS := {
 	&"toggle_inventory": "Pack",
 	&"zoom_in": "Zoom in",
 	&"zoom_out": "Zoom out",
+	&"camera_look": "Look around (hold)",
 	&"combat_cancel": "Cancel (combat)",
 	&"hotbar_row_up": "Hotbar: scroll rows up",
 	&"hotbar_row_down": "Hotbar: scroll rows down",
