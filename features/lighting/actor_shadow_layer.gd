@@ -39,6 +39,9 @@ const EDGE_FADE_TILES := 1.5
 const CLIMB_MIN_NORTH := 0.5
 ## Step along a shadow's centre line when finding the first wall it meets (world pixels).
 const CUT_STEP := 1.0
+## Shadows stop this far short of a wall (world pixels): the wall's painted rim reaches about this
+## far over the floor cell beside it (measured on the D cave art, 2026-12-17).
+const WALL_INSET := 6.0
 
 var field: LightField
 ## Clip shadows to the floor (and climbable far-wall faces). On by default.
@@ -207,7 +210,7 @@ static func clear_distance(terrain: TerrainMap, feet: Vector2, dir: Vector2, rea
 	while d < reach:
 		var next := minf(d + CUT_STEP, reach)
 		if not shadow_may_cover(terrain, Grid.world_to_cell(feet + dir * next), dir):
-			return d
+			return maxf(d - WALL_INSET, 0.0)
 		d = next
 	return reach
 
@@ -242,8 +245,13 @@ static func clip_to_ground(terrain: TerrainMap, quad: PackedVector2Array, dir: V
 			var start := x
 			while x <= c1.x and shadow_may_cover(terrain, Vector2i(x, y), dir):
 				x += 1
+			# Ends that meet a wall stop WALL_INSET short of it.
+			var x0 := start * t + (WALL_INSET if not shadow_may_cover(terrain, Vector2i(start - 1, y), dir) else 0.0)
+			var x1 := x * t - (WALL_INSET if not shadow_may_cover(terrain, Vector2i(x, y), dir) else 0.0)
+			if x1 <= x0:
+				continue
 			var run := PackedVector2Array([
-				Vector2(start, y) * t, Vector2(x, y) * t, Vector2(x, y + 1) * t, Vector2(start, y + 1) * t])
+				Vector2(x0, y * t), Vector2(x1, y * t), Vector2(x1, (y + 1) * t), Vector2(x0, (y + 1) * t)])
 			for piece in Geometry2D.intersect_polygons(quad, run):
 				if piece.size() >= 3:
 					out.append(piece)
