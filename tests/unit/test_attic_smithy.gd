@@ -152,7 +152,9 @@ func test_room_lights_only_bed_storage_and_forge() -> void:
 		check(view.is_eligible(id), "%s responds" % id)
 	for id in [&"casting", &"forging", &"quenching"]:
 		check(not view.is_eligible(id), "%s does not" % id)
-	_move(view, INSIDE[&"casting"])
+	# The table's right half: its left edge is now beside the bed's far foot post (Morrie's
+	# four-post bed, Dec 17), where the bed lights by proximity.
+	_move(view, Vector2(1360, 410))
 	check_eq(view.target, &"", "hovering the casting table lights nothing")
 	_move(view, INSIDE[&"smelting"])
 	check_eq(view.caption_text()[0], "Forge", "the furnace is the forge")
