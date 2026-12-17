@@ -106,6 +106,18 @@ var _drops: Array[Dictionary] = []
 var _puddles: Array[Dictionary] = []
 var _visual_rng := RandomNumberGenerator.new()
 var _font: Font
+## Cosmetic, never scored: one-shot impact splashes on the mould ({pos, t}), whether the stream
+## was landing / splashing last tick, and the gap before a lasting splash shows another impact.
+var _impacts: Array[Dictionary] = []
+var _was_landing: bool = false
+var _was_splashing: bool = false
+var _impact_gap: float = 0.0
+## True once the pour is complete and the castings have left their moulds (drawn as the finished
+## pieces, red-hot, cooling over RELEASE_COOL_SECONDS of real time). Visual only.
+var released: bool = false
+var release_seconds: float = 0.0
+## Shift held: the mould's cells and depths show (the painted mould hides the grid otherwise).
+var inspecting: bool = false
 
 
 func _start() -> void:
@@ -195,6 +207,7 @@ func _guide_lines() -> Array[String]:
 		"Metal spreads into the rest of the mould by itself. Near the top, a fast pour piles up and spills: slow down to finish.",
 		"Fill every mould into its green band (within %.1f%% of full) before the heat gauge reaches %d°." % [tolerance * 100.0, roundi(heat_min)],
 		"Space sets the crucible down once every mould is past %d%%. It also stops by itself once every mould is in its band." % roundi(cfg.min_fill * 100.0),
+		"Hold Shift to see the mould's cells and how deep each one is.",
 	]
 	if sway_reach > 0.05:
 		lines.append("This crucible makes the stream drift up to %d px in a figure of eight (the pale ring). Steer against it." % roundi(sway_reach))
@@ -403,6 +416,7 @@ func _tick(dt: float) -> void:
 			_spread(m, h)
 	_cool(f, dt)
 	_tick_drops(dt)
+	_tick_impacts(f, dt)
 	if _message_left > 0.0:
 		_message_left -= dt
 	queue_redraw()
@@ -593,6 +607,7 @@ func _complete_pour() -> void:
 		result.grade_cap = CraftGrade.A
 		add_note("Accuracy %d%%: an S needs at least %d%%." % [floori(p * 100.0), roundi(cfg.s_min_precision * 100.0)])
 	play_sound(&"cast_done")
+	released = true
 	complete(p)
 
 
@@ -633,7 +648,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and not event.echo:
 		var key: Key = event.physical_keycode
-		if key == KEY_W or key == KEY_UP:
+		if key == KEY_SHIFT or event.keycode == KEY_SHIFT:
+			set_inspecting(event.pressed)
+		elif key == KEY_W or key == KEY_UP:
 			hold_faster(event.pressed)
 			get_viewport().set_input_as_handled()
 		elif key == KEY_S or key == KEY_DOWN:
@@ -672,8 +689,9 @@ func _add_puddle(at: Vector2, amount: float) -> void:
 	for p in _puddles:
 		if (p.pos as Vector2).distance_to(at) < 10.0:
 			p.size = minf(p.size + amount * 4.0, 16.0)
+			p.age = 0.0
 			return
-	_puddles.append({"pos": at, "size": clampf(3.0 + amount * 4.0, 3.0, 16.0)})
+	_puddles.append({"pos": at, "size": clampf(3.0 + amount * 4.0, 3.0, 16.0), "age": 0.0})
 	if _puddles.size() > 120:
 		_puddles = _puddles.slice(_puddles.size() - 120)
 
@@ -688,9 +706,48 @@ func _tick_drops(dt: float) -> void:
 		d.pos += d.vel * dt
 		keep.append(d)
 	_drops = keep
+	for p in _puddles:
+		p.age = p.get("age", 0.0) + dt
 
 
-# --- Drawing (placeholder art: plain shapes, seen from above) ---------------------------------
+## One-shot impacts: when the stream touches down, when it starts splashing, and again every
+## IMPACT_REPEAT seconds while a splash lasts. Cosmetic only.
+func _tick_impacts(f: float, dt: float) -> void:
+	var keep: Array[Dictionary] = []
+	for im in _impacts:
+		im.t += dt
+		if im.t < IMPACT_SECONDS:
+			keep.append(im)
+	_impacts = keep
+	var landing := f > 0.0 and metal_left > 0.0
+	_impact_gap -= dt
+	if (landing and not _was_landing) or (splashing and (not _was_splashing or _impact_gap <= 0.0)):
+		_impacts.append({"pos": stream_pos(), "t": 0.0, "flow": f})
+		_impact_gap = IMPACT_REPEAT
+	_was_landing = landing
+	_was_splashing = splashing
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if released and not running:
+		advance_release(delta)
+
+
+## Moves the cooling of the released castings on (real seconds; visual only, also for captures).
+func advance_release(seconds: float) -> void:
+	release_seconds += seconds
+	queue_redraw()
+
+
+## Shows or hides the mould's cells (Shift). Visual only.
+func set_inspecting(on: bool) -> void:
+	if inspecting != on:
+		inspecting = on
+		queue_redraw()
+
+
+# --- Drawing (Morrie's painted art via CastingArt; plain shapes when it is missing) ---------
 
 const COL_WALL := Color(0.10, 0.09, 0.10)
 const COL_BENCH := Color(0.27, 0.20, 0.14)
@@ -708,21 +765,56 @@ const COL_SWAY := Color(0.75, 0.85, 1.0, 0.7)
 const COL_SPLASH := Color(1.0, 0.35, 0.25)
 
 
+## Painted-art layout (visual only; CastingArt holds the paths and canvas anchors).
+## Size of the tongs-held crucible on the bench (its canvas is 160 x 256).
+const CRUCIBLE_SCALE := 0.8
+## From where the stream lands to the painted spout while pouring, in bench pixels: the crucible
+## is held below and to the left, tipped forward, so the stream arcs up the screen onto the mould.
+const STREAM_DROP := Vector2(-26.0, 96.0)
+## Width of the pour strip (52 px at its spout end) at a trickle and at full flow.
+const STREAM_SCALE_THIN := 0.32
+const STREAM_SCALE_FULL := 0.72
+## Impact one-shot (three frames, 250 ms) and how often a lasting splash shows a new one.
+const IMPACT_SECONDS := 0.25
+const IMPACT_REPEAT := 0.3
+## Seconds a spill takes to go from the hot puddle to the cooled one.
+const SPILL_COOL_SECONDS := 5.0
+## Seconds a released casting takes to cool from red-hot to the painted metal.
+const RELEASE_COOL_SECONDS := 8.0
+## Aim cross size (its canvas is 48 x 48).
+const AIM_SCALE := 0.75
+## Darkening over an empty cavity cell by depth (deeper reads darker, without drawing the grid).
+const DEPTH_SHADE := [0.0, 0.0, 0.14, 0.32]
+## The mould plate is drawn a little darker than painted so molten metal stands out from it.
+const PLATE_TINT := Color(0.7, 0.62, 0.58)
+
+
 func _draw() -> void:
 	if cfg == null:
 		return
-	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), COL_WALL)
+	var bench_tex := CastingArt.bench()
+	if bench_tex != null:
+		_draw_cover(bench_tex, Rect2(Vector2.ZERO, size))
+	else:
+		MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), COL_WALL)
 	draw_set_transform(_bench_offset(), 0.0, Vector2.ONE * _bench_scale())
-	draw_rect(Rect2(Vector2(0, 70), Vector2(BENCH_SIZE.x, BENCH_SIZE.y - 100)), COL_BENCH)
+	if bench_tex == null:
+		draw_rect(Rect2(Vector2(0, 70), Vector2(BENCH_SIZE.x, BENCH_SIZE.y - 100)), COL_BENCH)
 	for i in moulds.size():
-		_draw_mould(i)
-	for p in _puddles:
-		draw_circle(p.pos, p.size, COL_COLD_METAL.lerp(COL_METAL, 0.35))
-	_draw_crucible()
-	if flow() > 0.0:
-		_draw_stream()
+		if not _draw_mould_art(i):
+			_draw_mould(i)
+	_draw_puddles()
+	if not _draw_crucible_art():
+		_draw_crucible()
+		if flow() > 0.0:
+			_draw_stream()
+	if running:
+		_draw_impacts()
+	# Live fill readouts stay on top of the crucible.
+	for i in moulds.size():
+		_draw_fill_bar(i)
 	_draw_aim()
-	for d in _drops:
+	for d in _drops if running else []:
 		draw_circle(d.pos, 2.5, COL_METAL.lerp(COL_METAL_HOT, clampf(d.life * 2.0, 0.0, 1.0)))
 	_draw_flow_gauge()
 	_draw_heat_gauge()
@@ -730,9 +822,251 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Draws `tex` over `rect`, cropped (never stretched) to cover it.
+func _draw_cover(tex: Texture2D, rect: Rect2) -> void:
+	var ts := tex.get_size()
+	var k := maxf(rect.size.x / ts.x, rect.size.y / ts.y)
+	var src_size := rect.size / k
+	draw_texture_rect_region(tex, rect, Rect2((ts - src_size) * 0.5, src_size))
+
+
 func _metal_colour() -> Color:
 	var share := clampf((heat - heat_min) / maxf(heat_max - heat_min, 1.0), 0.0, 1.0)
 	return COL_METAL.lerp(COL_METAL_HOT, share * 0.6)
+
+
+## Heat as a share of the pour range: 1 fresh from the furnace, 0 frozen.
+func heat_share() -> float:
+	return clampf((heat - heat_min) / maxf(heat_max - heat_min, 1.0), 0.0, 1.0)
+
+
+func _mould_id(m: Mould) -> String:
+	return m.shape.resource_path.get_file().get_basename() if m.shape != null else ""
+
+
+func _cell_rect(m: Mould, c: int) -> Rect2:
+	var cp := cfg.cell_px
+	return Rect2(m.origin + Vector2(c % m.cols, c / m.cols) * cp, Vector2(cp, cp))
+
+
+## The painted mould: Morrie's registered plate when the live cavity is the one it was painted
+## for, otherwise the same paint laid cell by cell on the live cavity. Metal shows per cell from
+## the cell's own fill, molten, then cooling, then the cold material as the heat falls. False when
+## the art is missing (the code drawing runs instead).
+func _draw_mould_art(i: int) -> bool:
+	var m := moulds[i]
+	var id := _mould_id(m)
+	var cp := cfg.cell_px
+	var k := cp / CastingArt.SRC_CELL
+	var registered := CastingArt.is_registered(id, m.shape.rows) and CastingArt.mould_layer(id, "empty") != null
+	var src_id := id if registered else "billet"
+	var empty := CastingArt.mould_layer(src_id, "empty")
+	var molten := CastingArt.mould_layer(src_id, "fill_molten")
+	var cooling := CastingArt.mould_layer(src_id, "fill_cooling")
+	if empty == null or molten == null or cooling == null:
+		return false
+	var mat_id := String(context.material.id) if context != null and context.material != null else "boughsteel"
+	var cold := CastingArt.mould_layer(src_id, "fill_" + mat_id)
+	if cold == null:
+		cold = CastingArt.mould_layer(src_id, "fill_boughsteel")
+	var pad := CastingArt.SRC_PAD * k
+	var plate := Rect2(m.origin - Vector2(pad, pad), Vector2(m.cols, m.rows) * cp + Vector2(pad, pad) * 2.0)
+	# Plate and empty cavity.
+	if registered:
+		draw_texture_rect(empty, plate, false, PLATE_TINT)
+	else:
+		_draw_plate_cell_by_cell(m, plate, empty)
+	# Deeper reads darker (the guide says so), with no lines between cells.
+	for c in m.cells:
+		var shade: float = DEPTH_SHADE[clampi(int(m.depth[c]), 0, 3)]
+		if shade > 0.0:
+			draw_rect(_cell_rect(m, c), Color(0, 0, 0, shade))
+	if released:
+		_draw_released(m, id, mat_id)
+		_draw_inspection(m)
+		return true
+	# Metal, per cell, from the cell data.
+	var hs := heat_share()
+	var cool_a := clampf((1.0 - hs) / 0.7, 0.0, 1.0)
+	var cold_a := clampf((0.35 - hs) / 0.35, 0.0, 1.0)
+	for c in m.cells:
+		var share := clampf(m.metal[c] / m.depth[c], 0.0, 1.0)
+		if share <= 0.0:
+			continue
+		var a := smoothstep(0.0, 0.85, share)
+		var dst := _cell_rect(m, c)
+		var src := _src_cell(m, c, registered)
+		draw_texture_rect_region(molten, dst, src, Color(1, 1, 1, a))
+		if hs > 0.0:
+			# Fresh metal glows; the glow goes as it cools.
+			draw_texture_rect_region(molten, dst, src, Color(1.0, 0.84, 0.42, 0.5 * a * hs))
+			draw_rect(dst, Color(1.0, 0.7, 0.22, 0.3 * a * hs))
+		if cool_a > 0.0:
+			draw_texture_rect_region(cooling, dst, src, Color(1, 1, 1, a * cool_a))
+		if cold_a > 0.0 and cold != null:
+			draw_texture_rect_region(cold, dst, src, Color(1, 1, 1, a * cold_a))
+		if m.metal[c] > m.depth[c] + 0.02:
+			# Bulging above the face: about to spill over.
+			draw_circle(dst.get_center(), cp * 0.42, Color(1.0, 0.95, 0.8, 0.3))
+	_draw_cavity_walls(m)
+	# Where to pour: the painted ring on the live sprue cell.
+	var ring := CastingArt.sprue_ring()
+	if ring != null:
+		var rs := ring.get_size() * k
+		draw_texture_rect(ring, Rect2(m.cell_centre(m.sprue, cp) - rs * 0.5, rs), false, Color(1, 1, 1, 0.85))
+	else:
+		draw_arc(m.cell_centre(m.sprue, cp), cp * 0.32, 0.0, TAU, 20, Color(1, 1, 1, 0.35), 1.5)
+	_draw_inspection(m)
+	return true
+
+
+## Source rect, in the paint, of cell c: its own cell on a registered plate; otherwise the billet
+## plate's cell at the same place, wrapped (the billet cavity is a full 10 x 3 block).
+func _src_cell(m: Mould, c: int, registered: bool) -> Rect2:
+	var x := c % m.cols
+	var y := c / m.cols
+	if not registered:
+		x = x % 10
+		y = y % 3
+	return Rect2(Vector2(CastingArt.SRC_PAD, CastingArt.SRC_PAD) + Vector2(x, y) * CastingArt.SRC_CELL, Vector2.ONE * CastingArt.SRC_CELL)
+
+
+## A live cavity with no registered plate: the billet plate's rim (nine-slice, so the corners
+## keep their shape), the plate's face laid over the cell box in mirrored tiles (no seams), the
+## empty cavity from the billet's deep cells, and a soft shadow where the cavity meets the face.
+func _draw_plate_cell_by_cell(m: Mould, plate: Rect2, empty: Texture2D) -> void:
+	var pad := CastingArt.SRC_PAD
+	var ts := empty.get_size()
+	var k := plate.size.x / (m.cols * CastingArt.SRC_CELL + pad * 2.0)
+	var dp := pad * k
+	var xs := [0.0, pad, ts.x - pad, ts.x]
+	var ys := [0.0, pad, ts.y - pad, ts.y]
+	var dx := [plate.position.x, plate.position.x + dp, plate.end.x - dp, plate.end.x]
+	var dy := [plate.position.y, plate.position.y + dp, plate.end.y - dp, plate.end.y]
+	for a in 3:
+		for b in 3:
+			if a == 1 and b == 1:
+				continue
+			draw_texture_rect_region(empty, Rect2(dx[a], dy[b], dx[a + 1] - dx[a], dy[b + 1] - dy[b]),
+					Rect2(xs[a], ys[b], xs[a + 1] - xs[a], ys[b + 1] - ys[b]), PLATE_TINT)
+	# Face: the widest clean stretch of painted face (under the pick head plate's cavity, or the
+	# billet plate's top rim), mirrored tile to tile.
+	var face_tex := CastingArt.mould_layer("pickaxe_head", "empty")
+	var face_src := Rect2(74.0, 140.0, 244.0, 52.0)
+	if face_tex == null:
+		face_tex = empty
+		face_src = Rect2(pad, 3.0, ts.x - pad * 2.0, pad - 6.0)
+	var inner := Rect2(dx[1], dy[1], dx[2] - dx[1], dy[2] - dy[1])
+	var tile := face_src.size * k
+	var ny := ceili(inner.size.y / tile.y)
+	var nx := ceili(inner.size.x / tile.x)
+	for ty in ny:
+		for tx in nx:
+			var dst := Rect2(inner.position + Vector2(tx, ty) * tile, tile).intersection(inner)
+			_draw_mirrored(face_tex, dst, face_src, tile, tx % 2 == 1, ty % 2 == 1)
+	var cp := cfg.cell_px
+	var cav := Rect2(Vector2(pad + CastingArt.SRC_CELL * 2.0, pad + CastingArt.SRC_CELL), Vector2(CastingArt.SRC_CELL * 6.0, CastingArt.SRC_CELL))
+	for c in m.cells:
+		var x := c % m.cols
+		var y := c / m.cols
+		var src := Rect2(cav.position + Vector2(CastingArt.SRC_CELL * ((x + y) % 6), 0.0), Vector2.ONE * CastingArt.SRC_CELL)
+		draw_texture_rect_region(empty, _cell_rect(m, c).grow(0.5), src)
+
+
+## Draws the part of the tile `src` (drawn `tile` big, mirrored as asked) that falls in `dst`
+## (dst starts at the tile's top-left; it may be cut short at the right and bottom).
+func _draw_mirrored(tex: Texture2D, dst: Rect2, src: Rect2, tile: Vector2, flip_h: bool, flip_v: bool) -> void:
+	if dst.size.x <= 0.0 or dst.size.y <= 0.0:
+		return
+	var ts := tex.get_size()
+	var u := dst.size.x / tile.x
+	var v := dst.size.y / tile.y
+	var u0 := src.position.x / ts.x
+	var u1 := (src.position.x + src.size.x * u) / ts.x
+	var v0 := src.position.y / ts.y
+	var v1 := (src.position.y + src.size.y * v) / ts.y
+	if flip_h:
+		u0 = src.end.x / ts.x
+		u1 = (src.end.x - src.size.x * u) / ts.x
+	if flip_v:
+		v0 = src.end.y / ts.y
+		v1 = (src.end.y - src.size.y * v) / ts.y
+	var pts := PackedVector2Array([dst.position, Vector2(dst.end.x, dst.position.y), dst.end, Vector2(dst.position.x, dst.end.y)])
+	var uvs := PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)])
+	draw_polygon(pts, PackedColorArray([PLATE_TINT, PLATE_TINT, PLATE_TINT, PLATE_TINT]), uvs, tex)
+
+
+## A soft shadow on the cavity side of every edge where the cavity meets the mould face, drawn
+## over the metal so the cavity's outline reads even when it is full.
+func _draw_cavity_walls(m: Mould) -> void:
+	var cp := cfg.cell_px
+	var wall := 5.0 * cp / CastingArt.SRC_CELL
+	for c in m.cells:
+		var x := c % m.cols
+		var y := c / m.cols
+		var r := _cell_rect(m, c)
+		for d: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+			var nx := x + d.x
+			var ny := y + d.y
+			if nx >= 0 and ny >= 0 and nx < m.cols and ny < m.rows and m.depth[m.index(nx, ny)] > 0.0:
+				continue
+			for band in 3:
+				var w := wall * (band + 1) / 3.0
+				var e: Rect2
+				match d:
+					Vector2i(-1, 0): e = Rect2(r.position, Vector2(w, cp))
+					Vector2i(1, 0): e = Rect2(Vector2(r.end.x - w, r.position.y), Vector2(w, cp))
+					Vector2i(0, -1): e = Rect2(r.position, Vector2(cp, w))
+					_: e = Rect2(Vector2(r.position.x, r.end.y - w), Vector2(cp, w))
+				draw_rect(e, Color(0.05, 0.02, 0.01, 0.22))
+
+
+## Shift: the cell grid and each cell's depth, as the code drawing showed them.
+func _draw_inspection(m: Mould) -> void:
+	if not inspecting:
+		return
+	for c in m.cells:
+		var cell := _cell_rect(m, c)
+		draw_rect(cell, Color(0, 0, 0, 0.45), false, 1.0)
+		_text(cell.get_center() + Vector2(0, 5), str(int(m.depth[c])), 13, Color(1, 1, 1, 0.8), true)
+
+
+## The castings out of their moulds: the approved finished piece, red-hot at first and cooling
+## continuously to its painted colour.
+func _draw_released(m: Mould, id: String, mat_id: String) -> void:
+	var piece := CastingArt.released(id, StringName(mat_id))
+	if piece.is_empty():
+		return
+	var cells: Rect2 = piece.cells
+	var cp := cfg.cell_px
+	var rect := Rect2(m.origin + cells.position * cp, cells.size * cp)
+	var hot := clampf(1.0 - release_seconds / RELEASE_COOL_SECONDS, 0.0, 1.0)
+	var tex: Texture2D = piece.tex
+	if hot > 0.0:
+		# Heat haze around the piece.
+		for g in 3:
+			draw_texture_rect(tex, rect.grow(3.0 + 3.0 * g), false, Color(1.0, 0.38, 0.08, 0.16 * hot))
+	draw_texture_rect(tex, rect, false, Color.WHITE.lerp(Color(1.0, 0.4, 0.15), 0.9 * hot))
+	if hot > 0.0:
+		# Glowing metal: the painted piece washed towards a bright orange-red, fading as it cools.
+		draw_texture_rect(tex, rect, false, Color(1.0, 0.5 + 0.2 * hot, 0.18, 0.7 * hot))
+
+
+## Fill bar under the mould: green band = perfect, red mark = min_fill (live readout, code-drawn).
+func _draw_fill_bar(i: int) -> void:
+	var m := moulds[i]
+	var r := m.rect(cfg.cell_px)
+	var bar := Rect2(r.position.x, r.end.y + 30.0, r.size.x, 10.0)
+	draw_rect(bar, Color(0.16, 0.15, 0.17))
+	draw_rect(Rect2(bar.position.x + bar.size.x * (1.0 - tolerance), bar.position.y - 4, bar.size.x * tolerance, bar.size.y + 8), COL_BAND)
+	var fill := fill_of(m)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fill, bar.size.y)), _metal_colour())
+	var mx := bar.position.x + bar.size.x * cfg.min_fill
+	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), COL_MIN, 3.0)
+	var colour := COL_TEXT
+	if fill >= 1.0 - tolerance:
+		colour = Color(0.5, 1.0, 0.6)
+	_text(Vector2(r.get_center().x, bar.end.y + 22), "%s  %d%%" % [m.shape.display_name, roundi(fill * 100.0)], 16, colour, true)
 
 
 func _draw_mould(i: int) -> void:
@@ -761,18 +1095,104 @@ func _draw_mould(i: int) -> void:
 		draw_rect(cell, Color(0, 0, 0, 0.25), false, 1.0)
 	# The sprue: a small ring on the best place to pour.
 	draw_arc(m.cell_centre(m.sprue, cp), cp * 0.32, 0.0, TAU, 20, Color(1, 1, 1, 0.35), 1.5)
-	# Fill bar under the mould: green band = perfect, red mark = min_fill.
-	var bar := Rect2(r.position.x, r.end.y + 30.0, r.size.x, 10.0)
-	draw_rect(bar, Color(0.16, 0.15, 0.17))
-	draw_rect(Rect2(bar.position.x + bar.size.x * (1.0 - tolerance), bar.position.y - 4, bar.size.x * tolerance, bar.size.y + 8), COL_BAND)
-	var fill := fill_of(m)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fill, bar.size.y)), metal_col)
-	var mx := bar.position.x + bar.size.x * cfg.min_fill
-	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), COL_MIN, 3.0)
-	var colour := COL_TEXT
-	if fill >= 1.0 - tolerance:
-		colour = Color(0.5, 1.0, 0.6)
-	_text(Vector2(r.get_center().x, bar.end.y + 22), "%s  %d%%" % [m.shape.display_name, roundi(fill * 100.0)], 16, colour, true)
+
+
+## Spilled metal: the painted hot puddle, crossfading to the cooled one. Code circles without art.
+func _draw_puddles() -> void:
+	var hot_tex := CastingArt.spill(true)
+	var cool_tex := CastingArt.spill(false)
+	if hot_tex == null or cool_tex == null:
+		for p in _puddles:
+			draw_circle(p.pos, p.size, COL_COLD_METAL.lerp(COL_METAL, 0.35))
+		return
+	# Painted puddle: content about 226 x 114 px of the 250 x 260 canvas, centred at (125, 115).
+	for p in _puddles:
+		var k: float = p.size * 3.2 / 226.0
+		var rect := Rect2(p.pos - Vector2(125.0, 115.0) * k, hot_tex.get_size() * k)
+		var hot := clampf(1.0 - float(p.get("age", 0.0)) / SPILL_COOL_SECONDS, 0.0, 1.0)
+		if hot < 1.0:
+			draw_texture_rect(cool_tex, rect, false)
+		if hot > 0.0:
+			draw_texture_rect(hot_tex, rect, false, Color(1, 1, 1, hot))
+
+
+func _draw_impacts() -> void:
+	if CastingArt.impact(0) == null:
+		return
+	for im in _impacts:
+		var t: float = im.t * 1000.0
+		var frame := 0
+		var edge: float = CastingArt.SPLASH_FRAME_MS[0]
+		while frame < 2 and t >= edge:
+			frame += 1
+			edge += CastingArt.SPLASH_FRAME_MS[frame]
+		var tex := CastingArt.impact(frame)
+		if tex == null:
+			continue
+		var k := 0.26 * (0.6 + 0.4 * float(im.get("flow", 1.0)))
+		var sz := tex.get_size() * k
+		draw_texture_rect(tex, Rect2(im.pos - Vector2(125.0, 130.0) * k, sz), false)
+
+
+## Where the painted crucible's grip (tongs pivot) sits: the same place for both poses, so the
+## crucible tips about the hand and the poured stream leaves the painted spout.
+func crucible_grip() -> Vector2:
+	var pour_spout: Vector2 = (CastingArt.CRUCIBLE_SPOUT[&"pour"] - CastingArt.CRUCIBLE_GRIP[&"pour"]) * CRUCIBLE_SCALE
+	return crucible_pos + STREAM_DROP - pour_spout
+
+
+## The pose (upright / pour) and level (full / half / low) the painted crucible shows.
+func crucible_pose() -> StringName:
+	return &"pour" if flow_level > 0.0 and metal_left > 0.0 else &"upright"
+
+
+func crucible_level() -> StringName:
+	return CastingArt.crucible_level(metal_left / maxf(metal_start, 0.0001))
+
+
+## Where the stream leaves the painted spout, in bench pixels.
+func spout_pos() -> Vector2:
+	var pose := crucible_pose()
+	return crucible_grip() + (CastingArt.CRUCIBLE_SPOUT[pose] - CastingArt.CRUCIBLE_GRIP[pose]) * CRUCIBLE_SCALE
+
+
+## The tongs-held crucible and its pour strip. False without the art (code drawing instead).
+func _draw_crucible_art() -> bool:
+	var pose := crucible_pose()
+	var tex := CastingArt.crucible(pose, crucible_level())
+	if tex == null:
+		return false
+	var grip := crucible_grip()
+	var origin: Vector2 = grip - CastingArt.CRUCIBLE_GRIP[pose] * CRUCIBLE_SCALE
+	draw_texture_rect(tex, Rect2(origin, CastingArt.CRUCIBLE_CANVAS * CRUCIBLE_SCALE), false)
+	if flow() > 0.0:
+		_draw_stream_art()
+	if sway_reach > 0.05:
+		draw_arc(crucible_pos, sway_reach, 0.0, TAU, 32, Color(COL_SWAY, 0.45), 1.5)
+	return true
+
+
+## The pour strip, stretched from the painted spout to where the stream lands; it thins with the
+## flow. Plain circles without the art.
+func _draw_stream_art() -> void:
+	var tex := CastingArt.stream()
+	if tex == null:
+		_draw_stream()
+		return
+	var f := flow()
+	var a := spout_pos()
+	var b := stream_pos()
+	var along := b - a
+	if along.length() < 1.0:
+		return
+	var n := along.normalized().orthogonal()
+	var half := tex.get_size().x * 0.5 * lerpf(STREAM_SCALE_THIN, STREAM_SCALE_FULL, f)
+	var pts := PackedVector2Array([a - n * half, a + n * half, b + n * half, b - n * half])
+	var uvs := PackedVector2Array([Vector2(1, 0), Vector2(0, 0), Vector2(0, CastingArt.STREAM_FOOT_V), Vector2(1, CastingArt.STREAM_FOOT_V)])
+	var cols := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	draw_polygon(pts, cols, uvs, tex)
+	if splashing and CastingArt.impact(0) == null:
+		draw_arc(b, stream_radius(f) * 2.2, 0.0, TAU, 24, COL_SPLASH, 2.0)
 
 
 func _draw_stream() -> void:
@@ -810,17 +1230,42 @@ func _draw_crucible() -> void:
 func _draw_aim() -> void:
 	if sway_reach > 0.05:
 		draw_circle(stream_pos(), 2.5, COL_SWAY)
+	if released:
+		return
 	# Where the tongs are heading (the mouse): the spout lags behind it with cruder tongs.
 	var a := aim_pos
+	var cross := CastingArt.aim_cross()
+	if cross != null:
+		var sz := cross.get_size() * AIM_SCALE
+		draw_texture_rect(cross, Rect2(a - sz * 0.5, sz), false)
+		return
 	draw_line(a + Vector2(-9, 0), a + Vector2(-3, 0), Color(1, 1, 1, 0.7), 2.0)
 	draw_line(a + Vector2(3, 0), a + Vector2(9, 0), Color(1, 1, 1, 0.7), 2.0)
 	draw_line(a + Vector2(0, -9), a + Vector2(0, -3), Color(1, 1, 1, 0.7), 2.0)
 	draw_line(a + Vector2(0, 3), a + Vector2(0, 9), Color(1, 1, 1, 0.7), 2.0)
 
 
+## A vertical gauge: the painted frame with its fill revealed from the bottom by cropping to
+## `value` (0 to 1) and tinted `col`. Code bar without the art.
+func _draw_gauge(r: Rect2, value: float, col: Color) -> void:
+	value = clampf(value, 0.0, 1.0)
+	var frame := CastingArt.gauge_frame()
+	var fill := CastingArt.gauge_fill()
+	if frame == null or fill == null:
+		draw_rect(r, Color(0.16, 0.15, 0.17))
+		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * value, r.size.x, r.size.y * value), col)
+		draw_rect(r, Color(0.5, 0.5, 0.5), false, 1.0)
+		return
+	draw_rect(r, Color(0.08, 0.07, 0.08, 0.85))
+	var fs := fill.get_size()
+	if value > 0.0:
+		draw_texture_rect_region(fill, Rect2(r.position.x, r.end.y - r.size.y * value, r.size.x, r.size.y * value),
+				Rect2(0.0, fs.y * (1.0 - value), fs.x, fs.y * value), col)
+	draw_texture_rect(frame, Rect2(r.position - CastingArt.GAUGE_FILL_OFFSET, frame.get_size()), false)
+
+
 func _draw_flow_gauge() -> void:
 	var r := Rect2(64, 150, 26, 300)
-	draw_rect(r, Color(0.16, 0.15, 0.17))
 	var f := flow()
 	var safe := safe_flow_at(stream_pos())
 	var col := COL_METAL
@@ -828,13 +1273,12 @@ func _draw_flow_gauge() -> void:
 		col = COL_SPLASH
 	elif f > 0.0 and f < cfg.trickle_flow:
 		col = Color(0.55, 0.75, 1.0)
-	draw_rect(Rect2(r.position.x, r.end.y - r.size.y * f, r.size.x, r.size.y * f), col)
+	_draw_gauge(r, f, col)
 	# Safe flow for the cell under the stream, and the trickle line.
 	var sy := r.end.y - r.size.y * safe
 	draw_line(Vector2(r.position.x - 10, sy), Vector2(r.end.x + 10, sy), Color(0.5, 1.0, 0.6), 3.0)
 	var ty := r.end.y - r.size.y * cfg.trickle_flow
 	draw_line(Vector2(r.position.x - 4, ty), Vector2(r.end.x + 4, ty), Color(0.55, 0.75, 1.0, 0.8), 1.0)
-	draw_rect(r, Color(0.5, 0.5, 0.5), false, 1.0)
 	_text(Vector2(r.get_center().x, r.position.y - 34), "W  faster", 15, COL_TEXT if not _faster else COL_METAL_HOT, true)
 	_text(Vector2(r.get_center().x, r.position.y - 14), "Flow", 16, COL_TEXT, true)
 	_text(Vector2(r.get_center().x, r.end.y + 22), "S  slower", 15, COL_TEXT if not _slower else COL_METAL_HOT, true)
@@ -850,10 +1294,8 @@ func _draw_flow_gauge() -> void:
 
 func _draw_heat_gauge() -> void:
 	var r := Rect2(1190, 150, 26, 300)
-	draw_rect(r, Color(0.16, 0.15, 0.17))
-	var share := clampf((heat - heat_min) / maxf(heat_max - heat_min, 1.0), 0.0, 1.0)
-	draw_rect(Rect2(r.position.x, r.end.y - r.size.y * share, r.size.x, r.size.y * share), COL_METAL.lerp(COL_METAL_HOT, share * 0.6))
-	draw_rect(r, Color(0.5, 0.5, 0.5), false, 1.0)
+	var share := heat_share()
+	_draw_gauge(r, share, COL_METAL.lerp(COL_METAL_HOT, share * 0.6))
 	_text(Vector2(r.get_center().x, r.position.y - 14), "Heat", 16, COL_TEXT, true)
 	_text(Vector2(r.get_center().x, r.end.y + 22), "%d°" % roundi(heat), 15, COL_TEXT, true)
 	_text(Vector2(r.get_center().x, r.end.y + 42), "freezes %d°" % roundi(heat_min), 12, COL_DIM, true)
@@ -886,4 +1328,7 @@ func _text(at: Vector2, text: String, font_size: int, colour: Color, centred: bo
 	var x := at.x
 	if centred:
 		x -= _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5
+	if CastingArt.bench() != null:
+		# A dark rim keeps live text readable over the painted bench and its wooden rails.
+		draw_string_outline(_font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0.05, 0.04, 0.05, 0.85))
 	draw_string(_font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
