@@ -44,9 +44,9 @@ hub) and open the **Balance** tab. Changes apply at once and last until the game
 | `food_per_work_unit` | 0.25 | Food used per pickaxe strike. |
 | `water_per_work_unit` | 0.5 | Water used per strike (twice the food: the approved 1 to 2 ratio). |
 | `mana_per_missing_food`, `mana_per_missing_water` | 2.0 each | When food or water runs out, mana pays this much for each missing point. With both empty a strike costs 1.5 mana. |
-| `sprint_reserve_fraction` | 0.2 | Size of the sprint reserve as a share of maximum mana (20 with 100 mana). |
-| `sprint_cost_per_tile` | 0.5 | Reserve used per tile sprinted, so a full reserve lasts 40 tiles. Sprinting always uses it (Stalker's change). |
-| `sprint_regen_per_second` | 4.0 | Reserve regained per second while not sprinting (empty to full in 5 seconds). |
+| `sprint_reserve_fraction` | 0.4 | Size of the sprint reserve (free sprint before mana) as a share of maximum mana (40 with 100 mana). Doubled from 0.2 on Dec 17 (Stalker: twice as much free sprint). |
+| `sprint_cost_per_tile` | 0.5 | Reserve used per tile sprinted, so a full reserve lasts 80 tiles at 100 mana. Sprinting always uses it (Stalker's change). |
+| `sprint_regen_per_second` | 4.0 | Reserve regained per second while not sprinting (empty to full in 10 seconds at 100 mana). |
 | `sprint_uses_mana_when_reserve_empty` | on | With the reserve empty, sprinting draws ordinary mana. Off: he can't sprint until it refills. |
 | `home_min_health_fraction` | 0.5 | Sleeping restores health to at least this share. Mana always refills fully. |
 

@@ -10,8 +10,9 @@ extends Resource
 @export var max_mana: float = 100.0
 @export var max_food: float = 100.0
 @export var max_water: float = 100.0
-## Sprint reserve size as a fraction of maximum mana (assignment: about 20%).
-@export_range(0.0, 1.0) var sprint_reserve_fraction: float = 0.2
+## Sprint reserve size as a fraction of maximum mana: the free sprint before mana is touched.
+## Was 20%; doubled to 40% (Stalker, Dec 17: "twice as much free sprint").
+@export_range(0.0, 1.0) var sprint_reserve_fraction: float = 0.4
 
 @export_group("Work costs")
 ## Food consumed per work unit. Approved ratio is 1 food : 2 water.

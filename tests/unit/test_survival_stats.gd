@@ -7,13 +7,13 @@ func _stats() -> PlayerStats:
 	return PlayerStats.new(cfg)
 
 
-func test_starts_full_with_reserve_at_20_percent_of_mana() -> void:
+func test_starts_full_with_reserve_at_40_percent_of_mana() -> void:
 	var s := _stats()
 	check_eq(s.health, s.config.max_health, "health full")
 	check_eq(s.mana, s.config.max_mana, "mana full")
 	check_eq(s.food, s.config.max_food, "food full")
 	check_eq(s.water, s.config.max_water, "water full")
-	check_near(s.max_sprint_reserve(), s.config.max_mana * 0.2, 0.001, "reserve is 20% of max mana")
+	check_near(s.max_sprint_reserve(), s.config.max_mana * 0.4, 0.001, "reserve is 40% of max mana: twice the old 20% free sprint (Stalker, Dec 17)")
 	check_eq(s.sprint_reserve, s.max_sprint_reserve(), "reserve full")
 
 

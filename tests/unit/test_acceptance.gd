@@ -356,7 +356,7 @@ func test_03_sprint_always_drains_the_reserve_then_mana_approved_change() -> voi
 	await _place(Vector2i(2, 5))
 	var reserve := st.sprint_reserve
 	var mana := st.mana
-	check_near(reserve, st.max_mana() * 0.2, 0.01, "the reserve is 20% of maximum mana")
+	check_near(reserve, st.max_mana() * 0.4, 0.01, "the reserve is 40% of maximum mana (doubled from 20%, Stalker Dec 17)")
 	# Walking costs nothing.
 	_hold(&"move_right")
 	await physics_frames(40)
@@ -394,7 +394,7 @@ func test_04_sprint_reserve_regenerates_through_ordinary_walking() -> void:
 	await _boot()
 	var st := _stats()
 	await _place(Vector2i(2, 5))
-	# The reserve is 20% of maximum mana (the hero's 19 MP: 3.8), so measure a third of a second.
+	# The reserve is 40% of maximum mana (the hero's 19 MP: 7.6), so measure a third of a second.
 	st.debug_set(&"sprint", 0.0)
 	var food := st.food
 	var water := st.water
