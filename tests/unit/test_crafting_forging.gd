@@ -508,8 +508,22 @@ func test_pick_head_art_sits_on_the_outline_and_fades_in_with_the_match() -> voi
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	check(game.piece_texture() != null, "the Boughsteel pick head art is imported")
 	var box := game.piece_art_cells()
-	check_near(box.size.x, 10.0, 0.001, "fitted to the outline's width")
-	check_near(box.get_center().x, 7.0, 0.001, "centred on it")
+	check_eq(box, CONFIG.piece_art_rect[&"pickaxe_head"], "placed where the outline was traced from it")
+	# The outline is Morrie's crescent: nearly every target cell has painted metal under its centre.
+	var img := game.piece_texture().get_image()
+	if img.is_compressed():
+		img.decompress()
+	var covered := 0
+	var cells := 0
+	for i in game.wp.metal.size():
+		var c := game.wp.cell_of(i)
+		if not game.wp.is_target(c):
+			continue
+		cells += 1
+		var uv := (Vector2(c) + Vector2(0.5, 0.5) - box.position) / box.size
+		var px := Vector2i(clampi(int(uv.x * img.get_width()), 0, img.get_width() - 1), clampi(int(uv.y * img.get_height()), 0, img.get_height() - 1))
+		covered += 1 if uv.x >= 0.0 and uv.y >= 0.0 and uv.x <= 1.0 and uv.y <= 1.0 and img.get_pixelv(px).a > 0.3 else 0
+	check(covered >= int(cells * 0.8), "the outline follows the crescent (%d of %d cells under the art)" % [covered, cells])
 	check_near(game.piece_art_alpha(), 0.0, 0.0001, "a raw billet shows no art")
 	game.wp.metal = game.wp.metal.duplicate()
 	for i in game.wp.metal.size():

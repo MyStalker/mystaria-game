@@ -1029,6 +1029,8 @@ func piece_art_cells() -> Rect2:
 	var tex := piece_texture()
 	if tex == null:
 		return Rect2()
+	if cfg.piece_art_rect.has(_piece_tex_shape):
+		return cfg.piece_art_rect[_piece_tex_shape]
 	var lo := Vector2i(wp.columns, wp.rows)
 	var hi := Vector2i(-1, -1)
 	for y in wp.rows:

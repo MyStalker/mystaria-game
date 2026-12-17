@@ -117,6 +117,10 @@ extends Resource
 ## It fades in as the match rises and takes the metal's heat colour. Shapes without art keep
 ## the cells alone.
 @export var piece_art: Dictionary = {&"pickaxe_head": "res://assets/ui/forging/forge_piece_pickaxe_head.png"}
+## Where a shape's art sits on the grid, in cells (x, y, width, height), when its outline was
+## traced from the art itself (tools/art/trace_forge_outline.py). Shapes left out fit the art to
+## the outline's width instead.
+@export var piece_art_rect: Dictionary = {&"pickaxe_head": Rect2(1.0, 1.135, 12.0, 5.729)}
 ## The match at which the piece art starts to show, and the match at which it is fully shown.
 @export var piece_art_match_from: float = 0.6
 @export var piece_art_match_full: float = 0.92
