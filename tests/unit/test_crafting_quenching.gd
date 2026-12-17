@@ -725,3 +725,16 @@ func test_the_pick_head_is_drawn_with_morries_layers() -> void:
 	var chisel := CraftBench.open(DEF.scene, ctx, self) as QuenchingMinigame
 	check(chisel.get_node_or_null("HeadArt") == null, "a head with no art (the chisel) is still drawn as blocks")
 	chisel.queue_free()
+
+
+func test_the_painted_tank_front_sits_between_the_head_and_its_marks() -> void:
+	var game := _open()
+	var front := game.get_node_or_null("TankFront")
+	var head := game.get_node_or_null("HeadArt")
+	var marks := game.get_node_or_null("HeadOverlay")
+	check(front != null, "the tank's painted front trim is a layer of its own")
+	if front != null and head != null and marks != null:
+		check(head.get_index() < front.get_index() and front.get_index() < marks.get_index(),
+				"drawn over the dipped head and under its hardness marks and the tongs")
+		check((front as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE, "and it never takes a click")
+	game.queue_free()

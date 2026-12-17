@@ -3,7 +3,8 @@ extends Control
 ## screenshot. Needs a display (on Linux CI: xvfb-run). Usage:
 ##   godot --path . res://tests/capture_quenching.tscn -- --out=/tmp/quench.png [--kit=c --tier=low --seconds=6 --slide --steady]
 ## --slide shows the buckets sliding with nothing held; --steady shows Shift held;
-## --size=WxH sets the window (1920x1080 is native).
+## --size=WxH sets the window (1920x1080 is native). --dipped stops at the first moment the held
+## head is at least a third under the liquid (the painted tank front must cover it at that depth).
 
 func _ready() -> void:
 	var out := "user://quenching.png"
@@ -12,6 +13,7 @@ func _ready() -> void:
 	var seconds := 6.0
 	var slide := false
 	var steady := false
+	var dipped := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
@@ -25,6 +27,8 @@ func _ready() -> void:
 			slide = true
 		elif arg == "--steady":
 			steady = true
+		elif arg == "--dipped":
+			dipped = true
 		elif arg.begins_with("--size="):
 			var p := arg.trim_prefix("--size=").split("x")
 			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
@@ -47,6 +51,9 @@ func _ready() -> void:
 		while game.running and game.elapsed() < seconds:
 			bot.play(game, 1.0 / 60.0)
 			game.advance(1.0 / 60.0)
+			if dipped and game.hold == QuenchingMinigame.Hold.HELD and game.submerged_count() * 3 >= game.block_count():
+				print("dipped at %.2f s: %d of %d parts under" % [game.elapsed(), game.submerged_count(), game.block_count()])
+				break
 	if steady:
 		game.set_steady(true)
 	game.mouse_world = game.block_world(0) if game.hold != QuenchingMinigame.Hold.HELD else Vector2(-1000, -1000)
