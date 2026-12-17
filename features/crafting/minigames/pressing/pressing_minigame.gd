@@ -91,8 +91,6 @@ var brush_blocked: bool = false
 var brush_reach: float = 12.0
 ## Grains one brush stroke carries with this brush (brush_carry_grains x brush power).
 var brush_carry: float = 24.0
-## Drift of the hammer head with this hammer (hammer_sway_max x hammer sway).
-var hammer_drift: float = 0.0
 ## Bob of the bristles with this brush (brush_bob_max x brush sway).
 var brush_bob: float = 0.0
 
@@ -122,7 +120,6 @@ var message_left: float = 0.0
 var _press_revision: int = -1
 var _phys_accum: float = 0.0
 var _bob_phase: float = 0.0
-var _drift_phase: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _view: PressingView
 var _tool_tray: CraftToolTray
@@ -144,8 +141,8 @@ func _start() -> void:
 	var brush_imp := context.implement(&"brush")
 	# Grade only makes play harder; nothing below touches a score.
 	# No overcharge here (Stalker, Dec 15): hold to full and keep it there; weak swings do much
-	# less. With no sweet spot left to narrow, the hammer's precision no longer enters pressing
-	# (its power and sway still do).
+	# less. With no sweet spot left to narrow, the hammer's precision no longer enters pressing,
+	# and the hammer never sways (Dec 17), so only the brush's power and sway still do.
 	hammer.no_overcharge = true
 	hammer.power_exponent = cfg.power_exponent
 	hammer.swing_seconds = cfg.swing_seconds
@@ -153,9 +150,7 @@ func _start() -> void:
 	brush_reach = cfg.brush_reach * brush_imp.power
 	brush_carry = cfg.brush_carry_grains * brush_imp.power
 	brush_bob = cfg.brush_bob_max * brush_imp.sway
-	hammer_drift = cfg.hammer_sway_max * hammer_imp.sway
 	_bob_phase = _rng.randf() * TAU
-	_drift_phase = _rng.randf() * TAU
 
 	var ore := batch_units * cfg.ore_per_batch_unit
 	var expected_fill := ore / maxf(cfg.tray.powder_fuel_per_grain, 0.0001) / maxf(cfg.tray.dust_columns, 4) * cfg.tray.grain_height
@@ -239,7 +234,7 @@ func cancel_charge() -> void:
 
 
 ## Lets the hammer go: it swings down and the strike lands swing_seconds later, where it was aimed
-## (plus the head's drift) at this moment. Returns the swing ({charge, in_sweet, power, point}),
+## at this moment (the hammer never sways). Returns the swing ({charge, in_sweet, power, point}),
 ## or {} if nothing was swung. The strike itself comes with strike_landed / last_strike.
 func release_strike() -> Dictionary:
 	if not hammer.charging:
@@ -253,7 +248,7 @@ func release_strike() -> Dictionary:
 		return {}
 	var swing := hammer.release()
 	# The aim is locked as the hammer comes down (the dictionary is the blow in flight).
-	swing["point"] = _clamp_to_tray(aim_point + drift_offset() + swing.shake)
+	swing["point"] = _clamp_to_tray(aim_point + swing.shake)
 	if not hammer.swinging:
 		_land(swing)
 	return swing
@@ -435,15 +430,6 @@ func bob_offset(at: float = -1.0) -> float:
 		return 0.0
 	var t := elapsed() if at < 0.0 else at
 	return sin(TAU * t / cfg.brush_bob_period_seconds + _bob_phase) * brush_bob
-
-
-## Where the hammer head has drifted from the mouse right now (tray units). Zero with the best
-## hammer. The strike lands at the aim plus this (plus any overcharge shake).
-func drift_offset(at: float = -1.0) -> Vector2:
-	if hammer_drift <= 0.0 or cfg.hammer_sway_period_seconds <= 0.0:
-		return Vector2.ZERO
-	var t := elapsed() if at < 0.0 else at
-	return Vector2(sin(TAU * t / cfg.hammer_sway_period_seconds + _drift_phase) * hammer_drift, 0.0)
 
 
 ## True once every lump has come to rest.

@@ -462,9 +462,9 @@ func _draw_hammer() -> void:
 	if h.swinging:
 		target = h.blow_in_flight().get("point", game.aim_point)
 	elif h.charging:
-		target = game.aim_point + game.drift_offset()
+		target = game.aim_point
 	else:
-		target = to_tray(pointer) + game.drift_offset()
+		target = to_tray(pointer)
 	var c := to_screen(target)
 	# Where it will land: the face's circle on the lumps.
 	var ring := PressingArt.tex("strike_aim")

@@ -59,7 +59,7 @@ The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compac
 |---|---|
 | Hammer power | work per strike (S 0.5, C 0.35): more strikes per lump |
 | Hammer precision | nothing since Dec 15: there is no sweet spot to narrow (open question for Stalker) |
-| Hammer sway | the head drifts side to side up to 5 units (drawn), so the player leads the target |
+| Hammer sway | none: the hammer never sways (Dec 17, Stalker: "remove all hammer sway") |
 | Brush power | travel per stroke and powder carried per stroke (S 14 grains, C 9.8) |
 | Brush sway | the bristles bob up and down up to 4.5 units (drawn) |
 

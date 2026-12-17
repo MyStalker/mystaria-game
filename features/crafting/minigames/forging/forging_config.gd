@@ -77,17 +77,6 @@ extends Resource
 ## Seconds between rattle jumps (small = a fast, random shake).
 @export var overcharge_shake_interval: float = 0.03
 
-@export_group("Sway")
-## How far (in cells) the landing point sways either side of the aim along its figure 8, by the
-## tool's grade. The 8 is half as tall as it is wide. Grade S tools do not sway at all.
-## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
-@export var sway_cells_c: float = 0.0
-@export var sway_cells_b: float = 0.0
-@export var sway_cells_a: float = 0.0
-## Speed the landing point travels along its figure 8, in cells per second. The same for every
-## tool: a worse tool only traces a bigger 8, so it takes longer to go round.
-@export var sway_speed_cells_per_second: float = 0.5
-
 @export_group("Heat")
 ## Temperature the piece starts at. 0 = the top of the material's working band.
 @export var start_temperature: float = 0.0
@@ -155,8 +144,6 @@ extends Resource
 @export_group("Light tools on hot work")
 ## Seconds of contact one blow counts for a tool that is not safe on hot work (Trufula).
 @export var hot_contact_seconds_per_blow: float = 0.25
-## Sway (in cells) a scorched light tool has gained by the time it ignites.
-@export var scorch_sway_cells: float = 0.0
 
 @export_group("Tool rack")
 ## On the bench and in practice, offer all three weights of hammer and chisel at the kit's grade,
@@ -175,9 +162,6 @@ extends Resource
 @export var typical_think_seconds: float = 0.5
 ## Typical player: after this many par times they press Done if the piece would pass.
 @export var typical_give_up_par_multiple: float = 2.5
-## Typical player: how late (seconds) they react to the sway when steering against it. The
-## sway moves at one speed, so the error this leaves is the same size for every grade.
-@export var typical_sway_lag_seconds: float = 0.3
 ## Typical player: how far below the working band they let the piece cool before reheating.
 @export var typical_reheat_late_degrees: float = 40.0
 
@@ -201,11 +185,3 @@ func charge_seconds(weight_class: StringName) -> float:
 		&"light": return charge_seconds_light
 		&"heavy": return charge_seconds_heavy
 	return charge_seconds_standard
-
-
-func sway_cells_for_grade(grade: int) -> float:
-	match grade:
-		CraftGrade.C: return sway_cells_c
-		CraftGrade.B: return sway_cells_b
-		CraftGrade.A: return sway_cells_a
-	return 0.0

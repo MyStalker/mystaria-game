@@ -59,8 +59,6 @@ var aim: float = 0.0
 var square_tolerance: float = 0.08
 ## Square blows (within square_tolerance of the handle's top).
 var square_blows: int = 0
-## How far this hammer's head drifts side to side (hammer_sway_max_widths x its sway).
-var hammer_drift: float = 0.0
 var message: String = ""
 
 var _message_time: float = 0.0
@@ -70,7 +68,6 @@ var _vis_time: float = 0.0
 var _impact: float = 0.0
 var _last_offset: float = 0.0
 var _last_aim: float = 0.0
-var _drift_phase: float = 0.0
 var _aim_keys: int = 0
 var _keys_held := {}
 ## Where the handle pivots and how long it is on screen (set while drawing; the mouse uses them).
@@ -102,8 +99,6 @@ func _start() -> void:
 	# The forge tier's room for error widens (or narrows) the square window.
 	square_tolerance = hammer_imp.by_precision(fit.square_tolerance_widths, fit.square_tolerance_widths_worst) * context.tolerance()
 	tilt = _random_bend(fit.start_bend_degrees)
-	hammer_drift = cfg.hammer_sway_max_widths * hammer_imp.sway
-	_drift_phase = _rng.randf() * TAU
 	drive_full = hammer_imp.by_power(fit.seat_per_blow_best, fit.seat_per_blow_worst)
 	# A heavier head takes more blows to drive home: each blow's push is shared by more mass.
 	handling = context.handling()
@@ -153,15 +148,6 @@ func set_aim(widths: float) -> void:
 	aim = clampf(widths, -cfg.aim_max_widths, cfg.aim_max_widths)
 
 
-## Where the hammer head has drifted from where it is put right now, in handle widths. 0 with
-## the best hammer. The blow lands at the aim plus this (taken when the hammer is let go).
-func drift_offset(at: float = -1.0) -> float:
-	if hammer_drift <= 0.0 or cfg.hammer_sway_period_seconds <= 0.0:
-		return 0.0
-	var t := elapsed() if at < 0.0 else at
-	return sin(TAU * t / cfg.hammer_sway_period_seconds + _drift_phase) * hammer_drift
-
-
 ## Where the top of the leaning handle is, in handle widths from the bench centre: where a square
 ## blow has to land.
 func handle_top() -> float:
@@ -190,10 +176,10 @@ func release_hammer() -> Dictionary:
 		_say("Too tired to swing. Wait a moment for stamina to return.")
 		return {}
 	var r := hammer.release()
-	# The aim, with the head's drift, is locked as the hammer comes down (the dictionary is the
-	# blow in flight).
+	# The aim is locked as the hammer comes down (the dictionary is the blow in flight). The
+	# hammer never sways (Dec 17, Stalker: "remove all hammer sway").
 	r["aim"] = aim
-	r["shake"] = Vector2(drift_offset(), 0.0)
+	r["shake"] = Vector2.ZERO
 	r["paid"] = true
 	if not hammer.swinging:
 		return strike(r)
@@ -559,7 +545,7 @@ func _draw_tang(cx: float, bench_y: float, travel: float) -> Vector2:
 ## pulls it up and back over the hand in proportion to the charge; after release it swings down
 ## onto the handle in swing_seconds and the blow lands at the end.
 func _draw_hammer(top: Vector2) -> void:
-	var at := aim + drift_offset()
+	var at := aim
 	if hammer.swinging:
 		var blow := hammer.blow_in_flight()
 		at = float(blow.get("aim", aim)) + (blow.get("shake", Vector2.ZERO) as Vector2).x
@@ -580,7 +566,7 @@ func _draw_hammer(top: Vector2) -> void:
 	if not SharedHammerArt.draw(self, face, pose, cfg.hammer_length, opts):
 		CraftHammerView.draw(self, face, pose, cfg.hammer_length, opts)
 	# A small marker over the handle's top: green when the hammer would land square.
-	var square := absf(aim + drift_offset() - handle_top()) <= square_tolerance
+	var square := absf(aim - handle_top()) <= square_tolerance
 	draw_circle(top + Vector2(0, -6), 5.0, Color(SWEET, 0.9) if square else Color(CraftUi.WARN, 0.9))
 	if _impact > 0.0 and not hammer.swinging:
 		var hit := _pivot + Vector2(0, -_top_len).rotated(deg_to_rad((_last_aim + _last_offset) * fit.tilt_degrees_per_offset))

@@ -206,7 +206,7 @@ func test_the_blow_lands_after_the_swing_not_on_release() -> void:
 	game.set_aim(game.handle_top())
 	check(game.hold_hammer(), "the hammer can be wound back")
 	_advance(game, game.hammer.fill_seconds * 1.1)
-	game.set_aim(game.handle_top() - game.drift_offset())
+	game.set_aim(game.handle_top())
 	var swing := game.release_hammer()
 	check(not swing.is_empty() and game.hammer.swinging, "letting go starts the swing down")
 	check_eq(game.blows, 0, "nothing lands on release")
@@ -258,8 +258,8 @@ func test_holding_at_full_has_no_penalty() -> void:
 	_advance(game, game.hammer.fill_seconds * 4.0)
 	check_near(game.hammer.charge, 1.0, 0.0001, "the charge holds at full")
 	check(game.hammer.shake_offset() == Vector2.ZERO, "the hammer does not shake")
-	# Lead the C hammer's visible drift so the blow lands square.
-	game.set_aim(game.handle_top() - game.drift_offset())
+	# Aim over the handle's top so the blow lands square.
+	game.set_aim(game.handle_top())
 	game.release_hammer()
 	_advance(game, game.cfg.swing_seconds + 0.02)
 	check_eq(game.blows, 1, "the blow landed")
@@ -325,24 +325,17 @@ func test_the_head_grade_still_caps_the_tool() -> void:
 	check_eq(CraftItems.count(s.inventory, &"boughsteel_pickaxe", CraftGrade.B), 1, "a grade B pickaxe was made")
 
 
-func test_a_crude_hammer_drifts_visibly_and_can_be_led() -> void:
-	# Sway is off outside smelting (Dec 17); this checks the switch still works when turned on.
-	var best := _steady_game(CraftGrade.S, &"high")
+func test_no_hammer_drifts_at_any_grade() -> void:
+	# Dec 17 (Stalker): "remove all hammer sway". The hammer sits exactly where it is put.
 	var worst := _steady_game(CraftGrade.C, &"low")
-	check_near(best.drift_offset(), 0.0, 0.0001, "no hammer drifts by default")
-	worst.hammer_drift = 0.25 * worst.context.sway(&"hammer")
-	var seen := 0.0
-	for i in 70:
-		seen = maxf(seen, absf(worst.drift_offset(i / 60.0)))
-	check(seen > worst.square_tolerance, "the C hammer drifts further than the square window (%.2f)" % seen)
-	worst.set_aim(worst.handle_top() - worst.drift_offset())
+	worst.set_aim(worst.handle_top())
 	worst.hold_hammer()
 	_advance(worst, worst.hammer.fill_seconds * 1.2)
-	worst.set_aim(worst.handle_top() - worst.drift_offset())
 	worst.release_hammer()
 	var struck := []
 	worst.blow_struck.connect(func(info: Dictionary) -> void: struck.append(info))
 	_advance(worst, worst.cfg.swing_seconds + 0.02)
-	check(struck.size() == 1 and struck[0].square, "leading the drift lands it square")
-	best.queue_free()
+	check(struck.size() == 1 and struck[0].square, "aimed over the handle's top, even a grade C hammer lands square")
 	worst.queue_free()
+
+

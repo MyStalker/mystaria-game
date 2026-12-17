@@ -82,9 +82,8 @@ static func _touches_target(wp: ForgingWorkpiece, c: Vector2i) -> bool:
 	return false
 
 
-## Flawless play with the standard tools: lets go in the sweet spot's centre, aims perfectly
-## against the sway, reheats
-## just in time and never lets the strain pass its limit.
+## Flawless play with the standard tools: lets go in the sweet spot's centre, aims perfectly,
+## reheats just in time and never lets the strain pass its limit.
 static func perfect() -> Callable:
 	return func(g: ForgingMinigame, dt: float) -> void:
 		if not g.accepting_input():
@@ -107,17 +106,15 @@ static func perfect() -> Callable:
 		if g.temperature - g.cooling_per_second() * (wind_up + dt) < g.band().x:
 			g.put_in_forge()
 			return
-		# Metal moves away from the hammer: hit the side opposite the way it should go, and steer
-		# exactly against the visible sway.
+		# Metal moves away from the hammer: hit the side opposite the way it should go.
 		g.aim_at_cell(action.cell, -action.dir, 0.3 if action.design == &"hammer" else 0.0)
-		g.aim_at(g.aim - g.sway_offset_now())
 		if not g.hammer.charging:
 			g.begin_charge()
 		elif g.hammer.charge >= g.hammer.sweet_centre - 0.5 * dt / g.hammer.fill_seconds:
 			g.release_charge()
 
 
-## A human-like player: aims with some error, steers against the sway a reaction time late, lets go of
+## A human-like player: aims with some error, lets go of
 ## the charge a little early or late, thinks before each blow and reheats a bit late. Same plan as the perfect player, so all the difference comes
 ## from how forgiving the tools are.
 static func typical(seed_value: int = 1) -> Callable:
@@ -150,7 +147,7 @@ static func typical(seed_value: int = 1) -> Callable:
 			state.think = maxf(0.05, rng.randfn(cfg.typical_think_seconds, cfg.typical_think_seconds * 0.3))
 			state.target = -1.0
 		g.select_tool(state.action.design, &"standard")
-		g.aim_at(state.aim - g.sway_offset_ago(cfg.typical_sway_lag_seconds))
+		g.aim_at(state.aim)
 		if state.think > 0.0:
 			state.think -= dt
 			if state.think <= 0.0:

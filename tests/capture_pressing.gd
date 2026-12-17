@@ -59,7 +59,7 @@ func _ready() -> void:
 	await _frames(3)
 	_shot(out + "_crush.png")
 	_run(game, game.hammer.fill_seconds)
-	game.aim(big.pos - game.drift_offset())
+	game.aim(big.pos)
 	game.release_strike()
 	_run(game, game.cfg.swing_seconds * 0.5)
 	await _frames(3)

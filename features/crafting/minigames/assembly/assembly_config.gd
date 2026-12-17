@@ -37,14 +37,6 @@ extends Resource
 @export var aim_keys_widths_per_second: float = 0.6
 ## Furthest the hammer can be moved either side of the bench centre, in handle widths.
 @export var aim_max_widths: float = 1.2
-## How far the hammer head drifts side to side from where it is put, in handle widths, with the
-## worst hammer (sway 1); 0 with the best. Drawn: the hammer is where the blow will land, so the
-## player leads the handle's top (as the crush-and-press hammer drifts over the die). Since the
-## Dec 15 hammer has no sweet spot, this is what makes a crude hammer harder to land square.
-## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
-@export var hammer_sway_max_widths: float = 0.0
-## Seconds for one drift back and forth.
-@export var hammer_sway_period_seconds: float = 1.1
 ## Seconds the hammer takes to swing down onto the handle after you let go. The blow lands at
 ## the end of the swing (on the minigame clock, so the speed slider does not change it), where the
 ## hammer was when you let go.
@@ -70,8 +62,6 @@ extends Resource
 @export var typical_think_seconds: float = 0.5
 ## Standard deviation of where a typical player puts the hammer, in handle widths.
 @export var typical_aim_error_widths: float = 0.06
-## Share of the hammer's drift a typical player allows for (the perfect player, all of it).
-@export var typical_sway_follow: float = 0.5
 
 
 func fit(fit_name: StringName) -> AssemblyFit:

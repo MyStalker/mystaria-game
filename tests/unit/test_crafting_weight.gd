@@ -18,7 +18,6 @@ func test_forging_an_adamantite_piece_is_slower_in_the_tongs() -> void:
 	var b := _open(FORGE, &"boughsteel_hammer", &"forge") as ForgingMinigame
 	var a := _open(FORGE, &"adamantite_hammer", &"forge") as ForgingMinigame
 	check_near(a.tongs_seconds(), b.tongs_seconds() * 2.0, 0.0001, "the tongs carry a heavy piece at half speed")
-	check_near(a.sway_speed(), b.sway_speed() * 0.5, 0.0001, "it sways at half speed")
 	check_near(b.tongs_seconds(), b.cfg.tongs_seconds, 0.0001, "Boughsteel is unchanged")
 	b.queue_free()
 	a.queue_free()

@@ -12,8 +12,8 @@ overcharged: at full it holds there and holding longer costs nothing. Weak swing
 a blow drives charge ^ `power_exponent` (2) of a full one, so half a charge drives a quarter as
 far. Let go and the hammer swings down; the blow lands `swing_seconds` (0.12 s) later, where the
 hammer was when you let go. Square blows take lean out of the handle, a full one most. The small
-white tick beside the bar shows where a tap would stop the head exactly home. A crude hammer
-drifts side to side (drawn; `hammer_sway_max_widths`), so the player leads the handle's top.
+white tick beside the bar shows where a tap would stop the head exactly home. The hammer
+never drifts (Dec 17, Stalker: "remove all hammer sway").
 The step ends by itself as soon as the head is home. Precision is lost for driving past home,
 for lean and for any split. Driving past home splits the wood; a handle that splits through is
 an F; the head comes back unharmed and only the handle is lost.
@@ -35,7 +35,6 @@ an F; the head comes back unharmed and only the handle is lost.
 | `charge_fill_seconds_best` / `_worst` | 0.9 / 0.65 | Seconds from empty to full charge with the S / C hammer. A cruder hammer's charge rises faster, so a finishing tap is harder to time. |
 | `power_exponent` | 2.0 | A release at charge c drives c ^ this of a full blow. |
 | `swing_seconds` | 0.12 | Seconds from letting go to the blow landing (on the minigame clock). |
-| `hammer_sway_max_widths` / `hammer_sway_period_seconds` | 0.25 / 1.1 | How far the C hammer drifts side to side (handle widths; 0 with the S hammer) and how fast. |
 | `hammer_length` | 170 | Drawn hammer length in pixels (drawing only). |
 | `glance_drive_loss` | 0.5 | Drive lost per handle width a blow lands off centre. |
 | `recover_seconds` | 0.2 | Pause after a blow before the hammer can be raised again. |
@@ -76,5 +75,5 @@ an F; the head comes back unharmed and only the handle is lost.
 (Measured Dec 15 with the new hammer. Holding to full is no longer an F: the cost is driving the
 last blow past home. The shovel's S drive, 0.25, happens to reach home in exactly four full
 blows.) The design's usual target is a typical B with the C kit; assembly is deliberately easier
-than that. To make it harder, raise `hammer_sway_max_widths`, lower `charge_fill_seconds_worst`
+than that. To make it harder, lower `charge_fill_seconds_worst`
 or raise `split_per_overshoot`.

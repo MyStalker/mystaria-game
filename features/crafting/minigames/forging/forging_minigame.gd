@@ -12,10 +12,10 @@ extends CraftMinigame
 ## tongs carry the piece into the fire over a second; let go and they carry it back out.
 ##
 ## Grade rules (MINIGAME_INTERFACE.md): grade never touches the score. A lower-grade hammer or
-## chisel moves less metal per blow and sways further along a steady figure 8 (grade S does not
-## sway); a lower-grade anvil has a narrower sweet spot; a Low forge cools faster and reheats
-## slower. The landing marker is always drawn exactly where the blow would land right now, so the
-## sway and any rattle are always visible and can be steered against.
+## chisel moves less metal per blow; a lower-grade anvil has a narrower sweet spot; a Low forge
+## cools faster and reheats slower. The hammer never sways (Dec 17, Stalker: "remove all hammer
+## sway"). The landing marker is always drawn exactly where the blow would land right now, so an
+## overcharge rattle is always visible.
 ##
 ## Heat and strain: the fire raises strain as well as heat. Strain above the limit (75 %) eats
 ## precision quickly; out of the fire it falls twice as fast as the heat does.
@@ -64,8 +64,6 @@ var reheats: int = 0
 var message: String = ""
 var _message_time: float = 0.0
 var _chimed: bool = false
-## Distance travelled along the unit figure 8 (see figure_eight_at).
-var _sway_u: float = 0.0
 var _strain_fall: float = 0.1
 var _forge_by_mouse: bool = false
 var _band_min: float = 900.0
@@ -104,7 +102,6 @@ func _start() -> void:
 		cfg = load("res://data/config/crafting/forging.tres")
 	CraftAudio.register_cues(CUES_DIR)
 	_rng.seed = context.rng_seed
-	_sway_u = _rng.randf() * figure_eight_length()
 	shape_name = context.step.params.get("shape", cfg.fallback_shape) if context.step != null else cfg.fallback_shape
 	if not cfg.shapes.has(shape_name):
 		shape_name = cfg.fallback_shape
@@ -148,7 +145,6 @@ func _start() -> void:
 
 func _tick(dt: float) -> void:
 	_vis_time += dt
-	_sway_u += dt * sway_speed() / maxf(0.05, sway_cells())
 	var step := dt / maxf(0.01, tongs_seconds())
 	if forge_held:
 		hammer.cancel()
@@ -298,12 +294,6 @@ func tongs_seconds() -> float:
 	return cfg.tongs_seconds / handling.speed
 
 
-## Speed of the piece's sway in the tongs: a heavy piece swings slower (it has more momentum to
-## turn round).
-func sway_speed() -> float:
-	return cfg.sway_speed_cells_per_second * handling.speed
-
-
 ## Starts holding Space: the tongs carry the piece into the fire (tongs_seconds()).
 func hold_forge() -> void:
 	if not accepting_input():
@@ -378,7 +368,7 @@ func _strike(charge_power: float, in_sweet: bool, charge: float, shake: Vector2)
 		_say("Out of breath: wait a moment for working stamina.")
 		play_sound(&"forge_tired")
 		return {}
-	var land := aim + sway_offset_now() + shake
+	var land := aim + shake
 	var cell := Vector2i(floori(land.x), floori(land.y))
 	var dir := push_direction(land)
 	var on_time := in_sweet
@@ -497,78 +487,10 @@ func seconds_to_sweet() -> float:
 	return maxf(0.0, hammer.sweet_centre - hammer.charge) * hammer.fill_seconds
 
 
-## How far (in cells) the current tool sways at the widest point of its figure 8, by its grade
-## (cfg.sway_cells_c / _b / _a; none at grade S unless a light tool is scorched).
-func sway_cells() -> float:
-	if current_slot < 0:
-		return 0.0
-	var slot := current()
-	var imp: CraftImplement = slot.implement
-	var off := cfg.sway_cells_for_grade(imp.grade) if imp != null and not imp.missing else 0.0
-	var mat: CraftMaterialDef = slot.material
-	if mat != null:
-		off *= sqrt(maxf(0.05, mat.fine_control))
-		if not mat.safe_on_hot_work and mat.ignite_seconds > 0.0:
-			off += cfg.scorch_sway_cells * clampf(slot.scorch / mat.ignite_seconds, 0.0, 1.0)
-	return off
-
-
-## Where the sway has carried the landing point from the aim right now (cells).
-func sway_offset_now() -> Vector2:
-	var amp := sway_cells()
-	if amp <= 0.0:
-		return Vector2.ZERO
-	return figure_eight_at(_sway_u) * amp
-
-
-## Where the sway had the landing point `seconds` ago (what a player reacting that late sees).
-func sway_offset_ago(seconds: float) -> Vector2:
-	var amp := sway_cells()
-	if amp <= 0.0:
-		return Vector2.ZERO
-	return figure_eight_at(_sway_u - seconds * sway_speed() / maxf(0.05, amp)) * amp
-
-
-## Where a blow would land if let go now: the aim plus the sway plus any overcharge rattle. The
-## marker is drawn here, so the player always sees it.
+## Where a blow would land if let go now: the aim plus any overcharge rattle. The marker is
+## drawn here, so the player always sees it.
 func landing_point_now() -> Vector2:
-	return aim + sway_offset_now() + hammer.shake_offset()
-
-
-# A figure 8 one cell wide each side of the centre (half as tall), sampled so that equal steps
-# of distance are equal steps along the curve: the landing point travels it at a steady speed.
-static var _eight_points := PackedVector2Array()
-static var _eight_lengths := PackedFloat32Array()
-
-
-static func _build_eight() -> void:
-	if not _eight_points.is_empty():
-		return
-	var n := 256
-	var total := 0.0
-	for k in n + 1:
-		var t := TAU * k / n
-		var p := Vector2(sin(t), 0.5 * sin(2.0 * t))
-		if k > 0:
-			total += p.distance_to(_eight_points[k - 1])
-		_eight_points.append(p)
-		_eight_lengths.append(total)
-
-
-## Length of the unit figure 8 (in units of its half-width).
-static func figure_eight_length() -> float:
-	_build_eight()
-	return _eight_lengths[_eight_lengths.size() - 1]
-
-
-## The point `u` along the unit figure 8 (wraps round).
-static func figure_eight_at(u: float) -> Vector2:
-	_build_eight()
-	var d := fposmod(u, figure_eight_length())
-	var i := clampi(_eight_lengths.bsearch(d), 1, _eight_lengths.size() - 1)
-	var a := _eight_lengths[i - 1]
-	var b := _eight_lengths[i]
-	return _eight_points[i - 1].lerp(_eight_points[i], (d - a) / maxf(0.000001, b - a))
+	return aim + hammer.shake_offset()
 
 
 ## Which way a hammer blow landing at `point` pushes: away from the side of the cell that was
@@ -1114,16 +1036,7 @@ func _draw_ring(origin: Vector2, cell: float) -> void:
 	var over := hammer.overcharge()
 	var sweet := hammer.charging and hammer.in_sweet()
 	var mark_col := Color(1.0, 0.3, 0.2) if over > 0.0 else (Color(0.5, 1.0, 0.45) if sweet else Color(1.0, 0.85, 0.3))
-	# The figure 8 the landing point travels, faint, so its next move is never a surprise.
-	var amp := sway_cells()
-	if amp > 0.005:
-		_build_eight()
-		var path := PackedVector2Array()
-		for k in range(0, _eight_points.size(), 4):
-			path.append(aim_px + _eight_points[k] * amp * cell)
-		path.append(aim_px + _eight_points[0] * amp * cell)
-		draw_polyline(path, Color(0.85, 0.88, 1.0, 0.22), 1.5, true)
-	# Aim cross, and a line to where the blow would land now (the visible sway and rattle).
+	# Aim cross, and a line to where the blow would land now (the visible rattle).
 	draw_line(aim_px - Vector2(6, 0), aim_px + Vector2(6, 0), Color(1, 1, 1, 0.8), 1.5)
 	draw_line(aim_px - Vector2(0, 6), aim_px + Vector2(0, 6), Color(1, 1, 1, 0.8), 1.5)
 	if land.distance_to(aim) > 0.02:
@@ -1601,8 +1514,6 @@ func _draw_rack(font: Font) -> void:
 		lines.append(imp.describe())
 		lines.append("Moves %.2f per blow, charges in %.2f s" % [cfg.metal_moved_per_blow * imp.power * ((cur.material as CraftMaterialDef).force_per_action if cur.material != null else 1.0), charge_seconds()])
 		lines.append("Sweet spot %d%% to %d%% (anvil)" % [roundi(hammer.sweet_low() * 100.0), roundi(hammer.sweet_high() * 100.0)])
-		var sway := sway_cells()
-		lines.append("Sway %.2f cells, steady figure 8" % sway if sway > 0.005 else "No sway (steady hand)")
 		lines.append("Past the sweet spot it rattles")
 	var y := _rack_slot_rect(5).end.y + 18.0 * u
 	for line in lines:

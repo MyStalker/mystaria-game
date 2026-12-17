@@ -38,8 +38,8 @@ static func _ready_to_let_go(game: AssemblyMinigame, dt: float, target: float) -
 
 static func perfect() -> Callable:
 	return func(game: AssemblyMinigame, dt: float) -> void:
-		# It leads the hammer's visible drift exactly.
-		game.set_aim(game.handle_top() - game.drift_offset())
+		# It puts the hammer exactly over the handle's top.
+		game.set_aim(game.handle_top())
 		_drive(game, dt, _plan(game))
 
 
@@ -57,14 +57,14 @@ static func typical(seed_value: int = 1) -> Callable:
 				return
 			# It moves the hammer over the handle's top, a little off.
 			state.aim_error = rng.randfn(0.0, cfg.typical_aim_error_widths)
-			game.set_aim(game.handle_top() + state.aim_error - game.drift_offset() * cfg.typical_sway_follow)
+			game.set_aim(game.handle_top() + state.aim_error)
 			var aim := _plan(game, 1.0 + rng.randfn(0.0, cfg.typical_estimate_error))
 			state.target = clampf(aim + rng.randfn(0.0, cfg.typical_release_error_seconds / maxf(0.01, game.hammer.fill_seconds)), 0.02, 1.0)
 			if game.hold_hammer():
 				state.wait = maxf(0.0, rng.randfn(cfg.typical_think_seconds, cfg.typical_think_seconds * 0.3))
 			return
-		# While it winds up it keeps leading the drift, only partly.
-		game.set_aim(game.handle_top() + state.aim_error - game.drift_offset() * cfg.typical_sway_follow)
+		# While it winds up it keeps the hammer where it put it.
+		game.set_aim(game.handle_top() + state.aim_error)
 		if _ready_to_let_go(game, dt, state.target):
 			game.release_hammer()
 

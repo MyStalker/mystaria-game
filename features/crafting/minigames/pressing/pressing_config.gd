@@ -17,7 +17,7 @@ extends Resource
 ## How grade enters (never as a cap on the score, only as harder play):
 ##   hammer power        how much one strike cracks a lump (more strikes with a worse hammer)
 ##   hammer precision    nothing since the Dec 15 hammer (there is no sweet spot to narrow)
-##   hammer sway         a visible side-to-side drift of the head away from the mouse
+##   hammer sway         none: the hammer never sways (Dec 17, Stalker: "remove all hammer sway")
 ##   brush power         how far one brush stroke reaches and how much powder it carries
 ##   brush sway          a visible bob of the bristles up and down while brushing
 ##   workbench tolerance nothing: evenness is measured the same on every bench
@@ -90,13 +90,6 @@ extends Resource
 @export var swing_seconds: float = 0.12
 ## Length of the drawn hammer, hand to head, in tray units (drawing only).
 @export var hammer_length: float = 30.0
-## How far the hammer head drifts side to side from the mouse at the worst hammer (sway 1), tray
-## units. Drawn: the head and its strike circle are where the blow will land, so the player
-## leads the target. 0 with the best hammer.
-## Dec 17 (Stalker): no tool sway anywhere except smelting, so 0 by default.
-@export var hammer_sway_max: float = 0.0
-## Seconds for one drift back and forth.
-@export var hammer_sway_period_seconds: float = 1.1
 
 @export_group("Brushing")
 ## The bristle head in tray units.
@@ -161,8 +154,6 @@ extends Resource
 @export var bot_level_error: float = 0.7
 ## Typical player's mouse speed while brushing, tray units per second.
 @export var bot_brush_speed: float = 40.0
-## Share of the hammer's drift a typical player allows for when aiming (the perfect player, all).
-@export var bot_sway_follow: float = 0.5
 ## Evenness (precision) a typical player is happy with after a press.
 @export var bot_accept_evenness: float = 0.85
 ## Most leveling passes a typical player makes before taking the compact out anyway.

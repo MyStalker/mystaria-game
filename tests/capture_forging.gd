@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots of the forging minigame. Needs a display; on Linux use xvfb-run.
 ##   godot --path . res://tests/capture_forging.tscn -- --out=/tmp/forging
-## Writes <out>_sway.png (grade C tools mid-piece: the marker on its figure 8), <out>_charge.png
+## Writes <out>_aim.png (grade C tools mid-piece: the marker on the aim), <out>_charge.png
 ## (charge bar in the sweet spot), <out>_overcharge.png (held to full: the hammer rattles),
 ## <out>_tongs.png
 ## (Space held, the tongs halfway to the fire) and <out>_strain.png (strain past its limit) and <out>_cast-start.png (a cast pick head on the anvil).
@@ -51,7 +51,7 @@ func _ready() -> void:
 	game.aim_at_cell(Vector2i(5, 3), Vector2i.UP, 0.3)
 	_run(game, 0.4)
 	await _frames(3)
-	_shot(out + "_sway.png")
+	_shot(out + "_aim.png")
 
 	game.begin_charge()
 	_run(game, game.hammer.seconds_to(game.hammer.sweet_centre))

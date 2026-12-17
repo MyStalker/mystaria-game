@@ -90,8 +90,8 @@ func test_typical_player_with_either_kit() -> void:
 	check(s_kit >= 80.0, "typical player with the S kit gets a high A or better (%.1f)" % s_kit)
 	# Slower heat loss (Dec 15 playtest) made forging easier for everyone: the C kit typical
 	# player now lands at a high A. The gap to the S kit is still kept.
-	# One tool quality and no sway for now (Dec 17): the kit no longer makes forging harder, and
-	# without the sway to lag behind the typical bot plays it almost cleanly.
+	# One tool quality and no hammer sway (Dec 17): the kit no longer makes forging harder, and the
+	# typical bot plays it almost cleanly.
 	check(c_kit >= 60.0, "typical player with the C kit passes well (%.1f)" % c_kit)
 	check(absf(s_kit - c_kit) < 5.0, "and about matches the S kit (%.1f against %.1f)" % [c_kit, s_kit])
 
@@ -183,8 +183,6 @@ func test_stations_change_difficulty_and_tools_are_one_quality() -> void:
 	check_near(s_game.blow_amount(&"hammer"), CONFIG.metal_moved_per_blow * 0.7, 0.001, "and so does a grade S hammer: one tool quality for now (Dec 17)")
 	check_near(c_game.hammer.sweet_half_width, CONFIG.sweet_half_width_worst, 0.001, "the A forge's anvil has the configured narrow sweet spot")
 	check_near(s_game.hammer.sweet_half_width, CONFIG.sweet_half_width_best * 1.2, 0.001, "the S forge's anvil the widest (x1.2 room for error)")
-	check_near(c_game.sway_cells(), 0.0, 0.0001, "no hammer sways (sway is off outside smelting, Dec 17)")
-	check_near(s_game.sway_cells(), 0.0, 0.0001, "at any grade")
 	check(c_game.cooling_per_second() > s_game.cooling_per_second(), "a Low forge loses heat faster")
 	check(c_game.heating_per_second() < s_game.heating_per_second(), "a Low forge reheats slower")
 	check_eq(c_game.context.par_seconds, s_game.context.par_seconds, "par never changes with tools")
@@ -192,30 +190,28 @@ func test_stations_change_difficulty_and_tools_are_one_quality() -> void:
 	s_game.queue_free()
 
 
-## Holds the left button until the charge reaches `share`, steering against the sway as it goes
-## so that the aim stays on `target`.
+## Holds the left button until the charge reaches `share`, aiming at `target`.
 func _charge_to(game: ForgingMinigame, share: float, target: Vector2) -> void:
-	game.aim_at(target - game.sway_offset_now())
+	game.aim_at(target)
 	game.begin_charge()
 	while game.hammer.charge < share - 0.0001:
 		game.advance(1.0 / 60.0)
-		game.aim_at(target - game.sway_offset_now())
 
 
-func test_every_sway_is_drawn_where_the_blow_lands() -> void:
+func test_the_blow_lands_where_the_marker_shows() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low"))
 	var hits: Array[Dictionary] = []
 	game.blow_struck.connect(func(info: Dictionary) -> void: hits.append(info))
 	var target := Vector2(6.8, 3.5)
-	# Let go in the sweet spot, steering against the sway: a full blow exactly on target.
+	# Let go in the sweet spot: a full blow exactly on target.
 	_charge_to(game, game.hammer.sweet_centre, target)
 	var shown := game.landing_point_now()
-	check(shown.is_equal_approx(game.aim + game.sway_offset_now()), "the marker is drawn at the aim plus the sway")
+	check(shown.is_equal_approx(game.aim), "the marker is drawn on the aim: no hammer sways (Dec 17)")
 	game.release_charge()
 	check(hits.size() == 1 and (hits[0].landing as Vector2).is_equal_approx(shown), "the blow lands exactly where the marker showed")
 	check(hits[0].in_sweet, "let go in the sweet spot")
 	check_near(hits[0].charge_power, 1.0, 0.0001, "a full blow")
-	check((hits[0].landing as Vector2).is_equal_approx(target), "steering against the sway lands exactly on target, even with grade C tools")
+	check((hits[0].landing as Vector2).is_equal_approx(target), "it lands exactly on target, even with grade C tools")
 	# Let go early: the blow lands where shown but carries less.
 	_charge_to(game, game.hammer.sweet_low() * 0.5, target)
 	game.release_charge()
@@ -257,41 +253,6 @@ func test_overcharging_rattles_the_hammer() -> void:
 	check(hits[0].overcharged and not hits[0].in_sweet, "it counts as overcharged")
 	check_near(hits[0].charge_power, 1.0, 0.0001, "overcharging costs aim, not power")
 	game.queue_free()
-
-
-func test_sway_is_a_steady_figure_eight() -> void:
-	# Sway is off by default (Dec 17); this checks the figure 8 still works when switched on.
-	var on := CONFIG.duplicate() as ForgingConfig
-	on.sway_cells_c = 1.2
-	on.sway_cells_b = 0.6
-	var c_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.C, &"low", {"config": on}))
-	var b_game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.B, &"low", {"config": on}))
-	for game: ForgingMinigame in [c_game, b_game]:
-		var amp := game.sway_cells()
-		var dt := 1.0 / 60.0
-		var lap := ForgingMinigame.figure_eight_length() * amp / CONFIG.sway_speed_cells_per_second
-		var prev := game.sway_offset_now()
-		var lo := 1e9
-		var hi := 0.0
-		var box := Rect2(prev, Vector2.ZERO)
-		var crossings := 0
-		for i in ceili(lap / dt):
-			game.advance(dt)
-			var now := game.sway_offset_now()
-			var step := now.distance_to(prev)
-			lo = minf(lo, step)
-			hi = maxf(hi, step)
-			box = box.expand(now)
-			if signf(now.x) != signf(prev.x) and absf(now.y) < amp * 0.1:
-				crossings += 1
-			prev = now
-		var speed := CONFIG.sway_speed_cells_per_second * dt
-		check(lo > speed * 0.9 and hi < speed * 1.1, "grade %s: the sway moves at one steady speed (%.4f to %.4f cells a frame)" % [CraftGrade.letter(game.current().implement.grade), lo, hi])
-		check_near(box.size.x, 2.0 * amp, amp * 0.05, "it reaches the full sway either side")
-		check_near(box.size.y, amp, amp * 0.05, "and half as far up and down")
-		check(crossings >= 2, "it crosses through the middle twice a lap: a figure 8")
-	c_game.queue_free()
-	b_game.queue_free()
 
 
 # --- Rules of the metal ---------------------------------------------------------------------------
@@ -582,11 +543,9 @@ func test_rack_offers_three_hammers_and_three_chisels() -> void:
 func test_trufula_tools_scorch_and_burn_on_hot_work() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	check(game.select_tool(&"hammer", &"light"), "the light hammer can be picked")
-	var before := game.sway_cells()
 	game.aim_at_cell(Vector2i(5, 3), Vector2i.LEFT)
 	game.strike()
 	check(game.slots[game.slot_index(&"hammer", &"light")].scorch > 0.0, "a Trufula tool scorches on hot work")
-	check_near(game.sway_cells(), before, 0.0001, "but no longer sways for it (sway is off outside smelting)")
 	var blows := ceili(game.slots[game.slot_index(&"hammer", &"light")].material.ignite_seconds / CONFIG.hot_contact_seconds_per_blow)
 	for i in blows:
 		game.strike()

@@ -184,8 +184,7 @@ static func _crush(game: PressingMinigame, s: Dictionary, aim_error: float, timi
 	if game.hammer.charging:
 		var target = s.target
 		if target != null and game.tray.pieces.has(target):
-			var follow: float = game.cfg.bot_sway_follow if s.typical else 1.0
-			game.aim((target as SmeltingFirebox.Piece).pos + s.aim_off - game.drift_offset() * follow)
+			game.aim((target as SmeltingFirebox.Piece).pos + s.aim_off)
 		if game.hammer.charge >= s.release_at - 0.0001:
 			game.release_strike()
 			s.wait = 0.0 if aim_error <= 0.0 else game.cfg.bot_reaction_seconds * 0.4

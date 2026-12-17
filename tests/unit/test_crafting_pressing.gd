@@ -486,7 +486,7 @@ func test_holding_at_full_has_no_overcharge_penalty() -> void:
 	var swing := game.release_strike()
 	check(swing.in_sweet, "a long hold is a full blow")
 	check_near(swing.power, 1.0, 0.0001, "with full power")
-	check(swing.point.distance_to(game.aim_point + game.drift_offset()) < 0.01, "and lands where it was aimed")
+	check(swing.point.distance_to(game.aim_point) < 0.01, "and lands where it was aimed")
 	game.queue_free()
 
 
