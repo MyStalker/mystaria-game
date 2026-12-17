@@ -1,6 +1,6 @@
 extends Node
 ## The attic smithy flow (Stalker, 2026-12-15), in the running world. Needs a display (xvfb-run):
-##   godot --path . res://tests/capture_attic_smithy.tscn -- --out=/tmp/smithy [--size=1920x1080]
+##   godot --path . res://tests/capture_attic_smithy.tscn -- --out=/tmp/smithy [--size=1920x1080] [--variant=day|night]
 ## Writes, with <out> as the prefix:
 ##   _door.png      the workshop door with its anvil sign beside Rascal's home (E prompt)
 ##   _near.png      the cursor near the bed: the light leans toward it
@@ -25,6 +25,8 @@ func _ready() -> void:
 		elif arg.begins_with("--size="):
 			var p := arg.trim_prefix("--size=").split("x")
 			get_window().size = Vector2i(p[0].to_int(), p[1].to_int())
+		elif arg.begins_with("--variant="):
+			AtticScreen.variant_choice = StringName(arg.trim_prefix("--variant="))
 	CraftSettings.persist = false
 	AccessibilitySettings.persist = false
 	HotbarState.persist = false

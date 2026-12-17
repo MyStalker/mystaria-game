@@ -23,6 +23,8 @@ extends CraftMinigame
 signal blow_struck(info: Dictionary)
 
 const CUES_DIR := "res://features/crafting/minigames/forging/cues/"
+## Morrie's painted forge art (registered cells, finished silhouettes, strain stopwatch).
+const Art := preload("res://features/crafting/minigames/forging/forging_art.gd")
 const DESIGNS: Array[StringName] = [&"hammer", &"chisel"]
 const WEIGHTS: Array[StringName] = [&"light", &"standard", &"heavy"]
 
@@ -87,6 +89,11 @@ var _done_button: Button
 var _piece_tex: Texture2D
 var _piece_tex_shape: StringName = &"-"
 var _layout: Dictionary = {}
+## Presentation only: true once Done has finished the piece, so the screen shows it lifted off the
+## grid as its finished silhouette; and the seconds it has been cooling since (the step clock has
+## stopped, so this runs on the frame clock).
+var _released: bool = false
+var _release_seconds: float = 0.0
 
 
 # --- Contract ----------------------------------------------------------------------------------
@@ -186,6 +193,14 @@ func _tick(dt: float) -> void:
 		if _message_time <= 0.0:
 			message = ""
 	queue_redraw()
+
+
+## After Done the step clock stops; the finished piece keeps cooling on the frame clock (looks only).
+func _process(delta: float) -> void:
+	super(delta)
+	if _released and not running:
+		_release_seconds += delta
+		queue_redraw()
 
 
 func _guide_lines() -> Array[String]:
@@ -441,6 +456,11 @@ func finish() -> void:
 		fail(&"unfinished", "The piece was nowhere near the shape.")
 		return
 	play_sound(&"forge_done")
+	_released = true
+	# The last blow's sparks and words would otherwise hang still over the finished piece.
+	_sparks.clear()
+	_popups.clear()
+	_flash.clear()
 	complete(precision_now())
 
 
@@ -928,10 +948,14 @@ func _draw() -> void:
 		draw_rect(anvil, Color(0.22, 0.22, 0.25))
 		draw_rect(anvil.grow(-4.0), Color(0.27, 0.27, 0.30))
 
-	# Metal and outline.
+	# Metal and outline. Once Done has finished the piece it is lifted off the grid and shown as
+	# its finished silhouette instead (when that art exists).
 	var piece_col := _heat_colour(temperature)
 	var on_anvil := piece_on_anvil()
-	for y in wp.rows:
+	var released := showing_release()
+	if released:
+		_draw_released(origin, cell)
+	for y in (0 if released else wp.rows):
 		for x in wp.columns:
 			var c := Vector2i(x, y)
 			var r := Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell))
@@ -969,9 +993,10 @@ func _draw() -> void:
 					draw_texture_rect(flash_tex, Rect2(r.get_center() - fs * 0.5, fs), false, Color(1, 1, 1, 0.85 * fa))
 				else:
 					draw_rect(r, Color(1, 1, 0.8, 0.6 * fa))
-	if on_anvil:
-		_draw_piece_art(origin, cell, piece_col)
-	_draw_outline(origin, cell)
+	if not released:
+		if on_anvil:
+			_draw_piece_art(origin, cell, piece_col)
+		_draw_outline(origin, cell)
 
 	# Aim ring, landing point and push preview.
 	if on_anvil and running and wp.in_grid(Vector2i(floori(aim.x), floori(aim.y))):
@@ -1211,29 +1236,140 @@ func _heat_wash(rect: Rect2, heat_col: Color, alpha: float) -> void:
 
 ## One grid cell of metal, painted: hammered flat when full and in the outline, worked when
 ## partly drawn out or spilled, a thin smear when little is left, a lump on top of excess.
+## Shapes with Morrie's registered paint (every shape but the crescent) draw each target cell from
+## that painting's own 32 px cell, so the metal reads as one piece; spill outside the outline keeps
+## the approved worked-metal texture.
 func _draw_metal_cell(c: Vector2i, r: Rect2, inner: Rect2, fill: float, amount: float, tgt: bool, heat_col: Color) -> void:
 	var tint := _metal_tint(heat_col)
-	var id := UiTokens.FORGE_METAL_WORKED
-	var rect := inner
-	if fill >= 0.95:
-		id = UiTokens.FORGE_METAL_FLAT if tgt else UiTokens.FORGE_METAL_WORKED
-		rect = r.grow(1.0)
-	elif fill < 0.35:
-		id = UiTokens.FORGE_METAL_THIN
-		rect = r.grow(-1.0)
-		tint.a = 0.45 + fill
-	var tex := UiTheme.tex(id)
-	if tex == null:
-		draw_rect(inner, heat_col)
-		return
-	draw_texture_rect(tex, rect, false, tint)
-	_heat_wash(rect, heat_col, tint.a)
+	var reg := Art.registered(shape_name) if tgt else null
+	if reg != null:
+		_draw_registered_cell(reg, c, r, inner, fill, heat_col)
+	else:
+		var id := UiTokens.FORGE_METAL_WORKED
+		var rect := inner
+		if fill >= 0.95:
+			id = UiTokens.FORGE_METAL_FLAT if tgt else UiTokens.FORGE_METAL_WORKED
+			rect = r.grow(1.0)
+		elif fill < 0.35:
+			id = UiTokens.FORGE_METAL_THIN
+			rect = r.grow(-1.0)
+			tint.a = 0.45 + fill
+		var tex := UiTheme.tex(id)
+		if tex == null:
+			draw_rect(inner, heat_col)
+			return
+		draw_texture_rect(tex, rect, false, tint)
+		_heat_wash(rect, heat_col, tint.a)
 	if amount > wp.flat + 0.05:
 		var extra := amount - wp.flat
 		var lump_tex := UiTheme.tex(UiTokens.FORGE_METAL_LUMP)
 		var lump := r.grow(-r.size.x * 0.5 * (1.0 - clampf(0.45 + 0.25 * extra, 0.45, 0.95)))
 		if lump_tex != null:
 			draw_texture_rect(lump_tex, lump, false, tint.lightened(0.2 + 0.05 * minf(extra, 2.0)))
+
+
+## One target cell from the registered paint: the cold metal, with the red-hot (warming) and
+## orange-hot states of the same cell faded in by the piece's heat. A partly filled cell shows the
+## matching middle of its painted cell, so the paint stays registered to the grid.
+func _draw_registered_cell(reg: Texture2D, c: Vector2i, r: Rect2, inner: Rect2, fill: float, heat_col: Color) -> void:
+	var cs := reg.get_size() / Vector2(wp.columns, wp.rows)
+	var src := Rect2(Vector2(c) * cs, cs)
+	var dest := r
+	var a := 1.0
+	if fill < 0.95:
+		dest = inner
+		if fill < 0.35:
+			dest = r.grow(-1.0)
+			a = 0.45 + fill
+		src = Rect2(src.position + (dest.position - r.position) / r.size * cs, dest.size / r.size * cs)
+	draw_texture_rect_region(reg, dest, src, Color(1, 1, 1, a))
+	var warm := clampf((temperature - 450.0) / maxf(1.0, _half_below - 450.0), 0.0, 1.0)
+	var hot := clampf((temperature - _band_min) / maxf(1.0, _band_max - _band_min), 0.0, 1.0)
+	var warm_tex := Art.registered_state(shape_name, &"warming")
+	var hot_tex := Art.registered_state(shape_name, &"hot")
+	if warm > 0.0 and warm_tex != null:
+		draw_texture_rect_region(warm_tex, dest, src, Color(1, 1, 1, a * warm))
+	if hot > 0.0 and hot_tex != null:
+		draw_texture_rect_region(hot_tex, dest, src, Color(1, 1, 1, a * hot))
+	if temperature > _band_max:
+		# Toward burning the paint washes to yellow-white, as the approved cells do.
+		_heat_wash(dest, heat_col, a * clampf((temperature - _band_max) / maxf(1.0, _burn_above - _band_max), 0.0, 1.0))
+
+
+# --- Finished silhouette (the piece lifted off the grid) ---------------------------------------
+
+## The item this forge step makes (its output; on a bench step with none, the shape in the
+## material, e.g. boughsteel_hammer_head).
+func release_item_id() -> StringName:
+	if context != null and context.step != null and context.step.output_item != &"":
+		return context.step.output_item
+	var mat_id: StringName = context.material.id if context != null and context.material != null else &"boughsteel"
+	return Art.item_for(mat_id, shape_name)
+
+
+## Morrie's finished silhouette for this step's item, or null.
+func release_texture() -> Texture2D:
+	return Art.released(release_item_id())
+
+
+## True once Done has finished the piece and its silhouette is drawn in place of the grid cells.
+func showing_release() -> bool:
+	return _released and release_texture() != null
+
+
+## The finished piece's temperature on screen: it keeps cooling after Done (looks only).
+func release_temperature() -> float:
+	return maxf(20.0, temperature - _cool_rate * _release_seconds)
+
+
+## How hot metal art is tinted: as painted when cold, washed toward the heat colour when hot (the
+## crescent's own rule).
+func _hot_art_tint(t: float) -> Color:
+	var hot := clampf((t - 400.0) / maxf(1.0, _band_max - 400.0), 0.0, 1.0)
+	return Color.WHITE.lerp(_heat_colour(t).lightened(0.35), 0.8 * hot)
+
+
+## Where the silhouette sits and which part of its canvas is drawn. The canvas is registered to
+## the 14x8 grid; the crescent pick head is fitted to the crescent's traced placement instead.
+func _release_rects(origin: Vector2, cell: float, tex: Texture2D) -> Array[Rect2]:
+	if cfg.piece_art_rect.has(shape_name):
+		var box: Rect2 = cfg.piece_art_rect[shape_name]
+		var per := tex.get_size() / Vector2(wp.columns, wp.rows)
+		var cells := Art.released_cells(release_item_id(), wp.columns, wp.rows)
+		return [Rect2(origin + box.position * cell, box.size * cell), Rect2(cells.position * per, cells.size * per)]
+	return [Rect2(origin, Vector2(wp.columns, wp.rows) * cell), Rect2(Vector2.ZERO, tex.get_size())]
+
+
+func _draw_released(origin: Vector2, cell: float) -> void:
+	var tex := release_texture()
+	if tex == null:
+		return
+	var rects := _release_rects(origin, cell, tex)
+	draw_texture_rect_region(tex, rects[0], rects[1], _hot_art_tint(release_temperature()))
+
+
+## The piece in the tongs, off the grid: the billet's painting fading into the finished
+## silhouette as the match rises (a cast piece is already in shape). Returns the painted extent on
+## screen, or an empty rect when there is no art (the old bar is drawn then).
+func _draw_carried_piece(centre: Vector2, u: float) -> Rect2:
+	var item := release_item_id()
+	var done_tex := Art.released(item)
+	var mat_id: StringName = context.material.id if context.material != null else &"boughsteel"
+	var billet_id := StringName("%s_billet" % mat_id)
+	var billet_tex: Texture2D = null if starts_from_casting() else Art.released(billet_id)
+	if done_tex == null and billet_tex == null:
+		return Rect2()
+	var a := 1.0 if billet_tex == null else (0.0 if done_tex == null else piece_art_alpha())
+	var pc := 12.0 * u
+	var grid := Vector2(wp.columns, wp.rows)
+	var canvas := Rect2(centre - grid * pc * 0.5, grid * pc)
+	var tint := _hot_art_tint(temperature)
+	if billet_tex != null and a < 1.0:
+		draw_texture_rect(billet_tex, canvas, false, Color(tint, 1.0 - a))
+	if done_tex != null and a > 0.0:
+		draw_texture_rect(done_tex, canvas, false, Color(tint, a))
+	var cells := Art.released_cells(item if a >= 0.5 else billet_id, wp.columns, wp.rows)
+	return Rect2(canvas.position + cells.position * pc, cells.size * pc)
 
 
 func _arrow(a: Vector2, b: Vector2, col: Color) -> void:
@@ -1307,6 +1443,32 @@ func _draw_forge(font: Font) -> void:
 	draw_line(Vector2(lx, sb.position.y - 4), Vector2(lx, sb.end.y + 4), Color(1.0, 0.4, 0.3), 2.0)
 	if strain_damage > 0.0:
 		draw_string(font, sb.position + Vector2(0, sb.size.y + 16), "Strain damage: -%d%% precision" % roundi(strain_damage * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35))
+	_draw_strain_stopwatch(sb, u)
+
+
+## Morrie's stopwatch as a dial for the existing strain (not a timer: nothing counts down). The
+## needle turns with strain, a full turn at 100 %, so the strain limit (75 %) sits at nine
+## o'clock; past the limit the face shows its warning tint. Drawn only when the art loads.
+func _draw_strain_stopwatch(sb: Rect2, u: float) -> void:
+	var over := strain > cfg.strain_limit
+	var face := Art.tex(Art.STOPWATCH_FACE_WARNING if over else Art.STOPWATCH_FACE)
+	var needle := Art.tex(Art.STOPWATCH_NEEDLE)
+	if face == null or needle == null:
+		return
+	var side := 56.0 * u
+	var r := Rect2(Vector2(sb.position.x + (sb.size.x - side) * 0.5, sb.end.y + 24.0 * u), Vector2(side, side))
+	var k := side / face.get_width()
+	draw_texture_rect(face, r, false)
+	var centre := r.position + Art.STOPWATCH_FACE_PIVOT * k
+	# The strain limit, marked on the dial from the limit round to the top.
+	draw_arc(centre, 25.0 * k, -PI * 0.5 + TAU * cfg.strain_limit, PI * 1.5, 16, Color(0.85, 0.15, 0.1, 0.45), maxf(2.0, 5.0 * k))
+	draw_set_transform(centre, TAU * clampf(strain, 0.0, 1.0), Vector2(k, k))
+	draw_texture(needle, -Art.STOPWATCH_NEEDLE_PIVOT)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var cap := Art.tex(Art.STOPWATCH_PIVOT)
+	if cap != null:
+		var cs := cap.get_size() * k
+		draw_texture_rect(cap, Rect2(centre - cs * 0.5, cs), false)
 
 
 ## The tongs carrying the piece from the anvil (tongs = 0) into the fire (tongs = 1).
@@ -1320,8 +1482,11 @@ func _draw_tongs(origin: Vector2, cell: float) -> void:
 	# Lift in an arc so the piece clears the anvil edge on its way.
 	var p := anvil_c.lerp(fire_c, t) + Vector2(0, -60.0 * u * sin(PI * t))
 	var piece := Rect2(p - Vector2(42, 12) * u, Vector2(84, 24) * u)
+	var carried := _draw_carried_piece(p, u)
 	var metal := UiTheme.tex(UiTokens.FORGE_METAL_FLAT)
-	if metal != null:
+	if carried.size.x > 0.0:
+		piece = carried
+	elif metal != null:
 		# The bar as a row of hammered squares, so the texture is not stretched.
 		var tint := _metal_tint(_heat_colour(temperature))
 		var n := ceili(piece.size.x / piece.size.y)
@@ -1345,7 +1510,7 @@ func _draw_tongs(origin: Vector2, cell: float) -> void:
 		# The jaw tips sit on the piece's right end; the handles trail down to the right.
 		var tip_src := Vector2(hinge.x + UiTokens.FORGE_TONGS_JAW.x, hinge.y)
 		var rot := 0.15
-		var xf := Transform2D(rot, Vector2(k, k), 0.0, grip - Vector2(tip_src.x * k, tip_src.y * k).rotated(rot) + Vector2(-piece.size.x * 0.4, 0))
+		var xf := Transform2D(rot, Vector2(k, k), 0.0, grip - Vector2(tip_src.x * k, tip_src.y * k).rotated(rot) + Vector2(-piece.size.x * (0.25 if carried.size.x > 0.0 else 0.4), 0))
 		draw_set_transform_matrix(xf)
 		draw_texture(tex, Vector2.ZERO)
 		draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -4,7 +4,9 @@ extends Node
 ##   add --size=1920x1080 for another window size (default 1280x720)
 ## Writes <out>_haft.png (pickaxe, hammer pulled half back), <out>_haft_full.png (fully back),
 ## <out>_haft_swing.png (half way down the swing), <out>_lean.png (leaning handle, the hammer
-## moved over its top), <out>_tang.png (shovel on its tang, charging) and <out>_tang_swing.png.
+## moved over its top), <out>_tang.png (shovel on its tang, charging), <out>_tang_swing.png,
+## <out>_idle.png (pickaxe just opened), <out>_tang_split.png (split handle, impact sparks),
+## <out>_boughsteel_hammer.png and <out>_adamantite_hammer.png.
 
 const DEF := preload("res://features/crafting/minigames/assembly/minigame.tres")
 
@@ -21,6 +23,10 @@ func _ready() -> void:
 	get_window().size = win
 	await _frames(2)
 	var game := _open(&"boughsteel_pickaxe")
+	# Idle: just opened, the hammer hanging back over the handle.
+	_run(game, 0.2)
+	await _frames(3)
+	_shot(out + "_idle.png")
 	_blow(game, 1.0)
 	_blow(game, 1.0)
 	game.set_aim(game.handle_top() - game.drift_offset())
@@ -57,6 +63,24 @@ func _ready() -> void:
 	_run(game, game.cfg.swing_seconds * 0.5)
 	await _frames(3)
 	_shot(out + "_tang_swing.png")
+	# A split handle (driven past home) and the impact sparks just after a blow.
+	game.split = 0.6
+	_blow(game, 1.0)
+	game.recover = game.cfg.recover_seconds
+	game._impact = 1.0
+	await _frames(3)
+	_shot(out + "_tang_split.png")
+	game.queue_free()
+	# The two hammers: Boughsteel (painted head) and Adamantite on the Trufula haft.
+	for recipe in [&"boughsteel_hammer", &"adamantite_hammer"]:
+		game = _open(recipe)
+		_blow(game, 1.0)
+		game.set_aim(game.handle_top() - game.drift_offset())
+		game.hold_hammer()
+		_run(game, game.hammer.seconds_to(0.4))
+		await _frames(3)
+		_shot(out + "_%s.png" % recipe)
+		game.queue_free()
 	get_tree().quit()
 
 

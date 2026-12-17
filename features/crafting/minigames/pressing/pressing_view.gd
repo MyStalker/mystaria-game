@@ -1,9 +1,15 @@
 class_name PressingView
 extends Control
-## Placeholder art for the powder pressing minigame, drawn with shapes: the ore bin, the press
-## (frame, screw and punch) over the die, the lumps and powder in the die, the hammer and its
-## charge meter, the brush, and the panel with the readouts and buttons. Replaceable: nothing
-## here affects play, and every rect is worked out from `size`.
+## The powder pressing minigame's picture: the ore bin, the press (frame, screw and punch) over
+## the die, the lumps and powder in the die, the hammer and its charge meter, the brush, and the
+## panel with the readouts and buttons. Nothing here affects play, and every rect is worked out
+## from `size`.
+##
+## Dec 17: Morrie's painted sprites (PressingArt, assets/crafting/pressing/; the shared hammer is
+## SharedHammerArt) replace the drawn bench, bin, die, press, lumps, powder, brush, hammer and
+## strike marks. Each is placed from the same rects and game state the shapes used (die_rect,
+## brush_head(), the columns, crack_of(), face_y), so hit testing and play are unchanged. When a
+## texture is missing the old shapes are drawn. Readouts, labels and buttons stay live text.
 
 const TEXT := Color("ece6dc")
 const TEXT_DIM := Color("a89f92")
@@ -101,6 +107,11 @@ func flash_strike(point: Vector2, landed: bool) -> void:
 
 # --- Drawing -----------------------------------------------------------------------------------
 
+func _ready() -> void:
+	# The sprites are drawn well below their painted size: sample their mipmaps.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func _draw() -> void:
 	if game == null or game.tray == null:
 		return
@@ -138,6 +149,10 @@ func _draw_title() -> void:
 func _draw_bench() -> void:
 	var a := press_area()
 	var top := a.end.y - 22.0
+	var art := PressingArt.tex("press_bench")
+	if art != null:
+		draw_texture_rect_region(art, Rect2(size.x * 0.02, top - 4.0, a.end.x - size.x * 0.02 + 10.0, 36.0), PressingArt.BENCH_REGION)
+		return
 	draw_rect(Rect2(size.x * 0.02, top, a.end.x - size.x * 0.02 + 10.0, 18.0), WOOD)
 	draw_rect(Rect2(size.x * 0.02, top + 18.0, a.end.x - size.x * 0.02 + 10.0, 4.0), WOOD_DARK)
 
@@ -145,10 +160,33 @@ func _draw_bench() -> void:
 func _draw_bin() -> void:
 	var r := bin_rect()
 	var body := Rect2(r.position.x, r.position.y + 30.0, r.size.x, r.size.y - 30.0)
-	draw_rect(body, WOOD_DARK)
-	draw_rect(body.grow(-5.0), Color("2a1d13"))
-	if hover == &"bin":
-		draw_rect(body, HOVER, false, 2.0)
+	var crate := PressingArt.tex("press_ore_bin")
+	if crate != null:
+		# The painted crate (wide and low) stands on the bench at the foot of the bin's click area.
+		var ch := body.size.x * PressingArt.BIN_REGION.size.y / PressingArt.BIN_REGION.size.x
+		var cr := Rect2(body.position.x, body.end.y - ch, body.size.x, ch)
+		draw_texture_rect_region(crate, cr, PressingArt.BIN_REGION)
+		if hover == &"bin":
+			draw_rect(cr.grow(2.0), HOVER, false, 2.0)
+		# The runtime count of lumps, each drawn, heaped inside the crate; labels just above it.
+		var nb := game.bin.size()
+		var kb := tray_scale()
+		for i in nb:
+			var rr := SmeltingFirebox.radius_for(game.bin[i], game.cfg.tray.coal_radius_per_lump) * kb * 0.6
+			var col := i % 4
+			var row := i / 4
+			var c := Vector2(cr.position.x + cr.size.x * (0.2 + 0.2 * col + 0.1 * (row % 2)), cr.end.y - ch * 0.42 - row * 12.0)
+			_lump(c, rr, 0.13 * i + 0.3, ORE, 0.0)
+		var lbl := "Ore bin: %d lumps" % nb if nb > 0 else "Ore bin: empty"
+		_text(Vector2(r.position.x, cr.position.y - 8.0), lbl, 14, TEXT if nb > 0 else TEXT_DIM)
+		if nb > 0 and game.in_hand <= 0.0:
+			_text(Vector2(r.position.x, cr.position.y - 26.0), "Click to pick up", 12, TEXT_DIM)
+		return
+	else:
+		draw_rect(body, WOOD_DARK)
+		draw_rect(body.grow(-5.0), Color("2a1d13"))
+		if hover == &"bin":
+			draw_rect(body, HOVER, false, 2.0)
 	# The lumps still in the bin, in a heap.
 	var n := game.bin.size()
 	var k := tray_scale()
@@ -169,21 +207,27 @@ func _draw_die() -> void:
 	var d := die_rect()
 	var tray := game.tray
 	var k := tray_scale()
-	# Mould walls and floor.
-	draw_rect(Rect2(d.position.x - 10.0, d.position.y, 10.0, d.size.y + 10.0), IRON)
-	draw_rect(Rect2(d.end.x, d.position.y, 10.0, d.size.y + 10.0), IRON)
-	draw_rect(Rect2(d.position.x - 10.0, d.end.y, d.size.x + 20.0, 10.0), IRON)
-	draw_rect(d, Color("1d1b22"))
+	var die_art := PressingArt.tex("press_die")
+	# Mould walls and floor (painted die drawn after the powder, below).
+	if die_art == null:
+		draw_rect(Rect2(d.position.x - 10.0, d.position.y, 10.0, d.size.y + 10.0), IRON)
+		draw_rect(Rect2(d.end.x, d.position.y, 10.0, d.size.y + 10.0), IRON)
+		draw_rect(Rect2(d.position.x - 10.0, d.end.y, d.size.x + 20.0, 10.0), IRON)
+	draw_rect(d, Color("1d1b22", 0.85 if die_art != null else 1.0))
 	if hover == &"die":
 		draw_rect(d.grow(2.0), Color(HOVER, 0.35), false, 1.0)
-	# The average level, scribed on the die wall.
 	var mean := tray.mean_grains()
+	# The average level, scribed on the die wall (behind the powder).
 	if mean > 0.0:
 		var my := to_screen(Vector2(0, tray.height - mean * tray.cfg.grain_height)).y
-		var x := d.position.x
-		while x < d.end.x:
-			draw_line(Vector2(x, my), Vector2(minf(x + 6.0, d.end.x), my), Color(GOLD, 0.45), 1.0)
-			x += 11.0
+		var dash := PressingArt.tex("press_level_dash")
+		if dash != null:
+			draw_texture_rect_region(dash, Rect2(d.position.x, my - 4.0, d.size.x, 8.0), PressingArt.DASH_REGION, Color(1, 1, 1, 0.75))
+		else:
+			var x := d.position.x
+			while x < d.end.x:
+				draw_line(Vector2(x, my), Vector2(minf(x + 6.0, d.end.x), my), Color(GOLD, 0.45), 1.0)
+				x += 11.0
 		_text(Vector2(d.position.x + 10.0, my - 9.0), "average level", 11, Color(GOLD, 0.8))
 	# Powder columns. After a fresh press, coloured by how far each is off the average.
 	var fresh := game.press_fresh and not game.last_press.is_empty()
@@ -191,17 +235,27 @@ func _draw_die() -> void:
 	var tol := game.cfg.even_tolerance_grains
 	var cw := tray.column_width() * k
 	var gh := tray.cfg.grain_height * k
+	var powder_art := PressingArt.tex("tungsten_pressed_texture" if fresh else "tungsten_powder_texture")
+	var inner := PressingArt.PRESSED_INNER if fresh else PressingArt.POWDER_INNER
 	for i in tray.columns.size():
 		var n: int = tray.columns[i].size()
 		if n == 0:
 			continue
 		var x0 := d.position.x + i * cw
 		var r := Rect2(x0, d.end.y - n * gh, cw + 0.5, n * gh)
-		var col := POWDER_PRESSED if fresh else POWDER
-		draw_rect(r, col)
-		# A little grain texture so it reads as powder.
-		for j in range(0, n, 2):
-			draw_rect(Rect2(x0 + ((i * 7 + j * 3) % 5) * cw * 0.15, d.end.y - (j + 1) * gh, 1.5, 1.5), Color(0.25, 0.26, 0.3, 0.6))
+		if powder_art != null:
+			# One painted texture laid over the whole die, shown only where each column has powder
+			# (its inside, sampled continuously across the columns, so the heap reads as one).
+			var ks := inner.size.x / d.size.x
+			var src := Rect2(inner.position + (r.position - d.position) * ks, r.size * ks)
+			src.position.y = minf(src.position.y, inner.end.y - src.size.y)
+			draw_texture_rect_region(powder_art, r, src)
+		else:
+			var col := POWDER_PRESSED if fresh else POWDER
+			draw_rect(r, col)
+			# A little grain texture so it reads as powder.
+			for j in range(0, n, 2):
+				draw_rect(Rect2(x0 + ((i * 7 + j * 3) % 5) * cw * 0.15, d.end.y - (j + 1) * gh, 1.5, 1.5), Color(0.25, 0.26, 0.3, 0.6))
 		if fresh and i < dev.size():
 			var off := dev[i]
 			if absf(off) > tol:
@@ -214,26 +268,52 @@ func _draw_die() -> void:
 				var n: int = tray.columns[i].size()
 				var x0 := d.position.x + i * cw
 				draw_rect(Rect2(x0, d.end.y - mean * gh, cw, (mean - n) * gh), Color(COLD, 0.3))
+	var grain := PressingArt.tex("tungsten_falling_grain")
 	for g in tray.falling:
-		draw_circle(to_screen(g.pos), maxf(gh * 0.45, 1.2), POWDER)
+		if grain != null:
+			var gs := maxf(gh * 1.3, 3.0)
+			draw_texture_rect(grain, Rect2(to_screen(g.pos) - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false)
+		else:
+			draw_circle(to_screen(g.pos), maxf(gh * 0.45, 1.2), POWDER)
 	# Lumps.
 	for p in tray.pieces:
 		var c := to_screen(p.pos)
 		_lump(c, p.r * k, p.look, ORE, tray.crack_of(p))
 		if fresh:
 			draw_arc(c, p.r * k + 3.0, 0.0, TAU, 20, HOT, 2.0)
+	if die_art != null:
+		# The painted die: walls stretched to the die's height, floor along die_rect.end.y.
+		var ds := d.size.x / PressingArt.DIE_INNER_W
+		var lw := PressingArt.DIE_LEFT_WALL.size.x * ds
+		var rw := PressingArt.DIE_RIGHT_WALL.size.x * ds
+		var fh := PressingArt.DIE_FLOOR.size.y * ds
+		draw_texture_rect_region(die_art, Rect2(d.position.x - lw, d.position.y - 4.0, lw, d.size.y + 4.0), PressingArt.DIE_LEFT_WALL)
+		draw_texture_rect_region(die_art, Rect2(d.end.x, d.position.y - 4.0, rw, d.size.y + 4.0), PressingArt.DIE_RIGHT_WALL)
+		draw_texture_rect_region(die_art, Rect2(d.position.x - lw, d.end.y, d.size.x + lw + rw, fh), PressingArt.DIE_FLOOR)
 	# Strike flash.
 	var since := game.elapsed() - _flash_at
 	if since >= 0.0 and since < 0.25:
 		var a := 1.0 - since / 0.25
 		var fc := to_screen(_flash_point)
-		draw_arc(fc, (game.cfg.strike_radius * k) * (1.0 + since * 3.0), 0.0, TAU, 24, Color(1.0, 0.9, 0.6, a) if _flash_hit else Color(0.7, 0.7, 0.7, a * 0.6), 2.0)
+		var fx := PressingArt.tex("strike_hit" if _flash_hit else "strike_miss")
+		if fx != null:
+			var span := game.cfg.strike_radius * k * 4.0 * (1.0 + since * 2.0)
+			var fs := Vector2(span, span * fx.get_height() / fx.get_width())
+			draw_texture_rect(fx, Rect2(fc - fs * 0.5, fs), false, Color(1, 1, 1, a if _flash_hit else a * 0.8))
+		else:
+			draw_arc(fc, (game.cfg.strike_radius * k) * (1.0 + since * 3.0), 0.0, TAU, 24, Color(1.0, 0.9, 0.6, a) if _flash_hit else Color(0.7, 0.7, 0.7, a * 0.6), 2.0)
 	if game.message_left > 0.0:
 		_text(Vector2(d.position.x - 40.0, press_area().position.y + 60.0), game.message, 15, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, d.size.x + 80.0)
 
 
-## An ore lump: an irregular polygon, with crack lines as it takes strikes.
+## An ore lump: Morrie's painted tungsten (whole, chipped, then cracked as it takes strikes),
+## else an irregular polygon with crack lines.
 func _lump(c: Vector2, r: float, look: float, colour: Color, crack: float) -> void:
+	var art := PressingArt.lump_for(crack)
+	if art != null:
+		var turn := sin(look * 7.0) * 0.35
+		PressingArt.draw_at(self, art, c, art.get_size() * 0.5, 2.1 * r / PressingArt.LUMP_SPAN, turn, sin(look * 13.0) < 0.0)
+		return
 	var pts := PackedVector2Array()
 	var n := 7
 	for i in n:
@@ -256,9 +336,10 @@ func _draw_press() -> void:
 	var k := tray_scale()
 	var post_w := 16.0
 	var beam_y := a.position.y + 20.0
-	draw_rect(Rect2(d.position.x - 40.0, beam_y, post_w, d.end.y - beam_y + 10.0), IRON)
-	draw_rect(Rect2(d.end.x + 24.0, beam_y, post_w, d.end.y - beam_y + 10.0), IRON)
-	draw_rect(Rect2(d.position.x - 48.0, beam_y - 18.0, d.size.x + 96.0, 22.0), IRON_LIGHT)
+	if PressingArt.tex("press_frame") == null:
+		draw_rect(Rect2(d.position.x - 40.0, beam_y, post_w, d.end.y - beam_y + 10.0), IRON)
+		draw_rect(Rect2(d.end.x + 24.0, beam_y, post_w, d.end.y - beam_y + 10.0), IRON)
+		draw_rect(Rect2(d.position.x - 48.0, beam_y - 18.0, d.size.x + 96.0, 22.0), IRON_LIGHT)
 	# Where the punch face is: parked above the die, down at the reading, then back up.
 	var rest_y := d.position.y - 46.0
 	var face_y := rest_y
@@ -273,16 +354,68 @@ func _draw_press() -> void:
 			face_y = stop
 		else:
 			face_y = lerpf(stop, rest_y, clampf((t - down - 0.15) / maxf(1.0 - down - 0.15, 0.01), 0.0, 1.0))
-	draw_rect(Rect2(d.get_center().x - 7.0, beam_y, 14.0, face_y - beam_y - 12.0), Color("8a8270"))
-	for i in range(int(beam_y) + 6, int(face_y) - 14, 8):
-		draw_line(Vector2(d.get_center().x - 7.0, i), Vector2(d.get_center().x + 7.0, i + 4), Color("5a5446"), 1.0)
-	draw_rect(Rect2(d.position.x + 2.0, face_y - 12.0, d.size.x - 4.0, 12.0), IRON_LIGHT)
-	draw_rect(Rect2(d.position.x + 2.0, face_y - 2.0, d.size.x - 4.0, 2.0), Color("c8ccd6"))
-	draw_rect(Rect2(d.get_center().x - 60.0, beam_y - 32.0, 120.0, 8.0), WOOD)
-	if hover == &"press" or game.pressing():
-		_text(Vector2(d.position.x, beam_y - 40.0), "SPACE: press", 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, d.size.x)
+	var label_y := beam_y - 40.0
+	if PressingArt.tex("press_frame") != null:
+		_draw_press_art(d, beam_y, rest_y, face_y)
+		label_y = beam_y - 52.0
 	else:
-		_text(Vector2(d.position.x, beam_y - 40.0), "SPACE: press", 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, d.size.x)
+		draw_rect(Rect2(d.get_center().x - 7.0, beam_y, 14.0, face_y - beam_y - 12.0), Color("8a8270"))
+		for i in range(int(beam_y) + 6, int(face_y) - 14, 8):
+			draw_line(Vector2(d.get_center().x - 7.0, i), Vector2(d.get_center().x + 7.0, i + 4), Color("5a5446"), 1.0)
+		draw_rect(Rect2(d.position.x + 2.0, face_y - 12.0, d.size.x - 4.0, 12.0), IRON_LIGHT)
+		draw_rect(Rect2(d.position.x + 2.0, face_y - 2.0, d.size.x - 4.0, 2.0), Color("c8ccd6"))
+		draw_rect(Rect2(d.get_center().x - 60.0, beam_y - 32.0, 120.0, 8.0), WOOD)
+	if hover == &"press" or game.pressing():
+		_text(Vector2(d.position.x, label_y), "SPACE: press", 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, d.size.x)
+	else:
+		_text(Vector2(d.position.x, label_y), "SPACE: press", 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, d.size.x)
+
+
+## The painted press: frame (beam and posts held a little outside the die walls, feet on the
+## bench), the screw from the beam down to the punch (its thread moves with the punch), the punch
+## (as wide as the die less 4 px, its face at `face_y`) and the cross-handle on the beam, turning
+## (foreshortened) as the screw travels.
+func _draw_press_art(d: Rect2, beam_y: float, rest_y: float, face_y: float) -> void:
+	var frame := PressingArt.tex("press_frame")
+	var ds := d.size.x / PressingArt.DIE_INNER_W
+	var wall := PressingArt.DIE_LEFT_WALL.size.x * ds
+	var inner_l := d.position.x - wall - 4.0
+	var inner_r := d.end.x + wall + 4.0
+	var fr := PressingArt.FRAME_REGION
+	var sx := (inner_r - inner_l) / (PressingArt.FRAME_POST_INNER.y - PressingArt.FRAME_POST_INNER.x)
+	var top := beam_y - 18.0
+	var feet := press_area().end.y - 18.0
+	var sy := (feet - top) / fr.size.y
+	var dest := Rect2(inner_l - (PressingArt.FRAME_POST_INNER.x - fr.position.x) * sx, top, fr.size.x * sx, fr.size.y * sy)
+	var beam_bottom := top + (88.0 - fr.position.y) * sy
+	var punch := PressingArt.tex("press_punch")
+	var pr := PressingArt.PUNCH_REGION
+	var pw := d.size.x - 4.0
+	var ph := minf(pw * pr.size.y / pr.size.x, 60.0)
+	var punch_top := face_y - ph
+	# Screw: the threaded middle repeated up from the punch to the beam.
+	var screw := PressingArt.tex("press_screw")
+	if screw != null:
+		var sr := PressingArt.SCREW_REGION
+		var w := 18.0
+		var tile := sr.size.y * w / sr.size.x
+		var y1 := punch_top + 4.0
+		while y1 > beam_bottom - 6.0:
+			var y0 := maxf(y1 - tile, beam_bottom - 6.0)
+			var src_h := (y1 - y0) / tile * sr.size.y
+			draw_texture_rect_region(screw, Rect2(d.get_center().x - w * 0.5, y0, w, y1 - y0), Rect2(sr.position.x, sr.end.y - src_h, sr.size.x, src_h))
+			y1 = y0
+	draw_texture_rect_region(frame, dest, fr)
+	if punch != null:
+		draw_texture_rect_region(punch, Rect2(d.position.x + 2.0, punch_top, pw, ph), pr)
+	var handle := PressingArt.tex("press_handle")
+	if handle != null:
+		var hr := PressingArt.HANDLE_REGION
+		var hw := 130.0
+		var hh := hw * hr.size.y / hr.size.x
+		var turn := absf(cos((face_y - rest_y) / 30.0))
+		var cx := d.get_center().x
+		draw_texture_rect_region(handle, Rect2(cx - hw * 0.5 * maxf(turn, 0.18), top - hh + 4.0, hw * maxf(turn, 0.18), hh), hr)
 
 
 func _draw_brush() -> void:
@@ -291,6 +424,17 @@ func _draw_brush() -> void:
 	var head := game.brush_head()
 	var r := Rect2(to_screen(head.position), head.size * tray_scale())
 	var down := game.brush_down()
+	var paw := PressingArt.tex("brush_paw_sweep" if down else "brush_paw_rest")
+	if paw != null:
+		# Rascal's paw on the brush, drawn where the game's brush head is (it moves only with the
+		# player's hand): the bristle tips on the bottom middle of brush_head(), the handle trailing
+		# the sweep (mirrored when sweeping right), sweeping pose while it moves.
+		var contact := PressingArt.BRUSH_CONTACT_SWEEP if down else PressingArt.BRUSH_CONTACT_REST
+		var k := r.size.x / PressingArt.BRUSH_BRISTLE_W
+		PressingArt.draw_at(self, paw, Vector2(r.get_center().x, r.end.y), contact, k, 0.0, game.brush_facing > 0.0)
+		if (game.brush_blocked or game.tray.brush_blocked) and down:
+			_text(Vector2(r.position.x - 60, r.position.y - 18), "A lump stops it: crush it", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
+		return
 	draw_rect(r, Color("c9a26a") if down else Color("c9a26a", 0.6))
 	for i in 7:
 		var x := r.position.x + (i + 0.5) * r.size.x / 7.0
@@ -323,14 +467,20 @@ func _draw_hammer() -> void:
 		target = to_tray(pointer) + game.drift_offset()
 	var c := to_screen(target)
 	# Where it will land: the face's circle on the lumps.
-	draw_arc(c, game.cfg.strike_radius * k, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 1.5)
+	var ring := PressingArt.tex("strike_aim")
+	if ring != null:
+		var rs := game.cfg.strike_radius * k * 2.3
+		draw_texture_rect(ring, Rect2(c - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false, Color(1, 1, 1, 0.75))
+	else:
+		draw_arc(c, game.cfg.strike_radius * k, 0.0, TAU, 24, Color(1, 1, 1, 0.5), 1.5)
 	# The hammer, seen from the side like the die: the hand to the right, the head pulled up and
 	# back over it while charging, swinging down onto the circle after release.
 	var pose := CraftHammerView.pose_for(h)
 	var opts := {}
 	if h.swinging:
 		opts["trail"] = CraftHammerView.swing_start_pose(h)
-	CraftHammerView.draw(self, c, pose, game.cfg.hammer_length * k, opts)
+	if not SharedHammerArt.draw(self, c, pose, game.cfg.hammer_length * k, opts):
+		CraftHammerView.draw(self, c, pose, game.cfg.hammer_length * k, opts)
 	if h.charging:
 		# The charge meter beside the target: it fills as the hammer winds back and turns gold
 		# when the blow is full. Holding longer costs nothing.
@@ -348,7 +498,12 @@ func _draw_hand() -> void:
 	if game.in_hand <= 0.0:
 		return
 	var rr := SmeltingFirebox.radius_for(game.in_hand, game.cfg.tray.coal_radius_per_lump) * tray_scale()
-	_lump(pointer, rr, 0.77, ORE, 0.0)
+	var held := PressingArt.tex("press_ore_held")
+	if held != null:
+		# Rascal's paw holding the lump, the lump's centre on the pointer.
+		PressingArt.draw_at(self, held, pointer, PressingArt.HELD_ORE_CENTRE, 2.1 * rr / PressingArt.HELD_ORE_SPAN)
+	else:
+		_lump(pointer, rr, 0.77, ORE, 0.0)
 	_text(pointer + Vector2(-60, -rr - 8), "Click over the die", 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, 120)
 
 

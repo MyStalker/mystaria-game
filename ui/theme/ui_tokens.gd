@@ -400,6 +400,9 @@ const PROMPT_GAP := 12
 ## above; these are the sizes the screen draws them at.
 const CRAFT_PAGE_MARGIN := 32
 const CRAFT_HEADER_HEIGHT := 112.0
+## The painted BLACKSMITHING heading's height on the A02 banner (Morrie's 09 shared UI art, cut to
+## its lettering and glow; the letters are about 40% of this).
+const CRAFT_HEADING_ART_HEIGHT := 84.0
 const CRAFT_FOOTER_HEIGHT := 92.0
 const CRAFT_CATALOGUE_WIDTH := 440.0
 ## The finished-item illustration takes this share of the body (the right third).

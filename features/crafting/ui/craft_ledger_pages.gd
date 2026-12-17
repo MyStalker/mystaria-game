@@ -29,8 +29,13 @@ static func projects(session: CraftSession, on_resume: Callable) -> Control:
 		var op := w.operation
 		icon.draw.connect(func() -> void:
 			icon.draw_circle(icon.size * 0.5, icon.size.x * 0.5, Color(UiTokens.NIGHT, 0.95))
-			icon.draw_arc(icon.size * 0.5, icon.size.x * 0.5, 0, TAU, 32, UiTokens.NOURISHMENT.darkened(0.25), 2.0, true)
-			CraftSkin.draw_operation(icon, icon.size * 0.5, icon.size.x * 0.34, op, UiTokens.IVORY))
+			# The painted ledger ring (09 workshop UI) over the icon; the drawn ring without it.
+			var ring := CraftSharedArt.square("crafting_ledger_ring", icon.size.x + 6.0)
+			CraftSkin.draw_operation(icon, icon.size * 0.5, icon.size.x * 0.3, op, UiTokens.IVORY)
+			if ring != null:
+				icon.draw_texture_rect(ring, Rect2(Vector2(-3, -3), icon.size + Vector2(6, 6)), false)
+			else:
+				icon.draw_arc(icon.size * 0.5, icon.size.x * 0.5, 0, TAU, 32, UiTokens.NOURISHMENT.darkened(0.25), 2.0, true))
 		line.add_child(icon)
 		var text := CraftSkin.vbox(UiTokens.SPACE_XS)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL

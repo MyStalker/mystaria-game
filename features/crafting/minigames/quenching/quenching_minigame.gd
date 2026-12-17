@@ -25,6 +25,8 @@ enum Hold { RESTING, HELD, FALLING }
 const MEDIA: Array[StringName] = [&"oil", &"water"]
 const MEDIUM_NAMES := {&"oil": "Oil tank", &"water": "Water bucket"}
 const CUE_DIR := "res://features/crafting/minigames/quenching/cues/"
+## Morrie's painted wall, tank shells and tongs (presentation only).
+const QArt := preload("res://features/crafting/minigames/quenching/quenching_art.gd")
 ## State key on the forge station: quenches left in the oil tank.
 const OIL_STATE_KEY := &"quench_oil_left"
 ## The scene, in world units. It is scaled to fit the screen.
@@ -177,6 +179,9 @@ var _particles: Array[Dictionary] = []
 var _crack_flash: float = 0.0
 ## Presentation clock for the ripple pulse (S09-quenching).
 var _ripple_time: float = 0.0
+## The tanks' painted front trim, drawn over the head (and under its hardness marks, tongs and
+## steam), clipped to the scene. Null when the art is missing.
+var _tank_front: Control = null
 
 
 # --- Contract -----------------------------------------------------------------------------------
@@ -210,6 +215,7 @@ func _start() -> void:
 	_build_head()
 	_build_head_art()
 	_build_buckets()
+	_build_tank_front()
 	message = "Click the head to grab it with the tongs. The middle balances best."
 	queue_redraw()
 
@@ -225,6 +231,7 @@ func _tick(dt: float) -> void:
 			message = "Out of working stamina and mana: Rascal's arms are tiring."
 	_tick_fx(dt)
 	_update_head_art()
+	_update_tank_front()
 	queue_redraw()
 
 
@@ -1180,13 +1187,15 @@ func _draw() -> void:
 	var sw := _scene_width()
 	var s := _world_scale()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.08, 0.09))
+	var wall := _draw_wall_art()
 	# Back wall with the forge glowing, the floor, the rail.
 	var forge := _wr(Rect2(860, 60, 120, 220))
 	draw_rect(forge, Color(0.28, 0.17, 0.13))
 	var mouth := Rect2(forge.position + forge.size * Vector2(0.2, 0.45), forge.size * Vector2(0.6, 0.3))
 	draw_rect(mouth, Color(1.0, 0.45, 0.1))
 	draw_circle(mouth.get_center(), forge.size.x * 0.6, Color(1.0, 0.45, 0.1, 0.06))
-	draw_rect(_wr(Rect2(-100, FLOOR_Y, WORLD.x + 200, 60)), Color(0.16, 0.13, 0.11))
+	if not wall:
+		draw_rect(_wr(Rect2(-100, FLOOR_Y, WORLD.x + 200, 60)), Color(0.16, 0.13, 0.11))
 	draw_line(world_to_screen(Vector2(0, FLOOR_Y - 4)), world_to_screen(Vector2(WORLD.x, FLOOR_Y - 4)), Color(0.35, 0.33, 0.32), 4.0 * s)
 	# The shelf.
 	draw_rect(_wr(SHELF), Color(0.45, 0.3, 0.17))
@@ -1239,10 +1248,16 @@ func _draw_bucket(b: Bucket, font: Font) -> void:
 		return
 	var s := _world_scale()
 	var shell := Color(0.24, 0.24, 0.26) if b.id == &"oil" else Color(0.36, 0.25, 0.16)
-	draw_rect(_wr(Rect2(r.position.x - WALL, r.position.y, WALL, r.size.y + WALL)), shell)
-	draw_rect(_wr(Rect2(r.end.x, r.position.y, WALL, r.size.y + WALL)), shell)
-	draw_rect(_wr(Rect2(r.position.x - WALL, r.end.y, r.size.x + 2.0 * WALL, WALL)), shell)
-	draw_rect(_wr(r), Color(0.06, 0.06, 0.07))
+	var rear := QArt.tex(QArt.TANK_REAR)
+	if rear != null:
+		# Morrie's rear shell (rim, sides, dark inside) behind the liquid; its sides are the walls.
+		var m: Array = QArt.TANK_REAR_MARGINS
+		_nine_slice(self, rear, m, _wr(_tank_outer(b)), WALL * s / float(m[0]), _tank_tint(b))
+	else:
+		draw_rect(_wr(Rect2(r.position.x - WALL, r.position.y, WALL, r.size.y + WALL)), shell)
+		draw_rect(_wr(Rect2(r.end.x, r.position.y, WALL, r.size.y + WALL)), shell)
+		draw_rect(_wr(Rect2(r.position.x - WALL, r.end.y, r.size.x + 2.0 * WALL, WALL)), shell)
+		draw_rect(_wr(r), Color(0.06, 0.06, 0.07))
 	# The liquid surface, column by column.
 	var pts := PackedVector2Array()
 	pts.append(world_to_screen(Vector2(r.position.x, r.end.y)))
@@ -1364,13 +1379,125 @@ func _draw_head(ci: CanvasItem, font: Font) -> void:
 		# The tongs: two long arms up and to the right from where they grip.
 		var grip := world_to_screen(pivot)
 		var hand := grip + Vector2(150, -170) * s
-		ci.draw_line(grip + Vector2(-4, 3), hand + Vector2(-3, 0), Color(0.55, 0.55, 0.58), 5.0)
-		ci.draw_line(grip + Vector2(4, -3), hand + Vector2(3, 0), Color(0.45, 0.45, 0.48), 5.0)
-		ci.draw_circle(grip, 6.0, Color(0.3, 0.3, 0.32))
+		var tongs_tex := QArt.tex(QArt.TONGS)
+		if tongs_tex != null:
+			# Morrie's tongs: the jaw on the grip, the handles toward the same hand point.
+			var art := QArt.TONGS_HAND - QArt.TONGS_JAW
+			var want := hand - grip
+			var k := want.length() / art.length()
+			ci.draw_set_transform(grip, want.angle() - art.angle(), Vector2(k, k))
+			ci.draw_texture(tongs_tex, -QArt.TONGS_JAW)
+			ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		else:
+			ci.draw_line(grip + Vector2(-4, 3), hand + Vector2(-3, 0), Color(0.55, 0.55, 0.58), 5.0)
+			ci.draw_line(grip + Vector2(4, -3), hand + Vector2(3, 0), Color(0.45, 0.45, 0.48), 5.0)
+			ci.draw_circle(grip, 6.0, Color(0.3, 0.3, 0.32))
 	if cracked and not painted:
 		var c := world_to_screen(body_pos)
 		ci.draw_line(c + Vector2(-10, -14), c + Vector2(5, 0), Color.BLACK, 3.0)
 		ci.draw_line(c + Vector2(5, 0), c + Vector2(-3, 12), Color.BLACK, 3.0)
+
+
+# --- Painted wall and tanks (Morrie's 08 Quench art) ---------------------------------------------
+
+## The painted wall and floor, laid in world units so its floor meets FLOOR_Y at any window size.
+## Returns false (nothing drawn) when the art is missing.
+func _draw_wall_art() -> bool:
+	var wall := QArt.tex(QArt.WALL)
+	if wall == null:
+		return false
+	var k := WORLD.x / QArt.WALL_PLAYFIELD_PX
+	var top := FLOOR_Y - QArt.WALL_FLOOR_PX * k
+	var dest := _wr(Rect2(0.0, top, WORLD.x, wall.get_height() * k))
+	var src := Rect2(0.0, 0.0, QArt.WALL_PLAYFIELD_PX, wall.get_height())
+	# Only inside the scene: never over the step bar above or the side panel.
+	var clip := Rect2(Vector2.ZERO, Vector2(_scene_width(), size.y))
+	_draw_region_clipped(wall, dest, src, clip)
+	if dest.end.y < size.y:
+		# A tall window: the floor's last band carries on to the bottom edge.
+		var band := Rect2(0.0, wall.get_height() - 60.0, QArt.WALL_PLAYFIELD_PX, 60.0)
+		_draw_region_clipped(wall, Rect2(dest.position.x, dest.end.y - 1.0, dest.size.x, size.y - dest.end.y + 1.0), band, clip)
+	return true
+
+
+## The part of `src` that lands inside `clip` when `src` is drawn into `dest`.
+func _draw_region_clipped(tex: Texture2D, dest: Rect2, src: Rect2, clip: Rect2) -> void:
+	var shown := dest.intersection(clip)
+	if shown.size.x <= 0.0 or shown.size.y <= 0.0:
+		return
+	var per := src.size / dest.size
+	draw_texture_rect_region(tex, shown, Rect2(src.position + (shown.position - dest.position) * per, shown.size * per))
+
+
+## The tank's outside in world units: the inside plus a wall each side and below.
+func _tank_outer(b: Bucket) -> Rect2:
+	var r := bucket_inner(b)
+	return Rect2(r.position.x - WALL, r.position.y, r.size.x + 2.0 * WALL, r.size.y + WALL)
+
+
+func _tank_tint(b: Bucket) -> Color:
+	return QArt.WATER_TANK_TINT if b.id == &"water" else Color.WHITE
+
+
+## Draws `tex` into `dest` (screen) as a nine-slice: the borders `m` (left, top, right, bottom, in
+## texture pixels) are scaled by `k` screen pixels per texture pixel, the middle stretches.
+func _nine_slice(ci: CanvasItem, tex: Texture2D, m: Array, dest: Rect2, k: float, modulate: Color) -> void:
+	var ts := tex.get_size()
+	var sx := [0.0, float(m[0]), ts.x - float(m[2]), ts.x]
+	var sy := [0.0, float(m[1]), ts.y - float(m[3]), ts.y]
+	var dx := [dest.position.x, dest.position.x + float(m[0]) * k, dest.end.x - float(m[2]) * k, dest.end.x]
+	var dy := [dest.position.y, dest.position.y + float(m[1]) * k, dest.end.y - float(m[3]) * k, dest.end.y]
+	for j in 3:
+		for i in 3:
+			var src := Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j])
+			var to := Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j])
+			if src.size.x <= 0.0 or src.size.y <= 0.0 or to.size.x <= 0.0 or to.size.y <= 0.0:
+				continue
+			ci.draw_texture_rect_region(tex, to, src, modulate)
+
+
+## The front trim layer: a child drawn after the painted head, so the head sits behind the tank's
+## front posts and rail at whatever depth it is dipped, and before the hardness marks and tongs.
+func _build_tank_front() -> void:
+	if QArt.tex(QArt.TANK_FRONT) == null:
+		return
+	_tank_front = Control.new()
+	_tank_front.name = "TankFront"
+	_tank_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tank_front.clip_contents = true
+	_tank_front.draw.connect(_draw_tank_fronts)
+	add_child(_tank_front)
+	if _head_overlay != null:
+		move_child(_tank_front, _head_overlay.get_index())
+	_update_tank_front()
+
+
+func _update_tank_front() -> void:
+	if _tank_front == null:
+		return
+	_tank_front.position = Vector2.ZERO
+	_tank_front.size = Vector2(_scene_width(), size.y)
+	_tank_front.queue_redraw()
+
+
+## Each tank's front trim, its bottom on the rear shell's bottom and as wide; its posts stand a
+## little above the rim, as painted.
+func _draw_tank_fronts() -> void:
+	var front := QArt.tex(QArt.TANK_FRONT)
+	var rear := QArt.tex(QArt.TANK_REAR)
+	if front == null:
+		return
+	var s := _world_scale()
+	var m: Array = QArt.TANK_FRONT_MARGINS
+	var k := WALL * s / float(m[0])
+	var rise := maxf(0.0, front.get_height() - (rear.get_height() if rear != null else front.get_height())) * k
+	for b in buckets:
+		var r := bucket_inner(b)
+		if r.end.x < -40.0 or r.position.x > WORLD.x + 40.0:
+			continue
+		var outer := _wr(_tank_outer(b))
+		outer = outer.grow_individual(0.0, rise, 0.0, 0.0)
+		_nine_slice(_tank_front, front, m, outer, k, _tank_tint(b))
 
 
 # --- Painted head (Morrie's layers) --------------------------------------------------------------

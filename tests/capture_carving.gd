@@ -1,8 +1,10 @@
 extends Node
 ## Screenshots of the carving minigame. Needs a display; on Linux use xvfb-run.
 ##   godot --path . res://tests/capture_carving.tscn -- --out=/tmp/carving
+##   add --size=1280x720 for another window size (default 1600x900)
 ## Writes <out>_start.png (fresh blank, saw lined up with its cut line), <out>_saw.png (part-way
-## through sawing, a lump falling), <out>_chisel.png (chisel aimed with the hammer charging and an
+## through sawing, a lump falling), <out>_top.png (the same moment with the work turned to its top
+## face), <out>_chisel.png (chisel aimed with the hammer charging and an
 ## overcut warning), <out>_file.png (filing the last of the waste), <out>_broken.png (a broken saw
 ## and its spares in the tool tray) and <out>_done.png (finished haft, with one gouge).
 
@@ -14,7 +16,12 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
-	get_window().size = Vector2i(1600, 900)
+	var win := Vector2i(1600, 900)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--size="):
+			var wh := arg.trim_prefix("--size=").split("x")
+			win = Vector2i(int(wh[0]), int(wh[1]))
+	get_window().size = win
 	await _frames(2)
 
 	var game := _open()
@@ -29,6 +36,12 @@ func _ready() -> void:
 	_play_until(game, player, func(g: CarvingMinigame) -> bool: return g.fell_cells > 300 and g.engaged and g.kerf_length > 6.0)
 	await _frames(3)
 	_shot(out + "_saw.png")
+	# The other view mid-carve: the top face up, then back to the side.
+	game.turn_to(1)
+	await _frames(3)
+	_shot(out + "_top.png")
+	game.turn_to(0)
+	await _frames(2)
 
 	# All sawing done: the chisel aimed slightly into the shape, hammer in the green.
 	_play_until(game, player, func(g: CarvingMinigame) -> bool: return g.role == CarvingMinigame.FILE)

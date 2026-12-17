@@ -3,7 +3,8 @@ extends Node
 ## xvfb-run.
 ##   godot --path . res://tests/capture_pressing.tscn -- --out=/tmp/pressing
 ##   add --size=1920x1080 for another window size (default 1280x720)
-## Writes <out>_crush.png (grade C hammer pulled half back over a big lump), <out>_swing.png (the
+## Writes <out>_idle.png (ore in the bin, die empty), <out>_hand.png (a lump in the paw over the
+## die), <out>_crush.png (grade C hammer pulled half back over a big lump), <out>_swing.png (the
 ## hammer half way down its swing after a full charge), <out>_brush.png (the powder
 ## heaped where it was crushed, the brush screeding it), <out>_pressed.png (a press that shows
 ## uneven columns and a lump left), <out>_even.png (a flat compact ready to take out) and
@@ -26,8 +27,20 @@ func _ready() -> void:
 	await _frames(2)
 	var game := _open_press()
 	var view: PressingView = game._view
+	# Idle: the ore still in the bin, nothing in the die.
+	_run(game, 0.2)
+	await _frames(3)
+	_shot(out + "_idle.png")
+	# A lump in the paw, held over the die.
+	game.pick_ore()
+	view.pointer = view.to_screen(Vector2(game.tray.width * 0.3, -6.0))
+	view.hover = &"die"
+	await _frames(3)
+	_shot(out + "_hand.png")
+	game.drop_ore(game.tray.width * 0.5 / game.lumps_total)
+	view.hover = &""
 	# Load every lump evenly.
-	var i := 0
+	var i := 1
 	while not game.bin.is_empty():
 		game.pick_ore()
 		game.drop_ore(game.tray.width * (i + 0.5) / game.lumps_total)

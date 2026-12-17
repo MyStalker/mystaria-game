@@ -52,6 +52,9 @@ var dev_drawer: CraftDevDrawer
 
 var _header: HBoxContainer
 var _title: Label
+## The painted heading over `_title` while it reads "Blacksmithing" (lit while hovered).
+var _title_art: TextureRect
+var _title_lit := false
 var _xp: UiXpBar
 var _tabs: Array[Button] = []
 var _top_divider: TextureRect
@@ -251,7 +254,22 @@ func _build_header() -> HBoxContainer:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	banner.add_child(_title)
+	# Morrie's painted BLACKSMITHING heading (09 shared UI) over the live label, which stays in the
+	# tree for screen readers and for every other title (Practice: ...). Idle, lit on hover.
+	_title_art = TextureRect.new()
+	_title_art.name = "TitleArt"
+	_title_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title_art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_title_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(_title_art)
+	banner.mouse_entered.connect(func() -> void:
+		_title_lit = true
+		_sync_title())
+	banner.mouse_exited.connect(func() -> void:
+		_title_lit = false
+		_sync_title())
 	header.add_child(banner)
+	_sync_title()
 	# Profession badge (the profession's item icon until it has art), level and XP bar.
 	_xp = UiXpBar.new()
 	_xp.custom_minimum_size.x = 460
@@ -334,8 +352,20 @@ func _set_mode(p_mode: Mode) -> void:
 		dev_drawer.visible = false
 	if mode != Mode.PRACTICE:
 		_title.text = "Blacksmithing"
+	_sync_title()
 	if in_run:
 		_step_bar.refresh()
+
+
+## Shows the painted heading for the plain "Blacksmithing" title (the label stays, invisible, for
+## screen readers); any other title is the live label alone.
+func _sync_title() -> void:
+	if _title_art == null:
+		return
+	var art := CraftSharedArt.heading(_title_lit, UiTokens.CRAFT_HEADING_ART_HEIGHT) if _title.text == "Blacksmithing" else null
+	_title_art.texture = art
+	_title_art.visible = art != null
+	_title.self_modulate.a = 0.0 if art != null else 1.0
 
 
 func _say(text: String) -> void:
@@ -887,6 +917,7 @@ func play_practice(recipe_id: StringName, step_id: StringName) -> void:
 	_clear_stage()
 	_set_mode(Mode.PRACTICE)
 	_title.text = "Practice: %s" % session.catalog.recipe(recipe_id).step(step_id).display_name
+	_sync_title()
 	_say("Practice: nothing is used up, recorded or paid.")
 	var ctx := CraftBench.context(recipe_id, step_id, {"session": session})
 	_open_minigame(ctx, _on_practice_finished.bind(ctx))

@@ -34,8 +34,8 @@ const ASH_COLOUR := Color("9a9590")
 const POWDER_COLOUR := Color("3c3434")
 const COAL := Color("1e1c1e")
 const BACKDROP := Color("161114")
-## Cracks on damaged coal (placeholder drawn in code over the coal art until Morrie paints
-## cracked coal): a dark split with a hot line down its middle.
+## Cracks on damaged coal: Morrie's registered crack overlays (SmeltingExtrasArt) on the painted
+## coal; drawn in code (a dark split with a hot line down its middle) without them.
 const CRACK := Color(0.04, 0.03, 0.03, 0.95)
 const CRACK_GLOW := Color(1.0, 0.55, 0.2, 0.85)
 const HAMMER_GOLD := Color("ffd84a")
@@ -58,6 +58,11 @@ var fx: SmeltingFx
 
 var _art: SmeltingFurnaceArt
 var _backdrop: Control
+## One-shot painted sprites in flight (hammer impact, a broken lump's puff, a spill's puff):
+## [stem, box point, age s, life s, size in box px]. Presentation only.
+var _oneshots: Array = []
+var _seen_swings := 0
+var _seen_spills := 0
 
 
 func _ready() -> void:
@@ -92,7 +97,48 @@ func advance_fx(dt: float) -> void:
 	if fx != null:
 		fx.reduced = AccessibilitySettings.reduced_effects()
 		fx.step(dt)
+	_step_oneshots(dt)
 	queue_redraw()
+
+
+## Watches the simulation for a landed blow and for coal spilled off the shovel, and plays the
+## painted burst or puff there (reads only; reduced effects skip them).
+func _step_oneshots(dt: float) -> void:
+	for s in _oneshots:
+		s[2] += dt
+	_oneshots = _oneshots.filter(func(s: Array) -> bool: return s[2] < s[3])
+	if game == null or not props():
+		return
+	var reduced := AccessibilitySettings.reduced_effects()
+	if game.hammer_swings != _seen_swings:
+		_seen_swings = game.hammer_swings
+		var blow: Dictionary = game.last_blow
+		if not reduced and not blow.is_empty() and int(blow.get("damaged", 0)) > 0:
+			var at: Vector2 = blow.get("point", Vector2.ZERO)
+			var r: float = game.cfg.hammer_head_radius
+			_oneshots.append(["coal_hammer_impact", at + Vector2(0, -r * 0.4), 0.0, SmeltingExtrasArt.IMPACT_LIFE, r * 4.0])
+			if int(blow.get("broken", 0)) > 0:
+				_oneshots.append(["coal_ash_puff", at + Vector2(0, -r), 0.0, SmeltingExtrasArt.PUFF_LIFE, r * 5.0])
+	var spills := game.spilled_on_floor + game.spilled_into_bed
+	if spills != _seen_spills:
+		if spills > _seen_spills and not reduced and game.shovel != null:
+			var at := to_box(pointer)
+			_oneshots.append(["coal_spill_puff", Vector2(clampf(at.x, 0.0, game.firebox.width), minf(at.y, game.firebox.height)), 0.0, SmeltingExtrasArt.PUFF_LIFE, game.cfg.hammer_head_radius * 5.0])
+		_seen_spills = spills
+
+
+## The one-shot sprites: each grows a little and fades over its life.
+func _draw_oneshots() -> void:
+	var k := box_scale()
+	for s in _oneshots:
+		var tex := SmeltingExtrasArt.tex(s[0])
+		if tex == null:
+			continue
+		var f: float = clampf(s[2] / s[3], 0.0, 1.0)
+		var w: float = s[4] * k * (0.85 + 0.3 * f)
+		var h := w * tex.get_height() / tex.get_width()
+		var c := to_screen(s[1])
+		draw_texture_rect(tex, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), false, Color(1, 1, 1, (1.0 - f) * (1.0 - f)))
 
 
 func has_art() -> bool:
@@ -256,6 +302,7 @@ func _draw() -> void:
 	_draw_bellows()
 	_draw_furnace()
 	_draw_coal()
+	_draw_oneshots()
 	_draw_thermometer()
 	_draw_panel()
 	_draw_bed_hint()
@@ -475,8 +522,15 @@ func _draw_crucible_art(chamber: Rect2, glow: Color) -> bool:
 	draw_texture_rect(rear, crucible_rear_rect(origin, k), false, lit)
 	var melt := clampf(game.melt, 0.0, 1.0)
 	var lr := crucible_liquid_rect()
-	# The solid charge: billets sinking into the pool as they melt.
-	if melt < 0.98:
+	# The solid charge: Morrie's registered billet (solid, slumping, a trace, then gone) in the
+	# crucible canvas, under the pool; the old stand-in lumps without it.
+	var billet := SmeltingExtrasArt.billet_stem(melt)
+	var billet_tex := SmeltingExtrasArt.tex(billet) if billet != "" else null
+	if billet_tex != null:
+		var bc := SmeltingExtrasArt.BILLET_CANVAS
+		var warm := Color.WHITE.lerp(glow, melt * 0.35) * Color(lit.r, lit.g, lit.b)
+		draw_texture_rect(billet_tex, Rect2(origin + bc.position * k, bc.size * k), false, warm)
+	elif melt < 0.98 and SmeltingExtrasArt.tex(SmeltingExtrasArt.BILLET_STAGES[0]) == null:
 		var lump := UiTheme.tex(UiTokens.SMELT_ASH[0])
 		if lump != null:
 			for i in 3:
@@ -545,7 +599,8 @@ func _draw_firebox(fb: Rect2, glow: Color, strength: float) -> void:
 		var r := p.r * k
 		var heavy := p.fuel > game.cfg.brush_push_max_fuel
 		if art and _draw_coal_art(p, c, r, glow, strength, heavy, flick_t):
-			_draw_cracks(p, c, r)
+			if not _draw_crack_art(p, c, r):
+				_draw_cracks(p, c, r)
 			continue
 		var pts := PackedVector2Array()
 		for s in 7:
@@ -601,7 +656,7 @@ func _draw_grain(c: Vector2, r: float, kind: int, pick: int, art: bool) -> void:
 
 ## A coal piece from the painted coal set, warmed by its own heat. False without the art.
 func _draw_coal_art(p: SmeltingFirebox.Piece, c: Vector2, r: float, glow: Color, strength: float, heavy: bool, t: float) -> bool:
-	var tex := UiTheme.tex(UiTokens.SMELT_COAL[int(p.look * 60.0) % UiTokens.SMELT_COAL.size()])
+	var tex := UiTheme.tex(coal_id(p))
 	if tex == null:
 		return false
 	var heat := strength
@@ -615,8 +670,14 @@ func _draw_coal_art(p: SmeltingFirebox.Piece, c: Vector2, r: float, glow: Color,
 		_coal_sprite(tex, c, r, (p.look - 0.5) * 0.7, p.look > 0.5, Color(glow.lightened(0.15), a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if heavy:
-		# Too heavy to brush: a pale rim (the brush stops against it).
-		draw_arc(c, r * 1.02, 0, TAU, 24, Color(0.9, 0.8, 0.65, 0.45), 2.0)
+		# Too heavy to brush: a rim (the brush stops against it). Morrie's painted oversize rim,
+		# faint so it marks without hiding the coal; the drawn pale ring without it.
+		var rim := SmeltingExtrasArt.tex("smelt_guide_oversize_rim")
+		if rim != null:
+			var s := r * 2.5
+			draw_texture_rect(rim, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, Color(1, 1, 1, 0.55))
+		else:
+			draw_arc(c, r * 1.02, 0, TAU, 24, Color(0.9, 0.8, 0.65, 0.45), 2.0)
 	return true
 
 
@@ -673,9 +734,17 @@ func _draw_brush() -> void:
 		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too heavy: hold Shift for the hammer", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 	elif game.firebox.brush_jammed and down:
 		_text(Vector2(r.position.x - 60, r.position.y - 28), "Too much coal to shove", UiTokens.MINIGAME_TEXT_SMALL, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
-	# Which way it sweeps.
+	# Which way it sweeps: Morrie's painted stroke arrow with its sweep end lit, or a drawn arrow.
 	var ay := r.position.y - 14.0
 	var ax := r.get_center().x
+	var guide := SmeltingExtrasArt.tex("smelt_guide_brush_direction") if props() else null
+	if guide != null:
+		var gw := 44.0
+		draw_set_transform(Vector2(ax, ay), 0.0, Vector2(gw / guide.get_width() * facing, gw / guide.get_width()))
+		draw_texture(guide, -guide.get_size() * 0.5)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		draw_colored_polygon(PackedVector2Array([Vector2(ax + facing * 26, ay), Vector2(ax + facing * 19, ay - 5), Vector2(ax + facing * 19, ay + 5)]), TEXT)
+		return
 	draw_line(Vector2(ax - facing * 10, ay), Vector2(ax + facing * 10, ay), TEXT, 2.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(ax + facing * 14, ay), Vector2(ax + facing * 7, ay - 4), Vector2(ax + facing * 7, ay + 4)]), TEXT)
 
@@ -886,6 +955,24 @@ func _draw_shovel() -> void:
 		_text(Vector2(b.x - blade_px, b.y + blade_px * 0.5 + 18.0), cap, UiTokens.MINIGAME_TEXT_SMALL, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, blade_px * 2.0)
 
 
+## The painted crack overlay registered to this piece's coal base, drawn with the same turn, flip
+## and scale as the coal. False when it has no crack yet is not drawn (no art).
+func _draw_crack_art(p: SmeltingFirebox.Piece, c: Vector2, r: float) -> bool:
+	var stage := crack_stage(game.firebox.damage_share(p))
+	if stage == 0:
+		return SmeltingExtrasArt.tex("smelt_coal_01_light") != null
+	var tex := SmeltingExtrasArt.crack(coal_id(p), stage)
+	if tex == null:
+		return false
+	_coal_sprite(tex, c, r, (p.look - 0.5) * 0.7, p.look > 0.5)
+	return true
+
+
+## Which of the six painted coal bases a piece wears (also picks its registered cracks).
+static func coal_id(p: SmeltingFirebox.Piece) -> String:
+	return UiTokens.SMELT_COAL[int(p.look * 60.0) % UiTokens.SMELT_COAL.size()]
+
+
 ## How many crack stages a piece shows: 0 whole, then 1, 2 and 3 as its durability drops past
 ## each third (a piece at 3 is one blow from breaking).
 static func crack_stage(damage: float) -> int:
@@ -952,7 +1039,13 @@ func _draw_hammer() -> void:
 	if under != null and box.breakable(under):
 		var pc := to_screen(under.pos)
 		var pr := under.r * k
-		draw_arc(pc, pr + 3.0, 0.0, TAU, 28, Color(1, 1, 1, 0.55), 1.5)
+		# The painted aim ring round the piece under the head (the drawn ring without it).
+		var ring := SmeltingExtrasArt.tex("smelt_guide_aim_ring") if props() else null
+		if ring != null:
+			var rs := (pr + 6.0) * 2.2
+			draw_texture_rect(ring, Rect2(pc - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false, Color(1, 1, 1, 0.8))
+		else:
+			draw_arc(pc, pr + 3.0, 0.0, TAU, 28, Color(1, 1, 1, 0.55), 1.5)
 		# Its durability: a short bar under it, shrinking with every blow.
 		var left := clampf(under.durability / maxf(under.durability_max, 0.0001), 0.0, 1.0)
 		var bar := Rect2(pc.x - pr, pc.y + pr + 5.0, pr * 2.0, 4.0)

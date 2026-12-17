@@ -137,6 +137,9 @@ var _focus_segments: Array[PackedVector2Array] = [PackedVector2Array(), PackedVe
 var _face_images: Array[Image] = [null, null]
 var _face_textures: Array[ImageTexture] = [null, null]
 var _face_drawn: Array[int] = [-1, -1]
+## Painted-face runs per face (see _face_art_runs), and the face state they were worked out for.
+var _art_runs: Array = [[], []]
+var _art_key: Array[int] = [-1, -1]
 var _rng := RandomNumberGenerator.new()
 var _fx_rng := RandomNumberGenerator.new()
 var _message_time: float = 0.0
@@ -162,6 +165,8 @@ var _cell_px: float = 6.0
 # --- Contract ------------------------------------------------------------------------------------
 
 func _start() -> void:
+	# The painted sprites are drawn below their painted size: sample their mipmaps.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	cfg = context.config as CarvingConfig
 	if cfg == null:
 		cfg = load("res://data/config/crafting/carving.tres")
@@ -1088,8 +1093,14 @@ func _draw() -> void:
 		return
 	# Bench top and the clamp (passive: two jaws holding the blank by its ends).
 	var bench := Rect2(_origin.x - 70.0, _origin.y + grid.y + 26.0, grid.x + 140.0, 34.0)
-	draw_rect(bench, BENCH)
-	draw_rect(Rect2(bench.position + Vector2(0, bench.size.y - 6.0), Vector2(bench.size.x, 6.0)), BENCH_DARK)
+	var board := CarvingArt.tex("woodworking_surface")
+	if board != null:
+		# Morrie's bench board, its clear middle under the work.
+		var bh := minf(bench.size.x * board.get_height() / board.get_width(), bench.end.y - _origin.y + 70.0)
+		draw_texture_rect(board, Rect2(bench.position.x, bench.end.y - bh, bench.size.x, bh), false)
+	else:
+		draw_rect(bench, BENCH)
+		draw_rect(Rect2(bench.position + Vector2(0, bench.size.y - 6.0), Vector2(bench.size.x, 6.0)), BENCH_DARK)
 	_draw_clamp(grid, bench)
 	_draw_block(grid)
 	if focus_held:
@@ -1221,7 +1232,73 @@ func face_texture(f: int, focus: bool = false) -> ImageTexture:
 
 
 func _draw_block(grid: Vector2) -> void:
-	draw_texture_rect(face_texture(face, focus_held), Rect2(_origin, grid), false)
+	_draw_face(face, Rect2(_origin, grid), focus_held)
+
+
+## Draws face `f` into `rect`: the cell colours (face_texture), then Morrie's painted faces sampled
+## cell by cell on the same grid: the finished Trufula face on every whole cell of the shape (as
+## the heartwood colour did, so the shape always reads apart from the waste), the stock log on the
+## waste (filed cells fading with their material). Cut-into shape cells and sawn end grain keep
+## their drawn colours.
+func _draw_face(f: int, rect: Rect2, focus: bool) -> void:
+	draw_texture_rect(face_texture(f, focus), rect, false)
+	var stock := CarvingArt.tex(CarvingArt.STOCK[f])
+	var done := CarvingArt.tex(CarvingArt.FINISHED[f]) if shape_id == CarvingArt.FINISHED_SHAPE else null
+	if stock == null:
+		return
+	var b := faces[f]
+	var cw := rect.size.x / b.w
+	var ch := rect.size.y / b.h
+	var sx := stock.get_width() / float(b.w)
+	var sy := stock.get_height() / float(b.h)
+	for run in _face_art_runs(f, focus):
+		var i0: int = run[0]
+		var i1: int = run[1]
+		var j: int = run[2]
+		var kind: int = run[3]
+		var t := stock
+		var a := kind / 4.0
+		if kind == 10:
+			if done == null:
+				continue
+			t = done
+			a = 1.0
+		elif focus:
+			a *= cfg.focus_waste_alpha
+		draw_texture_rect_region(t, Rect2(rect.position.x + i0 * cw, rect.position.y + j * ch, (i1 - i0) * cw, ch),
+			Rect2(i0 * sx, j * sy, (i1 - i0) * sx, sy), Color(1, 1, 1, a))
+
+
+## Runs of cells along each row that take the same paint: [i0, i1, row, kind], kind 10 for the
+## finished face, 1 to 4 for the stock at that many quarters of opacity (filed cells fade).
+## Worked out again only when the face changes.
+func _face_art_runs(f: int, focus: bool) -> Array:
+	var b := faces[f]
+	var key := b.revision * 2 + (1 if focus else 0)
+	if _art_key[f] == key:
+		return _art_runs[f]
+	var has_skin := b.skin.size() == b.w * b.h
+	var runs: Array = []
+	for j in b.h:
+		var start := 0
+		var prev := -1
+		for i in b.w + 1:
+			var kind := 0
+			if i < b.w:
+				var v := b.value(i, j)
+				if b.is_target(i, j):
+					if v >= 0.999:
+						kind = 10
+				elif v > 0.0 and not (has_skin and b.skin[j * b.w + i] == CarvingBlock.SKIN_END):
+					kind = clampi(ceili(clampf(v * 1.4, 0.0, 1.0) * 4.0), 1, 4)
+			if kind != prev:
+				if prev > 0:
+					runs.append([start, i, j, prev])
+				start = i
+				prev = kind
+	_art_runs[f] = runs
+	_art_key[f] = key
+	return runs
 
 
 ## Focus: the target's blocks drawn as a grid over the see-through waste.
@@ -1249,10 +1326,14 @@ func _draw_face_panel(font: Font) -> void:
 		return
 	var c := Vector2(x + 34.0, y + 34.0)
 	var r := 28.0
-	draw_circle(c, r, BARK_DARK)
-	draw_circle(c, r - 4.0, END_GRAIN)
-	for k in range(1, 5):
-		draw_arc(c, (r - 4.0) * k / 5.0, 0.0, TAU, 32, END_RING, 1.0)
+	var end_art := CarvingArt.tex("log_end")
+	if end_art != null:
+		draw_texture_rect(end_art, Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2), false)
+	else:
+		draw_circle(c, r, BARK_DARK)
+		draw_circle(c, r - 4.0, END_GRAIN)
+		for k in range(1, 5):
+			draw_arc(c, (r - 4.0) * k / 5.0, 0.0, TAU, 32, END_RING, 1.0)
 	# The face toward you: side at the front (bottom), top after a quarter turn.
 	var a := PI * 0.5 - face * PI * 0.5
 	draw_arc(c, r + 2.0, PI * 0.5 - 0.6, PI * 0.5 + 0.6, 12, OUTLINE, 3.0)
@@ -1263,7 +1344,7 @@ func _draw_face_panel(font: Font) -> void:
 	var th := Vector2(w, w * float(o.h) / o.w)
 	var rect := Rect2(Vector2(x, y + 74.0), th)
 	draw_rect(rect, Color(0, 0, 0, 0.35))
-	draw_texture_rect(face_texture(1 - face), rect, false)
+	_draw_face(1 - face, rect, false)
 	draw_string(font, rect.position + Vector2(0, th.y + 16.0), FACE_NAMES[1 - face], HORIZONTAL_ALIGNMENT_LEFT, w, 13, CraftUi.MUTED)
 
 
@@ -1285,11 +1366,16 @@ func _draw_review(font: Font, grid: Vector2) -> void:
 	var ry := (box.position.y + box.size.y + 30.0) if box != null else 200.0
 	var rw := CraftToolTray.WIDTH
 	var art := reference_art()
+	if art == null and shape_id == CarvingArt.FINISHED_SHAPE:
+		# Morrie's three-quarter render of the finished haft (candidate), for comparison.
+		art = CarvingArt.tex("trufula_haft_review")
 	draw_string(font, Vector2(rx, ry), "How it should look", HORIZONTAL_ALIGNMENT_LEFT, rw, 16, CraftUi.TEXT)
 	var panel := Rect2(rx, ry + 10.0, rw, rw * 0.5)
 	draw_rect(panel, Color(0, 0, 0, 0.3))
 	if art != null:
-		draw_texture_rect(art, panel, false)
+		var fit := minf(panel.size.x / art.get_width(), panel.size.y / art.get_height())
+		var asz := art.get_size() * fit
+		draw_texture_rect(art, Rect2(panel.get_center() - asz * 0.5, asz), false)
 	else:
 		var rpx := rw / (block.w * 1.15)
 		CarvingTurntable.draw(self, _review_target_boxes, review_angle, centre,
@@ -1399,6 +1485,8 @@ func _draw_tool() -> void:
 	var n := dir.orthogonal()
 	var px := _cell_px
 	var broken := not tool_ready(role)
+	if _draw_tool_art(dir, broken):
+		return
 	match role:
 		SAW:
 			# Blade from the cutting front back toward the handle, sliding with each stroke.
@@ -1449,6 +1537,56 @@ func _draw_tool() -> void:
 				draw_line(to_screen(p - n * t), to_screen(p + dir * 0.7 + n * t), STEEL_DARK, 1.0)
 				k += 0.8
 			_draw_handle(a, -dir, engaged)
+
+
+## Morrie's paw-held tools (candidates): the saw's front on the work point with its teeth along
+## the cut line, the chisel's edge on the work point, the file's toothed face centred on the
+## file's centre, each as long as the game's own blade, pointing along the tool's direction.
+## The chisel's mallet stays drawn, landing on the end of the painted handle. False when the art
+## is missing (the drawn tools are used).
+func _draw_tool_art(dir: Vector2, broken: bool) -> bool:
+	var tint := Color(0.6, 0.6, 0.62) if broken else Color.WHITE
+	match role:
+		SAW:
+			var t := CarvingArt.tex("carving_saw_paw")
+			if t == null:
+				return false
+			var slide := sin(_stroke_visual * 0.35) * 3.0 if engaged else 0.0
+			var front := work_point() + dir * slide
+			CarvingArt.draw_pointing(self, t, to_screen(front), CarvingArt.SAW_TIP, cfg.saw_blade_cells * _cell_px / CarvingArt.SAW_BLADE_PX, dir, tint)
+			if engaged:
+				draw_circle(to_screen(front - dir * cfg.saw_blade_cells * 1.2), maxf(4.0, _cell_px * 1.2), Color(1, 0.85, 0.6, 0.25))
+			return true
+		CHISEL:
+			var t := CarvingArt.tex("carving_chisel_paw")
+			if t == null:
+				return false
+			var n := dir.orthogonal()
+			var edge := work_point() + hammer.shake_offset()
+			var cells_per_px := 9.0 / CarvingArt.CHISEL_SHANK_PX
+			CarvingArt.draw_pointing(self, t, to_screen(edge), CarvingArt.CHISEL_EDGE, _cell_px * cells_per_px, dir, tint)
+			# The mallet, raised by the charge and coming down after a blow, onto the handle's end.
+			var raise := 0.0
+			if hammer.charging:
+				raise = 1.0 + hammer.charge * 4.0
+			elif _swing > 0.0:
+				raise = _swing * 3.0
+			var butt := edge - dir * (CarvingArt.CHISEL_BUTT_PX - CarvingArt.CHISEL_EDGE.x) * cells_per_px
+			var head_c := butt - dir * (1.8 + raise)
+			var head := PackedVector2Array([to_screen(head_c + n * 2.6 - dir * 1.1), to_screen(head_c + n * 2.6 + dir * 1.1),
+				to_screen(head_c - n * 2.6 + dir * 1.1), to_screen(head_c - n * 2.6 - dir * 1.1)])
+			draw_colored_polygon(head, STEEL_DARK)
+			draw_line(to_screen(head_c), to_screen(head_c + n * 9.0 - dir * 1.0), HEART_DARK, maxf(2.0, _cell_px * 0.7))
+			_draw_charge_bar(to_screen(tip) + Vector2(24, -70))
+			return true
+		FILE:
+			var t := CarvingArt.tex("carving_file_paw")
+			if t == null:
+				return false
+			var c := file_centre() + dir * (sin(_stroke_visual * 0.3) * 2.5 if engaged else 0.0)
+			CarvingArt.draw_pointing(self, t, to_screen(c), CarvingArt.FILE_CENTRE, cfg.file_length_cells * _cell_px / CarvingArt.FILE_BLADE_PX, dir, tint)
+			return true
+	return false
 
 
 func _draw_handle(at: Vector2, out: Vector2, held: bool) -> void:
@@ -1507,10 +1645,20 @@ func _tick_particles(dt: float) -> void:
 
 
 func _draw_particles() -> void:
+	var curl := CarvingArt.tex("chips_curl")
+	var sliver := CarvingArt.tex("chips_slivers")
+	var bark := CarvingArt.tex("chips_bark")
 	for p in _particles:
 		var c: Color = p.col
 		c.a = clampf(p.life, 0.0, 1.0)
 		var s: float = p.size * _cell_px
+		# Morrie's painted chips (candidates): curls from the saw, slivers from chisel and file,
+		# bark bits from falling lumps. Small, so a few read as one chip.
+		var chip: Texture2D = curl if p.curl else (bark if p.size >= 1.5 else sliver)
+		if chip != null:
+			var cs := Vector2(s * 1.6, s * 1.6 * 80.0 / 112.0)
+			draw_texture_rect(chip, Rect2(to_screen(p.pos) - cs * 0.5, cs), false, Color(1, 1, 1, c.a * 0.9))
+			continue
 		if p.curl:
 			draw_arc(to_screen(p.pos), s * 0.6, 0.0, PI * 1.4, 6, c, 1.5)
 		else:

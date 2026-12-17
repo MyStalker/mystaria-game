@@ -180,3 +180,25 @@ func test_sintering_has_no_drift_for_now() -> void:
 	for t in [0.0, 1.5, 3.0, 7.0, 11.0]:
 		check_eq(game.draught_offset(t), 0.0, "no push at %.1f s" % t)
 	game.queue_free()
+
+
+## The painted compact states only read the simulation: they follow the soak bar and the slump
+## meter, and the compacts glow only near the band.
+func test_compact_states_follow_soak_heat_and_slump() -> void:
+	var g := _open(_kit(CraftGrade.S, &"high"))
+	var view := g._view as SinteringView
+	g.melt = 0.0
+	g.burn_seconds = 0.0
+	g.temperature = g.band_min - 400.0
+	var st := view.compact_states()
+	check_eq(st.finished, 0.0, "nothing sintered at the start")
+	check_eq(st.soaking, 0.0, "and no glow well below the band")
+	check_eq(st.slumped, 0.0, "and no slump")
+	g.melt = 1.0
+	g.temperature = g.ideal
+	g.burn_seconds = g.cfg.burn_seconds_to_fail * 0.5
+	st = view.compact_states()
+	check_eq(st.finished, 1.0, "a full soak shows the sintered compacts")
+	check(st.soaking > 0.5, "they glow in the band")
+	check_near(st.slumped, 0.5, 0.001, "the slump state follows the slump meter")
+	g.queue_free()

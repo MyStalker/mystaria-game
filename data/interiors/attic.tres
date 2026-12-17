@@ -191,7 +191,7 @@ hotspot = &"exit"
 script = ExtResource("5_layer")
 id = &"bed"
 path = "res://assets/interiors/attic/layers/night/bed.png"
-rect = Rect2(707, 318, 449, 290)
+rect = Rect2(703, 317, 535, 312)
 hotspot = &"bed"
 
 [sub_resource type="Resource" id="layer_night_smelting"]

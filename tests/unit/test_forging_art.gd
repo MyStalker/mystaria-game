@@ -59,3 +59,31 @@ func test_art_changes_nothing_the_game_decides() -> void:
 		results.append([game.blows, snappedf(game.wp.match_ratio(), 0.0001), snappedf(game.temperature, 0.01)])
 		game.queue_free()
 	check_eq(results[0], results[1], "blows, match and heat are the same at both sizes")
+
+
+func test_morries_registered_cells_and_finished_silhouettes() -> void:
+	var art := preload("res://features/crafting/minigames/forging/forging_art.gd")
+	for shape in [&"hammer_head", &"chisel", &"shovel_blade", &"tongs"]:
+		var reg: Texture2D = art.registered(shape)
+		check(reg != null and reg.get_size() == Vector2(448, 256), "%s has registered paint on the 14x8 grid (32 px cells)" % shape)
+		check(art.registered_state(shape, &"hot") != null and art.registered_state(shape, &"warming") != null, "and its heat states")
+	check(art.registered(&"pickaxe_head") == null, "the crescent keeps its approved piece art, not the old stepped paint")
+	# Done lifts the piece off the grid as its finished silhouette; nothing the game decides changes.
+	var ctx := CraftBench.context(&"adamantite_hammer", &"forge", {"kit_grade": CraftGrade.S, "station_tier": &"high", "seed": 7})
+	var game := CraftBench.open(DEF.scene, ctx, self) as ForgingMinigame
+	game.size = Vector2(1920, 1080)
+	check_eq(game.release_item_id(), &"adamantite_hammer_head", "the step's own output names the silhouette")
+	check(game.release_texture() != null, "the Adamantite hammer head has its finished silhouette")
+	check(not game.showing_release(), "while forging the piece stays on the grid")
+	var player := ForgingBots.perfect()
+	for i in 7200:
+		if not game.running:
+			break
+		player.call(game, 1.0 / 60.0)
+		game.advance(1.0 / 60.0)
+	check(not game.running and not game.result.failed, "the perfect player finishes the head")
+	check(game.showing_release(), "after Done the finished silhouette is shown")
+	var hot := game.release_temperature()
+	game._release_seconds = 30.0
+	check(game.release_temperature() < hot, "and it keeps cooling on screen (looks only)")
+	game.queue_free()

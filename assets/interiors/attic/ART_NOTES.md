@@ -39,3 +39,17 @@ hotspot. Masks are Morrie's `hit-<id>.png` traces; distance maps were rebuilt fr
 layer after the lit object is drawn again over it, so a halo stays behind the barrel, anvil and
 clutter in front. The old flat `day/attic_day.png` and `night/attic_night.png` stay as a
 fallback for interiors without layers and are no longer drawn for the attic.
+
+## Four-post night bed (December 17, 2026)
+
+- `layers/night/bed.png` is now Morrie's `11_night_bed/attic_bed_night_four_post.png` (runtime,
+  821 x 479), placed at the day V2 bed rect `Rect2(703, 317, 535, 312)` in `data/interiors/attic.tres`
+  (was `Rect2(707, 318, 449, 290)`). The day bed is unchanged; the new bed shows at night only.
+- The old night bed had three posts, and its fourth post (knob, post and plank foot) was painted
+  into `layers/night/background.png` at about x 1146-1202, y 355-596. That stand-in was removed:
+  the wall, baseboard and floor were rebuilt row by row from the clean strips 58 px either side,
+  blended with a smoothstep cross-fade and a 3 px feather, and the window-sill corner the knob
+  covered was rebuilt from the sill and the wall beside it.
+- `night/attic_mask_bed.png` was regenerated as bed alpha x (1 - night casting alpha), the same
+  rule as the day mask, and `night/attic_sdf_bed_subpx.png` was rebuilt with
+  `tools/art/build_interior_sdf.py`. The casting bench still draws in front of the bed.
