@@ -111,9 +111,14 @@ class CarvingToolButton extends BaseButton:
 		var active := is_active()
 		# The plate behind the whole button (placeholder until Morrie's bespoke buttons).
 		var plate := Rect2(Vector2.ZERO, size)
-		draw_rect(plate, Color(0.10, 0.095, 0.12, 0.9))
-		var edge := UiTokens.GOLD if active else (Color(0.55, 0.47, 0.32, 0.9) if st == &"hover" else Color(0.32, 0.29, 0.3, 0.9))
-		draw_rect(plate, edge, false, 2.0 if active else 1.0)
+		var backing := CarvingArt.tex("button_selected" if active else ("button_hover" if st == &"hover" else ("button_disabled" if st == &"disabled" else "button_normal")))
+		if backing != null:
+			# Morrie's painted backing (candidate): the four states share one size.
+			draw_texture_rect(backing, plate, false)
+		else:
+			draw_rect(plate, Color(0.10, 0.095, 0.12, 0.9))
+			var edge := UiTokens.GOLD if active else (Color(0.55, 0.47, 0.32, 0.9) if st == &"hover" else Color(0.32, 0.29, 0.3, 0.9))
+			draw_rect(plate, edge, false, 2.0 if active else 1.0)
 		# Slot art with the icon.
 		var slot_rect := Rect2(Vector2(6, (size.y - SLOT.y) * 0.5), SLOT)
 		var slot := UiTheme.tex("ui_action_slot_" + String(st))
@@ -124,6 +129,8 @@ class CarvingToolButton extends BaseButton:
 		var tint := Color(0.62, 0.62, 0.66, 0.6) if st == &"disabled" else Color.WHITE
 		var icon_rect := Rect2(slot_rect.get_center() - ICON * 0.5, ICON)
 		var art: Texture2D = game.cfg.tool_icons.get(role, null)
+		if art == null:
+			art = CarvingArt.icon(role)
 		if art != null:
 			draw_texture_rect(art, icon_rect, false, tint)
 		else:
@@ -134,8 +141,15 @@ class CarvingToolButton extends BaseButton:
 			draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), Color(0.95, 0.3, 0.25), 3.0)
 		# Hotkey badge on the slot's corner.
 		var badge := Rect2(slot_rect.position + Vector2(-2, -2), Vector2(22, 22))
-		draw_rect(badge, Color(0.05, 0.05, 0.07, 0.95))
-		draw_rect(badge, UiTokens.GOLD if active else Color(0.75, 0.72, 0.66), false, 1.5)
+		var cap := CarvingArt.tex("keycap")
+		if cap != null:
+			draw_texture_rect(cap, badge.grow(1.0), false)
+			draw_rect(badge.grow(-3.0), Color(0.05, 0.05, 0.07, 0.75))
+			if active:
+				draw_rect(badge.grow(1.0), UiTokens.GOLD, false, 1.0)
+		else:
+			draw_rect(badge, Color(0.05, 0.05, 0.07, 0.95))
+			draw_rect(badge, UiTokens.GOLD if active else Color(0.75, 0.72, 0.66), false, 1.5)
 		draw_string(font, badge.position + Vector2(0, 17), str(CarvingMinigame.tool_hotkey(role)), HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 16,
 			UiTokens.GOLD if active else CraftUi.TEXT)
 		# Name, copies at hand, wear of the copy in hand.
@@ -152,6 +166,9 @@ class CarvingToolButton extends BaseButton:
 			draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), CraftToolTray._wear_colour(share))
 		else:
 			draw_rect(bar, Color(0.4, 0.4, 0.45, 0.5))
+		var frame := CarvingArt.tex("wear_frame")
+		if frame != null:
+			draw_texture_rect_region(frame, bar.grow(2.0), CarvingArt.WEAR_FRAME_REGION)
 
 
 ## Placeholder icons, drawn in code until Morrie's: a saw, a chisel and a file, each lying

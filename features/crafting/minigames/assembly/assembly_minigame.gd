@@ -81,6 +81,8 @@ var _top_len: float = 200.0
 # --- Contract ----------------------------------------------------------------------------------
 
 func _start() -> void:
+	# The painted sprites are drawn well below their painted size: sample their mipmaps.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	cfg = context.config as AssemblyConfig
 	if cfg == null:
 		cfg = load("res://data/config/crafting/assembly.tres")
@@ -372,17 +374,21 @@ func _draw() -> void:
 	var font := MinigameArt.font()
 	var w := size.x
 	var h := size.y
-	MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color(0.09, 0.085, 0.1))
 	var cx := w * 0.42
 	var bench_y := h * 0.78
-	# Workbench top.
-	# The haft fit hangs the handle down through a hole in the bench.
 	var gap := 50.0 if fit_name != &"tang" else 0.0
-	for side in [-1.0, 1.0]:
-		var x0: float = cx + gap * 0.5 if side > 0.0 else cx - 330.0
-		var width := 330.0 - gap * 0.5
-		draw_rect(Rect2(x0, bench_y, width, 26), BENCH)
-		draw_rect(Rect2(x0, bench_y + 26, width, 10), BENCH.darkened(0.3))
+	if not _draw_backdrop_art(bench_y):
+		MinigameArt.draw_backdrop(self, Rect2(Vector2.ZERO, size), Color(0.09, 0.085, 0.1))
+		# Workbench top.
+		# The haft fit hangs the handle down through a hole in the bench.
+		for side in [-1.0, 1.0]:
+			var x0: float = cx + gap * 0.5 if side > 0.0 else cx - 330.0
+			var width := 330.0 - gap * 0.5
+			draw_rect(Rect2(x0, bench_y, width, 26), BENCH)
+			draw_rect(Rect2(x0, bench_y + 26, width, 10), BENCH.darkened(0.3))
+	elif gap > 0.0:
+		# The hole through the painted bench top that the handle hangs down through.
+		draw_rect(Rect2(cx - gap * 0.4, bench_y, gap * 0.8, 24.0), Color(0.05, 0.04, 0.04, 0.75))
 	var travel := 90.0
 	var top: Vector2
 	if fit_name == &"tang":
@@ -400,32 +406,71 @@ func _draw() -> void:
 		draw_string(font, Vector2(cx - 220, h * 0.14), message, HORIZONTAL_ALIGNMENT_CENTER, 440, 17, CraftUi.WARN)
 
 
+## Morrie's painted assembly backdrop (candidate): cover the view with its bench top on the bench
+## line, under a light wash so the readouts stay legible. False when the art is missing.
+func _draw_backdrop_art(bench_y: float) -> bool:
+	var back := AssemblyArt.tex("assembly_backdrop")
+	if back == null:
+		return false
+	var ts := back.get_size()
+	var k := maxf(size.x / ts.x, maxf(bench_y / AssemblyArt.BACKDROP_BENCH_Y, (size.y - bench_y) / (ts.y - AssemblyArt.BACKDROP_BENCH_Y)))
+	var pos := Vector2((size.x - ts.x * k) * 0.5, bench_y - AssemblyArt.BACKDROP_BENCH_Y * k)
+	draw_texture_rect(back, Rect2(pos, ts * k), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.085, 0.1, 0.55))
+	return true
+
+
 ## Haft: the head lies across two bench blocks; the handle hangs down through its eye and its
 ## swell is driven into the eye. Returns where the handle's top end is.
 func _draw_haft(cx: float, bench_y: float, travel: float) -> Vector2:
 	var head_y := bench_y - 70.0
 	# Bench blocks with a gap for the handle.
-	draw_rect(Rect2(cx - 150, head_y + 16, 110, bench_y - head_y - 16), BENCH.lightened(0.1))
-	draw_rect(Rect2(cx + 40, head_y + 16, 110, bench_y - head_y - 16), BENCH.lightened(0.1))
+	var block := AssemblyArt.tex("haft_support_block")
+	for bx in [cx - 150.0, cx + 40.0]:
+		var br := Rect2(bx, head_y + 16, 110, bench_y - head_y - 16)
+		if block != null:
+			draw_texture_rect_region(block, br, AssemblyArt.BLOCK_REGION)
+		else:
+			draw_rect(br, BENCH.lightened(0.1))
 	var lift := (1.0 - clampf(seat, 0.0, 1.3)) * travel
 	var eye := Vector2(cx, head_y)
-	draw_set_transform(eye, deg_to_rad(tilt), Vector2.ONE)
 	# Handle: thin below the eye, swelling above it. Its swell shoulder sits `lift` above the eye.
 	var handle_top := -(lift + 150.0)
-	draw_rect(Rect2(-10, -lift + 6, 20, 230), WOOD)
-	draw_colored_polygon(PackedVector2Array([Vector2(-10, -lift + 6), Vector2(10, -lift + 6),
-		Vector2(15, -lift - 30), Vector2(15, handle_top), Vector2(-15, handle_top), Vector2(-15, -lift - 30)]), WOOD)
+	var frame := Transform2D(deg_to_rad(tilt), eye)
+	var haft_art := _haft_texture()
+	if haft_art != null:
+		# Painted haft: grip end down, the tenon end up through the eye. The dark notch is the
+		# swell's shoulder: it meets the seat mark when the handle is home.
+		var trufula := haft_art != AssemblyArt.tex("wooden_haft_side")
+		var src := AssemblyArt.TRUFULA_REGION if trufula else AssemblyArt.HAFT_REGION
+		AssemblyArt.draw_bar(self, frame, haft_art, src, Vector2(0, -lift + 236.0), Vector2(0, handle_top), 34.0 if trufula else 26.0)
+		draw_set_transform(eye, deg_to_rad(tilt), Vector2.ONE)
+		draw_line(Vector2(-12, -lift - 14.0), Vector2(12, -lift - 14.0), Color(WOOD_DARK, 0.8), 2.0)
+	else:
+		draw_set_transform(eye, deg_to_rad(tilt), Vector2.ONE)
+		draw_rect(Rect2(-10, -lift + 6, 20, 230), WOOD)
+		draw_colored_polygon(PackedVector2Array([Vector2(-10, -lift + 6), Vector2(10, -lift + 6),
+			Vector2(15, -lift - 30), Vector2(15, handle_top), Vector2(-15, handle_top), Vector2(-15, -lift - 30)]), WOOD)
 	draw_line(Vector2(-15, handle_top), Vector2(15, handle_top), WOOD_DARK, 3.0)
-	if split > 0.0:
-		draw_line(Vector2(0, handle_top), Vector2(3, handle_top + 130.0 * split), WOOD_DARK.darkened(0.5), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Pickaxe head: a long, slightly curved bar with points, the eye in the middle.
-	var head := PackedVector2Array([Vector2(cx - 200, head_y + 14), Vector2(cx - 120, head_y - 4),
-		Vector2(cx - 22, head_y - 14), Vector2(cx + 22, head_y - 14), Vector2(cx + 120, head_y - 4),
-		Vector2(cx + 200, head_y + 14), Vector2(cx + 120, head_y + 8), Vector2(cx + 22, head_y + 16),
-		Vector2(cx - 22, head_y + 16), Vector2(cx - 120, head_y + 8)])
-	draw_colored_polygon(head, STEEL)
-	draw_polyline(head + PackedVector2Array([head[0]]), STEEL_DARK, 2.0)
+	_draw_split(frame, handle_top, 1.0)
+	# The head: Morrie's painted pick or hammer head with the handle through its eye, else a long,
+	# slightly curved bar with points, the eye in the middle.
+	var head_art := AssemblyArt.head_for(context.step.inputs if context.step else {})
+	if head_art == AssemblyArt.tex("boughsteel_crescent_assembly_head"):
+		var k := AssemblyArt.CRESCENT_SCALE
+		draw_texture_rect(head_art, Rect2(eye - AssemblyArt.CRESCENT_EYE * k, head_art.get_size() * k), false)
+	elif head_art != null:
+		var k := AssemblyArt.HAMMER_HEAD_SCALE
+		var foot := Vector2(cx, head_y + 16.0)
+		draw_texture_rect(head_art, Rect2(foot - AssemblyArt.HAMMER_HEAD_FOOT * k, head_art.get_size() * k), false)
+	else:
+		var head := PackedVector2Array([Vector2(cx - 200, head_y + 14), Vector2(cx - 120, head_y - 4),
+			Vector2(cx - 22, head_y - 14), Vector2(cx + 22, head_y - 14), Vector2(cx + 120, head_y - 4),
+			Vector2(cx + 200, head_y + 14), Vector2(cx + 120, head_y + 8), Vector2(cx + 22, head_y + 16),
+			Vector2(cx - 22, head_y + 16), Vector2(cx - 120, head_y + 8)])
+		draw_colored_polygon(head, STEEL)
+		draw_polyline(head + PackedVector2Array([head[0]]), STEEL_DARK, 2.0)
 	# Seat mark: where the swell shoulder must reach.
 	draw_line(Vector2(cx - 40, head_y - 14), Vector2(cx + 40, head_y - 14), Color(SWEET, 0.8), 2.0)
 	_pivot = eye
@@ -433,28 +478,77 @@ func _draw_haft(cx: float, bench_y: float, travel: float) -> Vector2:
 	return eye + Vector2(0, handle_top).rotated(deg_to_rad(tilt))
 
 
+## The handle the step fits: the carved Trufula haft (carving pack) or the painted wooden handle.
+func _haft_texture() -> Texture2D:
+	var inputs: Dictionary = context.step.inputs if context.step else {}
+	if inputs.has(&"trufula_haft") and AssemblyArt.trufula_side() != null:
+		return AssemblyArt.trufula_side()
+	return AssemblyArt.tex("wooden_haft_side")
+
+
+## A split running from `from_y` along the handle (local frame `frame`), `dir` 1 down, -1 up, as
+## long as the split share says. Painted crack when there is art, else a line.
+func _draw_split(frame: Transform2D, from_y: float, dir: float) -> void:
+	if split <= 0.0:
+		return
+	var crack := AssemblyArt.tex("wood_split_overlay")
+	var len := (130.0 if dir > 0.0 else 150.0) * split
+	if crack != null:
+		# Kept near its painted proportions (it reads as a thin line when squashed) and lifted a
+		# little so the glowing edge shows against the dark handle.
+		var w := minf(len * AssemblyArt.SPLIT_REGION.size.y / AssemblyArt.SPLIT_REGION.size.x, 36.0)
+		AssemblyArt.draw_bar(self, frame, crack, AssemblyArt.SPLIT_REGION, Vector2(0, from_y), Vector2(3.0 * dir, from_y + dir * len), w, Color(1.35, 1.2, 1.1))
+	else:
+		draw_set_transform_matrix(frame)
+		draw_line(Vector2(0, from_y), Vector2(3.0 * dir, from_y + dir * len), WOOD_DARK.darkened(0.5), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## Tang: the blade stands in the vice, its tang pointing up; the handle with its ferrule is driven
 ## down onto the tang until the ferrule meets the shoulder. Returns where the handle's top end is.
 func _draw_tang(cx: float, bench_y: float, travel: float) -> Vector2:
 	# Vice jaws and the blade (a shovel blade, seen edge on as a plate).
-	draw_rect(Rect2(cx - 70, bench_y - 60, 40, 60), STEEL_DARK)
-	draw_rect(Rect2(cx + 30, bench_y - 60, 40, 60), STEEL_DARK)
+	var base := AssemblyArt.tex("vice_screw_base")
+	if base != null:
+		var bw := 170.0
+		var bh := bw * AssemblyArt.VICE_BASE_REGION.size.y / AssemblyArt.VICE_BASE_REGION.size.x
+		draw_texture_rect_region(base, Rect2(cx - bw * 0.5, bench_y + 6.0 - bh, bw, bh), AssemblyArt.VICE_BASE_REGION)
+	var jl := AssemblyArt.tex("vice_jaw_left")
+	var jr := AssemblyArt.tex("vice_jaw_right")
+	if jl != null and jr != null:
+		draw_texture_rect_region(jl, Rect2(cx - 70, bench_y - 60, 40, 60), AssemblyArt.JAW_LEFT_REGION)
+		draw_texture_rect_region(jr, Rect2(cx + 30, bench_y - 60, 40, 60), AssemblyArt.JAW_RIGHT_REGION)
+	else:
+		draw_rect(Rect2(cx - 70, bench_y - 60, 40, 60), STEEL_DARK)
+		draw_rect(Rect2(cx + 30, bench_y - 60, 40, 60), STEEL_DARK)
 	draw_rect(Rect2(cx - 28, bench_y - 110, 56, 110), STEEL)
 	var shoulder := Vector2(cx, bench_y - 110)
 	draw_line(shoulder + Vector2(-40, 0), shoulder + Vector2(40, 0), Color(SWEET, 0.8), 2.0)
 	var lift := (1.0 - clampf(seat, 0.0, 1.3)) * travel
+	var frame := Transform2D(deg_to_rad(tilt), shoulder)
 	draw_set_transform(shoulder, deg_to_rad(tilt), Vector2.ONE)
 	# The tang: a tapered spike (hidden in the handle once driven).
 	draw_colored_polygon(PackedVector2Array([Vector2(-7, 0), Vector2(7, 0), Vector2(2, -80), Vector2(-2, -80)]), STEEL_DARK)
 	# Handle with ferrule.
 	var bottom := -lift
 	var handle_top := bottom - 210.0
-	draw_rect(Rect2(-16, handle_top, 32, 210), WOOD)
-	draw_rect(Rect2(-18, bottom - 22, 36, 22), Color(0.72, 0.58, 0.32))
+	var haft_art := _haft_texture()
+	var ferrule := AssemblyArt.tex("ferrule_side")
+	if haft_art != null:
+		# Painted handle: grip end up, the end with the ferrule down on the tang.
+		var trufula := haft_art != AssemblyArt.tex("wooden_haft_side")
+		var src := AssemblyArt.TRUFULA_REGION if trufula else AssemblyArt.HAFT_REGION
+		AssemblyArt.draw_bar(self, frame, haft_art, src, Vector2(0, handle_top), Vector2(0, bottom), 34.0 if trufula else 32.0)
+		draw_set_transform(shoulder, deg_to_rad(tilt), Vector2.ONE)
+	else:
+		draw_rect(Rect2(-16, handle_top, 32, 210), WOOD)
+	if ferrule != null:
+		draw_texture_rect(ferrule, Rect2(-18, bottom - 22, 36, 22), false)
+	else:
+		draw_rect(Rect2(-18, bottom - 22, 36, 22), Color(0.72, 0.58, 0.32))
 	draw_line(Vector2(-16, handle_top), Vector2(16, handle_top), WOOD_DARK, 3.0)
-	if split > 0.0:
-		draw_line(Vector2(0, bottom - 22), Vector2(-3, bottom - 22 - 150.0 * split), WOOD_DARK.darkened(0.5), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_split(frame, bottom - 22, -1.0)
 	_pivot = shoulder
 	_top_len = -handle_top
 	return shoulder + Vector2(0, handle_top).rotated(deg_to_rad(tilt))
@@ -483,13 +577,19 @@ func _draw_hammer(top: Vector2) -> void:
 	var opts := {"tilt": angle * cfg.hammer_tilt_visual}
 	if hammer.swinging:
 		opts["trail"] = CraftHammerView.swing_start_pose(hammer)
-	CraftHammerView.draw(self, face, pose, cfg.hammer_length, opts)
+	if not SharedHammerArt.draw(self, face, pose, cfg.hammer_length, opts):
+		CraftHammerView.draw(self, face, pose, cfg.hammer_length, opts)
 	# A small marker over the handle's top: green when the hammer would land square.
 	var square := absf(aim + drift_offset() - handle_top()) <= square_tolerance
 	draw_circle(top + Vector2(0, -6), 5.0, Color(SWEET, 0.9) if square else Color(CraftUi.WARN, 0.9))
 	if _impact > 0.0 and not hammer.swinging:
 		var hit := _pivot + Vector2(0, -_top_len).rotated(deg_to_rad((_last_aim + _last_offset) * fit.tilt_degrees_per_offset))
-		draw_circle(hit, 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
+		var sparks := AssemblyArt.tex("seating_impact_sparks")
+		if sparks != null:
+			var ks := 0.35 + 0.15 * _impact
+			draw_texture_rect(sparks, Rect2(hit - AssemblyArt.SPARKS_ORIGIN * ks, sparks.get_size() * ks), false, Color(1, 1, 1, _impact))
+		else:
+			draw_circle(hit, 18.0 * _impact, Color(1, 0.95, 0.7, 0.5 * _impact))
 
 
 ## Screen x of a hammer `widths` handle widths from the centre, matching how far the top of a
