@@ -186,7 +186,7 @@ func _build_frame() -> void:
 	_catalogue.recipe_selected.connect(_select_recipe)
 	_recipe_page = CraftRecipePage.new()
 	_recipe_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_recipe_page.craft_pressed.connect(_on_craft)
+	_recipe_page.craft_pressed.connect(_on_craft_pressed)
 	_recipe_page.guide_pressed.connect(_open_guide)
 	_recipe_page.practice_pressed.connect(_start_practice)
 
@@ -467,6 +467,63 @@ func _set_transmutations(known: bool) -> void:
 
 
 # --- A run --------------------------------------------------------------------------------------
+
+## How many times the recipe's coal Rascal should carry into a craft that burns coal (Stalker,
+## 2026-12-17: "Add a warning strongly suggesting the player enter with triple the minimum coal
+## amount to craft if they begin to craft while missing coal"). The furnace eats more coal while
+## it smelts; with none left the fire dies and the step is an F.
+const COAL_SAFETY_MULTIPLE := 3
+
+
+## The Craft button: warns first when Rascal carries less coal than COAL_SAFETY_MULTIPLE times
+## what the recipe uses (the player can still go ahead).
+func _on_craft_pressed(recipe_id: StringName, quantity: int) -> void:
+	var warn := coal_warning(recipe_id, quantity)
+	if warn.is_empty():
+		_on_craft(recipe_id, quantity)
+	else:
+		_show_coal_warning(recipe_id, quantity, warn)
+
+
+## {} when there is coal enough, else {"need", "have", "suggest"}: `need` the coal the recipe takes
+## for `quantity`, `suggest` that plus twice one craft's worth (triple for the one played by hand;
+## copies from records burn no extra coal).
+func coal_warning(recipe_id: StringName, quantity: int = 1) -> Dictionary:
+	var recipe := session.catalog.recipe(recipe_id)
+	if recipe == null:
+		return {}
+	var per := 0
+	var burns := false
+	for s: CraftStepDef in recipe.steps:
+		per += int(s.inputs.get(&"coal", 0))
+		burns = burns or s.operation in [&"smelt", &"sinter"]
+	if per <= 0 or not burns:
+		return {}
+	var need := per * maxi(quantity, 1)
+	var suggest := need + per * (COAL_SAFETY_MULTIPLE - 1)
+	var have := session.store.count(&"coal") if session.store != null else 0
+	if have >= suggest:
+		return {}
+	return {"need": need, "have": have, "suggest": suggest}
+
+
+func _show_coal_warning(recipe_id: StringName, quantity: int, warn: Dictionary) -> void:
+	_clear_stage()
+	_set_mode(Mode.CHOICE)
+	var card := _card()
+	var box: VBoxContainer = card[1]
+	box.add_child(CraftSkin.label("Bring more coal first", "HeadingLabel"))
+	var short: bool = warn.have < warn.need
+	var lead: String = "You have %d coal, and this craft needs %d just to start." % [warn.have, warn.need] if short \
+			else "You have %d coal. This craft takes %d, but the furnace burns more while it smelts." % [warn.have, warn.need]
+	box.add_child(CraftSkin.label(lead, "CraftWarn", true))
+	box.add_child(CraftSkin.label("We strongly suggest carrying at least %d coal (three times the minimum). If the fire runs out of coal it dies, and the step ends as an F." % warn.suggest, "CraftBody", true))
+	var row := CraftSkin.hbox(UiTokens.SPACE_M)
+	box.add_child(row)
+	row.add_child(CraftSkin.button("Back", _go_home, "CraftSecondaryButton", UiTokens.CRAFT_ACTION_BUTTON))
+	row.add_child(CraftSkin.button("Craft anyway", func() -> void: _on_craft(recipe_id, quantity), "CraftPrimaryButton", UiTokens.CRAFT_ACTION_BUTTON))
+	_center_on_stage(card[0])
+
 
 ## Up to 99 at once (Stalker, December 16): with a record for every step they all come from
 ## records; otherwise the first is played by hand and the rest come from the records it leaves.

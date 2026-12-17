@@ -198,3 +198,35 @@ func test_failed_chip_has_a_cross() -> void:
 	check(chips[0].cross, "the failed chip shows a cross as well as F")
 	check(not chips[1].cross, "untouched chips do not")
 	_cleanup(screen)
+
+
+func test_craft_warns_when_carrying_less_than_triple_the_coal() -> void:
+	var screen := _screen([[&"iron_ore", 12], [&"coal", 4]])
+	await get_tree().process_frame
+	var warn := screen.coal_warning(&"boughsteel_billets")
+	check_eq(warn.get("need"), 3, "billets take 3 coal")
+	check_eq(warn.get("suggest"), 9, "the warning asks for three times that")
+	screen._on_craft_pressed(&"boughsteel_billets", 1)
+	check(screen.run == null, "the craft waits for the player")
+	var text := " ".join(_labels(screen))
+	check(text.contains("strongly suggest") and text.contains("9 coal"), "the warning suggests 9 coal: %s" % text)
+	var go := _find_button(screen, "Craft anyway")
+	check(go != null, "the player can still go ahead")
+	if go != null:
+		go.pressed.emit()
+	check(screen.run != null, "and then the craft starts")
+	_cleanup(screen)
+	var stocked := _screen([[&"iron_ore", 12], [&"coal", 9]])
+	await get_tree().process_frame
+	check(stocked.coal_warning(&"boughsteel_billets").is_empty(), "no warning with 9 coal")
+	_cleanup(stocked)
+
+
+func _find_button(node: Node, text: String) -> Button:
+	if node is Button and (node as Button).text == text:
+		return node
+	for c in node.get_children():
+		var b := _find_button(c, text)
+		if b != null:
+			return b
+	return null
