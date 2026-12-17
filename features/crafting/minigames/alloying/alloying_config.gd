@@ -44,6 +44,11 @@ extends Resource
 ## grade sizes all come from the smelting settings, so both shovels handle alike). Leave it on
 ## data/config/crafting/smelting.tres.
 @export var shovel_config: SmeltingConfig
+## Alloying's shovel holds its grains a little better than the furnace's (Stalker, 2026-12-17:
+## "just slightly easier to move metal pieces around in alloying without spilling"): grip x this,
+## and the blade pitches x shovel_wobble_scale under a jerk or a hard stop.
+@export var shovel_grip_scale: float = 1.2
+@export var shovel_wobble_scale: float = 0.8
 ## Cells of powder the best shovel (power 1.00) carries in one shovelful; times the shovel's power
 ## (the C shovel, power 0.70, carries 210: 1,050 g against the S shovel's 1,500 g).
 @export var shovel_capacity_cells: float = 300.0

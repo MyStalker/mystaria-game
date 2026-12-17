@@ -662,3 +662,29 @@ func test_putting_down_keeps_what_is_in_the_cups() -> void:
 	check_eq([again.cup_cells[0], again.cup_cells[1]], cups, "the cups are as they were left")
 	check_eq([again.cup_kind[0], again.cup_kind[1]], [0, 1], "each with its own ingredient")
 	again.queue_free()
+
+
+func test_right_click_empties_the_shovel_back_into_its_supply() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	check(_carry_to(game, AlloyingBots._supply_point(game, 1)), "it reaches the coal")
+	game.start_scooping(1)
+	_advance(game, 0.5)
+	game.stop_scooping()
+	check(game.shovel_cells() > 0.0, "the shovel holds coal")
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	ev.position = game.size * 0.5
+	game._gui_input(ev)
+	check(game.shovel.is_empty(), "a right click empties it")
+	check_eq(game.cells_of(1), 0.0, "nothing went into the bin")
+	check(Array(game.cup_cells).all(func(n: int) -> bool: return n == 0), "or into a cup")
+	game.queue_free()
+
+
+func test_alloying_shovel_is_a_little_steadier_than_the_furnace_one() -> void:
+	var game := _open(&"boughsteel", _kit(CraftGrade.S, &"high"))
+	var sc := game.cfg.shovel_settings()
+	check(game.shovel.grip > sc.shovel_grip, "it grips its grains better than at the furnace")
+	check(game.shovel.wobble < sc.shovel_wobble, "and pitches less under a jerk")
+	game.queue_free()

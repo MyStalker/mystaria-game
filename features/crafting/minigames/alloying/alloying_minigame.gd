@@ -16,7 +16,8 @@ extends CraftMinigame
 ##   Left click elsewhere          tip the shovel out: the grains pour off the tip (the dashed
 ##                                 line) into the cup under it, where its scale weighs them
 ##   Left click a cup              (shovel empty) tip the whole cup into the mixing bin below it
-##   Right click a cup             scoop a little back out of it into its supply
+##   Right click (shovel loaded)   empty the shovel straight back into its supply (Stalker, Dec 17)
+##   Right click a cup             (shovel empty) scoop a little back out of it into its supply
 ##   Hold left click in the bin    (shovel empty) stir with the paddle
 ##   Space                         tip the charge out and end the step
 ##   Cups   two measuring cups, each on a scale that weighs it live. A cup holds one ingredient
@@ -196,6 +197,7 @@ func _guide_lines() -> Array[String]:
 	lines.append("%s: the recipe book on the bench (bottom left) lists its proportions. Each share counts as exact within %.1f points." % [mix.display_name, ratio_tolerance * 100.0])
 	lines.append("The shovel works as at the furnace: it follows the mouse a little behind. Hold left click with it in a supply to fill it (%s with this shovel; let go sooner for less), carry it calmly over a measuring cup and left click to tip it in; the grains pour off the tip (the dashed line). The scale under the cup weighs them. A cup holds one ingredient at a time." % grams_text(shovel_capacity))
 	lines.append("Carry it calmly: a jerk, a hard stop or tilting it too far throws grains off. They go back to their supply, unless they fall into the mixing bin. The mouse wheel tilts the blade a little. A better shovel is bigger and carries more.")
+	lines.append("Right click with grains on the shovel to empty it straight back into its supply.")
 	lines.append("Right click a cup to scoop a little back out. Its Dump back button pours it all back into the supply.")
 	lines.append("With the shovel empty, left click a cup to tip it into the mixing bin. The bin only goes back to the supply while it holds one ingredient%s." % (" (or transmute it apart, for mana)" if context.transmutation_known else ""))
 	lines.append("With the shovel empty, hold left click in the bin and move to stir. Fully mixed at %d%% evenness." % roundi(evenness_full * 100.0))
@@ -346,6 +348,19 @@ func set_tip_column(column: float) -> void:
 
 func stop_tip() -> void:
 	tipping = -1
+
+
+## Right click with grains on the shovel: they all go back to their supply. Returns cells.
+func empty_shovel_back() -> int:
+	if not accepting_input() or shovel.is_empty() or shovel.tipping():
+		return 0
+	var kind := shovel.load_kind()
+	stop_scooping()
+	var n := roundi(shovel.empty_back())
+	if n > 0:
+		_warn("Emptied %s of %s back into its supply." % [grams_text(n), mix.label(kind).to_lower()])
+		play_sound(&"alloy_pour")
+	return n
 
 
 ## Right click on a cup: scoops a little (scoop_cells) back out into its supply. Returns cells.
@@ -703,8 +718,10 @@ func _build_shovel() -> void:
 	shovel_size = pow(maxf(power, 0.05), sc.shovel_size_exponent)
 	shovel = AlloyingShovel.new(sc, context.rng_seed + 13)
 	shovel.set_size(shovel_size)
-	shovel.grip = sc.shovel_grip
-	shovel.wobble = sc.shovel_wobble
+	# A little steadier than at the furnace (Stalker, Dec 17: "make it just slightly easier to move
+	# metal pieces around in alloying without spilling").
+	shovel.grip = sc.shovel_grip * cfg.shovel_grip_scale
+	shovel.wobble = sc.shovel_wobble * cfg.shovel_wobble_scale
 	shovel.bin = bin_box()
 	shovel.bin_clearance = cfg.bin_clearance
 	shovel.scale_overhang = cfg.scale_overhang
@@ -915,7 +932,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
 		var cup := cup_at(mb.position)
-		if cup >= 0:
+		if not shovel.is_empty() and not shovel.tipping():
+			empty_shovel_back()
+		elif cup >= 0:
 			scoop_back(cup)
 		accept_event()
 		return
@@ -944,7 +963,7 @@ func controls_hint() -> String:
 	if shovel.tipping():
 		return "Tipping the shovel out"
 	if not shovel.is_empty():
-		return "Left click over a cup: tip the shovel into it     Mouse wheel: tilt     Hold left click in its supply: more"
+		return "Left click over a cup: tip the shovel into it     Right click: empty it back     Mouse wheel: tilt     Hold left click in its supply: more"
 	return "Hold left click in a supply: fill the shovel     Left click a cup: tip it into the bin     Hold left click in the bin: stir     Space: tip the charge out"
 
 

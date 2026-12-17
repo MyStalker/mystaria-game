@@ -149,3 +149,16 @@ func _hit(p: Piece) -> Dictionary:
 	if p.pos.y >= bounds.end.y or p.pos.x < bounds.position.x - 40.0 or p.pos.x > bounds.end.x + 40.0:
 		return {"where": &"floor", "index": -1}
 	return {}
+
+
+## Right click with a load (Stalker, 2026-12-17: "let right click allow you to empty your shovel
+## back into the supply"): every grain on the blade goes straight back to its supply. Returns the
+## cells taken off. Grains already falling land as usual.
+func empty_back() -> float:
+	var cells := 0.0
+	for i in range(pieces.size() - 1, -1, -1):
+		var p := pieces[i]
+		if p.on_blade:
+			cells += p.fuel
+			pieces.remove_at(i)
+	return cells
