@@ -552,9 +552,53 @@ func _on_debug_flag(flag: StringName, enabled: bool) -> void:
 		_seed_label.visible = enabled
 
 
+## Tab (toggle_inventory) always closes the pack window, whatever has focus inside it (a slot, the
+## search box, a page tab, the level-up buttons) and even mid-drag. It is caught here, before the
+## GUI, because Godot's own focus navigation treats Tab as ui_focus_next and would swallow it
+## before _unhandled_input (Stalker, Dec 17: "Make sure tab always closes menus opened by hitting
+## tab"). Opening stays in _unhandled_input so a screen that owns the keyboard (the workshop)
+## still keeps Tab from opening the pack over it. The only exception: a key bound to the pack that
+## types (I) still types into a focused text field; Tab itself does not type in the search box,
+## so it closes.
+func _input(event: InputEvent) -> void:
+	if inventory_window == null or not inventory_window.visible:
+		return
+	if not event.is_action_pressed(&"toggle_inventory"):
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is TextEdit:
+		return
+	if focus is LineEdit and event is InputEventKey and not _is_tab_key(event as InputEventKey):
+		return
+	close_inventory_window()
+	get_viewport().set_input_as_handled()
+
+
+## Closes the pack window cleanly: cancels a drag in progress (the item stays where it was) and
+## lets go of keyboard focus inside the window, so nothing hidden keeps Tab or the arrow keys.
+func close_inventory_window() -> void:
+	if inventory_window == null:
+		return
+	var vp := get_viewport()
+	if vp != null:
+		if vp.gui_is_dragging():
+			vp.gui_cancel_drag()
+		var focus := vp.gui_get_focus_owner()
+		if focus != null and (focus == inventory_window or inventory_window.is_ancestor_of(focus)):
+			focus.release_focus()
+	inventory_window.visible = false
+
+
+static func _is_tab_key(key: InputEventKey) -> bool:
+	return key.keycode == KEY_TAB or key.physical_keycode == KEY_TAB
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_inventory"):
-		inventory_window.visible = not inventory_window.visible
+		if inventory_window.visible:
+			close_inventory_window()
+		else:
+			inventory_window.visible = true
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel"):
 		# Escape closes the open window first; with nothing open it reaches the pause menu.
@@ -562,7 +606,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			tutorial_window.dismiss()
 			get_viewport().set_input_as_handled()
 		elif inventory_window.visible:
-			inventory_window.visible = false
+			close_inventory_window()
 			get_viewport().set_input_as_handled()
 
 

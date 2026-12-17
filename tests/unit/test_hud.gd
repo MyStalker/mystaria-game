@@ -269,6 +269,74 @@ func test_pack_window_opens_and_moves_stacks_to_the_shimmer() -> void:
 	await _cleanup()
 
 
+func _press_key(keycode: Key, unicode: int = 0) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = keycode
+		ev.physical_keycode = keycode
+		ev.unicode = unicode if down else 0
+		ev.pressed = down
+		Input.parse_input_event(ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _first_focusable_button(node: Node) -> Control:
+	for c in node.get_children():
+		if c is BaseButton and (c as Control).focus_mode != Control.FOCUS_NONE and (c as Control).is_visible_in_tree():
+			return c
+		var found := _first_focusable_button(c)
+		if found != null:
+			return found
+	return null
+
+
+## Stalker, Dec 17: Tab always closes the menu it opened, whatever has focus inside it.
+func test_tab_always_closes_the_pack_window() -> void:
+	_make_world()
+	await _settle()
+	var window := world.hud.inventory_window
+	var vp := world.hud.get_viewport()
+	await _press_key(KEY_TAB)
+	check(window.visible, "Tab opens the pack window")
+	# Focus in the search box: Godot's focus navigation would otherwise eat Tab.
+	window.search_box.grab_focus()
+	check(window.search_box.has_focus(), "the search box has focus")
+	await _press_key(KEY_TAB)
+	check(not window.visible, "Tab closes the pack even with the search box focused")
+	check(vp.gui_get_focus_owner() == null or not window.is_ancestor_of(vp.gui_get_focus_owner()),
+			"and nothing hidden keeps focus")
+	# I, the other pack key, still types into the search box instead of closing it.
+	await _press_key(KEY_TAB)
+	check(window.visible, "Tab opens it again")
+	window.search_box.grab_focus()
+	await _press_key(KEY_I, "i".unicode_at(0))
+	check(window.visible, "I typed into the focused search box does not close the pack")
+	await _press_key(KEY_TAB)
+	check(not window.visible, "but Tab does")
+	# Any focusable button inside the window.
+	await _press_key(KEY_TAB)
+	var button := _first_focusable_button(window)
+	if button != null:
+		button.grab_focus()
+		await _press_key(KEY_TAB)
+		check(not window.visible, "Tab closes it with a button inside focused (%s)" % button.name)
+		await _press_key(KEY_TAB)
+	# Mid-drag: the drag is cancelled and the window closes.
+	check(window.visible, "open for the drag check")
+	(window.pack_buttons[0] as Control).force_drag({"test": true}, null)
+	check(vp.gui_is_dragging(), "a drag is in progress")
+	await _press_key(KEY_TAB)
+	check(not window.visible, "Tab closes it mid-drag")
+	check(not vp.gui_is_dragging(), "and the drag is cancelled")
+	# Opened another way (the level-up notice), Tab still closes it.
+	window.open_level_up()
+	await _settle()
+	await _press_key(KEY_TAB)
+	check(not window.visible, "Tab closes the pack opened on its Level Up page")
+	await _cleanup()
+
+
 func test_clicks_on_hud_buttons_do_not_dig() -> void:
 	_make_world()
 	await physics_frames(2)
