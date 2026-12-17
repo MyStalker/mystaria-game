@@ -6,6 +6,22 @@ configurable values, architectural decisions, deviations from approved design an
 
 ---
 
+## 2026-12-16: Fire plume and D-scale art on by default
+
+Stalker: enable both by default instead of behind flags.
+
+- `SmeltingFxTuning.plume_enabled` is now true; `--fire-plume` is gone.
+- D-scale art and spacing are on; `--d-art`, `--d-spacing` and `--d-scale` are gone.
+  `DScaleDemo.art_override` / `spacing_override` remain for tests and captures
+  (`capture_d_scale.tscn -- --spacing-off` for the 32-unit comparison shots).
+- Hub and practice room now draw the painted floor, walls and trim with the D art and spacing
+  (`CaveArtFeature.ROOM_KINDS`).
+- Fixed hard-edged dark squares at wall corners and ledges: `LightOccluderField` no longer puts
+  occluders on the visible wall ring, only on the rock behind it. Tradeoff: light now passes
+  one-cell-thick walls visually (sight and lit-cell rules are unchanged).
+
+---
+
 ## 2026-12-16: Coal veins fitted to the wall, D-scale art test
 
 Branch `claude/d-scale-coal`, from `claude/ui-cave-combined`. Stalker: "proceed with the coal and

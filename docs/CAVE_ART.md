@@ -80,23 +80,23 @@ records the source sheet, its hash and the crop box for every sprite.
 python3 tools/cave_art/extract_cave_art.py <folder with the six unzipped packs> .
 ```
 
-## D-scale test (off by default)
+## D-scale art (on by default)
 
-Morrie's D-scale art test (2026-12-15/16) can be switched on from the command line; nothing
-changes without a flag, and Grid.TILE_SIZE stays 32.
+Morrie's D-scale art (2026-12-15/16) is on by default since 2026-12-16; Grid.TILE_SIZE stays 32.
+It applies in caves, the hub and the practice room. The hub and practice room get the painted
+floor, walls and trim only (no cave props, lights or dimming).
 
-- `--d-art`: the high-detail cave art (`assets/environment/cave_d/`, about 6 image px per world
+- Art: the high-detail cave art (`assets/environment/cave_d/`, about 6 image px per world
   px, same names, world sizes and pivots) plus the 384 px Rascal and kobold runt facings
   (`assets/characters_d/`). Draw code scales each texture by `CaveArtLibrary.ppu_of()` /
   `flame_ppu()`, never a global density.
-- `--d-spacing`: presentation only. The camera zooms by 4/3 (cells look 42.7 px apart at the
+- Spacing: presentation only. The camera zooms by 4/3 (cells look 42.7 px apart at the
   same screen size), and every character drawn through `CharacterSprites`, its shadow and
   Rascal's carried lantern are drawn at 3/4, so actors keep their size on screen. Map,
   collision, reach, sight and fog stay in 32 px cells. Fixed lights and props grow with the world.
-- `--d-scale`: both.
-- `features/cave_art/d_scale_demo.gd` applies the switches; `tests/unit/test_d_scale.gd` checks
+- `features/cave_art/d_scale_demo.gd` applies both; `tests/unit/test_d_scale.gd` checks
   them; `tests/capture_d_scale.tscn` takes the comparison shots
-  (`-- --out=/tmp/d32 --d-art` and `-- --out=/tmp/d43 --d-scale --fixtures=/tmp/d32/fixtures.json`).
+  (`-- --out=/tmp/d32 --spacing-off` and `-- --out=/tmp/d43 --fixtures=/tmp/d32/fixtures.json`).
 - Import: `python3 -I tools/cave_art/import_d_detail.py <hidetail> <wide> <runt> .` copies the art
   and writes `cave_d_manifest.json` and `characters_d.json`. The supplied wall strips had a
   corrupted patch, so the tool rebuilds them from the hidetail run modules, and it uses the wide

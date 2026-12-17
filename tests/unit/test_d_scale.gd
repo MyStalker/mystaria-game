@@ -1,6 +1,5 @@
 extends TestCase
-## The D-scale demo (features/cave_art/d_scale_demo.gd, Morrie's D-scale art test): off unless a
-## flag is on; the D art keeps the base names and world sizes but draws at its own density; the
+## The D-scale demo (features/cave_art/d_scale_demo.gd, Morrie's D-scale art test): on by default; the D art keeps the base names and world sizes but draws at its own density; the
 ## spacing switch only zooms the camera by 4/3 and draws characters at 3/4, so they keep their
 ## size on screen while the map, collision and reach stay in 32 px cells.
 
@@ -12,10 +11,10 @@ func _reset() -> void:
 	CharacterSprites.actor_scale = 1.0
 
 
-func test_off_by_default() -> void:
-	check(not DScaleDemo.art_on(), "D art is off without a flag")
-	check(not DScaleDemo.spacing_on(), "D spacing is off without a flag")
-	check(CaveArtLibrary.shared() == CaveArtLibrary.base(), "the game uses the base cave art")
+func test_on_by_default() -> void:
+	check(DScaleDemo.art_on(), "D art is on by default")
+	check(DScaleDemo.spacing_on(), "D spacing is on by default")
+	check(CaveArtLibrary.shared() == CaveArtLibrary.d_detail(), "the game uses the D cave art")
 	check_eq(Grid.TILE_SIZE, 32, "cells stay 32 px")
 	_reset()
 
@@ -28,8 +27,8 @@ func test_d_art_keeps_world_size_but_draws_denser() -> void:
 		var ds: Vector2 = d.world_size(sprite)
 		check_near(ds.x, bs.x, 0.5, "%s keeps its world width in D" % sprite)
 		check(d.ppu_of(sprite) > base.ppu_of(sprite) * 1.5, "%s D art is denser (%.2f vs %.2f)" % [sprite, d.ppu_of(sprite), base.ppu_of(sprite)])
-	DScaleDemo.art_override = 1
-	check(CaveArtLibrary.shared() == d, "the D flag switches the cave art to the D set")
+	DScaleDemo.art_override = 0
+	check(CaveArtLibrary.shared() == base, "the override switches the cave art back to the base set")
 	_reset()
 
 

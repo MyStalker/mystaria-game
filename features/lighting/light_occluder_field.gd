@@ -1,14 +1,13 @@
 class_name LightOccluderField
 extends Node2D
-## The rock that blocks rendered light: LightOccluder2D shapes along every rock cell that touches
-## open floor, rebuilt (batched) whenever the terrain changes, so a dug hole or a cave-in passes
-## or blocks light by its real shape. One field serves every light in the world.
+## The rock that blocks rendered light: LightOccluder2D shapes along the rock just behind the
+## walls, rebuilt (batched) whenever the terrain changes, so a dug hole or a cave-in passes or
+## blocks light by its real shape. One field serves every light in the world.
 ##
-## A far-wall face (rock with open floor directly south) keeps only a thin occluder along its top,
-## so the face itself still catches the light while the rock behind it stays dark. Consecutive
-## cells of the same kind on a row merge into one shape.
-
-const FACE_DEPTH := 10.0
+## Rock touching open floor (side or corner) is the wall you see, so it has no occluder: a
+## cell-shaped one there cut hard-edged dark squares out of the wall art at corners and ledges
+## (Stalker, 2026-12-16). The occluders sit one cell further in. What can be seen or counts as lit
+## is still decided by LightField and the fog, not by these shapes.
 
 var map: TerrainMap
 var shapes := 0
@@ -42,29 +41,33 @@ func rebuild() -> void:
 	for y in range(-1, map.size.y + 1):
 		var x := -1
 		while x <= map.size.x:
-			var kind := _kind(Vector2i(x, y))
-			if kind == 0:
+			if not _blocks(Vector2i(x, y)):
 				x += 1
 				continue
 			var x0 := x
-			while x <= map.size.x and _kind(Vector2i(x, y)) == kind:
+			while x <= map.size.x and _blocks(Vector2i(x, y)):
 				x += 1
-			var rect := Rect2(Vector2(x0, y) * t, Vector2((x - x0) * t, FACE_DEPTH if kind == 2 else t))
-			_add(rect)
+			_add(Rect2(Vector2(x0, y) * t, Vector2((x - x0) * t, t)))
 
 
-## 0: no occluder (open, or rock buried away from any floor); 1: full block; 2: wall face.
-func _kind(cell: Vector2i) -> int:
+## True for rock that is not itself a visible wall but lies right behind one.
+func _blocks(cell: Vector2i) -> bool:
+	if not map.blocks_vision(cell) or _is_wall(cell):
+		return false
+	for d in Grid.NEIGHBORS_8:
+		if _is_wall(cell + d):
+			return true
+	return false
+
+
+## Rock touching open floor.
+func _is_wall(cell: Vector2i) -> bool:
 	if not map.blocks_vision(cell):
-		return 0
-	var exposed := false
+		return false
 	for d in Grid.NEIGHBORS_8:
 		if _open(cell + d):
-			exposed = true
-			break
-	if not exposed:
-		return 0
-	return 2 if _open(cell + Vector2i(0, 1)) else 1
+			return true
+	return false
 
 
 func _open(cell: Vector2i) -> bool:

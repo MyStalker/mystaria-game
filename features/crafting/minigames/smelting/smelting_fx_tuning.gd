@@ -51,7 +51,7 @@ extends Resource
 @export_group("Fire plume (pilot)")
 ## Morrie's moving-coal fire pilot (December 16): one connected plume per burning coal in place of
 ## the separate per-coal flames. Off unless set here or the game starts with `-- --fire-plume`.
-@export var plume_enabled: bool = false
+@export var plume_enabled: bool = true
 ## Plume puffs per second from a fully burning coal (the bellows flare adds to this).
 @export var plume_rate: float = 60.0
 @export var plume_max_per_coal: int = 80

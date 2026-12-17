@@ -1,11 +1,10 @@
 class_name DScaleDemo
 extends Node
-## Morrie's D-scale demo (2026-12-15), behind flags so nothing changes project-wide:
-##   -- --d-art      high-detail cave textures (CaveArtLibrary.d_detail()), the wide clean face in
-##                   place of the stone-to-earth join, and the 384x384 Rascal and runt facings
-##   -- --d-spacing  D cell spacing: underground, cells show about 42.7 units apart instead of 32
-##                   while actors keep their current draw size, as a presentation change only
-##   -- --d-scale    both
+## Morrie's D-scale art (2026-12-15), on by default since 2026-12-16:
+##   art       high-detail cave textures (CaveArtLibrary.d_detail()), the wide clean face in
+##             place of the stone-to-earth join, and the 384x384 Rascal and runt facings
+##   spacing   D cell spacing: underground, cells show about 42.7 units apart instead of 32
+##             while actors keep their current draw size, as a presentation change only
 ##
 ## D spacing never touches Grid.TILE_SIZE, the map, collision, movement, reach, line of sight,
 ## lighting or fog. It is drawn as: the cave camera zooms in by SPACING (so the world, its cells,
@@ -16,13 +15,10 @@ extends Node
 ## Side effects to read the captures by: fewer cells fit on screen, and Rascal covers a cell in
 ## the same time as before, so he looks a little slower against the bigger cells.
 
-const ART_FLAG := "--d-art"
-const SPACING_FLAG := "--d-spacing"
-const BOTH_FLAG := "--d-scale"
 ## D cell spacing over the current one (42.67 / 32).
 const SPACING := 4.0 / 3.0
 
-## Overrides for captures and tests: -1 follows the command line, 0 off, 1 on.
+## Overrides for captures and tests: -1 the default (on), 0 off, 1 on.
 static var art_override := -1
 static var spacing_override := -1
 
@@ -31,21 +27,15 @@ var _camera_set := false
 
 
 static func art_on() -> bool:
-	if art_override >= 0:
-		return art_override == 1
-	var args := OS.get_cmdline_user_args()
-	return args.has(ART_FLAG) or args.has(BOTH_FLAG)
+	return art_override != 0
 
 
 static func spacing_on() -> bool:
-	if spacing_override >= 0:
-		return spacing_override == 1
-	var args := OS.get_cmdline_user_args()
-	return args.has(SPACING_FLAG) or args.has(BOTH_FLAG)
+	return spacing_override != 0
 
 
-## Attaches the demo to an underground world (called by CaveArtFeature). Does nothing unless a
-## D flag is on.
+## Attaches the demo to an underground world (called by CaveArtFeature). Does nothing if both
+## parts are overridden off.
 static func attach(p_context: WorldContext, parent: Node) -> DScaleDemo:
 	if not art_on() and not spacing_on():
 		return null

@@ -123,6 +123,49 @@ func test_dirt_trim_follows_the_exposed_cap_edge_with_elbows_at_turns() -> void:
 	await physics_frames(2)
 
 
+func test_hub_and_practice_room_get_painted_walls_without_cave_props() -> void:
+	SurvivalFeature.reset_persistent_stats()
+	var main := MAIN.instantiate()
+	add_child(main)
+	await physics_frames(3)
+	for room: String in ["hub", "practice"]:
+		if room == "practice":
+			main.open_practice_room()
+			await physics_frames(3)
+		var art: CaveArtFeature = main.world.context.world.features.find_child("CaveArt", false, false)
+		check(art != null and art.walls != null, "%s has painted walls" % room)
+		if art == null:
+			continue
+		check(art.library.is_d, "%s uses the D art" % room)
+		check(art.prop_nodes.is_empty() and art.light_nodes.is_empty(), "%s has no cave props or lights" % room)
+		check(art.ambient == null, "%s is not dimmed" % room)
+	main.queue_free()
+	await physics_frames(2)
+
+
+func test_visible_walls_cast_no_light_occluder() -> void:
+	var map := TerrainMap.from_rows(PackedStringArray([
+		"######",
+		"#..###",
+		"#..###",
+		"######",
+		"######",
+	]), { ".": &"floor", "#": &"stone" })
+	var field := LightOccluderField.new()
+	add_child(field)
+	field.setup(map)
+	var covered := {}
+	for occ: LightOccluder2D in field.get_children():
+		var p := occ.occluder.polygon
+		for y in range(int(p[0].y), int(p[2].y), Grid.TILE_SIZE):
+			for x in range(int(p[0].x), int(p[2].x), Grid.TILE_SIZE):
+				covered[Grid.world_to_cell(Vector2(x, y))] = true
+	for wall: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(3, 1), Vector2i(3, 3), Vector2i(1, 3)]:
+		check(not covered.has(wall), "the wall at %s is not shadowed" % wall)
+	check(covered.has(Vector2i(4, 1)), "the rock behind the wall still blocks light")
+	field.queue_free()
+
+
 # --- Helpers -----------------------------------------------------------------------------------
 
 func _summary(plan: CaveDressingPlan) -> Dictionary:

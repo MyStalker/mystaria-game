@@ -6,7 +6,7 @@ extends RefCounted
 ## each one's source file, source SHA-256 and crop box.
 
 ##
-## With the D demo art on (DScaleDemo, `-- --d-art` or `--d-scale`), shared() returns the D set
+## With the D art on (DScaleDemo, the default), shared() returns the D set
 ## instead: Morrie's high-detail textures (res://assets/environment/cave_d/, imported by
 ## tools/cave_art/import_d_detail.py) over the base set as fallback, same names, world sizes and
 ## pivots. Their pixel density differs per texture, so draw code scales by ppu_of(sprite) /

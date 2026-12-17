@@ -1,8 +1,8 @@
 extends Node
 ## D-scale demo shots for Morrie's D-scale integration brief (2026-12-15), at normal gameplay
 ## zoom under Rascal's lantern. Run once per spacing with the same fixtures, then compare:
-##   godot --path . --resolution 1920x1080 res://tests/capture_d_scale.tscn -- --out=/tmp/d32 --d-art
-##   godot --path . --resolution 1920x1080 res://tests/capture_d_scale.tscn -- --out=/tmp/d43 --d-scale --fixtures=/tmp/d32/fixtures.json
+##   godot --path . --resolution 1920x1080 res://tests/capture_d_scale.tscn -- --out=/tmp/d32 --spacing-off
+##   godot --path . --resolution 1920x1080 res://tests/capture_d_scale.tscn -- --out=/tmp/d43 --fixtures=/tmp/d32/fixtures.json
 ## Needs a display (Linux: xvfb-run). Rascal and the runt (a static test character) use Morrie's
 ## D facings in both runs; only the cell spacing differs (see DScaleDemo).
 ## Shots:
@@ -35,6 +35,8 @@ func _ready() -> void:
 			out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--fixtures="):
 			fixtures_path = arg.trim_prefix("--fixtures=")
+		elif arg == "--spacing-off":
+			DScaleDemo.spacing_override = 0
 	DirAccess.make_dir_recursive_absolute(out)
 	CombatFeature.natural_spawns = false
 	HotbarState.persist = false

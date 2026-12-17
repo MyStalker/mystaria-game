@@ -25,7 +25,6 @@ const DUST := 3
 ## A puff of Morrie's moving-coal plume (pilot): born at the coal, then free in firebox space, so a
 ## coal dragged sideways leaves a bent, connected tongue of fire behind it.
 const PLUME := 4
-const PLUME_FLAG := "--fire-plume"
 
 
 class Particle:
@@ -75,7 +74,7 @@ var game: SmeltingMinigame
 var tuning: SmeltingFxTuning
 ## Set from AccessibilitySettings each step (tests set it directly).
 var reduced: bool = false
-## Morrie's plume pilot instead of separate flames (tuning.plume_enabled or `-- --fire-plume`).
+## Morrie's plume instead of separate flames (tuning.plume_enabled).
 ## Reduced effects keep the steady single flame either way.
 var plume: bool = false
 var particles: Array[Particle] = []
@@ -100,7 +99,7 @@ func _init(p_game: SmeltingMinigame, p_tuning: SmeltingFxTuning = null) -> void:
 	tuning = p_tuning if p_tuning != null else SmeltingFxTuning.new()
 	_rng.seed = (game.context.rng_seed if game.context else 0) + 9001
 	_pumps_seen = game.pumps
-	plume = tuning.plume_enabled or OS.get_cmdline_user_args().has(PLUME_FLAG)
+	plume = tuning.plume_enabled
 	if game.firebox:
 		_brushed_seen = game.firebox.grains_brushed
 	for i in maxi(tuning.shared_count, 0):

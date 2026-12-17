@@ -1,6 +1,7 @@
 class_name CaveArtFeature
 extends Node
-## Painted cave environment for underground expeditions (walkable v0 of Morrie's approved cave
+## Painted cave environment for underground expeditions, and its floor, walls and trim in the hub
+## and practice room (walkable v0 of Morrie's approved cave
 ## set). Presentation only: the TerrainMap, collision, navigation, excavation, visibility,
 ## structure and combat are untouched and stay authoritative.
 ##
@@ -20,6 +21,8 @@ extends Node
 const CLASSIC_FLAG := "--classic-cave"
 ## Overall cave dimming so the lights read. 1.0 = none.
 const AMBIENT := Color(0.80, 0.78, 0.83)
+## Hand-made rooms that get the painted floor, walls and trim, but no cave props, lights or dimming.
+const ROOM_KINDS: Array[StringName] = [&"hub", &"sandbox"]
 
 static var enabled := true
 
@@ -38,7 +41,7 @@ var ambient: CanvasModulate
 
 
 static func is_active_for(kind: StringName) -> bool:
-	return enabled and kind == &"underground" and not OS.get_cmdline_user_args().has(CLASSIC_FLAG)
+	return enabled and (kind == &"underground" or ROOM_KINDS.has(kind)) and not OS.get_cmdline_user_args().has(CLASSIC_FLAG)
 
 
 func setup(p_context: WorldContext) -> void:
@@ -50,7 +53,10 @@ func setup(p_context: WorldContext) -> void:
 	add_to_group(&"cave_art")
 	library = CaveArtLibrary.shared()
 	var map := context.terrain
-	plan = CaveDressingPlan.build(map)
+	var is_room := ROOM_KINDS.has(context.kind)
+	# Rooms keep an empty plan: the stations and obstacles are their dressing.
+	plan = CaveDressingPlan.new() if is_room else CaveDressingPlan.build(map)
+	plan.map = map
 	var tv := context.terrain_view
 
 	ground = CaveGroundView.new()
@@ -89,10 +95,11 @@ func setup(p_context: WorldContext) -> void:
 		props_parent.add_child(l)
 		light_nodes.append(l)
 
-	ambient = CanvasModulate.new()
-	ambient.name = "CaveAmbient"
-	ambient.color = AMBIENT
-	context.world.add_child(ambient)
+	if not is_room:
+		ambient = CanvasModulate.new()
+		ambient.name = "CaveAmbient"
+		ambient.color = AMBIENT
+		context.world.add_child(ambient)
 
 	map.cell_changed.connect(_on_cell_changed)
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)

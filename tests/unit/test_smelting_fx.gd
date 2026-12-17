@@ -53,6 +53,7 @@ func test_cold_bed_has_no_flames() -> void:
 func test_every_burning_coal_has_its_own_flame() -> void:
 	var game := _open()
 	var fx: SmeltingFx = game._view.fx
+	fx.plume = false  # the separate flames, still used with reduced effects
 	_run_fx(game, 2.0, _hot(game))
 	for p in game.firebox.pieces:
 		check(fx.flames_on(p) > 0, "each burning coal emits its own flames")
@@ -99,6 +100,7 @@ func test_shared_flames_stand_in_the_gaps() -> void:
 func test_more_heat_more_fire() -> void:
 	var game := _open()
 	var fx: SmeltingFx = game._view.fx
+	fx.plume = false  # the separate flames, still used with reduced effects
 	_run_fx(game, 2.0, fx.tuning.cold_temperature + 120.0)
 	var low_heat: float = fx.coals[game.firebox.pieces[0]].heat
 	var low_size := 0.0
@@ -184,6 +186,7 @@ func test_effects_change_nothing_and_block_nothing() -> void:
 func test_reduced_effects_and_bounded_particles() -> void:
 	var game := _open()
 	var fx: SmeltingFx = game._view.fx
+	fx.plume = false  # the separate flames, still used with reduced effects
 	var box := game.firebox
 	# The most coal the bed can hold, all burning hard, pumped over and over.
 	for i in 60:
@@ -214,10 +217,28 @@ func test_reduced_effects_and_bounded_particles() -> void:
 	_close(game)
 
 
-func test_fire_plume_pilot_is_off_by_default_and_presentation_only() -> void:
+func test_plume_stays_bounded_on_a_packed_bed() -> void:
 	var game := _open()
 	var fx: SmeltingFx = game._view.fx
-	check(not fx.plume, "the plume pilot is off unless turned on")
+	var box := game.firebox
+	for i in 60:
+		box.add_piece(Vector2(5.0 + (i % 15) * 6.0, box.height - 4.0 - (i / 15) * 5.0), 0.4)
+	for i in 600:
+		game.temperature = game.band_max + 50.0
+		if i % 20 == 0:
+			game.pumps += 1
+		fx.step(1.0 / 60.0)
+	var t := fx.tuning
+	var bound := box.pieces.size() * t.plume_max_per_coal + t.ember_cap + t.smoke_cap + 4 * 60
+	check(fx.particles.size() <= bound, "particle count stays bounded (%d <= %d)" % [fx.particles.size(), bound])
+	_close(game)
+
+
+func test_fire_plume_is_on_by_default_and_presentation_only() -> void:
+	var game := _open()
+	var fx: SmeltingFx = game._view.fx
+	check(fx.plume, "the plume is on by default")
+	fx.plume = false
 	_run_fx(game, 1.0, _hot(game))
 	check_eq(fx.count(SmeltingFx.PLUME), 0, "the usual flames draw without it")
 	_close(game)
