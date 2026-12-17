@@ -10,10 +10,14 @@ extends CraftMinigame
 ##                                     it was aimed when you let go. Weak swings do much less:
 ##                                     work = charge ^ power_exponent. Big lumps chip, then crack
 ##                                     into smaller pieces and powder; small ones crush at once.
-##   Hold left click in the die        brush (or right click anywhere in the die): sweeps the way
-##                                     the mouse last moved and pushes the powder it touches
-##                                     along; hold it at the level you want to screed it flat.
-##                                     Light lumps are shoved; heavy ones stop it.
+##   Hold left click in the die        brush (or right click anywhere in the die): the brush is
+##                                     in your hand. It moves only when, and as far as, the mouse
+##                                     moves, and pushes the powder it touches the way it moves;
+##                                     hold the mouse still and the brush stays still. Hold it at
+##                                     the level you want and sweep across to screed it flat.
+##                                     Light lumps are shoved; heavy ones stop it (lift over them
+##                                     or crush them). Stalker, Dec 17: only smelting's brush
+##                                     sweeps by itself.
 ##   Space                             press: the punch comes down and shows how even the powder
 ##                                     is and where lumps are left. Crush, brush and press again
 ##                                     as often as you like.
@@ -38,6 +42,9 @@ extends CraftMinigame
 signal strike_landed(hit: Dictionary)
 
 const CUE_DIR := "res://features/crafting/minigames/pressing/cues/"
+## Seconds after the last sideways movement that the brush still reads as sweeping (drawn solid),
+## so it does not flicker between mouse events.
+const BRUSH_SWEEP_GRACE := 0.12
 
 var cfg: PressingConfig
 var tray: PressingTray
@@ -63,10 +70,24 @@ var active_tool: StringName = &"brush"
 ## Where the hammer is aimed (tray units).
 var aim_point := Vector2.ZERO
 var brushing: bool = false
+## Where the bristle head is (tray units, centre, before the bob). It follows the hand: only
+## pointer movement moves it.
 var brush_anchor := Vector2.ZERO
 var brush_facing: float = 1.0
-var brush_phase: float = 0.0
-## Reach of one brush stroke with this brush (brush_reach x brush power).
+## Where the hand (pointer) was last seen while brushing (tray units).
+var brush_hand := Vector2.ZERO
+## Sideways hand movement the head has not followed yet (tray units). A fast flick is followed over
+## a few physics steps (brush_follow_speed) so no powder is skipped.
+var brush_pending_x: float = 0.0
+## Sideways distance the head has travelled since the last stroke was counted (wear, stamina,
+## carry refill every brush_reach).
+var brush_travel: float = 0.0
+## Seconds since the head last moved sideways (or pushed against a lump).
+var brush_idle: float = INF
+## True while a heavy lump stops the head (the hand pushed it into one a moment ago).
+var brush_blocked: bool = false
+## Distance per stroke with this brush (brush_reach x brush power): every this far the head
+## travels counts one stroke (wear, stamina) and its carry refills.
 var brush_reach: float = 12.0
 ## Grains one brush stroke carries with this brush (brush_carry_grains x brush power).
 var brush_carry: float = 24.0
@@ -156,8 +177,8 @@ func _guide_lines() -> Array[String]:
 	return [
 		"Click the ore bin to pick up a lump, then click over the die to tip it in. This batch is %d units of ore in %d lumps." % [roundi(batch_units * cfg.ore_per_batch_unit), lumps_total],
 		"Hold Shift and hold left click to wind the hammer back; let go to swing it down where it is aimed. Hold until it is fully back (the meter turns gold) for a full blow: holding longer costs nothing, but a weak swing does much less. Big lumps chip, then crack into smaller pieces; small pieces crush to powder in one strike.",
-		"Hold left click in the die (or right click) to brush. Move the mouse left or right to sweep that way. The brush pushes the powder it touches ahead of it and drops it in the low places it passes: hold it at the level you want and sweep across.",
-		"Heavy lumps stop the brush. Crush them first.",
+		"Hold left click in the die (or right click) to pick up the brush. It moves only with your hand: move the mouse left or right and it sweeps that way, as far as you move; hold the mouse still and it stays still. It pushes the powder it touches ahead of it and drops it in the low places it passes: hold it at the level you want and sweep across.",
+		"Heavy lumps stop the brush. Lift it over them or crush them first.",
 		"Space presses. The press shows how even the powder is, column by column, and marks any lumps. Crush, brush and press again as often as you like.",
 		"Take the compact out when you are happy: it is graded on the last press. Evenness counts most (%d%%), then time against par %d s for this batch." % [roundi(cfg.precision_weight * 100.0 / maxf(cfg.speed_weight + cfg.precision_weight, 0.001)), roundi(batch_par)],
 		"Click a tool's name in the tool tray to make it the left-click tool. If a tool breaks, click a spare. With none left, Put it down keeps the work for later.",
@@ -263,7 +284,7 @@ func _land(swing: Dictionary) -> Dictionary:
 	return hit
 
 
-## Puts the brush down at `pos` (tray units). It sweeps while held, the way the mouse last moved.
+## Puts the brush down at `pos` (tray units). It then moves only with move_brush (the hand).
 func start_brush(pos: Vector2) -> bool:
 	if not _ready_for_action() or brushing:
 		return false
@@ -276,23 +297,29 @@ func start_brush(pos: Vector2) -> bool:
 		return false
 	hammer.cancel()
 	brushing = true
-	brush_anchor = _clamp_to_tray(pos)
+	brush_anchor = _clamp_head(_clamp_to_tray(pos))
+	brush_hand = _clamp_to_tray(pos)
 	brush_facing = 1.0 if brush_anchor.x < tray.width * 0.5 else -1.0
-	brush_phase = 0.0
+	brush_pending_x = 0.0
+	brush_travel = 0.0
+	brush_idle = INF
+	brush_blocked = false
 	tray.brush_carry_left = brush_carry
 	strokes += 1
 	play_sound(&"press_brush")
 	return true
 
 
-## Moves the held brush. Moving left turns it to sweep left; moving right, right.
+## Moves the hand holding the brush to `pos` (tray units). The head follows the hand's sideways
+## movement, sweeping (and pushing powder) the way it moves; the hand's height sets the head's
+## height. Nothing moves the brush but this.
 func move_brush(pos: Vector2) -> void:
 	if not brushing:
 		return
 	var p := _clamp_to_tray(pos)
-	if absf(p.x - brush_anchor.x) > 0.25:
-		brush_facing = signf(p.x - brush_anchor.x)
-	brush_anchor = p
+	brush_pending_x += p.x - brush_hand.x
+	brush_hand = p
+	brush_anchor.y = _clamp_head(Vector2(brush_anchor.x, p.y)).y
 
 
 func stop_brush() -> void:
@@ -387,26 +414,19 @@ func progress_share() -> float:
 	return clampf(p, 0.0, 1.0)
 
 
-## The bristle head right now (tray units): forward stroke down, the lift back up, plus the bob.
+## The bristle head right now (tray units): where the hand has moved it, plus the bob.
 func brush_head() -> Rect2:
-	var fwd := cfg.brush_forward_share
-	var half := brush_reach * 0.5
-	var off: float
-	var lift := 0.0
-	if brush_phase < fwd:
-		off = lerpf(-half, half, brush_phase / fwd)
-	else:
-		off = lerpf(half, -half, (brush_phase - fwd) / maxf(1.0 - fwd, 0.001))
-		lift = cfg.brush_height * 1.5
 	var w := cfg.brush_width
 	var h := cfg.brush_height
-	var cx := clampf(brush_anchor.x + off * brush_facing, w * 0.5, tray.width - w * 0.5)
-	var cy := clampf(brush_anchor.y - lift + bob_offset(), h * 0.5, tray.height - h * 0.5)
+	var cx := clampf(brush_anchor.x, w * 0.5, tray.width - w * 0.5)
+	var cy := clampf(brush_anchor.y + bob_offset(), h * 0.5, tray.height - h * 0.5)
 	return Rect2(cx - w * 0.5, cy - h * 0.5, w, h)
 
 
+## True while the brush is being swept (it moved, or pushed against a lump, a moment ago). A
+## brush held still is not sweeping.
 func brush_down() -> bool:
-	return brushing and brush_phase < cfg.brush_forward_share
+	return brushing and brush_idle <= BRUSH_SWEEP_GRACE
 
 
 ## Where the bristles have bobbed to right now (tray units, + is down). 0 with the best brush.
@@ -446,12 +466,12 @@ func _tick(dt: float) -> void:
 	var landed := hammer.tick(dt, _rng)
 	if not landed.is_empty():
 		_land(landed)
-	_tick_brush(dt)
 	_tick_press(dt)
 	var h := 1.0 / maxf(cfg.physics_steps_per_second, 1.0)
 	_phys_accum += dt
 	while _phys_accum >= h:
 		_phys_accum -= h
+		_step_brush(h)
 		tray.step(h)
 		for p in tray.pieces:
 			if p.brushed:
@@ -463,15 +483,48 @@ func _tick(dt: float) -> void:
 		_view.queue_redraw()
 
 
-func _tick_brush(dt: float) -> void:
+## One physics step of the brush: the head follows the hand's sideways movement (at most
+## brush_follow_speed, so a flick is followed over a few steps and sweeps every column it crosses)
+## and pushes only while it moves. A heavy lump in the way stops it; the hand's movement into the
+## lump is lost, so moving back or lifting over frees it at once. Every brush_reach of travel is
+## one stroke: wear, stamina and a fresh carry. Turning round also starts a fresh carry.
+func _step_brush(h: float) -> void:
 	tray.brush_active = false
 	if not brushing:
 		return
-	var stopped := (tray.brush_blocked or tray.brush_jammed) and brush_down()
-	if not stopped:
-		brush_phase += dt / maxf(cfg.brush_stroke_seconds, 0.01)
-	if brush_phase >= 1.0:
-		brush_phase = fmod(brush_phase, 1.0)
+	brush_idle += h
+	var lim := maxf(cfg.brush_follow_speed, 1.0) * h
+	var want := clampf(brush_pending_x, -lim, lim)
+	brush_pending_x -= want
+	var moved := 0.0
+	if absf(want) > 0.0001:
+		var dir := signf(want)
+		var half := cfg.brush_width * 0.5
+		var x := clampf(brush_anchor.x + want, half, tray.width - half)
+		var jammed := tray.brush_jammed and dir == brush_facing
+		brush_blocked = _heavy_lump_ahead(brush_head().position + Vector2(x - brush_anchor.x, 0.0), dir)
+		if dir != brush_facing:
+			brush_facing = dir
+			tray.brush_carry_left = brush_carry
+		if brush_blocked or jammed:
+			# Pushing into a lump: the head stays, the hand's push is spent against it.
+			brush_pending_x = 0.0
+			brush_idle = 0.0
+			tray.brush_active = jammed
+		else:
+			moved = absf(x - brush_anchor.x)
+			brush_anchor.x = x
+			if moved > 0.0001:
+				brush_idle = 0.0
+				tray.brush_active = true
+			else:
+				# Against the wall: nowhere to go.
+				brush_pending_x = 0.0
+	tray.brush_rect = brush_head()
+	tray.brush_facing = brush_facing
+	brush_travel += moved
+	if brush_travel >= brush_reach:
+		brush_travel = fmod(brush_travel, maxf(brush_reach, 0.001))
 		if _wear(&"brush"):
 			stop_brush()
 			return
@@ -481,9 +534,23 @@ func _tick_brush(dt: float) -> void:
 			return
 		strokes += 1
 		tray.brush_carry_left = brush_carry
-	tray.brush_active = brush_down()
-	tray.brush_rect = brush_head()
-	tray.brush_facing = brush_facing
+
+
+## True if a lump too heavy to shove overlaps the head placed at `top_left` and lies the way it is
+## moving (`dir`): the head stops short of it instead of sliding into it. A lump behind the head
+## does not hold it, so it can always back away.
+func _heavy_lump_ahead(top_left: Vector2, dir: float) -> bool:
+	var rect := Rect2(top_left, Vector2(cfg.brush_width, cfg.brush_height))
+	var cx := rect.get_center().x
+	for p in tray.pieces:
+		if p.fuel <= tray.brush_push_max_fuel:
+			continue
+		if (p.pos.x - cx) * dir <= 0.0:
+			continue
+		var closest := Vector2(clampf(p.pos.x, rect.position.x, rect.end.x), clampf(p.pos.y, rect.position.y, rect.end.y))
+		if p.pos.distance_to(closest) < p.r:
+			return true
+	return false
 
 
 func _tick_press(dt: float) -> void:
@@ -559,6 +626,13 @@ func _ready_for_action() -> bool:
 
 func _clamp_to_tray(pos: Vector2) -> Vector2:
 	return Vector2(clampf(pos.x, 0.0, tray.width), clampf(pos.y, 0.0, tray.height))
+
+
+## Keeps the brush head's centre inside the die.
+func _clamp_head(pos: Vector2) -> Vector2:
+	var w := cfg.brush_width * 0.5
+	var h := cfg.brush_height * 0.5
+	return Vector2(clampf(pos.x, w, tray.width - w), clampf(pos.y, h, tray.height - h))
 
 
 func _say(text: String) -> void:

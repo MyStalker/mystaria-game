@@ -302,7 +302,7 @@ func _draw_brush() -> void:
 	var f := game.brush_facing
 	draw_line(Vector2(ax - f * 10, ay), Vector2(ax + f * 10, ay), TEXT, 2.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(ax + f * 14, ay), Vector2(ax + f * 7, ay - 4), Vector2(ax + f * 7, ay + 4)]), TEXT)
-	if game.tray.brush_blocked and down:
+	if (game.brush_blocked or game.tray.brush_blocked) and down:
 		_text(Vector2(r.position.x - 60, r.position.y - 18), "A lump stops it: crush it", 12, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 120)
 
 

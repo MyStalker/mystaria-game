@@ -103,16 +103,17 @@ extends Resource
 ## Thickness of the bristle head. Powder overlapping it is pushed along; powder below it stays,
 ## so holding the head at the level you want screeds the surface flat.
 @export var brush_height: float = 3.0
-## How far one forward stroke carries the head, tray units, with the best brush. Scaled by the
-## brush's power.
+## The brush moves only with the hand (Stalker, Dec 17): there is no automatic stroke. Every this
+## far the head travels sideways (tray units, best brush; scaled by the brush's power) counts as one
+## stroke: the brush wears, a stroke's stamina is paid and its carry refills.
 @export var brush_reach: float = 12.0
 ## Grains of powder one stroke can carry with the best brush; the bristles slide over the rest.
 ## Scaled by the brush's power, so a worse brush needs more strokes to move a heap.
 @export var brush_carry_grains: float = 14.0
-## Seconds for one stroke (forward and lift back).
-@export var brush_stroke_seconds: float = 0.35
-## Share of the stroke spent pushing (the rest is the lift back).
-@export var brush_forward_share: float = 0.7
+## Fastest the head follows the hand sideways, tray units a second. A quicker flick is followed over
+## a few physics steps (the head still goes exactly as far as the hand), so it sweeps every column
+## it crosses instead of jumping over them.
+@export var brush_follow_speed: float = 300.0
 ## Lumps holding more ore than this stop the brush; hammer them first.
 @export var brush_push_max_size: float = 0.2
 ## Columns of the die ahead of the head that pushed powder is spread over.

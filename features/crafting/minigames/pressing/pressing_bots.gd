@@ -6,7 +6,9 @@ class_name PressingBots
 ##
 ##   perfect        loads the lumps evenly across the die, strikes the biggest lump dead centre
 ##                  with a full charge until none are left, screeds the powder at the level (following
-##                  the brush's bob), presses, and repeats until it is flat
+##                  the brush's bob, moving the pointer: the brush moves only with the hand), lifts
+##                  the brush back over the powder between touch-up strokes, presses, and repeats
+##                  until it is flat
 ##   typical()      a person: aims a little off and sometimes lets go before the hammer is fully
 ##                  back (a weaker blow), misses small pieces until the
 ##                  press shows them, holds the brush a little off the level, reacts late, and is
@@ -117,8 +119,11 @@ static func _play(game: PressingMinigame, dt: float, s: Dictionary) -> void:
 				# pressing, unless the last sweep changed nothing (a touch-up that cannot do better).
 				var ev_now: float = game.tray.report().evenness
 				if not typical and s.passes < 14 and ev_now < 0.995:
-					if ev_now > float(s.get("last_even", -1.0)) + 0.0005:
-						s.last_even = ev_now
+					# The two full sweeps always lead on to touch-ups, even if the second sweep
+					# did not help: the brush moves only with the hand, so a full sweep can carry
+					# only so much and the touch-ups do the rest.
+					if ev_now > float(s.get("last_even", -1.0)) + 0.0005 or s.passes <= 2:
+						s.last_even = maxf(ev_now, float(s.get("last_even", -1.0)))
 						_begin_pass(game, s, rng, typical)
 						return
 					s.stalled = true
@@ -214,7 +219,12 @@ static func _begin_pass(game: PressingMinigame, s: Dictionary, rng: RandomNumber
 	if not typical and s.passes > 2:
 		var touch := _touch_up(game)
 		if not touch.is_empty():
-			s.plan = [touch]
+			# The brush moves only with the hand, so carrying a big excess takes several strokes:
+			# push it along, lift the brush back over the powder, and push again.
+			s.plan = []
+			for k in 3:
+				s.plan.append(touch)
+				s.plan.append([touch[1], touch[0], true])
 	s.started = false
 
 
@@ -251,7 +261,9 @@ static func _touch_up(game: PressingMinigame) -> Array:
 
 
 ## Brushes along the legs of the plan with the head's bottom held at the level (and, for the
-## perfect player, following the brush's visible bob). True when the plan is done.
+## perfect player, following the brush's visible bob). The brush moves only with the hand, so the
+## bot moves the pointer along each leg at bot_brush_speed. A leg [from, to, true] is a return with
+## the brush lifted clear of the powder. True when the plan is done.
 static func _level(game: PressingMinigame, s: Dictionary, dt: float) -> bool:
 	var cfg := game.cfg
 	var tray := game.tray
@@ -259,6 +271,12 @@ static func _level(game: PressingMinigame, s: Dictionary, dt: float) -> bool:
 	var line: float = tray.height - (tray.mean_grains() + 0.5 + s.line_err) * gh
 	var follow: float = 0.0 if s.typical else game.bob_offset(game.elapsed() + dt)
 	var y: float = line - cfg.brush_height * 0.5 - follow
+	var cur: Array = s.plan[mini(int(s.get("leg", 0)) if s.started else 0, s.plan.size() - 1)]
+	if cur.size() > 2 and cur[2]:
+		var top := 0
+		for col in tray.columns:
+			top = maxi(top, col.size())
+		y = maxf(tray.height - (top + 2) * gh - cfg.brush_height * 0.5 - absf(follow) - cfg.brush_bob_max, cfg.brush_height * 0.5)
 	if not s.started:
 		var leg: Array = s.plan[0]
 		if not game.start_brush(Vector2(leg[0], y)):

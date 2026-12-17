@@ -29,12 +29,16 @@ The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compac
   10 per column. It holds a steeper heap than ash (`slide_step_grains` 4 against the fire bed's
   2), so crushed ore stays where it fell until it is brushed. Ore is counted exactly: every unit
   is always in a lump or in grains.
-- **Brushing.** Hold left click in the die (or right click anywhere in it). The head sweeps the
-  way the mouse last moved and pushes the powder it touches ahead of it (it does not destroy it,
-  unlike the fire bed's brush). Powder below the head stays, so holding the head at the average
-  level (scribed on the die wall) screeds the surface flat and drops the excess into the low
-  places ahead. One stroke carries at most `brush_carry_grains` (14) x brush power. Lumps over
-  0.2 ore stop the brush.
+- **Brushing.** Hold left click in the die (or right click anywhere in it). The brush moves only
+  with the hand (Stalker, Dec 17): the head goes exactly as far as the mouse moves sideways (at
+  most `brush_follow_speed`, 300 units/s, so a flick is followed over a few steps), and a mouse
+  held still leaves it still. Only smelting's brush still sweeps by itself. Moving, it pushes the
+  powder it touches ahead of it (it does not destroy it, unlike the fire bed's brush). Powder
+  below the head stays, so holding the head at the average level (scribed on the die wall)
+  screeds the surface flat and drops the excess into the low places ahead. Every `brush_reach`
+  (12) x brush power of travel is one stroke (wear, stamina, a fresh carry; turning round also
+  refills the carry). One stroke carries at most `brush_carry_grains` (14) x brush power. Lumps
+  over 0.2 ore stop the brush: lift it over them, back away, or crush them.
 - **Pressing.** Space brings the punch down (1.2 s). At the bottom it reads the powder: each column
   against the average, red above, blue below, and every lump left is circled. Crush, brush and
   press again as often as needed. "Take out the compact" ends the step, graded on the last press,
@@ -56,7 +60,7 @@ The Adamantite billet chain starts here: 4 tungsten ore become 2 tungsten compac
 | Hammer power | work per strike (S 0.5, C 0.35): more strikes per lump |
 | Hammer precision | nothing since Dec 15: there is no sweet spot to narrow (open question for Stalker) |
 | Hammer sway | the head drifts side to side up to 5 units (drawn), so the player leads the target |
-| Brush power | reach per stroke and powder carried per stroke (S 14 grains, C 9.8) |
+| Brush power | travel per stroke and powder carried per stroke (S 14 grains, C 9.8) |
 | Brush sway | the bristles bob up and down up to 4.5 units (drawn) |
 
 The workbench tier does not change pressing.

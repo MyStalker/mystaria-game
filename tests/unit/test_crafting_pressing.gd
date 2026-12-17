@@ -227,6 +227,82 @@ func test_the_brush_redistributes_powder_without_losing_any() -> void:
 	game.queue_free()
 
 
+func _flat_layer(game: PressingMinigame, grains: int) -> void:
+	var tray := game.tray
+	for col in tray.columns:
+		for k in grains:
+			col.append(SmeltingFirebox.POWDER)
+	tray.loaded_ore = tray.columns.size() * grains * tray.cfg.powder_fuel_per_grain
+
+
+func _column_sizes(game: PressingMinigame) -> Array:
+	var out := []
+	for col in game.tray.columns:
+		out.append(col.size())
+	return out
+
+
+func test_the_brush_moves_only_with_the_hand() -> void:
+	# Stalker, Dec 17: the crushing brush moves only when the hand moves; only smelting's brush
+	# sweeps by itself.
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var tray := game.tray
+	_flat_layer(game, 8)
+	_wait(game, 0.5)
+	var y := tray.height - 9.0 * tray.cfg.grain_height
+	check(game.start_brush(Vector2(30.0, y)), "the brush goes down in the die")
+	var head0 := game.brush_head().get_center()
+	var cols0 := _column_sizes(game)
+	var strokes0 := game.strokes
+	_wait(game, 2.0)
+	check_near(game.brush_head().get_center().x, head0.x, 0.001, "held still for 2 s, the brush does not move")
+	check_eq(_column_sizes(game), cols0, "and moves no powder")
+	check(not game.brush_down(), "a brush held still is not sweeping")
+	check_eq(game.strokes, strokes0, "and holding it still costs no strokes (no wear, no stamina)")
+	# Move the hand 20 units right in one go: the head follows exactly that far, then stops.
+	game.move_brush(Vector2(50.0, y))
+	_wait(game, 0.05)
+	check(game.brush_down(), "moving the hand sweeps the brush")
+	check(game.brush_facing > 0.0, "the way the hand moved")
+	_wait(game, 1.0)
+	check_near(game.brush_head().get_center().x, head0.x + 20.0, 0.01, "the head goes exactly as far as the hand (%.2f)" % (game.brush_head().get_center().x - head0.x))
+	var cols1 := _column_sizes(game)
+	_wait(game, 1.0)
+	check_near(game.brush_head().get_center().x, head0.x + 20.0, 0.01, "and stays there once the hand stops")
+	check_eq(_column_sizes(game), cols1, "pushing nothing more")
+	# Back left 5 units.
+	game.move_brush(Vector2(45.0, y))
+	_wait(game, 0.5)
+	check_near(game.brush_head().get_center().x, head0.x + 15.0, 0.01, "moving back brings it back as far")
+	check(game.brush_facing < 0.0, "turned the other way")
+	game.stop_brush()
+	game.queue_free()
+
+
+func test_a_heavy_lump_stops_the_brush_but_it_can_back_away() -> void:
+	var game := _open(_kit(CraftGrade.S, &"high"))
+	var tray := game.tray
+	var lump := tray.add_piece(Vector2(60.0, tray.height - 4.0), 1.0)
+	_wait(game, 1.5)
+	var y := lump.pos.y
+	game.start_brush(Vector2(20.0, y))
+	var x := 20.0
+	while x < 90.0:
+		x += 1.0
+		game.move_brush(Vector2(x, y))
+		game.advance(1.0 / 60.0)
+	_wait(game, 0.3)
+	var head := game.brush_head()
+	check(head.end.x <= lump.pos.x - lump.r * 0.5, "the head stops at the lump (head ends %.1f, lump at %.1f)" % [head.end.x, lump.pos.x])
+	check(tray.pieces.has(lump) and absf(lump.pos.x - 60.0) < 1.0, "the heavy lump is not shoved")
+	var stuck_x := head.get_center().x
+	game.move_brush(Vector2(x - 10.0, y))
+	_wait(game, 0.5)
+	check_near(game.brush_head().get_center().x, stuck_x - 10.0, 0.01, "moving the hand back frees it at once")
+	game.stop_brush()
+	game.queue_free()
+
+
 func test_space_presses_and_the_cycle_can_repeat() -> void:
 	var game := _open(_kit(CraftGrade.S, &"high"))
 	check(not game.compress(), "the press waits until all the ore is in")
