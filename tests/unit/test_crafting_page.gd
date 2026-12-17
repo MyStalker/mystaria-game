@@ -230,3 +230,18 @@ func _find_button(node: Node, text: String) -> Button:
 		if b != null:
 			return b
 	return null
+
+
+func test_recipe_names_use_the_smithing_face_and_light_up_when_chosen() -> void:
+	var font := UiTheme.smithing_font()
+	check(font != null and (font as FontVariation).base_font.resource_path == UiTokens.FONT_SMITHING, "the smithing face loads")
+	var recipe := CraftCatalog.load_default().recipe(&"boughsteel_pickaxe")
+	var row := CraftRecipeRow.new()
+	add_child(row)
+	row.setup(recipe, true, "Boughsteel")
+	check(not row.lit(), "an unchosen recipe's letters are at rest")
+	row.selected = true
+	check(row.lit(), "choosing it lights its letters")
+	row.selected = false
+	check(not row.lit(), "and they go out when another is chosen")
+	row.queue_free()

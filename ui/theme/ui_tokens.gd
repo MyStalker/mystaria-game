@@ -134,6 +134,15 @@ const FONT_DISPLAY := "res://assets/fonts/Lanternwood-Regular.ttf"
 ## Lanternwood's silver currency mark, in the Private Use Area. Only the display face has it.
 const SILVER_GLYPH := "\uE000"
 const FONT_DISPLAY_WEIGHT := 600
+## Blacksmithing face (recipe names and the smithing headings). Interim: Metamorphous (OFL, see
+## assets/fonts/Metamorphous-OFL.txt) until Morrie's own smithing letterforms are traced, as
+## Lanternwood was. To swap it, change this one path.
+const FONT_SMITHING := "res://assets/fonts/Metamorphous-Regular.ttf"
+## Smithing letters at rest (ash) and lit when their thing is chosen (ember, with a glow).
+const SMITH_TEXT_REST := Color("b9aa9a")
+const SMITH_TEXT_LIT := Color("ffd27a")
+const SMITH_GLOW := Color(1.0, 0.45, 0.12, 0.85)
+const SMITH_GLOW_SIZE := 6
 
 # --- Imported art families (F4, 2026-12-15) -------------------------------------------------------
 ## Families under res://assets/ui/ that UiTheme.tex() searches. Each folder has an

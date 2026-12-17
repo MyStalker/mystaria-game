@@ -12,6 +12,7 @@ var selected := false:
 		selected = v
 		if _wash != null:
 			_wash.visible = v
+		_light()
 
 var _wash: TextureRect
 var _name: Label
@@ -46,7 +47,8 @@ func setup(recipe: CraftRecipe, unlocked: bool, tier_name: String) -> void:
 	add_child(row)
 	row.add_child(CraftSkin.item_icon(recipe.output_item(), UiTokens.CRAFT_ROW_ICON, 0.45 if locked else 1.0))
 	_name = CraftSkin.label(recipe.display_name, "CraftBody")
-	_name.add_theme_font_override("font", UiTheme.ui_font(UiTheme.WGHT_SEMIBOLD))
+	# The blacksmithing face; the letters light up when the recipe is chosen (Stalker, 2026-12-17).
+	UiTheme.light_smithing_label(_name, selected)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_name.clip_text = true
@@ -68,6 +70,17 @@ func setup(recipe: CraftRecipe, unlocked: bool, tier_name: String) -> void:
 	if recipe.description != "":
 		tip.append(recipe.description)
 	tooltip_text = "\n".join(tip)
+
+
+func _light() -> void:
+	if _name == null or locked:
+		return
+	UiTheme.light_smithing_label(_name, selected)
+
+
+## True while the name's letters are lit (tests).
+func lit() -> bool:
+	return _name != null and _name.get_theme_color("font_color") == UiTokens.SMITH_TEXT_LIT
 
 
 func display_name() -> String:

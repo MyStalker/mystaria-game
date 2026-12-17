@@ -122,6 +122,23 @@ static func display_font(weight: int = UiTokens.FONT_DISPLAY_WEIGHT) -> Font:
 	return _font(UiTokens.FONT_DISPLAY, weight)
 
 
+## The blacksmithing face. Swap it in UiTokens.FONT_SMITHING.
+static func smithing_font() -> Font:
+	return _font(UiTokens.FONT_SMITHING, WGHT_REGULAR)
+
+
+## Lights a smithing label's letters (ember colour and a glow) when `lit`, or sets them to ash.
+static func light_smithing_label(label: Label, lit: bool) -> void:
+	label.add_theme_font_override("font", smithing_font())
+	label.add_theme_color_override("font_color", UiTokens.SMITH_TEXT_LIT if lit else UiTokens.SMITH_TEXT_REST)
+	label.add_theme_color_override("font_outline_color", UiTokens.SMITH_GLOW if lit else Color(0, 0, 0, 0))
+	label.add_theme_constant_override("outline_size", UiTokens.SMITH_GLOW_SIZE if lit else 0)
+	label.add_theme_color_override("font_shadow_color", Color(UiTokens.SMITH_GLOW, 0.55) if lit else Color(0, 0, 0, 0.5))
+	label.add_theme_constant_override("shadow_outline_size", UiTokens.SMITH_GLOW_SIZE * 2 if lit else 0)
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 0 if lit else 1)
+
+
 static func _font(path: String, weight: int) -> Font:
 	var key := "%s@%d" % [path, weight]
 	if _textures.has(key):

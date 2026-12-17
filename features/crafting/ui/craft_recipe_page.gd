@@ -61,6 +61,8 @@ func show_recipe(p_session: CraftSession, recipe_id: StringName) -> void:
 	var title := CraftSkin.hbox(UiTokens.SPACE_M)
 	_centre.add_child(title)
 	var heading := CraftSkin.label(recipe.display_name, "HeadingLabel")
+	# The chosen recipe's name, in the blacksmithing face and lit.
+	UiTheme.light_smithing_label(heading, true)
 	title.add_child(heading)
 	var mat := session.rules.materials.find(recipe.material)
 	var tier: String = session.rules.records_xp.tier_names.get(recipe.tier, String(recipe.tier).capitalize())
