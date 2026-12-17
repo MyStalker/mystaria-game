@@ -242,10 +242,13 @@ static func _defense(h: HeroSheet) -> Dictionary:
 static func _armor(h: HeroSheet) -> Dictionary:
 	var total := h.armor_rating()
 	var name := h.armor.display_name if h.armor != null else "No armor"
-	var parts := [[name, str(h.equipment_armor()), _rating_detail(h.armor)]]
+	var worn_detail := _rating_detail(h.armor)
+	if h.armor != null:
+		worn_detail = "half of %d%s" % [h.equipment_armor(), (", " + worn_detail) if worn_detail != "" else ""]
+	var parts := [[name, HeroTraining._fmt(h.worn_armor_value()), worn_detail]]
 	var ranks := h.ranks(HeroTraining.ARMOR)
 	if ranks > 0:
-		parts.append(["Armor training", signed(h.trained_armor()),
+		parts.append(["Armor training", "+" + HeroTraining._fmt(HeroTraining.armor_per_rank(h.level) * ranks),
 			_ranks_detail(ranks, HeroTraining.armor_per_rank(h.level), h.level)])
 	return _row(&"armor", total, str(total), parts, "",
 		[] as Array[String], "Taken off each hit's damage, less the attacker's armor piercing.")

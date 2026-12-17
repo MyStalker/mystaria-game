@@ -41,8 +41,8 @@ func test_grade_multipliers_on_equipment_ratings() -> void:
 
 
 func test_benchmark_build_table() -> void:
-	# level: [STR, END, HP, raw hit, AR]
-	var table := { 1: [13, 9, 151, 35, 4], 2: [14, 10, 155, 48, 15], 3: [15, 11, 159, 57, 20], 4: [16, 12, 163, 66, 25], 5: [18, 14, 171, 76, 30] }
+	# level: [STR, END, HP, raw hit, AR]. AR is half of worn armor AR (4/15/20/25/30), rounded down.
+	var table := { 1: [13, 9, 151, 35, 2], 2: [14, 10, 155, 48, 7], 3: [15, 11, 159, 57, 10], 4: [16, 12, 163, 66, 12], 5: [18, 14, 171, 76, 15] }
 	for l in table:
 		var h := HeroSheet.benchmark(l)
 		check_eq([int(h.str_attr), int(h.end_attr), h.max_hp(), h.raw_hit(), h.armor_rating()], table[l], "benchmark L%d" % l)
@@ -55,8 +55,8 @@ func test_reference_damage_arithmetic() -> void:
 	var l5 := HeroSheet.benchmark(5)
 	check_eq(ids.map(func(i: String) -> int: return _hits_to_exhaust(l1.raw_hit(), l1.weapon_ap(), _enemy(i).armor, _enemy(i).max_hp)), [2, 4, 5, 15], "L1 hits to exhaust")
 	check_eq(ids.map(func(i: String) -> int: return _hits_to_exhaust(l5.raw_hit(), l5.weapon_ap(), _enemy(i).armor, _enemy(i).max_hp)), [1, 2, 2, 5], "L5 hits to exhaust")
-	check_eq(ids.map(func(i: String) -> int: return CombatRules.mitigate(_enemy(i).raw_hit, _enemy(i).ap, l1.armor_rating())), [15, 40, 46, 68], "L1 incoming")
-	check_eq(ids.map(func(i: String) -> int: return CombatRules.mitigate(_enemy(i).raw_hit, _enemy(i).ap, l5.armor_rating())), [0, 18, 34, 52], "L5 incoming")
+	check_eq(ids.map(func(i: String) -> int: return CombatRules.mitigate(_enemy(i).raw_hit, _enemy(i).ap, l1.armor_rating())), [17, 40, 46, 68], "L1 incoming")
+	check_eq(ids.map(func(i: String) -> int: return CombatRules.mitigate(_enemy(i).raw_hit, _enemy(i).ap, l5.armor_rating())), [4, 33, 46, 67], "L5 incoming")
 
 
 func test_natural_extremes_and_confirmation() -> void:

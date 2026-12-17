@@ -64,14 +64,14 @@ func test_runt_hit_builds_frost_on_rascal_without_armor_reduction() -> void:
 	check_eq(enc.current(), runt, "runt acts first")
 	enc.dice.script([15])
 	var a := enc.attack(runt, r, Encounter.FULL_ATTACK)
-	check_eq(a.damage, 15, "19 raw - AR 4")
+	check_eq(a.damage, 17, "19 raw - AR 2 (half of the starter armor's 4)")
 	check_eq(a.status_buildup, 19, "buildup equals the raw hit, armor does not reduce it")
 	check_eq(stats.statuses.buildup(StatusCatalog.FREEZE), 19, "Rascal's persistent status set holds it")
 	check_eq(r.statuses, stats.statuses, "Rascal's combatant shares PlayerStats.statuses")
-	check_eq(stats.statuses.severity(StatusCatalog.FREEZE), StatusSet.Severity.NONE, "19 < 136 effective status HP")
+	check_eq(stats.statuses.severity(StatusCatalog.FREEZE), StatusSet.Severity.NONE, "19 < 134 effective status HP")
 	var e: Dictionary = stats.statuses.entries()[0]
 	check_eq(e.id, StatusCatalog.FREEZE, "entry id")
-	check_near(e.fraction, 19.0 / 272.0, 0.001, "bar fraction is buildup over the advanced threshold")
+	check_near(e.fraction, 19.0 / 268.0, 0.001, "bar fraction is buildup over the advanced threshold")
 	check_near(e.standard_fraction, 0.5, 0.001, "standard mark sits at half the bar")
 	check_eq(e.color, StatusCatalog.color(StatusCatalog.FREEZE), "frost colour from the catalog")
 

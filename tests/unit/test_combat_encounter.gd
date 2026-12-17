@@ -235,7 +235,7 @@ func test_incapacitation_death_and_xp_once() -> void:
 	# Runt's turn: it attacks back.
 	enc.dice.script([15])
 	enc.attack(runt, r, Encounter.FULL_ATTACK)
-	check_eq(stats.health, 136.0, "runt deals 19 - 4 = 15")
+	check_eq(stats.health, 134.0, "runt deals 19 - AR 2 (half of the starter armor's 4) = 17")
 	enc.end_turn()
 	enc.dice.script([15])
 	enc.attack(r, runt, Encounter.FULL_ATTACK)
@@ -326,8 +326,8 @@ func test_hazard_avoidance_and_damage() -> void:
 	check(ok.avoided, "Reflex success avoids")
 	var bad := enc.resolve_hazard(enc.player(), 12, 70, "cave-in")
 	check(not bad.avoided, "failure")
-	check_eq(bad.damage, 66, "70 - AR 4")
-	check_eq(stats.health, 85.0, "applied to shared survival health")
+	check_eq(bad.damage, 68, "70 - AR 2 (half of the starter armor's 4)")
+	check_eq(stats.health, 83.0, "applied to shared survival health")
 	check(runt != null, "unused")
 
 

@@ -128,10 +128,20 @@ func weapon_rating() -> int:
 	return weapon.rating() if weapon else 0
 
 
-## Armor rating: worn equipment AR plus trained AR at full value. (Morrie's Dec 16 brief and Codex
-## C8 also halve worn equipment AR; the game does not do that yet. Flagged, not folded in.)
+## Share of worn equipment AR that counts (Codex C8, Dec 12; Morrie's Dec 16 training brief):
+## effective AR = 0.5 x equipment AR + trained AR, rounded down once. Stalker approved Dec 17.
+const WORN_ARMOR_SHARE := 0.5
+
+
+## Armor rating: half of worn equipment AR plus trained AR at full value, rounded down once.
 func armor_rating() -> int:
-	return equipment_armor() + trained_armor()
+	var trained := HeroTraining.armor_per_rank(level) * maxi(0, ranks(HeroTraining.ARMOR))
+	return floori(worn_armor_value() + trained + 0.000001)
+
+
+## Worn equipment AR after the worn-armor share (may be fractional; only the total is rounded).
+func worn_armor_value() -> float:
+	return WORN_ARMOR_SHARE * equipment_armor()
 
 
 func equipment_armor() -> int:

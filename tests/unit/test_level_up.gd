@@ -383,3 +383,19 @@ func test_level_up_page_offers_the_new_training() -> void:
 	check_eq(SurvivalFeature.persistent_stats.max_health(), float(want), "survival max health follows")
 	check_eq(hero.unspent_tp(), 0, "2 TP spent")
 	await _cleanup()
+
+
+func test_worn_armor_counts_half_and_rounds_once() -> void:
+	var h := HeroSheet.benchmark(2)  # Medium armor, grade C: 15 AR
+	check_eq(h.equipment_armor(), 15, "worn armor rating itself is unchanged")
+	check_near(h.worn_armor_value(), 7.5, 0.0001, "half of the worn armor counts")
+	check_eq(h.armor_rating(), 7, "7.5 rounds down")
+	h.training[HeroTraining.ARMOR] = 1
+	# 7.5 + 3.5 (one rank at L2) = 11: rounded once, not floor(7.5) + floor(3.5) = 10.
+	check_eq(h.armor_rating(), 11, "half gear plus trained armor, rounded down once")
+	var by := {}
+	for r in HeroStats.derived(h, load(Inventory.CONFIG_PATH)):
+		by[r.id] = r
+	check_eq(int(by[&"armor"].value), 11, "Hero page total")
+	check_eq(by[&"armor"].parts[0][1], "7.5", "Hero page shows the halved worn armor")
+	check(String(by[&"armor"].parts[0][2]).begins_with("half of 15"), "and says it is half of the rating")
