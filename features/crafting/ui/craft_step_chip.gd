@@ -5,6 +5,12 @@ extends Control
 ## bright ivory outline, finished ones fill with their grade colour, and an F goes dark with a
 ## cross. The letter always accompanies the colour. A pending chip carries a small pip with the
 ## best grade still possible; the reason is on hover.
+##
+## Painted look (Morrie's 09 packs, Dec 17): the step chip skin (idle, or the active skin for the
+## step to do next, which still gets the ivory outline so purple is never the only marker), the
+## operation's 64 px badge (lit for the step in hand) and the painted grade disc. A resolved chip
+## washes its grade colour over the skin. The title, the state word and the tooltip stay text.
+## Without the art it draws the placeholder chip below.
 
 var title: String = ""
 var operation: StringName = &""
@@ -49,7 +55,19 @@ func _make_custom_tooltip(for_text: String) -> Object:
 	return CraftSkin.tooltip(title + "\n" + for_text) if for_text != "" else null
 
 
+## True while the step's badge shows lit: the step to do next or the one in hand.
+func lit() -> bool:
+	return current or status == CraftChainEntry.Status.ACTIVE
+
+
+## True for a chip whose grade colour washes over the painted skin.
+func resolved() -> bool:
+	return status != CraftChainEntry.Status.PENDING and status != CraftChainEntry.Status.ACTIVE
+
+
 func _draw() -> void:
+	if _draw_painted():
+		return
 	var rect := Rect2(Vector2.ZERO, size)
 	var fill := fill_colour()
 	var box := StyleBoxFlat.new()
@@ -95,3 +113,55 @@ func _draw() -> void:
 		# Small pip: the best grade still possible here.
 		var side := 24.0
 		CraftSkin.draw_grade(self, Rect2(Vector2(size.x - side - 10.0, 10.0), Vector2(side, side)), pip_grade)
+
+
+## The painted chip. False (nothing drawn) when the skin or the badge is missing.
+func _draw_painted() -> bool:
+	var skin := CraftSharedArt.nine("crafting_step_chip_active" if current else "crafting_step_chip", size.y, size.y * 0.42)
+	var badge_side := size.y - UiTokens.SPACE_M * 2.0 - 4.0
+	var badge := CraftSharedArt.badge(operation, lit(), badge_side)
+	if skin == null or badge == null:
+		return false
+	var rect := Rect2(Vector2.ZERO, size)
+	draw_style_box(skin, rect)
+	if resolved():
+		# The grade colour washed over the skin (inside its painted rim), so state reads at a glance.
+		var wash := StyleBoxFlat.new()
+		wash.bg_color = Color(fill_colour(), 0.42)
+		wash.set_corner_radius_all(int(size.y * 0.3))
+		draw_style_box(wash, rect.grow(-5.0))
+	if current:
+		var ring := StyleBoxFlat.new()
+		ring.draw_center = false
+		ring.border_color = UiTokens.IVORY
+		ring.set_border_width_all(3)
+		ring.set_corner_radius_all(int(size.y * 0.42))
+		draw_style_box(ring, rect)
+	var bx := UiTokens.SPACE_S + 2.0
+	draw_texture_rect(badge, Rect2(bx, (size.y - badge_side) * 0.5, badge_side, badge_side), false)
+	var ink := UiTokens.IVORY
+	var font := UiTheme.ui_font(UiTheme.WGHT_SEMIBOLD)
+	var dim := UiTheme.ui_font()
+	var text_x := bx + badge_side + UiTokens.SPACE_S
+	var text_w := size.x - text_x - 44.0
+	draw_string(font, Vector2(text_x, size.y * 0.5 - 2), title, HORIZONTAL_ALIGNMENT_LEFT, text_w, UiTokens.FONT_BODY, ink)
+	var sub := ""
+	match status:
+		CraftChainEntry.Status.HELD: sub = "already made"
+		CraftChainEntry.Status.ACTIVE: sub = "in progress"
+		CraftChainEntry.Status.FAILED: sub = "failed"
+		CraftChainEntry.Status.DONE: sub = "done"
+		CraftChainEntry.Status.PENDING: sub = "next" if current else ""
+	if sub != "":
+		draw_string(dim, Vector2(text_x, size.y * 0.5 + UiTokens.FONT_DENSE + 2), sub, HORIZONTAL_ALIGNMENT_LEFT, text_w,
+				UiTokens.FONT_DENSE, Color(ink, 0.85))
+	var l := letter()
+	if l != "":
+		# The painted grade disc (its letter is the grade; the tooltip says it in words).
+		var side := 36.0
+		var g := CraftGrade.F if has_cross() else grade
+		CraftSkin.draw_grade(self, Rect2(Vector2(size.x - side - 10.0, (size.y - side) * 0.5), Vector2(side, side)), g)
+	elif pip_grade >= CraftGrade.C and (status == CraftChainEntry.Status.PENDING or status == CraftChainEntry.Status.ACTIVE):
+		var side := 24.0
+		CraftSkin.draw_grade(self, Rect2(Vector2(size.x - side - 12.0, 10.0), Vector2(side, side)), pip_grade)
+	return true

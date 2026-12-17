@@ -6,7 +6,8 @@ extends Node2D
 ## placed and scaled so one local unit is one master pixel, so every cropped layer sits at its
 ## manifest origin and the light-response map lines up (lit_art.gdshader).
 ##
-## Layers here: upper chamber back, fuel-bed back, frame (with its transparent cutouts). The
+## Layers here: upper chamber back, fuel-bed back, frame (with its transparent cutouts), the open
+## stoking port insert (SmeltingExtrasArt). The
 ## view then draws the crucible, coal, ash and flames, and on top of those the divider and the
 ## lower lip (front pieces, see SmeltingView), then the interface.
 ##
@@ -129,3 +130,8 @@ func _draw() -> void:
 	draw_texture(chamber_back, UPPER.position)
 	draw_texture(fuelbed_back, LOWER.position)
 	draw_texture(frame, Vector2.ZERO)
+	# Morrie's open stoking port (10 smelt extras, candidate trial placement) on the lower left
+	# wall, lit like the frame. The upper bellows inlet is untouched.
+	var port := SmeltingExtrasArt.port()
+	if port[0] != null:
+		draw_texture_rect(port[0], port[1], false)

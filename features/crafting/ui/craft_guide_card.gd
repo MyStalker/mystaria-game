@@ -120,13 +120,26 @@ func _section(text: String) -> void:
 	_box.add_child(CraftSkin.label(text, "SectionLabel"))
 
 
-## A temperature band: colour swatch with its numbers in words (never colour alone).
+## A temperature band: colour swatch with its numbers in words (never colour alone). The swatch is
+## Morrie's neutral grey pigment (09 workshop UI) tinted by the band's colour token; a flat
+## ColorRect without it.
 func _swatch_line(colour: Color, text: String) -> Control:
 	var row := CraftSkin.hbox(UiTokens.SPACE_M)
-	var swatch := ColorRect.new()
-	swatch.color = colour
+	var pigment := CraftSharedArt.square("crafting_guide_card_swatch", 20.0)
+	var swatch: Control
+	if pigment != null:
+		var tr := TextureRect.new()
+		tr.texture = pigment
+		tr.modulate = colour.lightened(0.15)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		swatch = tr
+	else:
+		var cr := ColorRect.new()
+		cr.color = colour
+		swatch = cr
 	swatch.custom_minimum_size = Vector2(20, 20)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(swatch)
 	var words := CraftSkin.label(text.strip_edges(), "CraftBody", true)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL

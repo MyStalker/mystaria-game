@@ -42,10 +42,20 @@ func _draw() -> void:
 	var r := UiTokens.CRAFT_NODE_ICON * 0.5
 	var c := Vector2(w * 0.5, r + 6.0)
 	var hovering := is_hovered()
-	# Medallion: charcoal disc, bronze ring (gold when chosen), dim when already made.
+	# Medallion: charcoal disc, bronze ring (gold when chosen), dim when already made. Painted
+	# node skins (09 workshop UI: idle, and the active skin when chosen) when present; the chosen
+	# node also keeps its gold ring so purple is never the only marker.
 	var ring := UiTokens.GOLD if chosen else (UiTokens.NOURISHMENT.darkened(0.25) if not hovering else UiTokens.NOURISHMENT)
-	draw_circle(c, r + 4.0, Color(UiTokens.NIGHT, 0.95))
-	draw_arc(c, r + 4.0, 0.0, TAU, 40, ring, 3.0 if chosen else 2.0, true)
+	var disc := (r + 8.0) * 2.0
+	var skin := CraftSharedArt.square("crafting_process_node_active" if chosen else "crafting_process_node", disc)
+	if skin != null:
+		var tint := Color(1.15, 1.1, 1.0) if hovering and not chosen else Color.WHITE
+		draw_texture_rect(skin, Rect2(c - Vector2(disc, disc) * 0.5, Vector2(disc, disc)), false, tint)
+		if chosen:
+			draw_arc(c, r + 7.0, 0.0, TAU, 48, ring, 2.0, true)
+	else:
+		draw_circle(c, r + 4.0, Color(UiTokens.NIGHT, 0.95))
+		draw_arc(c, r + 4.0, 0.0, TAU, 40, ring, 3.0 if chosen else 2.0, true)
 	var ink := UiTokens.IVORY if not is_held() else Color(UiTokens.MIST, 0.6)
 	CraftSkin.draw_operation(self, c, r * 0.72, entry.step.operation, ink)
 	# Recorded grade at the ring's upper right; completion tick at its lower right.
@@ -83,6 +93,19 @@ class Connector extends Control:
 	func _draw() -> void:
 		var y := UiTokens.CRAFT_NODE_ICON * 0.5 + 6.0
 		var col := Color(UiTokens.NOURISHMENT, 0.8)
+		# Painted arrows (09 workshop UI): solid for the physical order, washed and dashed for a
+		# component joining the main item.
+		var stem := "crafting_process_connector_alt" if branch else "crafting_process_connector"
+		var src := CraftSharedArt.tex(stem)
+		if src != null:
+			# At the art's own proportions: the arrowhead and as much shaft as the gap holds.
+			var h := 16.0
+			var k := h / float(src.get_height())
+			var art := CraftSharedArt.sized(stem, Vector2i(roundi(src.get_width() * k), roundi(h)))
+			if art != null:
+				var w := minf(size.x, art.get_width())
+				draw_texture_rect_region(art, Rect2(size.x - w, y - h * 0.5, w, h), Rect2(art.get_width() - w, 0, w, h))
+				return
 		if branch:
 			draw_dashed_line(Vector2(0, y), Vector2(size.x - 8, y), col, 2.0, 5.0)
 		else:

@@ -10,7 +10,8 @@ extends Control
 ##     tray.bind(self, [&"carving_saw", &"carving_chisel", &"file"])
 ##     tray.position = Vector2(size.x - tray.size.x - 16, 16)
 ##
-## Placeholder look: drawn shapes only, sized for the 1080p base. Reads everything from the
+## Look: Morrie's painted tray backing (09 workshop UI) behind drawn rows, wear bars and chips
+## (all live state), sized for the 1080p base. Reads everything from the
 ## minigame's context, so it is always in step with CraftToolWear.
 
 signal role_selected(role: StringName)
@@ -86,8 +87,15 @@ func _draw() -> void:
 	if game == null or game.context == null:
 		return
 	var font := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.095, 0.12, 0.92))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.47, 0.32, 0.9), false, 2.0)
+	# Morrie's unlettered tray backing (09 workshop UI), nine-sliced at the width's scale so its
+	# frame keeps its painted size; the drawn panel without it.
+	var src := CraftSharedArt.tex("crafting_tool_tray")
+	var skin := CraftSharedArt.nine_scaled("crafting_tool_tray", WIDTH / src.get_width(), 44.0) if src != null else null
+	if skin != null:
+		draw_style_box(skin, Rect2(Vector2.ZERO, size))
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.095, 0.12, 0.92))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.47, 0.32, 0.9), false, 2.0)
 	draw_string(font, Vector2(PAD, PAD + 12.0), "Tools", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.88, 0.78))
 	var y := PAD + 20.0
 	for role in roles:

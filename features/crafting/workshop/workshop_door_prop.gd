@@ -1,8 +1,9 @@
 class_name WorkshopDoorProp
 extends CraftStationProp
 ## The workshop door beside Rascal's home (Stalker, 2026-12-15): a timber door with an anvil sign
-## hanging over it. E at the door climbs into the attic, the illustrated smithy. Placeholder:
-## drawn from simple shapes (there is no door or anvil-sign art yet). Purely visual; it does not
+## hanging over it. E at the door climbs into the attic, the illustrated smithy. Drawn with
+## Morrie's painted door and anvil sign (WorkshopArt) in the same frame, under the same focus
+## outline; the simple shapes below are the fallback without the art. Purely visual; it does not
 ## block movement. It extends CraftStationProp so everything that keeps clear of the workshop
 ## (the shop stall) still finds it.
 
@@ -17,6 +18,12 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(-17, 10, 34, 5), Color(0, 0, 0, 0.3))
+	if WorkshopArt.available():
+		draw_texture_rect(WorkshopArt.tex(WorkshopArt.DOOR), WorkshopArt.DOOR_RECT, false)
+		draw_texture_rect(WorkshopArt.tex(WorkshopArt.SIGN), WorkshopArt.SIGN_RECT, false)
+		if highlighted:
+			draw_rect(Rect2(-19, -53, 38, 69), UiTokens.WORKSHOP_DOOR_HIGHLIGHT, false, 1.5)
+		return
 	# Frame and door.
 	draw_rect(Rect2(-16, -30, 32, 42), UiTokens.WORKSHOP_DOOR_FRAME)
 	draw_rect(Rect2(-12, -26, 24, 38), UiTokens.WORKSHOP_DOOR_WOOD)

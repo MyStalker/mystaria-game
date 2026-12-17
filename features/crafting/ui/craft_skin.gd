@@ -412,8 +412,23 @@ static func grade_ink(grade: int) -> Color:
 	return UiTokens.GRADE_TEXT.get(StringName(CraftGrade.letter(grade)), UiTokens.IVORY)
 
 
-## Draws a compact grade badge (letter always; F also gets a cross) into `rect` of `ci`.
+## Draws a compact grade badge (letter always; F also gets a cross) into `rect` of `ci`. The
+## painted grade disc (Morrie's 09 shared UI, its letter in the Lanternwood paint) when it is in
+## the project; the letter stays in the badge's tooltip for screen readers. F keeps a small cross
+## mark at the disc's foot, so failure never reads by colour alone.
 static func draw_grade(ci: CanvasItem, rect: Rect2, grade: int) -> void:
+	var side := minf(rect.size.x, rect.size.y)
+	var art := CraftSharedArt.grade(CraftGrade.letter(grade), side)
+	if art != null:
+		var sq := Rect2(rect.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))
+		ci.draw_texture_rect(art, sq, false)
+		if grade_has_cross(grade):
+			var m := sq.size * 0.16
+			var c := sq.end - m * 1.1
+			var w := maxf(1.5, side * 0.06)
+			ci.draw_line(c - m * 0.5, c + m * 0.5, Color(UiTokens.HEALTH, 0.95), w, true)
+			ci.draw_line(c + Vector2(-m.x, m.y) * 0.5, c + Vector2(m.x, -m.y) * 0.5, Color(UiTokens.HEALTH, 0.95), w, true)
+		return
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = grade_colour(grade)
 	sb.border_color = Color(UiTokens.NIGHT, 0.7) if grade != CraftGrade.F else Color(UiTokens.MIST, 0.7)
@@ -468,9 +483,14 @@ static func status_word(status: Status) -> String:
 	return "Missing"
 
 
-## Material status marker (D03 placeholder): a tick, a half disc or a cross in a ring, so the
-## three states differ in shape as well as colour.
+## Material status marker: a tick, a half disc or a cross in a ring, so the three states differ in
+## shape as well as colour. Painted marks (09 craft icons) when present, else drawn (D03).
 static func draw_status(ci: CanvasItem, c: Vector2, r: float, status: Status) -> void:
+	var art := CraftSharedArt.status_icon(int(status), r * 2.4)
+	if art != null:
+		var s := r * 2.4
+		ci.draw_texture_rect(art, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+		return
 	var col := status_colour(status)
 	ci.draw_circle(c, r, Color(UiTokens.NIGHT, 0.9))
 	ci.draw_arc(c, r, 0.0, TAU, 28, col, 2.0, true)
@@ -490,8 +510,19 @@ static func draw_status(ci: CanvasItem, c: Vector2, r: float, status: Status) ->
 			ci.draw_line(c + Vector2(-d, d), c + Vector2(d, -d), col, w, true)
 
 
-## Placeholder operation icon (E01 to E08 have no art yet), drawn in `ink` around `c`.
+## Operation icon around `c`, radius `r`: Morrie's painted icon (09 craft icons) when present,
+## faded by `ink`'s alpha; otherwise the drawn placeholder shape in `ink`.
 static func draw_operation(ci: CanvasItem, c: Vector2, r: float, operation: StringName, ink: Color) -> void:
+	var art := CraftSharedArt.operation_icon(operation, r * 2.5)
+	if art != null:
+		var s := r * 2.5
+		ci.draw_texture_rect(art, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, Color(1, 1, 1, ink.a))
+		return
+	draw_operation_shape(ci, c, r, operation, ink)
+
+
+## The drawn placeholder operation icon (E01 to E08 before the painted set), in `ink`.
+static func draw_operation_shape(ci: CanvasItem, c: Vector2, r: float, operation: StringName, ink: Color) -> void:
 	var k := r / 12.0
 	var p := func(pts: Array) -> PackedVector2Array:
 		var out := PackedVector2Array()
