@@ -19,6 +19,12 @@ extends Resource
 @export var shapes: Dictionary[StringName, String] = {}
 ## Shape used when the recipe names none, or one that is not listed.
 @export var fallback_shape: StringName = &"pickaxe_head"
+## Painted layers for a head shape: the path without the ending of its _cold, _quenched,
+## _glow_mask and _cracks PNGs. The art's top-left corner sits on the top-left corner of the
+## shape's first cell (row 0, column 0). A shape with no art is drawn as coloured blocks.
+@export var shape_art: Dictionary[StringName, String] = {&"pickaxe_head": "res://assets/ui/quench/quench_head_pickaxe"}
+## Pixels per world unit in those layers.
+@export var shape_art_px_per_unit: float = 2.0
 ## Size of one block, in world units.
 @export var cell_size: float = 28.0
 ## Hardening speed of thin, medium and thick blocks, as a multiple of hardness_per_second.

@@ -70,8 +70,52 @@ class Driver:
 	func _hold_at(g: QuenchingMinigame, target: Vector2, t: float, dt: float) -> void:
 		g.move_tongs(target - g.drift_at(maxf(0.0, t + dt - bob_lag)))
 
+	## A curved head (one whose rows are not each a single thickness, like the crescent pick head)
+	## has no row-by-row way in: dip it whole and lift when its thickest part reaches the line.
+	## Parts already in the green barely change while the thick ones catch up.
+	var _whole_head_for_curved_heads: bool = false
+	var _shape_checked: bool = false
+
+	func _check_shape(g: QuenchingMinigame) -> void:
+		_shape_checked = true
+		var rows := {}
+		var curved := false
+		for i in g.block_count():
+			var key := roundi(g.blk_local[i].y)
+			if rows.has(key) and rows[key] != g.blk_thick[i]:
+				curved = true
+				break
+			rows[key] = g.blk_thick[i]
+		if not curved:
+			return
+		if _whole_head_for_curved_heads and not plunge:
+			plunge = true
+			lift_on_min = true
+		if plunge:
+			angle = _flattest_angle(g)
+
+	## The angle (in 5 degree steps) at which the head stands least tall, so all of it fits under
+	## the liquid at once: for the crescent pick head, its arc held flat.
+	func _flattest_angle(g: QuenchingMinigame) -> float:
+		var best := 0.0
+		var best_h := INF
+		for step in 72:
+			var a := deg_to_rad(step * 5.0)
+			var lo := INF
+			var hi := -INF
+			for i in g.block_count():
+				var y := g.block_from_grip(i, a).y
+				lo = minf(lo, y)
+				hi = maxf(hi, y)
+			if hi - lo < best_h - 0.5:
+				best_h = hi - lo
+				best = a
+		return best
+
 	func play(g: QuenchingMinigame, dt: float) -> void:
 		var t := g.elapsed()
+		if not _shape_checked:
+			_check_shape(g)
 		if medium == &"":
 			medium = g.recommended_medium()
 		if t < _wait_until:
@@ -276,6 +320,7 @@ class Perfect:
 
 	func _init(p_medium: StringName = &"") -> void:
 		medium = p_medium
+		_whole_head_for_curved_heads = true
 
 
 ## Plays like a person: takes a moment to react, grabs a little off the balance point, levels
@@ -292,6 +337,7 @@ class Typical:
 		medium = p_medium
 		hand_rng.seed = seed_value * 3 + 1
 		release_rng.seed = seed_value * 3 + 3
+		_whole_head_for_curved_heads = true
 
 	func play(g: QuenchingMinigame, dt: float) -> void:
 		if not _ready_cfg:

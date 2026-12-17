@@ -106,6 +106,58 @@
       "mode": "RGBA",
       "sha256": "69a088354c26ed273a91d41424337c418a028088958605025877d7cb2ba2f152",
       "note": "byte-identical copy of the handoff file"
+    },
+    {
+      "file": "quench_head_pickaxe_cold.png",
+      "repo_path": "res://assets/ui/quench/quench_head_pickaxe_cold.png",
+      "state": "approved",
+      "source": "Morrie's quench layers for the crescent pick head (Roost, 2026-12-17)",
+      "dimensions": [
+        860,
+        410
+      ],
+      "mode": "RGBA",
+      "sha256": "12744c4c57f2a0a373aeb23341ee34e82e8abdb92053ac76c2f2843f1a3485ec",
+      "note": "byte-identical copy of the handoff file; 2 px per world unit; unquenched head; its alpha is the trace for the quench outline"
+    },
+    {
+      "file": "quench_head_pickaxe_quenched.png",
+      "repo_path": "res://assets/ui/quench/quench_head_pickaxe_quenched.png",
+      "state": "approved",
+      "source": "Morrie's quench layers for the crescent pick head (Roost, 2026-12-17)",
+      "dimensions": [
+        860,
+        410
+      ],
+      "mode": "RGBA",
+      "sha256": "bddbaec2112ef6693b39c96610b514fd3762bfd9ddc64e96e6d8d7e30f5fb590",
+      "note": "byte-identical copy of the handoff file; 2 px per world unit; crossfaded in per part as it hardens"
+    },
+    {
+      "file": "quench_head_pickaxe_glow_mask.png",
+      "repo_path": "res://assets/ui/quench/quench_head_pickaxe_glow_mask.png",
+      "state": "approved",
+      "source": "Morrie's quench layers for the crescent pick head (Roost, 2026-12-17)",
+      "dimensions": [
+        860,
+        410
+      ],
+      "mode": "RGBA",
+      "sha256": "f06fa3f1d871be900f7510cf72d1365b032884b093df51b33683cb6d7833b94f",
+      "note": "byte-identical copy of the handoff file; 2 px per world unit; white with alpha strength; tinted by each part's heat at runtime"
+    },
+    {
+      "file": "quench_head_pickaxe_cracks.png",
+      "repo_path": "res://assets/ui/quench/quench_head_pickaxe_cracks.png",
+      "state": "approved",
+      "source": "Morrie's quench layers for the crescent pick head (Roost, 2026-12-17)",
+      "dimensions": [
+        860,
+        410
+      ],
+      "mode": "RGBA",
+      "sha256": "e285d803dfddc40e2b68807ce502b2535b4b62a528a51d242410d99dfa54f86c",
+      "note": "byte-identical copy of the handoff file; 2 px per world unit; drawn only when the quench cracks"
     }
   ]
 }

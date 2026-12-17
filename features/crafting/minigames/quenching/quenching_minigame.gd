@@ -102,6 +102,8 @@ var blk_dipped := PackedByteArray()
 ## 1 if the block cooled below the material's quench temperature in open air before it was ever
 ## dipped: it can no longer harden.
 var blk_missed := PackedByteArray()
+## Block `i`'s cell in the shape (column, row).
+var blk_cell: Array[Vector2i] = []
 ## Touching blocks, as index pairs (flat: i0, j0, i1, j1, ...).
 var pairs := PackedInt32Array()
 var mass: float = 1.0
@@ -206,6 +208,7 @@ func _start() -> void:
 	if context.station != null:
 		oil_left = int(context.station.state.get(OIL_STATE_KEY, cfg.oil_flask_quenches))
 	_build_head()
+	_build_head_art()
 	_build_buckets()
 	message = "Click the head to grab it with the tongs. The middle balances best."
 	queue_redraw()
@@ -221,6 +224,7 @@ func _tick(dt: float) -> void:
 			_out_of_stamina = true
 			message = "Out of working stamina and mana: Rascal's arms are tiring."
 	_tick_fx(dt)
+	_update_head_art()
 	queue_redraw()
 
 
@@ -257,6 +261,7 @@ func _build_head() -> void:
 			if ch in ["1", "2", "3"]:
 				index[Vector2i(x, y)] = cells.size()
 				cells.append(Vector2i(x, y))
+				blk_cell.append(Vector2i(x, y))
 				blk_thick.append(int(ch))
 	var cs := cfg.cell_size
 	var centre := Vector2.ZERO
@@ -1191,17 +1196,9 @@ func _draw() -> void:
 	draw_string(font, world_to_screen(Vector2(SHELF.position.x, SHELF.end.y + 22)), "Shelf", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.6, 0.55, 0.5))
 	for b in buckets:
 		_draw_bucket(b, font)
-	_draw_head(font)
-	for p in _particles:
-		var a: float = 1.0 - p.life / p.max_life
-		var pos := world_to_screen(p.pos)
-		match int(p.kind):
-			0:
-				draw_circle(pos, p.size * s * (1.0 + p.life), Color(0.9, 0.9, 0.95, 0.22 * a))
-			1:
-				draw_arc(pos, p.size * s, 0, TAU, 10, Color(0.85, 0.9, 1.0, 0.6 * a), 1.0)
-			2:
-				draw_circle(pos, p.size * s, _liquid_colour(p.medium).lightened(0.1) * Color(1, 1, 1, a))
+	if _head_art == null:
+		_draw_head(self, font)
+		_draw_particles(self)
 	_draw_offscreen_hints(font)
 	draw_rect(Rect2(0, 0, sw, 58), Color(0.09, 0.08, 0.09, 0.9))
 	draw_string(font, Vector2(18, 26), message, HORIZONTAL_ALIGNMENT_LEFT, sw - 30, 17, Color(0.95, 0.92, 0.85))
@@ -1211,6 +1208,21 @@ func _draw() -> void:
 	_draw_panel(font)
 	if _crack_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35 * _crack_flash))
+
+
+## Steam, bubbles and drops. Drawn over the head: by the head's art layer when it has one.
+func _draw_particles(ci: CanvasItem) -> void:
+	var s := _world_scale()
+	for p in _particles:
+		var a: float = 1.0 - p.life / p.max_life
+		var pos := world_to_screen(p.pos)
+		match int(p.kind):
+			0:
+				ci.draw_circle(pos, p.size * s * (1.0 + p.life), Color(0.9, 0.9, 0.95, 0.22 * a))
+			1:
+				ci.draw_arc(pos, p.size * s, 0, TAU, 10, Color(0.85, 0.9, 1.0, 0.6 * a), 1.0)
+			2:
+				ci.draw_circle(pos, p.size * s, _liquid_colour(p.medium).lightened(0.1) * Color(1, 1, 1, a))
 
 
 func _wr(r: Rect2) -> Rect2:
@@ -1308,48 +1320,152 @@ func _draw_liquid_art(b: Bucket, r: Rect2, pts: PackedVector2Array, col: Color) 
 	return true
 
 
-func _draw_head(font: Font) -> void:
+func _draw_head(ci: CanvasItem, font: Font) -> void:
 	var s := _world_scale()
 	var half := cfg.cell_size * 0.5
 	var hover := block_at(mouse_world) if hold != Hold.HELD else -1
+	var painted := _head_art != null
 	for i in blk_local.size():
 		var c := block_world(i)
 		var corners := PackedVector2Array()
 		for d in [Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]:
 			corners.append(world_to_screen(c + d.rotated(theta)))
-		draw_colored_polygon(corners, _heat_colour(blk_temp[i]))
-		# Hardness fill: a bar up the side of the block, coloured by where it stands.
+		if not painted:
+			ci.draw_colored_polygon(corners, _heat_colour(blk_temp[i]))
+		# Hardness fill: a bar up the side of the block, coloured by where it stands. Over the
+		# painted head it is a lighter mark, so the metal shows through.
 		var hf := clampf(blk_hard[i] / 100.0, 0.0, 1.0)
 		var state_col := _hardness_colour(i)
 		if hf > 0.03:
 			var bar := PackedVector2Array()
 			for d in [Vector2(-half + 3, half - 3 - (2 * half - 6) * hf), Vector2(-half + 8, half - 3 - (2 * half - 6) * hf), Vector2(-half + 8, half - 3), Vector2(-half + 3, half - 3)]:
 				bar.append(world_to_screen(c + d.rotated(theta)))
-			draw_colored_polygon(bar, state_col)
-		var outline := corners.duplicate()
-		outline.append(corners[0])
-		draw_polyline(outline, state_col if blk_hard[i] > 1.0 else Color(0.15, 0.1, 0.08), float(blk_thick[i]) * 0.8 + 0.6)
+			ci.draw_colored_polygon(bar, state_col * Color(1, 1, 1, 0.7) if painted else state_col)
+		if painted:
+			if blk_hard[i] > 1.0:
+				var mark := corners.duplicate()
+				mark.append(corners[0])
+				ci.draw_polyline(mark, state_col * Color(1, 1, 1, 0.35), 1.2)
+		else:
+			var outline := corners.duplicate()
+			outline.append(corners[0])
+			ci.draw_polyline(outline, state_col if blk_hard[i] > 1.0 else Color(0.15, 0.1, 0.08), float(blk_thick[i]) * 0.8 + 0.6)
 		if blk_missed[i] != 0:
-			draw_line(corners[0], corners[2], Color(0.6, 0.7, 1.0, 0.8), 1.5)
+			ci.draw_line(corners[0], corners[2], Color(0.6, 0.7, 1.0, 0.8), 1.5)
 	if hover >= 0:
 		var c := block_world(hover)
-		draw_rect(Rect2(world_to_screen(c - Vector2(half, half)), Vector2(half, half) * 2.0 * s), Color(1, 0.95, 0.6), false, 2.0)
+		ci.draw_rect(Rect2(world_to_screen(c - Vector2(half, half)), Vector2(half, half) * 2.0 * s), Color(1, 0.95, 0.6), false, 2.0)
 	if hold != Hold.HELD:
 		# The balance point: grab here and the head hangs level.
 		var bp := world_to_screen(balance_point())
-		draw_circle(bp, 5.0, Color(1, 1, 1, 0.8))
-		draw_arc(bp, 9.0, 0, TAU, 16, Color(1, 1, 1, 0.6), 1.5)
+		ci.draw_circle(bp, 5.0, Color(1, 1, 1, 0.8))
+		ci.draw_arc(bp, 9.0, 0, TAU, 16, Color(1, 1, 1, 0.6), 1.5)
 	else:
 		# The tongs: two long arms up and to the right from where they grip.
 		var grip := world_to_screen(pivot)
 		var hand := grip + Vector2(150, -170) * s
-		draw_line(grip + Vector2(-4, 3), hand + Vector2(-3, 0), Color(0.55, 0.55, 0.58), 5.0)
-		draw_line(grip + Vector2(4, -3), hand + Vector2(3, 0), Color(0.45, 0.45, 0.48), 5.0)
-		draw_circle(grip, 6.0, Color(0.3, 0.3, 0.32))
-	if cracked:
+		ci.draw_line(grip + Vector2(-4, 3), hand + Vector2(-3, 0), Color(0.55, 0.55, 0.58), 5.0)
+		ci.draw_line(grip + Vector2(4, -3), hand + Vector2(3, 0), Color(0.45, 0.45, 0.48), 5.0)
+		ci.draw_circle(grip, 6.0, Color(0.3, 0.3, 0.32))
+	if cracked and not painted:
 		var c := world_to_screen(body_pos)
-		draw_line(c + Vector2(-10, -14), c + Vector2(5, 0), Color.BLACK, 3.0)
-		draw_line(c + Vector2(5, 0), c + Vector2(-3, 12), Color.BLACK, 3.0)
+		ci.draw_line(c + Vector2(-10, -14), c + Vector2(5, 0), Color.BLACK, 3.0)
+		ci.draw_line(c + Vector2(5, 0), c + Vector2(-3, 12), Color.BLACK, 3.0)
+
+
+# --- Painted head (Morrie's layers) --------------------------------------------------------------
+
+const HEAD_SHADER := preload("res://features/crafting/minigames/quenching/quench_head.gdshader")
+
+## The painted head and the layer over it (hardness marks, tongs, steam); null for a shape with
+## no art, which is drawn as coloured blocks.
+var _head_art: Sprite2D = null
+var _head_overlay: Node2D = null
+var _art_state: Image = null
+var _art_state_tex: ImageTexture = null
+## For each cell of the state grid, the block whose state it shows (the nearest one).
+var _art_cell_block := PackedInt32Array()
+## The art's top-left corner, relative to the head's centre (world units, unrotated).
+var _art_origin := Vector2.ZERO
+
+
+func _build_head_art() -> void:
+	var prefix: String = cfg.shape_art.get(shape_name, "")
+	if prefix == "" or not ResourceLoader.exists(prefix + "_cold.png"):
+		return
+	var cold: Texture2D = load(prefix + "_cold.png")
+	var ppu := maxf(cfg.shape_art_px_per_unit, 0.01)
+	var cs := cfg.cell_size
+	var art_cells := cold.get_size() / ppu / cs
+	var grid := Vector2i(ceili(art_cells.x - 0.001), ceili(art_cells.y - 0.001))
+	for c in blk_cell:
+		grid = Vector2i(maxi(grid.x, c.x + 1), maxi(grid.y, c.y + 1))
+	# Every cell shows its nearest block, so the edge of the art never reads an empty cell.
+	_art_cell_block.resize(grid.x * grid.y)
+	for y in grid.y:
+		for x in grid.x:
+			var best := 0
+			var best_d := INF
+			for i in blk_cell.size():
+				var d := Vector2(blk_cell[i] - Vector2i(x, y)).length_squared()
+				if d < best_d:
+					best_d = d
+					best = i
+			_art_cell_block[y * grid.x + x] = best
+	# Cell (0, 0)'s centre is blk_local of a block there minus its cell offset.
+	var cell0 := blk_local[0] - Vector2(blk_cell[0]) * cs
+	_art_origin = cell0 - Vector2(cs, cs) * 0.5
+	_art_state = Image.create(grid.x, grid.y, false, Image.FORMAT_RGBA8)
+	_art_state_tex = ImageTexture.create_from_image(_art_state)
+	var mat := ShaderMaterial.new()
+	mat.shader = HEAD_SHADER
+	mat.set_shader_parameter(&"quenched_tex", load(prefix + "_quenched.png"))
+	mat.set_shader_parameter(&"glow_tex", load(prefix + "_glow_mask.png"))
+	mat.set_shader_parameter(&"cracks_tex", load(prefix + "_cracks.png"))
+	mat.set_shader_parameter(&"state_tex", _art_state_tex)
+	mat.set_shader_parameter(&"state_scale", art_cells / Vector2(grid))
+	_head_art = Sprite2D.new()
+	_head_art.name = "HeadArt"
+	_head_art.centered = false
+	_head_art.texture = cold
+	_head_art.material = mat
+	add_child(_head_art)
+	_head_overlay = Node2D.new()
+	_head_overlay.name = "HeadOverlay"
+	_head_overlay.draw.connect(func() -> void:
+		_draw_head(_head_overlay, get_theme_default_font())
+		_draw_particles(_head_overlay))
+	add_child(_head_overlay)
+	_update_head_art()
+
+
+## How strongly part `i` glows (0 to 1) at its temperature: from a dull red at 450 degrees to
+## yellow-white at 1000.
+func head_glow(i: int) -> float:
+	return smoothstep(450.0, 1000.0, blk_temp[i])
+
+
+## How far part `i` has turned to the quenched look (0 to 1).
+func head_quenched_look(i: int) -> float:
+	return clampf(blk_hard[i] / maxf(cfg.target_centre, 1.0), 0.0, 1.0)
+
+
+func _update_head_art() -> void:
+	if _head_art == null:
+		return
+	var w := _art_state.get_width()
+	for y in _art_state.get_height():
+		for x in w:
+			var i := _art_cell_block[y * w + x]
+			_art_state.set_pixel(x, y, Color(head_glow(i), head_quenched_look(i), 0.0, 1.0))
+	_art_state_tex.update(_art_state)
+	var mat := _head_art.material as ShaderMaterial
+	mat.set_shader_parameter(&"cracked", 1.0 if cracked else 0.0)
+	var s := _world_scale()
+	_head_art.position = world_to_screen(body_pos + _art_origin.rotated(theta))
+	_head_art.rotation = theta
+	_head_art.scale = Vector2.ONE * s / maxf(cfg.shape_art_px_per_unit, 0.01)
+	_head_overlay.queue_redraw()
 
 
 func _hardness_colour(i: int) -> Color:

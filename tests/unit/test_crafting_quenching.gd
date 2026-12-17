@@ -70,7 +70,7 @@ func test_perfect_player_scores_about_100_with_any_kit() -> void:
 		check(not out.result.failed, label + ": no failure")
 		check(out.score >= 95.0, label + ": perfect play scores about 100 (got %.1f)" % out.score)
 		check_eq(out.grade, CraftGrade.S, label + ": grade is never capped by tools or stations")
-		check_eq(out.summary.band, 27, label + ": every one of the 27 blocks ends in the green band")
+		check_eq(out.summary.band, out.hardness.size(), label + ": every one of the %d blocks ends in the green band" % out.hardness.size())
 
 
 func test_typical_player_scores_well_and_the_c_kit_is_never_easier() -> void:
@@ -144,19 +144,22 @@ func test_the_chisel_quenches_too() -> void:
 func test_the_head_is_large_and_built_from_blocks() -> void:
 	var game := _open()
 	check_eq(game.shape_name, &"pickaxe_head", "the pickaxe's quench uses the pickaxe head shape")
-	check_eq(game.block_count(), 27, "the head is 27 blocks")
+	# The crescent traced from Morrie's cold art (Dec 17, 2026).
+	check_eq(game.block_count(), 34, "the head is 34 blocks")
 	var lo := INF
 	var hi := -INF
 	for i in game.block_count():
 		lo = minf(lo, game.block_world(i).x)
 		hi = maxf(hi, game.block_world(i).x)
-	check(hi - lo > 0.4 * QuenchingMinigame.WORLD.x, "the head spans almost half the scene (%.0f of %.0f)" % [hi - lo, QuenchingMinigame.WORLD.x])
+	check(hi - lo > 0.3 * QuenchingMinigame.WORLD.x, "the head spans a third of the scene (%.0f of %.0f)" % [hi - lo, QuenchingMinigame.WORLD.x])
 	var thin := 0
 	var thick := 0
 	for i in game.block_count():
 		thin += 1 if game.blk_thick[i] == 1 else 0
 		thick += 1 if game.blk_thick[i] == 3 else 0
-	check(thin == 12 and thick == 15, "thin tips and a thick middle (%d thin, %d thick)" % [thin, thick])
+	check(thin == 12 and thick == 13, "thin tips and a thick middle (%d thin, %d thick)" % [thin, thick])
+	var tip_thick := [game.blk_thick[0], game.blk_thick[game.block_count() - 1]]
+	check(tip_thick == [1, 1], "both ends of the crescent are thin")
 	game.queue_free()
 
 
@@ -172,8 +175,8 @@ func test_open_air_is_the_default_cooling_not_a_bucket() -> void:
 	for h in game.blk_hard:
 		hardest = maxf(hardest, h)
 	check_near(hardest, 0.0, 0.001, "open air does not harden it")
-	var thin_drop := 950.0 - game.blk_temp[game.block_count() - 1]
-	var thick_drop := 950.0 - game.blk_temp[0]
+	var thin_drop := 950.0 - game.blk_temp[game.blk_thick.find(1)]
+	var thick_drop := 950.0 - game.blk_temp[game.blk_thick.find(3)]
 	check(thin_drop > thick_drop, "the thin tips cool faster than the thick middle (%.0f against %.0f)" % [thin_drop, thick_drop])
 	game.queue_free()
 
@@ -181,23 +184,34 @@ func test_open_air_is_the_default_cooling_not_a_bucket() -> void:
 func test_only_the_parts_under_the_liquid_harden_and_thin_parts_harden_faster() -> void:
 	var game := _open()
 	_hold_over_oil(game, game.balance_point())
-	# Lower until the tips (the two bottom rows) are under, and no further.
+	# Lower until the tip of the blade (the three bottom rows) is under, and no further.
+	var bottom := -INF
+	for i in game.block_count():
+		bottom = maxf(bottom, game.blk_local[i].y)
+	var tip_blocks: Array[int] = []
+	var thick_blocks: Array[int] = []
+	for i in game.block_count():
+		if game.blk_local[i].y > bottom - game.cfg.cell_size * 2.5:
+			tip_blocks.append(i)
+		elif game.blk_thick[i] == 3:
+			thick_blocks.append(i)
 	var top := INF
-	for i in range(15, 27):
+	for i in tip_blocks:
 		top = minf(top, game.block_from_grip(i, 0.0).y - game.cfg.cell_size * 0.5)
 	# The level rises as the head goes in, so keep following it, like a player would.
 	for i in 120:
 		game.move_tongs(Vector2(QuenchingMinigame.BUCKET_HOME_X, game.level_y(&"oil") - top - 2.0))
 		game.advance(1.0 / 60.0)
 	var tips := 0.0
-	for i in range(15, 27):
-		tips += game.blk_hard[i] / 12.0
+	for i in tip_blocks:
+		tips += game.blk_hard[i] / tip_blocks.size()
 	var middle := 0.0
-	for i in range(0, 15):
+	for i in thick_blocks:
 		middle = maxf(middle, game.blk_hard[i])
 	check(tips > 25.0, "the dipped tips harden (%.1f)" % tips)
 	check(middle < tips * 0.5, "the middle, still in the air, only takes a little from its dipped neighbours (%.1f against %.1f)" % [middle, tips])
-	check(game.bucket(&"oil").head_share > 0.3, "the oil tank knows how much of the head is in it")
+	var dipped_share := float(tip_blocks.size()) / game.block_count()
+	check(game.bucket(&"oil").head_share > dipped_share * 0.6, "the oil tank knows how much of the head is in it (%.2f of %.2f)" % [game.bucket(&"oil").head_share, dipped_share])
 	var thin_rate := game.cfg.thickness_hardening(1)
 	var thick_rate := game.cfg.thickness_hardening(3)
 	check(thin_rate > thick_rate, "a thin block hardens faster than a thick one (%.1f against %.1f)" % [thin_rate, thick_rate])
@@ -357,7 +371,13 @@ func test_grabbing_the_middle_balances_and_grabbing_an_end_sags() -> void:
 
 func test_the_head_has_weight_and_momentum() -> void:
 	var game := _open()
-	check(game.grab(game.balance_point()), "grabbed")
+	# Grab a part above the balance point, so the weight hangs below the tongs.
+	var above := game.balance_point() + Vector2(0.0, -game.cfg.cell_size)
+	var grip := game.balance_point()
+	for i in game.block_count():
+		if game.block_world(i).distance_to(above) < grip.distance_to(above):
+			grip = game.block_world(i)
+	check(game.grab(grip), "grabbed")
 	check(game.mass > 0.9, "the pickaxe head has weight (%.2f)" % game.mass)
 	game.move_tongs(game.pivot + Vector2(400, 0))
 	_wait(game, 0.1)
@@ -602,7 +622,8 @@ func test_review_notes_explain_the_result() -> void:
 	var out := _score(CraftGrade.S, &"high", QuenchingBots.Perfect.new())
 	var notes := "\n".join(out.result.notes)
 	check(notes.contains("oil"), "the note names the medium: " + notes)
-	check(notes.contains("Parts in the green band: 27 of 27"), "the note counts the parts in the green: " + notes)
+	var n: int = out.hardness.size()
+	check(notes.contains("Parts in the green band: %d of %d" % [n, n]), "the note counts the parts in the green: " + notes)
 	check(notes.contains("Stress"), "the note gives the stress")
 
 
@@ -666,3 +687,36 @@ func test_perfect_adamantite_quench_scores_well_with_s_kit() -> void:
 	check(not out.result.failed, "perfect Adamantite quench does not fail")
 	check(out.score >= 90.0, "perfect Adamantite quench scores high (got %.1f)" % out.score)
 	check_eq(out.summary.missed, 0, "no part went cold before the oil")
+
+
+func test_the_pick_head_is_drawn_with_morries_layers() -> void:
+	var game := _open()
+	var art := game.get_node_or_null("HeadArt") as Sprite2D
+	check(art != null, "the pick head is drawn from painted art, not coloured squares")
+	if art == null:
+		game.queue_free()
+		return
+	check(art.texture.resource_path.ends_with("quench_head_pickaxe_cold.png"), "its base is the cold layer")
+	var mat := art.material as ShaderMaterial
+	for p in [&"quenched_tex", &"glow_tex", &"cracks_tex"]:
+		check(mat.get_shader_parameter(p) is Texture2D, "it has the %s layer" % p)
+	# Every block sits on painted metal: the cold art is opaque under each block's centre.
+	var img := art.texture.get_image()
+	var covered := 0
+	for i in game.block_count():
+		var px := art.to_local(game.world_to_screen(game.block_world(i)))
+		if Rect2(Vector2.ZERO, img.get_size()).has_point(px) and img.get_pixelv(Vector2i(px)).a > 0.3:
+			covered += 1
+	# Cells were traced from coverage, so a thin edge cell's centre can sit just off the paint.
+	check(covered >= game.block_count() * 0.85, "the parts line up with the painting (%d of %d on the art)" % [covered, game.block_count()])
+	# The glow follows each part's heat, and the quenched look its hardness.
+	var hot := game.head_glow(0)
+	game.blk_temp[0] = 400.0
+	check(hot > 0.5 and game.head_glow(0) == 0.0, "a hot part glows and a cool one does not (%.2f, then %.2f)" % [hot, game.head_glow(0)])
+	game.blk_hard[0] = game.cfg.target_centre
+	check_near(game.head_quenched_look(0), 1.0, 0.001, "a part on the centre line shows the quenched layer")
+	game.queue_free()
+	var ctx := CraftBench.context(&"boughsteel_chisel", &"quench", {"kit_grade": CraftGrade.S, "station_tier": &"high", "seed": 7})
+	var chisel := CraftBench.open(DEF.scene, ctx, self) as QuenchingMinigame
+	check(chisel.get_node_or_null("HeadArt") == null, "a head with no art (the chisel) is still drawn as blocks")
+	chisel.queue_free()
