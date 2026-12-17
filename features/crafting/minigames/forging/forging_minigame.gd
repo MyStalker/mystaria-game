@@ -50,6 +50,8 @@ var fire_seconds: float = 0.0
 var strain: float = 0.0
 ## Precision lost to strain so far.
 var strain_damage: float = 0.0
+## Strain that has crept up from overworking: out of the fire, strain falls no lower than this.
+var overwork_strain: float = 0.0
 
 ## The hold-to-charge swing (shared with other striking minigames).
 var hammer := CraftHammerCharge.new()
@@ -171,9 +173,10 @@ func _tick(dt: float) -> void:
 		if strain > cfg.strain_limit:
 			var above := (strain - cfg.strain_limit) / maxf(0.0001, _strain_fall)
 			strain_damage += cfg.strain_damage_per_second * minf(dt, above)
-		strain = maxf(0.0, strain - _strain_fall * dt)
+		strain = maxf(overwork_strain, strain - _strain_fall * dt)
 		if piece_on_anvil():
 			hammer.tick(dt, _shake_rng)
+	_tick_overwork(dt)
 	_tick_effects(dt)
 	if _message_time > 0.0:
 		_message_time -= dt
@@ -375,6 +378,7 @@ func _strike(charge_power: float, in_sweet: bool, charge: float, shake: Vector2)
 	blows += 1
 	if on_time:
 		blows_on_time += 1
+	_strain_from_blow(in_sweet)
 
 	if not wp.in_grid(cell):
 		play_impact(&"forge_miss")
@@ -709,9 +713,53 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Seconds into the step at which the metal counts as overworked (the soft time limit).
+func overwork_after_seconds() -> float:
+	return maxf(cfg.overwork_min_seconds, context.par_seconds * cfg.overwork_after_par_multiple)
+
+
+## True once the soft time limit has passed (the warning is showing).
+func overworked() -> bool:
+	return elapsed() >= overwork_after_seconds()
+
+
+## True once the grace after the warning has run out and strain is creeping up.
+func overwork_creeping() -> bool:
+	return elapsed() >= overwork_after_seconds() + cfg.overwork_grace_seconds
+
+
+## Soft time limit: past the grace, strain creeps up slowly whether the piece is in the fire or
+## not, and the part that has crept up no longer falls away.
+func _tick_overwork(dt: float) -> void:
+	if not overwork_creeping():
+		return
+	var creep := cfg.overwork_strain_per_second * dt
+	overwork_strain = minf(1.0, overwork_strain + creep)
+	var before := strain
+	strain = minf(1.0, maxf(strain, overwork_strain))
+	if not in_forge and strain > cfg.strain_limit and before >= cfg.strain_limit:
+		pass  # Damage above the limit was already counted by the out-of-fire branch.
+	elif strain > cfg.strain_limit and before < strain:
+		strain_damage += cfg.strain_damage_per_second * minf(dt, (strain - maxf(before, cfg.strain_limit)) / maxf(0.0001, cfg.overwork_strain_per_second))
+
+
+## Adds strain for a blow that was not clean.
+func _strain_from_blow(in_sweet: bool) -> void:
+	if in_sweet or cfg.imperfect_hit_strain <= 0.0:
+		return
+	strain = minf(1.0, strain + cfg.imperfect_hit_strain)
+
+
 static func _is_space_release(event: InputEvent) -> bool:
 	return event is InputEventKey and not event.pressed \
 			and (event.physical_keycode == KEY_SPACE or event.keycode == KEY_SPACE)
+
+
+## The flashing soft-time-limit warning.
+func overwork_warning() -> String:
+	if overwork_creeping():
+		return "Overworked: the metal is straining more the longer you work it."
+	return "The metal is getting strained from being worked too long. Strain rises in %d s." % ceili(overwork_after_seconds() + cfg.overwork_grace_seconds - elapsed())
 
 
 func _say(text: String) -> void:
@@ -859,6 +907,10 @@ func _draw() -> void:
 	var rx: float = (_layout.rack as Rect2).position.x
 	draw_string(font, Vector2(rx, 30 * float(_layout.u)), "Time %.1f / par %d s" % [elapsed(), roundi(context.par_seconds)], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(16), t_col)
 	draw_string(font, Vector2(rx, 50 * float(_layout.u)), "Speed so far %d%%   Precision %d%%" % [roundi(speed_score_now() * 100.0), roundi(precision_now() * 100.0)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.72, 0.78))
+	# Soft time limit: a flashing warning once the metal has been worked too long.
+	if overworked():
+		var flash := 0.55 + 0.45 * sin(_vis_time * 9.0)
+		draw_string(UiTheme.heading_font(), Vector2(s.x * 0.5 - 300.0, 62 * float(_layout.u)), overwork_warning(), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _fs(17), Color(1.0, 0.42, 0.25, flash))
 
 	# Anvil.
 	var anvil: Rect2 = _layout.anvil

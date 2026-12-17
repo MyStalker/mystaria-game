@@ -122,6 +122,20 @@ extends Resource
 ## whole bar in half the time the piece takes to cool through its working band).
 @export var strain_fall_vs_heat: float = 2.0
 
+@export_group("Overworking (soft time limit)")
+## The piece counts as overworked once the step has run this many times its par time
+## (never sooner than overwork_min_seconds). A flashing warning shows from then on.
+@export var overwork_after_par_multiple: float = 1.5
+## Overworking never starts sooner than this many seconds into the step.
+@export var overwork_min_seconds: float = 30.0
+## Seconds between the warning and the strain starting to creep up.
+@export var overwork_grace_seconds: float = 10.0
+## Once overworked and past the grace, strain creeps up by this share per second, in the fire or
+## out of it, and no longer falls back below what has crept up.
+@export var overwork_strain_per_second: float = 0.02
+## Strain added by any blow that is not a clean one (let go outside the sweet spot).
+@export var imperfect_hit_strain: float = 0.05
+
 @export_group("Light tools on hot work")
 ## Seconds of contact one blow counts for a tool that is not safe on hot work (Trufula).
 @export var hot_contact_seconds_per_blow: float = 0.25

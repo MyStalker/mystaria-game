@@ -469,6 +469,41 @@ func test_strain_builds_in_the_fire_and_costs_precision() -> void:
 	game.queue_free()
 
 
+func test_working_too_long_warns_then_strain_creeps_up() -> void:
+	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	var dt := 1.0 / 60.0
+	var limit := game.overwork_after_seconds()
+	check(limit >= CONFIG.overwork_min_seconds, "the soft limit is never sooner than the minimum")
+	check(not game.overworked(), "no warning at the start")
+	while game.elapsed() < limit - 0.5:
+		game.advance(dt)
+	check(not game.overworked(), "no warning just before the soft limit")
+	check_near(game.strain, 0.0, 0.0001, "and no strain without the fire")
+	for i in 60:
+		game.advance(dt)
+	check(game.overworked(), "past the soft limit the warning shows")
+	check(game.overwork_warning().contains("strained"), "the warning says the metal is getting strained")
+	check(not game.overwork_creeping(), "strain waits out the grace first")
+	while game.elapsed() < limit + CONFIG.overwork_grace_seconds - 0.2:
+		game.advance(dt)
+	check_near(game.strain, 0.0, 0.0001, "strain has not moved during the grace")
+	for i in 60 * 5:
+		game.advance(dt)
+	check(game.overwork_creeping(), "after the grace strain creeps")
+	check(game.strain > 0.5 * 4.8 * CONFIG.overwork_strain_per_second, "strain creeps up out of the fire (%.3f)" % game.strain)
+	check(game.strain < 5.2 * CONFIG.overwork_strain_per_second + 0.001, "but only slowly")
+	game.queue_free()
+
+
+func test_unclean_blows_add_strain_and_clean_ones_do_not() -> void:
+	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	game.strike()
+	check_near(game.strain, 0.0, 0.0001, "a clean blow adds no strain")
+	game._strike(0.6, false, 0.2, Vector2.ZERO)
+	check_near(game.strain, CONFIG.imperfect_hit_strain, 0.0001, "a blow outside the sweet spot adds strain")
+	game.queue_free()
+
+
 func test_strain_damage_lowers_the_score() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	game.wp.metal = game.wp.metal.duplicate()
