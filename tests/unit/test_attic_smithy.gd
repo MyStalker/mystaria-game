@@ -119,14 +119,38 @@ func _attic() -> AtticScreen:
 	return attic
 
 
+func test_trapdoor_leaves_the_attic() -> void:
+	var attic := _attic()
+	await get_tree().process_frame
+	var left := []
+	attic.leave_requested.connect(func() -> void: left.append(true))
+	attic.view.activated.emit(&"exit")
+	check_eq(left.size(), 1, "clicking the trapdoor leaves the attic")
+
+
+func test_chest_and_furnace_glow_through_the_props_in_front() -> void:
+	var attic := _attic()
+	await get_tree().process_frame
+	var def := attic.view.def
+	for id in [&"storage", &"smelting"]:
+		var h := def.hotspot(id)
+		check(h.glow_through, "%s glows over the props in front of it" % id)
+		check(ResourceLoader.exists(h.glow_sdf_path(&"day")), "%s has a full-outline glow map" % id)
+		check(h.glow_sdf_path(&"night") != h.sdf_path(&"night"), "%s glow is not the click outline" % id)
+	_move(attic.view, INSIDE[&"storage"])
+	attic.view._process(0.3)
+	check_eq(attic.view.target, &"storage", "the chest is lit")
+	check_eq(attic.view.occluding_from(), -1, "nothing is drawn over the chest's glow")
+
+
 func test_room_lights_only_bed_storage_and_forge() -> void:
 	var attic := _attic()
 	await get_tree().process_frame
 	var view := attic.view
 	check_eq(attic.stage, AtticScreen.Stage.ROOM, "the default room")
-	for id in [&"bed", &"storage", &"smelting"]:
+	for id in [&"bed", &"storage", &"smelting", &"exit"]:
 		check(view.is_eligible(id), "%s responds" % id)
-	for id in [&"casting", &"forging", &"quenching", &"exit"]:
+	for id in [&"casting", &"forging", &"quenching"]:
 		check(not view.is_eligible(id), "%s does not" % id)
 	_move(view, INSIDE[&"casting"])
 	check_eq(view.target, &"", "hovering the casting table lights nothing")

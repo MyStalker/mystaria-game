@@ -213,7 +213,9 @@ func set_variant(p_variant: StringName) -> void:
 	hit = _maps[variant]
 	_sdf_tex.clear()
 	for h in def.hotspots:
-		var path := h.sdf_path(variant)
+		var path := h.glow_sdf_path(variant)
+		if not ResourceLoader.exists(path):
+			path = h.sdf_path(variant)
 		if ResourceLoader.exists(path):
 			_sdf_tex[h.id] = load(path)
 	_lights.variant = variant
@@ -573,7 +575,8 @@ func _update_occluders() -> void:
 	if _layer_set != null:
 		var id: StringName = _slot_a.id if _slot_a.id != &"" else (_slot_b.id if _slot_b.amount > 0.0 else &"")
 		var idx := _layer_set.index_of_hotspot(id)
-		if idx >= 0:
+		var hs := def.hotspot(id) if def != null else null
+		if idx >= 0 and not (hs != null and hs.glow_through):
 			want = idx + 1
 	if want != _occlude_from:
 		_occlude_from = want

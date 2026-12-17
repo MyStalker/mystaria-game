@@ -39,7 +39,8 @@ const DEF_PATH := "res://data/interiors/attic.tres"
 ## The furnace (hotspot &"smelting", the room's hearth) is the forge.
 const FORGE := &"smelting"
 ## The objects that respond in the default room.
-const ROOM_OBJECTS: Array[StringName] = [&"bed", &"storage", &"smelting"]
+## The trapdoor (&"exit") leaves the attic (Stalker, 2026-12-17).
+const ROOM_OBJECTS: Array[StringName] = [&"bed", &"storage", &"smelting", &"exit"]
 ## An eligible list that matches nothing: no object responds (menu, finished card).
 const NOTHING: Array[StringName] = [&"-"]
 ## Destinations that open over the room rather than fading to dark.
@@ -131,7 +132,7 @@ func open_room() -> void:
 	view.caption_top = -1.0
 	view.input_locked = false
 	_hint.visible = true
-	_hint.text = "Click the bed, the chest or the forge  ·  arrows + Enter  ·  N: day / night (test)  ·  Esc: leave"
+	_hint.text = "Click the bed, the chest, the forge or the trapdoor  ·  arrows + Enter  ·  N: day / night (test)  ·  Esc: leave"
 	_refresh_captions()
 
 
@@ -334,6 +335,8 @@ func _on_activated(id: StringName) -> void:
 					storage_requested.emit()
 				FORGE:
 					continue_crafting()
+				&"exit":
+					leave_requested.emit()
 		Stage.WORK:
 			if id == work_target:
 				_use_station()

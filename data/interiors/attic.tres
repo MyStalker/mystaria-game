@@ -15,6 +15,8 @@ hint = "Open your pack"
 focus_order = 0
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_storage.png", &"night": "res://assets/interiors/attic/night/attic_mask_storage.png"}
 sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_storage_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_storage_subpx.png"}
+glow_sdfs = {&"day": "res://assets/interiors/attic/day/attic_glowsdf_storage_subpx.png", &"night": "res://assets/interiors/attic/night/attic_glowsdf_storage_subpx.png"}
+glow_through = true
 
 [sub_resource type="Resource" id="hot_smelting"]
 script = ExtResource("2_hot")
@@ -24,6 +26,8 @@ hint = "Smithing: smelt ore"
 focus_order = 1
 masks = {&"day": "res://assets/interiors/attic/day/attic_mask_smelting.png", &"night": "res://assets/interiors/attic/night/attic_mask_smelting.png"}
 sdfs = {&"day": "res://assets/interiors/attic/day/attic_sdf_smelting_subpx.png", &"night": "res://assets/interiors/attic/night/attic_sdf_smelting_subpx.png"}
+glow_sdfs = {&"day": "res://assets/interiors/attic/day/attic_glowsdf_smelting_subpx.png", &"night": "res://assets/interiors/attic/night/attic_glowsdf_smelting_subpx.png"}
+glow_through = true
 
 [sub_resource type="Resource" id="hot_exit"]
 script = ExtResource("2_hot")
