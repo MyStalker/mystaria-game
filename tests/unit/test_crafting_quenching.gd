@@ -95,6 +95,9 @@ func test_water_is_allowed_but_plays_worse_for_boughsteel() -> void:
 
 
 func test_every_listed_failure_is_an_f() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var routes := {
 		&"crack": &"cracked",      # whole head held under water: the stress gauge fills
 		&"early": &"too_soft",     # lifted out far too soon
@@ -113,6 +116,7 @@ func test_every_listed_failure_is_an_f() -> void:
 	check(cold.result.fail_text.contains("800"), "the cold failure names the temperature: " + cold.result.fail_text)
 	var air := _score(CraftGrade.S, &"high", QuenchingBots.Bad.new(&"air"))
 	check(air.result.fail_text.contains("open air"), "the air failure says why: " + air.result.fail_text)
+	limits.timeout_par_multiple = 0.0
 
 
 func test_speed_slider_gives_the_same_score() -> void:

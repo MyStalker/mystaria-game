@@ -64,7 +64,7 @@ func build_context(recipe: CraftRecipe, step: CraftStepDef, inputs: Array[Dictio
 	ctx.input_cap = input_cap if input_cap != CraftGrade.NONE else CraftGrade.S
 	ctx.material = rules.materials.find(recipe.material)
 	ctx.par_seconds = step.par_seconds
-	ctx.timeout_seconds = step.par_seconds * rules.grades.timeout_par_multiple
+	ctx.timeout_seconds = rules.grades.timeout_for(step.par_seconds)
 	ctx.config = CraftMinigames.find(step.operation).config
 	ctx.clock = clock
 	ctx.stamina = stamina

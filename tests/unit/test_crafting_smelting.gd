@@ -131,10 +131,14 @@ func test_fire_dies_without_more_coal() -> void:
 
 
 func test_never_reaching_the_band_times_out() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var out := _play(_kit(CraftGrade.S, &"high"), SmeltingBots.dawdler)
 	check(out.result.failed, "staying below the band fails")
 	check_eq(out.result.fail_reason, &"timeout", "it times out")
 	check_near(out.result.seconds, 90.0, 0.1, "after three par times")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_running_out_of_coal_in_the_pack_kills_the_fire() -> void:

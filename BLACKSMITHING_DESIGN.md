@@ -141,7 +141,7 @@ Each manual step is scored 0 to 100: half **speed**, half **precision**.
 | `grade_a_from` | 75 | Score needed for A (green). |
 | `grade_b_from` | 55 | Score needed for B (yellow). |
 | `grade_c_from` | 35 | Score needed for C (red). Below this is F. |
-| `timeout_par_multiple` | 3 | Taking longer than this many par times ends the step as an F. |
+| `timeout_par_multiple` | 0 | Taking longer than this many par times ends the step as an F. 0 = no time limit (the setting since Dec 17, 2026). |
 
 ### 4.3 How tools and stations change the difficulty [Approved principle, numbers for playtesting]
 Tool and station grade **never lowers the best possible score**. A flawless player can earn an S

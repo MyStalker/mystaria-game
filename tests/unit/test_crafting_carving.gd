@@ -100,12 +100,16 @@ func test_typical_player_scores_lower_with_the_c_kit() -> void:
 
 
 func test_bad_players_get_an_f_by_each_route() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var severed := _play(CraftGrade.C, &"low", CarvingBots.severer())
 	check(severed.result.failed and severed.result.fail_reason == &"severed", "sawing the haft in two is an F")
 	var gouged := _play(CraftGrade.C, &"low", CarvingBots.gouger())
 	check(gouged.result.failed and gouged.result.fail_reason == &"overcut", "filing deep into the shape is an F (%s)" % gouged.result.fail_reason)
 	var idle := _play(CraftGrade.C, &"low", CarvingBots.idler())
 	check(idle.result.failed and idle.result.fail_reason == &"timeout", "never carving times out")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_config_changes_behaviour_without_code() -> void:

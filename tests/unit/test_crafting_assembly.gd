@@ -84,9 +84,13 @@ func test_holding_every_blow_to_full_overdrives_but_does_not_shake() -> void:
 
 
 func test_never_swinging_times_out() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var out := _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", AssemblyBots.idler())
 	check(out.result.failed, "doing nothing is an F")
 	check_eq(out.result.fail_reason, &"timeout", "by timeout")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_half_speed_scores_the_same() -> void:

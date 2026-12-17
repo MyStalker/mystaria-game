@@ -108,9 +108,13 @@ func test_bad_player_fails_by_burning_the_piece() -> void:
 
 
 func test_bad_player_fails_by_timeout() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var r: CraftMinigameResult = _play(&"boughsteel_pickaxe", CraftGrade.S, &"high", ForgingBots.idler()).result
 	check(r.failed, "doing nothing is an F")
 	check_eq(r.fail_reason, &"timeout", "failed by timeout")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_bad_player_fails_by_pressing_done_on_a_raw_billet() -> void:

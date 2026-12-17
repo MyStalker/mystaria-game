@@ -16,8 +16,14 @@ extends Resource
 @export var grade_b_from: float = 55.0
 ## Score needed for C, red. Anything lower is an F and stops the craft.
 @export var grade_c_from: float = 35.0
-## Taking longer than this many par times ends the step as an F.
-@export var timeout_par_multiple: float = 3.0
+## Taking longer than this many par times ends the step as an F. 0 = no time limit (Stalker,
+## 2026-12-17: "Remove all time limits from minigames for now"; the forge's soft limit is strain).
+@export var timeout_par_multiple: float = 0.0
+
+
+## Minigame seconds after which a step with this par fails as a timeout (INF: no limit).
+func timeout_for(par_seconds: float) -> float:
+	return par_seconds * timeout_par_multiple if timeout_par_multiple > 0.0 else INF
 
 @export_group("Colours")
 @export var colour_s: Color = Color("E8B923")

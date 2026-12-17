@@ -286,7 +286,7 @@ func finish_manual(result: CraftMinigameResult) -> CraftStepReview:
 		if not imp.missing:
 			review.implements_used.append(imp.describe())
 	var failed := result.failed
-	if not failed and result.seconds > e.step.par_seconds * grades.timeout_par_multiple + 0.001:
+	if not failed and result.seconds > grades.timeout_for(e.step.par_seconds) + 0.001:
 		failed = true
 		result.fail_reason = &"timeout"
 		result.fail_text = "It took too long."

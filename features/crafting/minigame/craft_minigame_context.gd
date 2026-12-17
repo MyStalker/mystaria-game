@@ -19,8 +19,9 @@ var input_cap: int = CraftGrade.S
 var material: CraftMaterialDef
 ## Par time in minigame seconds. Fixed for the step; it never changes with tools.
 var par_seconds: float = 30.0
-## Minigame seconds after which the step fails as a timeout (par x timeout_par_multiple).
-var timeout_seconds: float = 90.0
+## Minigame seconds after which the step fails as a timeout (par x timeout_par_multiple; INF
+## while time limits are off).
+var timeout_seconds: float = INF
 ## The minigame's own settings resource, from its minigame.tres (`config`).
 var config: Resource
 ## The shared clock. Use the `dt` handed to _tick() and elapsed(); never real time.

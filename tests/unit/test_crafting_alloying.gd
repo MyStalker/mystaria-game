@@ -102,8 +102,12 @@ func test_an_unstirred_charge_is_ruined() -> void:
 
 
 func test_doing_nothing_times_out() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var out := _play(&"boughsteel", _kit(CraftGrade.S, &"high"), AlloyingBots.idle)
 	check(out.result.failed and out.result.fail_reason == &"timeout", "an empty crucible times out")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_tipping_out_too_little_is_refused() -> void:

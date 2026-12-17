@@ -132,10 +132,14 @@ func test_spilling_runs_the_crucible_dry() -> void:
 
 
 func test_doing_nothing_times_out() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var out := _play(CraftGrade.S, &"high", {"play": func(_g: CastingMinigame, _dt: float) -> void: pass})
 	check(out.result.failed, "never pouring ends in failure")
 	check_eq(out.result.fail_reason, &"timeout", "after three par times")
 	await _silence()
+	limits.timeout_par_multiple = 0.0
 
 
 func test_pouring_fast_over_thin_cells_splashes_and_costs_precision() -> void:

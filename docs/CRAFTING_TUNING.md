@@ -26,7 +26,7 @@ taken (never above 1). Precision is how close the result came to the target.
 | `grade_a_from` | 75 | Score needed for A (green). |
 | `grade_b_from` | 55 | Score needed for B (yellow). |
 | `grade_c_from` | 35 | Score needed for C (red). Lower is an F, which stops the craft. |
-| `timeout_par_multiple` | 3 | Taking longer than this many par times ends the step as an F. |
+| `timeout_par_multiple` | 0 | Taking longer than this many par times ends the step as an F. 0 = no time limit (the setting since Dec 17, 2026). |
 | `colour_s`, `colour_a`, `colour_b`, `colour_c`, `colour_f` | gold, green, yellow, red, near-black | Step bar and badge colours. The letter is always shown too. |
 | `colour_pending` | grey | Steps not done yet. |
 

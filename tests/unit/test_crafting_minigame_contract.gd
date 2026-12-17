@@ -21,7 +21,8 @@ func test_context_hands_over_step_material_and_implements() -> void:
 	var ctx := CraftBench.context(&"boughsteel_billets", &"smelt", {"kit_grade": CraftGrade.C, "station_tier": &"low"})
 	check_eq(ctx.operation, &"smelt", "operation comes from the step")
 	check_eq(ctx.par_seconds, 30.0, "par comes from the recipe step")
-	check_eq(ctx.timeout_seconds, 90.0, "timeout is par x timeout_par_multiple")
+	check_eq(ctx.timeout_seconds, INF, "no time limit while timeout_par_multiple is 0")
+	check_eq(ctx.rules.grades.timeout_for(30.0), INF, "time limits are off")
 	check(ctx.material != null and ctx.material.id == &"boughsteel", "the workpiece material is handed over")
 	check_eq(ctx.material.value(&"smelt_ideal"), 1325.0, "material temperatures are readable by name")
 	check(ctx.has_implement(&"shovel"), "the step's tool design is an implement")
@@ -97,6 +98,9 @@ func test_speed_slider_does_not_change_the_result() -> void:
 
 
 func test_timeout_fails_the_step() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var ctx := CraftBench.context(&"boughsteel_pickaxe", &"quench")
 	var game := CraftBench.open(STAND_IN.scene, ctx, self)
 	var result := CraftBench.play(game)
@@ -105,6 +109,7 @@ func test_timeout_fails_the_step() -> void:
 	check_eq(result.fail_reason, &"timeout", "the reason is a timeout")
 	check_near(result.seconds, ctx.par_seconds * 3.0, 0.1, "the timeout is three par times")
 	check_eq(CraftBench.judge(ctx.rules, result).grade, CraftGrade.F, "a failed step is an F")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_pausing_the_clock_freezes_the_minigame() -> void:

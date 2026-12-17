@@ -126,9 +126,13 @@ func test_unspread_powder_scores_lower() -> void:
 
 
 func test_never_pressing_times_out() -> void:
+	# Time limits are off for now (Dec 17, 2026); this checks the switch still works.
+	var limits: CraftGradesConfig = load("res://data/config/crafting/grades.tres")
+	limits.timeout_par_multiple = 3.0
 	var out := _play(_kit(CraftGrade.S, &"high"), PressingBots.dawdler)
 	check(out.result.failed, "loading and waiting fails")
 	check_eq(out.result.fail_reason, &"timeout", "it times out")
+	limits.timeout_par_multiple = 0.0
 
 
 func test_speed_slider_does_not_change_the_score() -> void:
