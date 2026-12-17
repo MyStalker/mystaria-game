@@ -84,6 +84,8 @@ var _shake: float = 0.0
 var _vis_time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _done_button: Button
+var _piece_tex: Texture2D
+var _piece_tex_shape: StringName = &"-"
 var _layout: Dictionary = {}
 
 
@@ -966,6 +968,8 @@ func _draw() -> void:
 					draw_texture_rect(flash_tex, Rect2(r.get_center() - fs * 0.5, fs), false, Color(1, 1, 1, 0.85 * fa))
 				else:
 					draw_rect(r, Color(1, 1, 0.8, 0.6 * fa))
+	if on_anvil:
+		_draw_piece_art(origin, cell, piece_col)
 	_draw_outline(origin, cell)
 
 	# Aim ring, landing point and push preview.
@@ -1007,6 +1011,54 @@ func _draw() -> void:
 		draw_string(font, Vector2(s.x * 0.5 - 260.0, s.y - 20.0), message, HORIZONTAL_ALIGNMENT_LEFT, 520, 16, Color(1.0, 0.75, 0.5))
 	if m >= cfg.match_for_full_precision:
 		draw_string(font, Vector2(s.x - 240.0, s.y - 84.0), "Shape matched!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.85, 0.3))
+
+
+## The shape's painted piece (Morrie's Boughsteel pick head), or null for shapes without art.
+## Kept on the node: a texture loaded only inside _draw would be freed before it is rendered.
+func piece_texture() -> Texture2D:
+	if _piece_tex_shape != shape_name:
+		_piece_tex_shape = shape_name
+		var path: String = cfg.piece_art.get(shape_name, "")
+		_piece_tex = load(path) if path != "" and ResourceLoader.exists(path) else null
+	return _piece_tex
+
+
+## Where the piece art sits, in grid cells: fitted to the target outline's width and centred on
+## it (the outline is the shape the art shows).
+func piece_art_cells() -> Rect2:
+	var tex := piece_texture()
+	if tex == null:
+		return Rect2()
+	var lo := Vector2i(wp.columns, wp.rows)
+	var hi := Vector2i(-1, -1)
+	for y in wp.rows:
+		for x in wp.columns:
+			if wp.is_target(Vector2i(x, y)):
+				lo = Vector2i(mini(lo.x, x), mini(lo.y, y))
+				hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
+	if hi.x < 0:
+		return Rect2()
+	var box := Rect2(Vector2(lo), Vector2(hi - lo + Vector2i.ONE))
+	var h := box.size.x * float(tex.get_height()) / float(tex.get_width())
+	return Rect2(Vector2(box.position.x, box.get_center().y - h * 0.5), Vector2(box.size.x, h))
+
+
+## How much of the piece art shows (0 to 1): it fades in as the match rises.
+func piece_art_alpha() -> float:
+	return clampf((wp.match_ratio() - cfg.piece_art_match_from) / maxf(0.01, cfg.piece_art_match_full - cfg.piece_art_match_from), 0.0, 1.0)
+
+
+func _draw_piece_art(origin: Vector2, cell: float, heat_col: Color) -> void:
+	var tex := piece_texture()
+	var a := piece_art_alpha()
+	if tex == null or a <= 0.0:
+		return
+	var box := piece_art_cells()
+	var rect := Rect2(origin + box.position * cell, box.size * cell)
+	# Cold, the art as painted; hot, washed toward the metal's heat colour.
+	var hot := clampf((temperature - 400.0) / maxf(1.0, _band_max - 400.0), 0.0, 1.0)
+	var tint := Color.WHITE.lerp(heat_col.lightened(0.35), 0.8 * hot)
+	draw_texture_rect(tex, rect, false, Color(tint, a))
 
 
 func _draw_outline(origin: Vector2, cell: float) -> void:

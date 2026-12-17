@@ -504,6 +504,23 @@ func test_unclean_blows_add_strain_and_clean_ones_do_not() -> void:
 	game.queue_free()
 
 
+func test_pick_head_art_sits_on_the_outline_and_fades_in_with_the_match() -> void:
+	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
+	check(game.piece_texture() != null, "the Boughsteel pick head art is imported")
+	var box := game.piece_art_cells()
+	check_near(box.size.x, 10.0, 0.001, "fitted to the outline's width")
+	check_near(box.get_center().x, 7.0, 0.001, "centred on it")
+	check_near(game.piece_art_alpha(), 0.0, 0.0001, "a raw billet shows no art")
+	game.wp.metal = game.wp.metal.duplicate()
+	for i in game.wp.metal.size():
+		game.wp.metal[i] = game.wp.flat if game.wp.is_target(game.wp.cell_of(i)) else 0.0
+	check_near(game.piece_art_alpha(), 1.0, 0.0001, "a finished shape shows it fully")
+	game.queue_free()
+	var hammer := _open(_ctx(&"boughsteel_hammer", CraftGrade.S, &"high"))
+	check(hammer.piece_texture() == null and hammer.piece_art_cells() == Rect2(), "shapes without art keep the cells alone")
+	hammer.queue_free()
+
+
 func test_strain_damage_lowers_the_score() -> void:
 	var game := _open(_ctx(&"boughsteel_pickaxe", CraftGrade.S, &"high"))
 	game.wp.metal = game.wp.metal.duplicate()

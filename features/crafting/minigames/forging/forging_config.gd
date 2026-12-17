@@ -111,6 +111,16 @@ extends Resource
 ## this share, falling to nothing as far below again.
 @export_range(0.0, 1.0) var cold_share_at_half: float = 0.5
 
+@export_group("Piece art")
+## Painted art for a shape's finished piece (shape name to texture path), drawn over the work
+## cells and registered to the target outline: fitted to the outline's width, centred on it.
+## It fades in as the match rises and takes the metal's heat colour. Shapes without art keep
+## the cells alone.
+@export var piece_art: Dictionary = {&"pickaxe_head": "res://assets/ui/forging/forge_piece_pickaxe_head.png"}
+## The match at which the piece art starts to show, and the match at which it is fully shown.
+@export var piece_art_match_from: float = 0.6
+@export var piece_art_match_full: float = 0.92
+
 @export_group("Strain")
 ## Seconds in the fire that take strain from empty to full.
 @export var strain_full_seconds: float = 3.2
