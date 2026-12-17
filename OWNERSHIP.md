@@ -40,6 +40,15 @@ A note on UI: almost all of Mystaria's UI is drawn in GDScript (`ui/components/*
 | `audio/*.gd`, `audio/tools/` | Sound cue and volume code, the audio build script. |
 | `docs/DEVLOG.md`, `docs/ARCHITECTURE.md`, `docs/*_TUNING.md`, `docs/*_PLAN.md`, `docs/LIGHTING.md`, `docs/CAVE_ART.md`, `docs/DIALOGUE_DATA.md`, `docs/ASSIGNMENT_002_COMBAT.md` | Engineering docs and tuning notes. |
 
+## Job assignments (temporary)
+
+| Job | Who | Paths | Since |
+|---|---|---|---|
+| New forging picture and repair system (handoff "00 Forge and repair system - implementation handoff (Clair, 2026-12-17).md" in the Roost) | Morrie, art and code | `features/crafting/minigames/forging/`, a new repair or grinding minigame folder, the repair bench, `features/crafting/core/craft_tool_wear.gd`, the repair parts of `core/data/tool_instance.gd`, `features/hub/hub_actions.gd` and `features/crafting/ui/craft_dev_drawer.gd`, the new forge and wheel shaders, and their tests | 2026-12-17, Stalker: "drop a handoff with the plan to morrie. We'll have her try this instead." |
+
+While a job is listed here, Clair asks Morrie first before changing those paths. When the job is merged,
+its row comes out and the paths go back to the owners above.
+
 ## Ask first (shared)
 
 | Path | Why |

@@ -17,3 +17,6 @@ For a change to a file you don't own, write the line *before* you change it, sta
 - 2026-12-17 | Clair | Roost | Build package for Morrie: source at 80c56b2 in 25 ZIPs, BUILD.md, CHANGES.md | Roost folder "Mystaria build package 80c56b2 (Clair, 2026-12-17)"
 - 2026-12-17 | Clair | claude/ui-cave-combined | Added the working rules, approved by Stalker | OWNERSHIP.md, CONTRIBUTING.md, HANDOFF_LOG.md
 - 2026-12-17 | Clair | morrie/work | Created Morrie's branch from the demo branch, with the rules in it | (no file changes)
+- 2026-12-17 | Clair | claude/ui-cave-combined | Removed all hammer sway: forging figure 8 and scorch sway, assembly and pressing hammer drift, with their settings and tests (ad5d830). Stalker: "remove all hammer sway too" | features/crafting/minigames/forging/, assembly/, pressing/, data/config/crafting/, tests/
+- 2026-12-17 | Clair | Roost | Forge and repair implementation handoff for Morrie (approved plan, art F1 to F7 and R1 to R6, files, acceptance checks) | Roost "00 Forge and repair system - implementation handoff (Clair, 2026-12-17).md"
+- 2026-12-17 | Clair | claude/ui-cave-combined | Gave Morrie the forge and repair code for this job, per Stalker ("We'll have her try this instead") | OWNERSHIP.md
