@@ -304,6 +304,44 @@ func test_storage_moves_by_right_click_shift_and_drag_with_no_weight_limit() -> 
 	await _done()
 
 
+func test_practice_leaves_the_menu_for_the_station() -> void:
+	var feature: CraftingFeature = await _world()
+	feature.open_attic()
+	var attic := feature.attic
+	var view := attic.view
+	view.activated.emit(&"smelting")
+	check(feature.is_open(), "the forge opens the Blacksmithing menu")
+	# Practice the pickaxe's forging step: the menu closes, the arrow points at the anvil.
+	feature.screen._start_practice(&"boughsteel_pickaxe", &"forge")
+	check(not feature.is_open(), "choosing Practice closes the menu")
+	check_eq(attic.stage, AtticScreen.Stage.PRACTICE, "practising in the room")
+	check_eq(attic.work_target, &"forging", "the arrow points at the anvil")
+	check(attic.forge.arrow.visible, "the selector arrow shows")
+	check_eq(view.eligible, [&"forging"] as Array[StringName], "only that station responds")
+	check(attic._hint.visible and attic._hint.text.contains("Practice"), "the hint says what to click")
+	# Clicking the station plays the step as practice.
+	view.activated.emit(&"forging")
+	check(feature.is_open(), "clicking the station plays the step")
+	check_eq(attic.stage, AtticScreen.Stage.PLAYING, "the room waits under the minigame")
+	check_eq(feature.screen.mode, CraftScreen.Mode.PRACTICE, "as practice")
+	var game := feature.screen._minigame as CraftStandInMinigame
+	check(game != null and game.context.practice, "in practice mode")
+	if game != null:
+		game.submit()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	# Done: back to the menu.
+	feature.screen._close_practice()
+	check(feature.is_open(), "Done shows the menu again")
+	check_eq(attic.stage, AtticScreen.Stage.MENU, "the room waits under the menu")
+	# Esc while practising goes back to the menu too.
+	feature.screen._start_practice(&"boughsteel_pickaxe", &"forge")
+	view.back_requested.emit()
+	check(feature.is_open(), "Esc at the station goes back to the menu")
+	check_eq(attic.stage, AtticScreen.Stage.MENU, "and the room waits under it")
+	await _done()
+
+
 func test_forge_mode_arrow_strip_steps_and_finished_choice() -> void:
 	var feature: CraftingFeature = await _world()
 	for item in [[&"iron_ore", 12], [&"coal", 6], [&"wooden_handle", 2]]:

@@ -209,6 +209,8 @@ func _ensure_screen() -> void:
 		screen.run_ready.connect(_on_run_ready)
 		screen.step_played.connect(_on_step_played)
 		screen.run_put_down.connect(_on_run_put_down)
+		screen.practice_ready.connect(_on_practice_ready)
+		screen.practice_closed.connect(_on_practice_closed)
 		layer.add_child(screen)  # native 1080p (S08); CraftSkin themes it
 
 
@@ -245,6 +247,7 @@ func open_attic() -> void:
 		attic.storage_requested.connect(_on_storage_requested)
 		attic.smithing_menu_requested.connect(_open_smithing_menu)
 		attic.play_requested.connect(_on_play_requested)
+		attic.practice_requested.connect(_on_practice_requested)
 		attic.leave_requested.connect(close_attic)
 		attic_layer.add_child(attic)
 	attic.survival = get_tree().get_first_node_in_group(&"player_stats")
@@ -302,6 +305,29 @@ func _on_step_played(review: CraftStepReview) -> void:
 		return
 	screen.visible = false
 	attic.after_step(review)
+
+
+## Practice was chosen in the menu: close it and point at the station (Stalker, 2026-12-17).
+func _on_practice_ready(recipe_id: StringName, step_id: StringName) -> void:
+	if not in_attic():
+		return
+	screen.visible = false
+	attic.begin_practice(session, recipe_id, step_id)
+
+
+## The practice station was clicked: its minigame on the crafting screen, as practice.
+func _on_practice_requested(recipe_id: StringName, step_id: StringName) -> void:
+	_ensure_screen()
+	screen.plays_in_room = true
+	screen.visible = true
+	screen.play_practice(recipe_id, step_id)
+
+
+## The practice card was closed: the menu is showing.
+func _on_practice_closed() -> void:
+	if in_attic():
+		attic.enter_menu()
+		attic.view.input_locked = true
 
 
 ## The step was put down part-way: the menu stays up with the note (Unfinished Projects).

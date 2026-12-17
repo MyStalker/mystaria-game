@@ -13,6 +13,9 @@ extends Control
 ##   WORK       a run in progress: the step strip across the top, the selector arrow over the
 ##              station for the next step, which alone responds; clicking it plays that step
 ##              (the crafting screen hosts the minigame, then hands back)
+##   PRACTICE   Practice was chosen in the menu: the menu closes and the selector arrow points
+##              at that step's station; clicking it plays the step as practice (Stalker,
+##              2026-12-17)
 ##   PLAYING    a step's minigame is open over the room
 ##   FINISHED   the item is made (or the run failed): Continue crafting (MENU) or Exit (ROOM)
 ##   SLEEPING   the fade to black and back
@@ -32,8 +35,10 @@ signal play_requested(run: CraftRun)
 signal leave_requested
 ## Back from smithing to the default room (Exit).
 signal forge_exited
+## The practice station was clicked: play `step_id` of `recipe_id` as practice.
+signal practice_requested(recipe_id: StringName, step_id: StringName)
 
-enum Stage { ROOM, SLEEPING, MENU, WORK, PLAYING, FINISHED }
+enum Stage { ROOM, SLEEPING, MENU, WORK, PLAYING, FINISHED, PRACTICE }
 
 const DEF_PATH := "res://data/interiors/attic.tres"
 ## The furnace (hotspot &"smelting", the room's hearth) is the forge.
@@ -63,6 +68,8 @@ var session: CraftSession
 var work_target: StringName = &""
 ## The last step's review (for the finished card).
 var last_review: CraftStepReview
+## The step being practised (PRACTICE): [recipe_id, step_id].
+var practice_step: Array = []
 
 var _hint: Label
 var _sleep_fade: ColorRect
@@ -236,6 +243,30 @@ func _show_work() -> void:
 	_refresh_captions()
 
 
+## Practice was chosen in the menu: the menu closes and the arrow points at the step's station.
+func begin_practice(p_session: CraftSession, recipe_id: StringName, step_id: StringName) -> void:
+	session = p_session
+	run = null
+	var recipe := session.catalog.recipe(recipe_id) if session != null else null
+	var step := recipe.step(step_id) if recipe != null else null
+	if step == null:
+		enter_menu()
+		smithing_menu_requested.emit()
+		return
+	practice_step = [recipe_id, step_id]
+	stage = Stage.PRACTICE
+	forge.hide_all()
+	work_target = hotspot_for(step)
+	view.eligible = [work_target] as Array[StringName]
+	view.transitions[work_target] = InteriorView.Transition.FADE
+	view.caption_top = -1.0
+	view.input_locked = false
+	_hint.visible = true
+	_hint.text = "Practice %s: click the %s  ·  nothing is used up  ·  Esc: back to the menu" % [step.display_name.to_lower(), station_name(work_target).to_lower()]
+	_place_arrow()
+	_refresh_captions()
+
+
 func _show_finished() -> void:
 	# "Up to 99 at once": the first was made by hand here; the rest come from its records now.
 	run.finish_batch()
@@ -295,6 +326,10 @@ func _refresh_captions() -> void:
 			var e := run.current() if run != null else null
 			if e != null and work_target != &"":
 				o[work_target] = [station_name(work_target), "Next: %s" % e.step.display_name]
+		Stage.PRACTICE:
+			if work_target != &"" and session != null and practice_step.size() == 2:
+				var st := session.catalog.recipe(practice_step[0]).step(practice_step[1])
+				o[work_target] = [station_name(work_target), "Practice: %s" % st.display_name]
 	view.caption_overrides = o
 	view.refresh_caption()
 
@@ -340,6 +375,11 @@ func _on_activated(id: StringName) -> void:
 		Stage.WORK:
 			if id == work_target:
 				_use_station()
+		Stage.PRACTICE:
+			if id == work_target and practice_step.size() == 2:
+				_hint.visible = false
+				set_playing()
+				practice_requested.emit(practice_step[0], practice_step[1])
 
 
 ## The arrow's station was clicked: play the step (or fit it together).
@@ -403,6 +443,8 @@ func _on_back() -> void:
 			leave_requested.emit()
 		Stage.WORK:
 			stop_run()
+		Stage.PRACTICE:
+			continue_crafting()
 		Stage.FINISHED:
 			exit_forge()
 
@@ -465,7 +507,7 @@ func sleep_darkness() -> float:
 
 func _process(delta: float) -> void:
 	advance_sleep(delta)
-	if stage == Stage.WORK and forge.arrow.visible:
+	if (stage == Stage.WORK or stage == Stage.PRACTICE) and forge.arrow.visible:
 		_place_arrow()
 
 
@@ -479,7 +521,7 @@ func open_storage(inventory: Inventory, rack: Inventory, load: CarryLoad = null)
 func set_variant(v: StringName) -> void:
 	variant_choice = v
 	view.set_variant(v)
-	if stage == Stage.WORK:
+	if stage == Stage.WORK or stage == Stage.PRACTICE:
 		_place_arrow()
 
 

@@ -19,6 +19,11 @@ signal run_ready(run: CraftRun)
 signal step_played(review: CraftStepReview)
 ## Room mode: the step was put down part-way and kept as unfinished work.
 signal run_put_down(workpiece: CraftWorkpiece)
+## Room mode: Practice was chosen (or Again after a practice): the menu closes and the room
+## points at the step's station; the room calls play_practice() when it is clicked.
+signal practice_ready(recipe_id: StringName, step_id: StringName)
+## Room mode: the practice result card was closed (Done): the menu is showing again.
+signal practice_closed
 
 enum Mode { HOME, CHOICE, PLAYING, REVIEW, SUMMARY, PRACTICE }
 enum Page { CRAFTING, PROJECTS, RECORDS }
@@ -865,6 +870,20 @@ func _show_summary(reviews: Array[CraftStepReview], made: int = 1, asked: int = 
 
 func _start_practice(recipe_id: StringName, step_id: StringName) -> void:
 	_practice_step = [recipe_id, step_id]
+	if plays_in_room:
+		# The attic: close the menu and send the player to the station (Stalker, 2026-12-17).
+		_clear_stage()
+		_set_mode(Mode.HOME)
+		_build_page()
+		practice_ready.emit(recipe_id, step_id)
+		return
+	play_practice(recipe_id, step_id)
+
+
+## Plays `step_id` of `recipe_id` as practice here (the room calls this when the station is
+## clicked; off the room, Practice calls it at once).
+func play_practice(recipe_id: StringName, step_id: StringName) -> void:
+	_practice_step = [recipe_id, step_id]
 	_clear_stage()
 	_set_mode(Mode.PRACTICE)
 	_title.text = "Practice: %s" % session.catalog.recipe(recipe_id).step(step_id).display_name
@@ -895,8 +914,14 @@ func _on_practice_finished(result: CraftMinigameResult, ctx: CraftMinigameContex
 	row.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(row)
 	row.add_child(CraftSkin.button("Again", _start_practice.bind(_practice_step[0], _practice_step[1]), "CraftSecondaryButton", Vector2(160, UiTokens.CRAFT_CONTROL_HEIGHT)))
-	row.add_child(CraftSkin.button("Done", _go_home, "CraftPrimaryButton", Vector2(160, UiTokens.CRAFT_CONTROL_HEIGHT)))
+	row.add_child(CraftSkin.button("Done", _close_practice, "CraftPrimaryButton", Vector2(160, UiTokens.CRAFT_CONTROL_HEIGHT)))
 	_center_on_stage(card[0])
+
+
+func _close_practice() -> void:
+	_go_home()
+	if plays_in_room:
+		practice_closed.emit()
 
 
 # --- Guide and speed --------------------------------------------------------------------------
