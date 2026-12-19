@@ -41,6 +41,12 @@ If you need to change a file you don't own, or one marked **ask first** in OWNER
 HANDOFF_LOG.md *first*, saying which file and why, and wait for the owner or Stalker to agree. Then do
 the change on your own branch as usual.
 
+## Caves, levels and world generation
+
+Anything that places floor, walls, ledges, stairs, tunnels or water follows
+[docs/WORLDGEN_RULES.md](docs/WORLDGEN_RULES.md), by hand or by generator. A map that breaks one of its
+MUST rules doesn't go onto the demo branch.
+
 ## Godot details that cause trouble
 
 - Commit the `.uid` file next to every new script and the `.import` file next to every new image or

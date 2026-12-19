@@ -38,7 +38,7 @@ A note on UI: almost all of Mystaria's UI is drawn in GDScript (`ui/components/*
 | `scenes/`, `world/` (except `world/hud/`), `actors/` | Main scene, world, debug panel, actors. |
 | `tests/` | The test runner, unit tests and capture scenes. |
 | `audio/*.gd`, `audio/tools/` | Sound cue and volume code, the audio build script. |
-| `docs/DEVLOG.md`, `docs/ARCHITECTURE.md`, `docs/*_TUNING.md`, `docs/*_PLAN.md`, `docs/LIGHTING.md`, `docs/CAVE_ART.md`, `docs/DIALOGUE_DATA.md`, `docs/ASSIGNMENT_002_COMBAT.md` | Engineering docs and tuning notes. |
+| `docs/DEVLOG.md`, `docs/ARCHITECTURE.md`, `docs/*_TUNING.md`, `docs/*_PLAN.md`, `docs/LIGHTING.md`, `docs/CAVE_ART.md`, `docs/WORLDGEN_RULES.md` (its **[S]** rules change only on Stalker's word), `docs/DIALOGUE_DATA.md`, `docs/ASSIGNMENT_002_COMBAT.md` | Engineering docs and tuning notes. |
 
 ## Job assignments (temporary)
 

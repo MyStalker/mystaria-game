@@ -3,6 +3,8 @@
 Design documents (`CREATIVE_STUDIO_GUIDE.md`, `GAME_VISION.md`, `MINING_DESIGN.md`, and the proposed
 `BLACKSMITHING_DESIGN.md`) live at the repository root. The Godot project for **Assignment 001: Playable Mining Prototype** lives here too.
 
+Building a level or a generator? Read the **[world generation rules](docs/WORLDGEN_RULES.md)** first.
+
 ## Playing the prototype on Windows
 
 ### The quick way: the ready-made game

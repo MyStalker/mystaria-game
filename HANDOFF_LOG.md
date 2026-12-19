@@ -20,3 +20,8 @@ For a change to a file you don't own, write the line *before* you change it, sta
 - 2026-12-17 | Clair | claude/ui-cave-combined | Removed all hammer sway: forging figure 8 and scorch sway, assembly and pressing hammer drift, with their settings and tests (ad5d830). Stalker: "remove all hammer sway too" | features/crafting/minigames/forging/, assembly/, pressing/, data/config/crafting/, tests/
 - 2026-12-17 | Clair | Roost | Forge and repair implementation handoff for Morrie (approved plan, art F1 to F7 and R1 to R6, files, acceptance checks) | Roost "00 Forge and repair system - implementation handoff (Clair, 2026-12-17).md"
 - 2026-12-17 | Clair | claude/ui-cave-combined | Gave Morrie the forge and repair code for this job, per Stalker ("We'll have her try this instead") | OWNERSHIP.md
+
+## 2026-12-18
+
+- 2026-12-18 | Clair | claude/worldgen-rules | ASK: link the new world generation rules from README.md, CONTRIBUTING.md and OWNERSHIP.md. Stalker's go-ahead came with the job: "linked from the README or CONTRIBUTING.md and OWNERSHIP.md as fits" | README.md, CONTRIBUTING.md, OWNERSHIP.md
+- 2026-12-18 | Clair | claude/worldgen-rules | World generation rules: levels, faces, ledges, stairs, tunnels, digging, water and light, from Stalker's rulings and from measuring level data. Text only. Numbers marked [P] still need Stalker's word | docs/WORLDGEN_RULES.md, README.md, CONTRIBUTING.md, OWNERSHIP.md
