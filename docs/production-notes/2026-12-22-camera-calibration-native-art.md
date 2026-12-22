@@ -1,0 +1,20 @@
+# Environment art scale calibration — 2026-12-22
+
+## Source-verified current game parameters
+Read-only check of the Freeze Fix (Stage 0–1) game source. The committed production work was not edited.
+
+- BlockQuery.TILE=32 world units; LIFT=36 projected units per tier.
+- Native cave host: orthographic Camera3D, KEEP_HEIGHT, pitch 45°, camera south of world on +Z; logical x maps 1:1 to native x, Z scale=1/sin(45°)=1.41421356, Y per tier=(36/32)/cos(45°)=1.59099. Camera size = viewport height/(32×canvas zoom) to preserve authorized gameplay projection.
+- Base viewport 1920×1080. Real-time zoom-out body minimum = 8.25% of viewport height. D-scale applies detailed Rascal art and scales actors 0.75 underground; camera factor 4/3. Collision radius remains 9 world units. Four approved D facings are 384×384; foot anchor (192,352); world_per_px=.08652. Nonzero-alpha front bounds 209×320 texels, max body height 327 texels across facings. Cave front body ≈20.765 world px, max 21.219, approved camera minimum/default floor ≈4.19906 at 1080p → tile ≈134.37 screen px, front body ≈87.2 screen px. Need verify actual view after merge; do not infer a fixed user zoom at all times.
+- Outdoor detailed art review profile at actor_scale 1.0 (proposed, not a claim of current exterior implementation): max body ≈28.29 world px; default real-time minimum zoom ≈3.149, tile ~100.8 screen px; same body screen-fraction target. Actual legacy exterior may still use 64×96 base assets and a 0.8 camera factor; do not bake that lower-resolution placeholder into new art. Do NOT alter approved gameplay grid or collision to change art.
+
+## Art asset implications
+- Preserve source resolution. A 32px/tile overview raster is map-layout proof only, not shippable texture; default native cave zoom displays ~134 screen px/tile. Target 128–256 useful texels/tile for original materials and shape/lineart at comparable detail; prefer native high-resolution material sampling through reusable modules over a giant whole-map image. Store original assets, no upscaling as substitute for real detail. Use measured physical/visible bounds and bottom anchor for objects; no nonuniform stretching to fake perspective.
+- Strictly preserve the layered, authored modular construction model learned from reference studies; keep game art original. Terrain roles, authored corners/edge ports, stable variation, props and placement markers are independent from raster artwork, elevation and collision topology.
+- Private original outdoor art source pack saved separately, no borrowed art/map data. V5 native matched 2D study (1280×720, Godot 4.7.2 on RTX 5070) passed all 12 nonblocking two-way routes and 8 barriers, compared to V4 at identical camera spots. Improved apparent proportions and ground decorations independently of all 1,491 gameplay marker positions. Remaining visual softness/seam issues are real review items. It does NOT establish production 3D scale or performance.
+
+## Native stair receipt
+Painted V3 3,108-triangle single opaque surface rendered in Godot 4.7.2 Forward Mobile Vulkan on RTX 5070 in isolated test. 60/60 actual tread probes, max error 0.00005031 tiles. Floor patch on shadowed side darkened in all 2,400 controlled samples vs identical lamp/camera shadows disabled. Moving lamp swapped the shadowed side. Full-resolution raw native screenshots preserved privately. This proves actual physical shadow and relief, not playable traversal, final albedo approval, native First Room integration, or frame-time targets.
+
+## Wall kit status
+All 24 authored compass corner assets (inner/outer, 3 materials, 4 directions) and six ordered lateral material junctions. 73/73 offline geometric checks and isolated Godot 4.8 import of 30 meshes, 8 texture pages, 5,192 triangles, no errors. Painted interior ports remain a separate seam gate; 17 conservative risk flags, especially 9 newly authored concaves. Cross-axis blends/repeated straight joins and production native shading still need review. Keep dark colored exterior contour lineart; no internal seam ink where surfaces attach.
