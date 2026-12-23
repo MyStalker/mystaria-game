@@ -1,0 +1,12 @@
+# Stage 5 environment art — revised direction (2026-12-22)
+
+Art direction and static asset checks only; no game code, active build, export, or native gameplay verification in this round.
+
+- Grass B interior surfaces remain approved and locked. Use half-cell shoulders, notches and 45-degree diagonals with visibly outward ruffled blades. Retire perfect-circle branch. Art samples: 62 exact seam checks; 13 full-cell placements byte-identical. Half-grid is a visual system only, not a movement-grid change. Need runtime tile selection and standard/close camera tests.
+- Weathered stone and settled silt: 26 pieces, including three interiors per material, 14 transition shapes including both saddles, and six accents. All 208 compatible joins exactly match. 384px square sRGB sources; maximum channel 185 after 20% gain. Existing floor slots are elevation parity; preserve that visual requirement when adding material selection. Mild repetitive diagonal grain can be interrupted with accents.
+- Springs should read as natural dark slate clusters with water emerging between rocks. Drains should be branching floor fissures, not metal grates or engraved labels. Current assets are planar overlays, not native 3D geometry. Fit low spring shadow-caster silhouette and flush floor crack, then test water and visibility.
+- A round isolated puddle can have a slightly uneven, interrupted shore. Preserve the existing connected GPU water painter and its uneven broad scallops; the standalone V2 circular sheen preview was not the renderer. Avoid a bright unbroken ring and interior rings when neighboring pours join. Test actual single, joined and larger pours, slope/ledge, freeze/thaw and depth.
+- Half-height trench banks: rock/dirt dry/wet art, straight and turn/end components, top rims and three bed variants each. 1,152 exact ordered rim port joins, 86,400 face-edge channel comparisons and 9,584,640 dry/wet silhouette pixels identical. Runtime half-tier support not yet verified. Fit small pilot before scaling up.
+- Explicitly approved fantasy impact animation art remains a standalone art asset awaiting runtime fitting. Previously approved north/east stair and revised south/west art must retain real geometry/shadows, with native slab/riser and shoulder fitting before mass production.
+
+All new native checks must be performed in an isolated candidate with real player movement, dynamic lighting, depth and terrain placement. No integration or performance claim from static art proofs.
