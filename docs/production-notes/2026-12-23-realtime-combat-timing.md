@@ -29,3 +29,19 @@ Stalker is considering replacing step dodges with traditional rolls, with Space 
 ## Integration status
 
 The connected repository's main branch still exposes the older tactical sword implementation; a step-dodge implementation was not located there. No runtime files modified. Locate the active real-time beta checkout/branch and integrate the approved timing there, then verify in-game and update this record.
+
+### December 23 source verification and isolated timer trial
+
+Read-only inspection of the local 0.03 cave-water source (`b0850b0`), aquifer-ice (`e904419`) and trench-overflow (`f6262ff`) confirms that the real-time sword uses `Source/features/realtime_combat/realtime_combat_kit.gd`, rather than the legacy tactical/overworld timers above. In the gunplay sword mode the first light attack has windup 16/30 s (533.3 ms), active end 20/30 s (666.7 ms), full end 31/30 s (1,033.3 ms). The approved 750 ms Profile B is therefore **27.4% shorter** than the actual current unchained first light swing; it is not slower than that prototype. Existing first chain permission is 23/30 s and dodge cancel is 27/30 s.
+
+An isolated Godot 4.8 script-only trial used the exact kit blob `ccaa6b2072a126d8f61f08922f59f9d6a9c86cb0` and changed only the first light attack's start, active end and full end constants. No source checkout, deployed build, save, damage, weapon, other combo timings or bindings were changed.
+
+| Simulation step rate | First active sample | Last active sample | Unchained move ends |
+| --- | ---: | ---: | ---: |
+| 60 Hz | 350.0 ms | 450.0 ms | 750.0 ms |
+| 30 Hz | 366.7 ms | 433.3 ms | 766.7 ms |
+| 120 Hz | 350.0 ms | 441.7 ms | 758.3 ms |
+
+These are samples of the kit's timer, **not** native combat or rendering measurements. Render FPS and physics tick rate are distinct. Floating-point boundary behavior and a synthetic oversized variable-delta step that skips the entire active window merit checking during integration. The existing feature uses a per-swing target set and tests line of sight and elevation. Verify stationary/moving targets, empty swing, held attack, guard, dodge and frame hitches through the actual playtest entry point before accepting a live patch. An earlier chain/dodge cancel setting must not be silently invented: with a shorter full duration, old cancel offsets may fall after the new end. Damage remains simulation-owned; art follows the 350/450/750 ms event markers. Continue the 45-degree animation and skeletal rig separately.
+
+**Status:** source configuration verified, isolated timer proof complete; production integration and native gameplay acceptance remain pending.
