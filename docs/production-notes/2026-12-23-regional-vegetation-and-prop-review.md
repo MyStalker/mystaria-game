@@ -20,3 +20,6 @@ Sources: mystaria-codex 01_World_and_Shimmer.md (Nov 21 Sunrush, Nov 23–24 sta
 
 ## Integration priority
 Cave clutter geometry and authored native representative cave first; then exterior common props and staple crops, then low-priority rare botanicals. Native tests verify true lighting and shadows, transparent edges, no harsh squares, stable anchors, physical collider/support, no added runtime scatter; use one eventual tested build, not rebuild for each change. Draft dev kit remains on hold pending representative native verification and owner sign-off. No houses/greenhouse/seasonal art.
+
+## 22:32 CT owner review
+Dalton approved the displayed props and three revised companion crop colors. Further Rosewheat correction: leaves themselves must be clearly rose red, not merely stems, so fields read as distinctly fantasy crops. R3 red foliage field preview shown; pending final visual sign-off. Approved prop art delivered as Roost 110a–e, with explicit native holds and no alchemy archive payload. Roost 109 received: continuous normal/hard cave floor sheets are the next terrain-art priority; 45-degree Rascal standing proposal awaits resolution with prior Anima decision.
