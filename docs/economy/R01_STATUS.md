@@ -19,3 +19,7 @@ Library folder Mystaria Development Studio. Verified after upload.
 The ten passes have first-round outputs. The transfer from previous studies is partial. Consult README.md in the study for outstanding work by pass. 64 Starspawn profiles, 513 price lines including 206 reagent portions, 169 occupation bids, 162 unaged trial formulations, 30 care episodes, 11 district examples, 108 relic bids, 36 wreck cases. Independent synthetic group-years total 12,000 across four archetypes. No verified incidence statistics. Inventory must reconcile before loot is placed.
 
 Tests include slot, vector and quantity checks, account balances, 44 town shocks, 45 resale comparisons and scripted selector checks. No actual browser rendering assertion. Next revisit supplier provenance, recurring care and training, chronology of deaths and attendance, true local labor and public tax rolls, supported trade volumes, high-pressure deficits and full macroeconomic closure. Do not promote proposed figures or new species automatically. No shared canon changes.
+
+## Provisional approval · 24 December 2026
+
+Stalker provisionally approved R01 as the basis for further development. Preserve this snapshot. R02 begins by tracing payments between the district clinic, providers, suppliers and patrons. Check relief commitments against existing public services, household subsidies and quest allocations before counting funds as available. Prices, species, legislation and site choices remain subject to review.
