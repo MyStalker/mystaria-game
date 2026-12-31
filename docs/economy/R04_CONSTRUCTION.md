@@ -1,6 +1,6 @@
 # R04 | Hiring Starspawn and machinery
 
-30 December 2026 · [R03](R03_VIABILITY.md) and [B08](B08_STARSPAWN.md). Provisional construction experiment only. No runtime or shared canon changes.
+30 December 2026 · [R03](R03_VIABILITY.md) and [B08](B08_STARSPAWN.md). Stalker provisionally approved R04 on 31 December 2026 for continued economy design and testing. Keep the rates, productivity and scheduling assumptions adjustable. No runtime or shared canon changes.
 
 Recovery in Mystaria Development Studio, Mystaria-R04-Construction.zip, libfile_0e509988e9088191ad1110a0d4a01a98. Read README.md and run python compare.py after extraction. Clean rebuild reproduced all CSVs and the two R03 manual finance controls.
 
