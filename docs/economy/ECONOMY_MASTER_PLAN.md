@@ -2,6 +2,17 @@
 
 24 December 2026 · Authorized development sequence. Preserve [B.08](B08_STARSPAWN.md), [B.07](B07_BRIEF.md), [P23](P23_STATUS.md) and [B.05](../atlas/B05_STATUS.md). B.08 study recovery in Mystaria Development Studio is Mystaria-Starspawn-B08.zip (libfile_ca3202994bec81919a429b78c914044e), The-Old-Yoke.html (libfile_bd1df11a547081919b72366946067b37) and Trades.csv (libfile_b26f27406c38819199f9f33972cb1b4a).
 
+## Next major project | Construction
+
+30 December 2026 · Stalker queued the construction study next after [banking](R02_04_BANKING.md) and [investment research](R02_05_INVESTMENTS.md). Expand package 32 using the existing property and crew studies. The original pass list below remains the coverage index.
+
+1. Start with component recipes, mixed materials, labor by trade and construction schedules. Compare the same cottage with different walls. Distinguish working hours, elapsed time and financing costs.
+2. Compare manual crews, trained Starspawn and machinery at equal output. Test loads, foundations, terrain and access requirements for different body sizes and forms.
+3. Compare underground, elevated Canopy and Hex-exposed residences, including utilities, maintenance and renovation.
+4. Connect construction costs to loans, rents, builder accounts, district growth and an integrated calculator. Use Cradlehorn Builders from the [district study](R02_03_STATUS.md) as a candidate test employer. Keep the other workplace margin checks open.
+
+This decision sets research priority. Specific recipes, rates, firms and mechanics remain proposals.
+
 ## Sequence and scope
 
 | Pass | Packages in order |
