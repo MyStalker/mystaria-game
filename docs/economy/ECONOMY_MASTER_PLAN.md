@@ -2,7 +2,9 @@
 
 24 December 2026 · Authorized development sequence. Preserve [B.08](B08_STARSPAWN.md), [B.07](B07_BRIEF.md), [P23](P23_STATUS.md) and [B.05](../atlas/B05_STATUS.md). B.08 study recovery in Mystaria Development Studio is Mystaria-Starspawn-B08.zip (libfile_ca3202994bec81919a429b78c914044e), The-Old-Yoke.html (libfile_bd1df11a547081919b72366946067b37) and Trades.csv (libfile_b26f27406c38819199f9f33972cb1b4a).
 
-## Next major project | Construction
+## Construction | First roadmap pass complete
+
+31 December 2026 · [R05–R11 findings, calculator and recovery](R05_R11_CONSTRUCTION.md) follow [R04](R04_CONSTRUCTION.md). New results remain provisional. Preserve the sequence below as the research scope.
 
 30 December 2026 · Stalker queued the construction study next after [banking](R02_04_BANKING.md) and [investment research](R02_05_INVESTMENTS.md). Expand package 32 using the existing property and crew studies. The original pass list below remains the coverage index.
 
